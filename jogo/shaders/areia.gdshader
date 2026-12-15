@@ -1,16 +1,18 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_disabled;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+#include "comum.gdshaderinc"
+
+uniform sampler2D cascalho : AMOSTRA;
+uniform sampler2D cascalho_n : AMOSTRA;
+uniform sampler2D rocha_t : AMOSTRA;
+uniform sampler2D rocha_n : AMOSTRA;
+uniform sampler2D rachado : AMOSTRA;
+uniform sampler2D grama : AMOSTRA;
+uniform sampler2D capim : AMOSTRA;
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float ruido(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
 
 void vertex() {
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -20,33 +22,47 @@ void vertex() {
 void fragment() {
 	vec2 p = pos_mundo.xz;
 	float manchas = ruido(p * 0.055) * 0.65 + ruido(p * 0.21) * 0.35;
-	vec3 areia = mix(vec3(0.80, 0.55, 0.38), vec3(0.93, 0.70, 0.50), manchas);
+	vec3 areia = mix(vec3(0.75, 0.53, 0.40), vec3(0.87, 0.68, 0.52), manchas);
+	// pedrisco de perto e variacao larga de longe (esconde a repeticao)
+	areia *= mix(1.0, grao(cascalho, p / 4.5), 0.18) * mix(1.0, grao(cascalho, p / 37.0 + 0.37), 0.20);
+	vec2 rel = relevo_de(cascalho_n, p / 4.5) * 0.2;
 
 	// ondulacoes de vento, mais fortes em algumas manchas
 	vec2 dir = normalize(vec2(0.83, 0.55));
 	float fase = dot(p, dir) * 3.4 + ruido(p * 0.18) * 7.0;
 	float forca = smoothstep(0.30, 0.75, ruido(p * 0.045 + 7.0));
 	float plano = smoothstep(0.90, 0.985, normal_mundo.y);
-	float onda = sin(fase) * forca * plano;
-	areia *= 1.0 + onda * 0.07;
-
-	// paredes: camadas de rocha
-	float inclinacao = smoothstep(0.90, 0.72, normal_mundo.y);
-	float faixa = sin(pos_mundo.y * 2.6 + ruido(p * 0.12) * 3.0);
-	vec3 rocha = mix(vec3(0.66, 0.29, 0.19), vec3(0.88, 0.52, 0.31), smoothstep(-0.3, 0.3, faixa));
-	rocha *= 0.92 + ruido(p * 0.8) * 0.16;
+	areia *= 1.0 + sin(fase) * forca * plano * 0.09;
+	rel += dir * cos(fase) * forca * plano * 0.24;
 
 	// regioes: vegetacao, sal rachado e lama
-	areia = mix(areia, vec3(0.53, 0.60, 0.30) * (0.85 + ruido(p * 0.5) * 0.3), COLOR.b * 0.85);
-	float rachas = smoothstep(0.06, 0.0, abs(ruido(p * 0.28) - 0.5));
-	areia = mix(areia, vec3(0.93, 0.90, 0.86) * (1.0 - rachas * 0.18), COLOR.r);
-	areia = mix(areia, mix(vec3(0.34, 0.21, 0.13), vec3(0.50, 0.33, 0.20), ruido(p * 0.3)), COLOR.g);
+	vec3 verde = mix(texture(capim, p / 6.0).rgb * 1.15, texture(grama, p / 4.0).rgb * vec3(1.15, 1.1, 0.8), smoothstep(0.35, 0.7, ruido(p * 0.09)));
+	areia = mix(areia, verde, COLOR.b * smoothstep(0.15, 0.55, ruido(p * 0.6) * 0.5 + COLOR.b * 0.5));
+	areia = mix(areia, vec3(0.90, 0.85, 0.78) * clamp(mix(1.0, grao(rachado, p / 9.0), 1.1), 0.4, 1.15), COLOR.r);
+	vec3 lama = mix(vec3(0.29, 0.17, 0.10), vec3(0.46, 0.29, 0.17), ruido(p * 0.3)) * grao(cascalho, p / 3.0);
+	areia = mix(areia, lama, COLOR.g);
+
+	// paredes: camadas de rocha com a textura de pedra projetada de lado
+	float inclinacao = smoothstep(0.90, 0.72, normal_mundo.y);
+	vec2 peso = abs(normal_mundo.xz) / max(abs(normal_mundo.x) + abs(normal_mundo.z), 0.001);
+	vec2 uv_x = vec2(pos_mundo.z, -pos_mundo.y) / 8.0;
+	vec2 uv_z = vec2(pos_mundo.x, -pos_mundo.y) / 8.0;
+	float pedra = grao(rocha_t, uv_x) * peso.x + grao(rocha_t, uv_z) * peso.y;
+	float faixa = sin(pos_mundo.y * 2.6 + ruido(p * 0.12) * 3.0);
+	vec3 rocha = mix(vec3(0.66, 0.35, 0.24), vec3(0.85, 0.55, 0.37), smoothstep(-0.3, 0.3, faixa));
+	rocha *= clamp(mix(1.0, pedra, 0.8), 0.45, 1.5);
+	vec2 rx = relevo_de(rocha_n, uv_x) * peso.x;
+	vec2 rz = relevo_de(rocha_n, uv_z) * peso.y;
+	vec3 rel_parede = vec3(rz.x, rx.y + rz.y, rx.x) * 0.9;
+
 	vec3 cor = mix(areia, rocha, inclinacao);
 	// areia molhada na beira da agua
-	cor *= mix(1.0, 0.68, smoothstep(-0.15, -0.55, pos_mundo.y));
+	float molhado = smoothstep(-0.15, -0.55, pos_mundo.y);
+	cor *= mix(1.0, 0.62, molhado);
 
-	vec3 n = normalize(normal_mundo + vec3(dir.x, 0.0, dir.y) * cos(fase) * forca * plano * 0.16);
+	vec3 n = normalize(normal_mundo + mix(vec3(rel.x, 0.0, -rel.y), rel_parede, inclinacao));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = pow(cor, vec3(2.2)); // cores escritas em sRGB
-	ROUGHNESS = mix(1.0, 0.35, COLOR.g);
+	ROUGHNESS = mix(mix(0.95, 0.30, COLOR.g), 0.25, molhado);
+	SPECULAR = 0.25;
 }

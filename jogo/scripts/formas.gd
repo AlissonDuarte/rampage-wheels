@@ -4,8 +4,8 @@ extends RefCounted
 
 static var _materiais := {}
 
-static func mat(cor: Color, rugosidade := 0.85, brilho := 0.0) -> StandardMaterial3D:
-	var chave := "%s|%.2f|%.2f" % [cor.to_html(), rugosidade, brilho]
+static func mat(cor: Color, rugosidade := 0.85, brilho := 0.0, textura := "piso") -> StandardMaterial3D:
+	var chave := "%s|%.2f|%.2f|%s" % [cor.to_html(), rugosidade, brilho, textura]
 	if not _materiais.has(chave):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = cor
@@ -15,6 +15,16 @@ static func mat(cor: Color, rugosidade := 0.85, brilho := 0.0) -> StandardMateri
 			m.emission_enabled = true
 			m.emission = cor
 			m.emission_energy_multiplier = brilho
+		elif cor.a >= 1.0:
+			# grao e relevo por cima da cor lisa, projetados no mundo (sem precisar de UV)
+			m.albedo_texture = load("res://texturas/%s.jpg" % ("casca_grao" if textura == "casca" else "grao"))
+			m.normal_enabled = true
+			m.normal_texture = load("res://texturas/%s_normal.jpg" % textura)
+			m.normal_scale = 0.35
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * (0.6 if textura == "casca" else 0.22)
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if cor.a < 1.0:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_materiais[chave] = m

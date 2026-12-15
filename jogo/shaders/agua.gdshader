@@ -1,5 +1,9 @@
 shader_type spatial;
-render_mode blend_mix, cull_back;
+render_mode cull_back;
+
+#include "comum.gdshaderinc"
+
+uniform sampler2D ondas_n : AMOSTRA;
 
 varying vec3 pos_mundo;
 
@@ -9,11 +13,10 @@ void vertex() {
 
 void fragment() {
 	vec2 p = pos_mundo.xz;
-	float a = sin(p.x * 1.1 + sin(p.y * 0.6) * 2.0 + TIME * 1.4) + sin(p.y * 0.8 + sin(p.x * 0.9) * 1.6 - TIME * 1.1) + sin((p.x - p.y * 0.4) * 0.5 + TIME * 0.8);
-	vec3 n = normalize(vec3(cos(p.x * 1.3 + TIME * 1.4) * 0.12, 1.0, cos(p.y * 1.7 - TIME * 1.1) * 0.12));
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ALBEDO = pow(mix(vec3(0.08, 0.56, 0.64), vec3(0.42, 0.84, 0.82), smoothstep(0.4, 2.6, a)), vec3(2.2));
-	ALPHA = 0.82;
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.6;
+	vec2 rel = relevo_de(ondas_n, p / 9.0 + vec2(TIME * 0.035, TIME * 0.02)) + relevo_de(ondas_n, p / 5.5 - vec2(TIME * 0.025, TIME * 0.045));
+	float a = ruido(p * 0.12 + TIME * 0.15);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(rel.x * 0.18, 1.0, -rel.y * 0.18)), 0.0)).xyz);
+	ALBEDO = pow(mix(vec3(0.05, 0.36, 0.42), vec3(0.20, 0.62, 0.62), a), vec3(2.2));
+	ROUGHNESS = 0.22;
+	SPECULAR = 0.25;
 }

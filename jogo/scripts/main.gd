@@ -96,6 +96,9 @@ func _capturar() -> void:
 	var pasta := ProjectSettings.globalize_path("res://").path_join("../capturas")
 	DirAccess.make_dir_recursive_absolute(pasta)
 	_camera_livre = true
+	# fotos sempre no mesmo tamanho
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
 	var vistas := {
 		"01_geral": [Vector3(0, 430, 330), Vector3(0, 0, 20), 62.0],
 		"02_canion": [Vector3(-84, 34, -66), Vector3(-142, 0, -145), 70.0],

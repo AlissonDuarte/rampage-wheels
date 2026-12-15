@@ -25,9 +25,17 @@ var _flutuantes: Array = [] # [no, altura base, fase]
 var _cabines: Array[Node3D] = []
 var _tempo := 0.0
 
+## Shader com as texturas reais ja ligadas: {nome do parametro: arquivo em texturas/}.
+func _material(shader: String, texturas: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/%s.gdshader" % shader)
+	for nome in texturas:
+		mat.set_shader_parameter(nome, load("res://texturas/%s.jpg" % texturas[nome]))
+	return mat
+
 func _ready() -> void:
 	_rng.seed = 2026
-	_mat_rocha.shader = load("res://shaders/rocha.gdshader")
+	_mat_rocha = _material("rocha", {"rocha_t": "rocha_cor", "rocha_n": "rocha_normal", "cascalho": "cascalho_cor"})
 	for i in 6:
 		var m := Formas.rocha(100 + i)
 		_rochas.append(m)
@@ -84,7 +92,7 @@ func _process(delta: float) -> void:
 	for f in _flutuantes:
 		f[0].position.y = f[1] + sin(_tempo * 1.3 + f[2]) * 0.45
 	for k in _mat_setas.size():
-		_mat_setas[k].emission_energy_multiplier = 0.4 + 3.2 * pow(0.5 + 0.5 * sin(_tempo * 9.0 - k * 2.1), 3.0)
+		_mat_setas[k].emission_energy_multiplier = 0.3 + 1.1 * pow(0.5 + 0.5 * sin(_tempo * 9.0 - k * 2.1), 3.0)
 	for c in _cabines:
 		c.global_rotation = Vector3(0, c.global_rotation.y, 0)
 
@@ -100,8 +108,8 @@ func _terreno() -> void:
 	for j in n:
 		for i in n:
 			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/areia.gdshader")
+	var mat := _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal", "rocha_t": "rocha_cor",
+		"rocha_n": "rocha_normal", "rachado": "rachado_cor", "grama": "grama_cor", "capim": "capim_seco_cor"})
 	for bj in range(0, n - 1, BLOCO):
 		for bi in range(0, n - 1, BLOCO):
 			var larg := mini(BLOCO, n - 1 - bi) + 1
@@ -160,8 +168,7 @@ func _fita(pontos: PackedVector2Array, largura: float, y: float, material: Mater
 	Formas.no(self, st.commit(), material)
 
 func _estrada() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/estrada.gdshader")
+	var mat := _material("estrada", {"piso": "piso_cor", "piso_n": "piso_normal", "cascalho": "cascalho_cor"})
 	for d in [[Relevo.ESTRADA_1, 10.0, 0.07], [Relevo.ESTRADA_2, 12.0, 0.075]]:
 		var pontos := PackedVector2Array()
 		var passos := int(TAU * d[0] / 4.0)
@@ -177,8 +184,15 @@ func _estrada() -> void:
 func _agua() -> void:
 	var m := PlaneMesh.new()
 	m.size = Vector2(36, 36)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/agua.gdshader")
+	var mat := _material("agua", {})
+	var ruido := FastNoiseLite.new()
+	ruido.frequency = 0.02
+	var ondas := NoiseTexture2D.new()
+	ondas.noise = ruido
+	ondas.seamless = true
+	ondas.as_normal_map = true
+	ondas.bump_strength = 6.0
+	mat.set_shader_parameter("ondas_n", ondas)
 	Formas.no(self, m, mat, Vector3(LAGOA.x, -0.45, LAGOA.y))
 	var pontos := PackedVector2Array()
 	for i in Relevo.RIO.size() - 1:
@@ -299,7 +313,7 @@ func salto(p: Vector2, graus: float) -> void:
 # ---------------------------------------------------------------- vegetacao
 
 func _palmeira(pos: Vector3, alt: float) -> void:
-	var tronco := Formas.mat(Color("a8683c"))
+	var tronco := Formas.mat(Color("a8683c"), 0.9, 0.0, "casca")
 	var folha := Formas.mat(Color("2e9e5b"))
 	var curva := Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
 	var anterior := pos
@@ -706,42 +720,46 @@ func imagem_mapa() -> Image:
 # ---------------------------------------------------------------- luz e ceu
 
 func _ambiente() -> void:
-	var ceu := ProceduralSkyMaterial.new()
-	ceu.sky_top_color = Color("6fb4e8")
-	ceu.sky_horizon_color = Color("f6e3c8")
-	ceu.ground_horizon_color = Color("f0d2ac")
-	ceu.ground_bottom_color = Color("b98660")
-	ceu.sun_angle_max = 20.0
+	var movel := OS.has_feature("mobile")
+	var ceu := ShaderMaterial.new()
+	ceu.shader = load("res://shaders/ceu.gdshader")
+	ceu.set_shader_parameter("panorama", load("res://texturas/ceu.hdr")) # amanhecer do pacote
 	var sky := Sky.new()
 	sky.sky_material = ceu
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b9a9c8")
-	env.ambient_light_energy = 0.5
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.03
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color("c7a3b4")
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.8
+	env.tonemap_white = 6.0
+	env.ssao_enabled = not movel # sombra de contato; fica fora do celular
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	# sem bloom: pontos de luz distantes viravam claroes brancos
 	env.fog_enabled = true
-	env.fog_light_color = Color("f1d9bd")
-	env.fog_density = 0.0012
-	env.fog_sky_affect = 0.15
+	env.fog_light_color = Color("dfae8c")
+	env.fog_density = 0.0015
+	env.fog_aerial_perspective = 0.35
+	env.fog_sun_scatter = 0.18
+	env.fog_sky_affect = 0.08
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.04
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 0.98
+	env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-46, -38, 0)
-	sol.light_color = Color("ffe9c4")
-	sol.light_energy = 1.35
+	sol.rotation_degrees = Vector3(-33, -55, 0) # sol baixo: sombras longas
+	sol.light_color = Color("ffd3a0")
+	sol.light_energy = 1.65
 	sol.shadow_enabled = true
+	sol.shadow_blur = 1.3
 	sol.directional_shadow_max_distance = 170.0
-	if OS.has_feature("mobile"):
+	if movel:
 		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sol.directional_shadow_max_distance = 100.0
 	add_child(sol)
