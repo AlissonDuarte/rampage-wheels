@@ -1,0 +1,94 @@
+## Painel do motorista: velocimetro, conta-giros, marcha e riscos de vento no turbo.
+extends Control
+
+# km/h em que cada marcha comeca
+const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
+const RPM_MAX := 8000.0
+
+var carro: CharacterBody3D
+var marcha := 1
+var rpm := 900.0
+var kmh := 0.0
+var _turbo := 0.0 # 0..1, intensidade do efeito
+var _tempo := 0.0
+var _toque := false
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toque = DisplayServer.is_touchscreen_available()
+
+func _process(delta: float) -> void:
+	_tempo += delta
+	var plano := Vector2(carro.velocity.x, carro.velocity.z)
+	kmh = plano.length() * 3.6
+	var re: bool = carro.velocidade < -0.5
+	# sobe na hora, reduz com folga para a marcha nao ficar piscando
+	while marcha < 6 and kmh >= MARCHAS[marcha]:
+		marcha += 1
+	while marcha > 1 and kmh < MARCHAS[marcha - 1] - 4.0:
+		marcha -= 1
+	var fracao := clampf((kmh - MARCHAS[marcha - 1]) / (MARCHAS[marcha] - MARCHAS[marcha - 1]), 0.0, 1.0)
+	var alvo := lerpf(900.0 if marcha == 1 else 3200.0, 7400.0, fracao)
+	if re:
+		alvo = lerpf(900.0, 5000.0, clampf(kmh / 33.0, 0.0, 1.0))
+	# no ar o motor gira solto
+	if not carro.is_on_floor() and Input.is_action_pressed("acelerar"):
+		alvo = 7600.0
+	rpm = lerpf(rpm, alvo, 1.0 - exp(-14.0 * delta))
+	_turbo = move_toward(_turbo, 1.0 if carro.turbo > 0.0 else 0.0, delta * (6.0 if carro.turbo > 0.0 else 2.0))
+	queue_redraw()
+
+func texto_marcha() -> String:
+	if carro.velocidade < -0.5:
+		return "R"
+	if kmh < 1.0:
+		return "N"
+	return str(marcha)
+
+func _draw() -> void:
+	if _turbo > 0.0:
+		_riscos()
+	var fonte := get_theme_default_font()
+	var raio := 92.0 if _toque else 108.0
+	# no celular os botoes ocupam os cantos: o painel fica no meio
+	var c := Vector2(size.x * 0.5, size.y - raio - 12) if _toque else size - Vector2(raio + 24, raio + 20)
+	var ini := deg_to_rad(135.0)
+	var fim := deg_to_rad(405.0)
+	draw_circle(c, raio + 8, Color(0.07, 0.08, 0.12, 0.72))
+	draw_arc(c, raio + 8, 0, TAU, 64, Color("35e0ff") if carro.turbo > 0.0 else Color(1, 1, 1, 0.35), 3.0, true)
+	draw_arc(c, raio - 8, ini, fim, 64, Color(1, 1, 1, 0.14), 9.0, true)
+	var f := clampf(rpm / RPM_MAX, 0.0, 1.0)
+	var cor := Color("3ee07a")
+	if f > 0.85:
+		cor = Color("ff4a3d")
+	elif f > 0.65:
+		cor = Color("ffc21f")
+	draw_arc(c, raio - 8, ini, lerpf(ini, fim, f), 64, cor, 9.0, true)
+	for i in 9:
+		var dir := Vector2.from_angle(lerpf(ini, fim, i / 8.0))
+		draw_line(c + dir * (raio - 16), c + dir * (raio - 26), Color(1, 1, 1, 0.8), 2.0, true)
+		_texto(fonte, c + dir * (raio - 38), str(i), 14, Color("ff6a5e") if i >= 7 else Color.WHITE)
+	var agulha := Vector2.from_angle(lerpf(ini, fim, f))
+	draw_line(c + agulha * (raio - 48), c + agulha * (raio - 2), Color("ff4a3d"), 4.0, true)
+	_texto(fonte, c + Vector2(0, -8), str(roundi(kmh)), 46, Color("35e0ff") if carro.turbo > 0.0 else Color.WHITE)
+	_texto(fonte, c + Vector2(0, 22), "km/h", 14, Color(1, 1, 1, 0.7))
+	_texto(fonte, c + Vector2(0, 52), texto_marcha(), 32, Color("ffc21f"))
+	_texto(fonte, c + Vector2(0, raio - 12), "%d rpm" % (roundi(rpm / 100.0) * 100), 13, Color(1, 1, 1, 0.75))
+	if carro.turbo > 0.0:
+		_texto(fonte, c + Vector2(0, -44), "TURBO", 17, Color("35e0ff"))
+
+func _texto(fonte: Font, centro: Vector2, texto: String, tam: int, cor: Color) -> void:
+	var larg := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	draw_string(fonte, centro + Vector2(-larg * 0.5, tam * 0.36), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+
+## Riscos saindo do centro para as bordas, sensacao de velocidade.
+func _riscos() -> void:
+	var meio := size * 0.5
+	var longe := meio.length()
+	for i in 46:
+		var ang := TAU * i / 46.0 + sin(i * 12.9) * 0.2
+		var fase := fposmod(_tempo * 2.4 + sin(i * 78.2) * 3.0, 1.0)
+		var r := longe * (0.55 + fase * 0.5)
+		var dir := Vector2.from_angle(ang)
+		draw_line(meio + dir * r, meio + dir * (r + longe * 0.16), Color(0.85, 0.97, 1.0, 0.45 * _turbo * sin(fase * PI)), 3.0, true)

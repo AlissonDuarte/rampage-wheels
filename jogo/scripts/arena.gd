@@ -13,7 +13,8 @@ const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color(
 
 var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
 var _quebraveis: Array = [] # [no, posicao, volta em]
-var _turbos: Array[Vector2] = []
+var _turbos: Array = [] # [posicao, direcao]
+var _mat_setas: Array[StandardMaterial3D] = []
 var _molas: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
 var _rochas: Array[ArrayMesh] = []
@@ -82,6 +83,8 @@ func _process(delta: float) -> void:
 		g[0].rotate(g[1], g[2] * delta)
 	for f in _flutuantes:
 		f[0].position.y = f[1] + sin(_tempo * 1.3 + f[2]) * 0.45
+	for k in _mat_setas.size():
+		_mat_setas[k].emission_energy_multiplier = 0.4 + 3.2 * pow(0.5 + 0.5 * sin(_tempo * 9.0 - k * 2.1), 3.0)
 	for c in _cabines:
 		c.global_rotation = Vector3(0, c.global_rotation.y, 0)
 
@@ -606,13 +609,16 @@ func quebravel(p: Vector2, caixote: bool) -> void:
 
 func turbo(p: Vector2, ang: float) -> void:
 	var y := altura(p.x, p.y) + 0.12
-	var mat := Formas.mat(Color("35e0ff"), 0.4, 2.0)
 	var dir := Vector3(cos(ang), 0, sin(ang))
+	if _mat_setas.is_empty():
+		for k in 3:
+			_mat_setas.append(Formas.mat(Color("35e0ff"), 0.4, 2.0 + k * 0.01))
+	Formas.caixa(self, Vector3(8.4, 0.04, 8.0), Formas.mat(Color("143d5c"), 0.6), Vector3(p.x, y - 0.03, p.y), Vector3(0, atan2(dir.x, dir.z), 0))
 	for k in 3:
-		var c := Vector3(p.x, y, p.y) + dir * (k - 1) * 2.2
+		var c := Vector3(p.x, y, p.y) + dir * (k - 1) * 2.4
 		for lado in [-1.0, 1.0]:
-			Formas.barra(self, c + dir * 0.9, c + dir.cross(Vector3.UP) * 2.6 * lado - dir * 0.6, 0.16, mat)
-	_turbos.append(p)
+			Formas.barra(self, c + dir * 1.1, c + dir.cross(Vector3.UP) * 3.4 * lado - dir * 0.7, 0.22, _mat_setas[k])
+	_turbos.append([p, Vector2(dir.x, dir.z)])
 
 func mola(p: Vector2) -> void:
 	var y := altura(p.x, p.y)
@@ -635,8 +641,9 @@ func interagir(carro: CharacterBody3D) -> void:
 			q[0].visible = true
 	if carro.is_on_floor():
 		for t in _turbos:
-			if p.distance_squared_to(t) < 14.0:
-				carro.turbo = 1.6
+			var d: Vector2 = p - t[0]
+			if absf(d.dot(t[1])) < 4.5 and absf(d.cross(t[1])) < 4.4 and carro.velocidade >= 0.0:
+				carro.acelerar_turbo()
 		for m in _molas:
 			if p.distance_squared_to(m) < 9.0:
 				carro.lancar(17.0)

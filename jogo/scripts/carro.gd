@@ -10,6 +10,7 @@ var velocidade := 0.0
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
 var _lancamento := 0.0
+var _chamas: Array[MeshInstance3D] = []
 var partida := Transform3D()
 var _visual := Node3D.new()
 var _rodas: Array[Node3D] = []
@@ -45,6 +46,13 @@ func _montar() -> void:
 	for x in [-0.6, 0.6]:
 		Formas.esfera(_visual, 0.18, Formas.mat(Color("fff2b0"), 0.3, 2.0), Vector3(x, 0.95, -1.72))
 		Formas.cilindro(_visual, 0.16, 0.2, 0.8, metal, Vector3(x, 0.95, 1.85), Vector3(PI * 0.5, 0, 0))
+	# fogo dos escapamentos, so aparece no turbo
+	for x in [-0.6, 0.6]:
+		for d in [[Color("ff8a1f"), 0.26, 1.6], [Color("fff2b0"), 0.14, 0.9]]:
+			var chama := Formas.cilindro(_visual, 0.0, d[1], d[2], Formas.mat(d[0], 0.5, 3.0), Vector3(x, 0.95, 2.25 + d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
+			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chama.visible = false
+			_chamas.append(chama)
 	# torre do atirador
 	Formas.cilindro(_visual, 0.55, 0.65, 0.35, metal, Vector3(0, 1.35, 0.7))
 	Formas.esfera(_visual, 0.42, laranja, Vector3(0, 1.7, 0.7))
@@ -60,6 +68,15 @@ func _montar() -> void:
 			Formas.cilindro(roda, 0.28, 0.28, 0.6, metal, Vector3.ZERO, Vector3(0, 0, PI * 0.5), 8)
 			Formas.caixa(roda, Vector3(0.62, 0.12, 0.6), laranja)
 			_rodas.append(roda)
+
+## Faixa de setas: tranco imediato e velocidade extra por alguns segundos.
+func acelerar_turbo() -> void:
+	if turbo <= 0.0:
+		var frente := -global_transform.basis.z
+		velocidade = maxf(velocidade, 36.0)
+		velocity.x = frente.x * velocidade
+		velocity.z = frente.z * velocidade
+	turbo = 2.0
 
 ## Plataforma de mola.
 func lancar(forca: float) -> void:
@@ -113,6 +130,9 @@ func _physics_process(delta: float) -> void:
 	var lado := frente.cross(cima).normalized()
 	var alvo_base := Basis(lado, cima, lado.cross(cima))
 	_visual.global_basis = _visual.global_basis.orthonormalized().slerp(alvo_base.orthonormalized(), 1.0 - exp(-10.0 * delta))
+	for chama in _chamas:
+		chama.visible = turbo > 0.0
+		chama.scale = Vector3(1.0, randf_range(0.75, 1.35), 1.0)
 	for r in _rodas:
 		r.rotate_x(-velocidade * delta / 0.62)
 

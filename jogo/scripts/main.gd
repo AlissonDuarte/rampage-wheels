@@ -2,6 +2,7 @@
 extends Node3D
 
 const Carro := preload("res://scripts/carro.gd")
+const Painel := preload("res://scripts/painel.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -43,6 +44,9 @@ func _acoes() -> void:
 func _interface() -> void:
 	var tela := CanvasLayer.new()
 	add_child(tela)
+	var painel := Painel.new()
+	painel.carro = carro
+	tela.add_child(painel)
 	_mapa.texture = ImageTexture.create_from_image(arena.imagem_mapa())
 	_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_mapa.size = Vector2(210, 210)
@@ -117,6 +121,8 @@ func _seguir(delta: float, imediato: bool) -> void:
 		alvo = bate.position.lerp(olhar, 0.08)
 	camera.global_position = alvo if imediato else camera.global_position.lerp(alvo, 1.0 - exp(-7.0 * delta))
 	camera.look_at(olhar + frente * 6.0)
+	# no turbo a lente abre, o que aumenta a sensacao de velocidade
+	camera.fov = lerpf(camera.fov, 86.0 if carro.turbo > 0.0 else 68.0, 1.0 - exp(-6.0 * delta))
 
 ## Fotos de conferencia + teste rapido de direcao. Uso: godot --path . -- --captura
 func _capturar() -> void:
@@ -168,6 +174,26 @@ func _capturar() -> void:
 	await _trajeto("rampa do mirante", Vector3(45, 1, -94), PI * 0.5, 2.7)
 	await _trajeto("rampa oeste da montanha", Vector3(-48, 1, 0), -PI * 0.5, 2.6)
 	await _trajeto("rampa sul da montanha", Vector3(0, 1, 48), 0.0, 2.6)
+	# turbo: entra numa faixa de setas do anel externo e fotografa o painel
+	var pad: Array = arena._turbos[4]
+	var dir: Vector2 = pad[1]
+	var antes: Vector2 = pad[0] - dir * 26.0
+	carro.global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), Vector3(antes.x, 0.5, antes.y))
+	carro.velocity = Vector3.ZERO
+	carro.velocidade = 0.0
+	_seguir(1.0, true)
+	Input.action_press("acelerar")
+	var fotografou := false
+	for i in 150:
+		await get_tree().physics_frame
+		if i % 15 == 0:
+			var painel: Control = get_child(get_child_count() - 1).get_child(0)
+			print("turbo t=%.2f kmh=%.0f rpm=%.0f marcha=%s turbo=%.1f" % [i / 60.0, painel.kmh, painel.rpm, painel.texto_marcha(), carro.turbo])
+		if not fotografou and carro.turbo > 0.0 and carro.turbo < 1.7:
+			fotografou = true
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(pasta.path_join("09_turbo.png"))
+	Input.action_release("acelerar")
 	# desempenho com a camera do jogador, parado
 	carro.global_transform = arena.pontos_de_partida()[0]
 	_seguir(1.0, true)
