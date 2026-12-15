@@ -11,12 +11,10 @@ var rpm := 900.0
 var kmh := 0.0
 var _turbo := 0.0 # 0..1, intensidade do efeito
 var _tempo := 0.0
-var _toque := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toque = DisplayServer.is_touchscreen_available()
 
 func _process(delta: float) -> void:
 	_tempo += delta
@@ -50,12 +48,14 @@ func _draw() -> void:
 	if _turbo > 0.0:
 		_riscos()
 	var fonte := get_theme_default_font()
-	var raio := 92.0 if _toque else 108.0
-	# no celular os botoes ocupam os cantos: o painel fica no meio
-	var c := Vector2(size.x * 0.5, size.y - raio - 12) if _toque else size - Vector2(raio + 24, raio + 20)
+	var raio := 96.0
+	# embaixo no centro, entre o volante e os pedais
+	var escala := 0.74 # menor, para nao cobrir o carro
+	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - 8)
+	draw_set_transform(c * (1.0 - escala), 0.0, Vector2.ONE * escala)
 	var ini := deg_to_rad(135.0)
 	var fim := deg_to_rad(405.0)
-	draw_circle(c, raio + 8, Color(0.07, 0.08, 0.12, 0.72))
+	draw_circle(c, raio + 8, Color(0.07, 0.08, 0.12, 0.45))
 	draw_arc(c, raio + 8, 0, TAU, 64, Color("35e0ff") if carro.turbo > 0.0 else Color(1, 1, 1, 0.35), 3.0, true)
 	draw_arc(c, raio - 8, ini, fim, 64, Color(1, 1, 1, 0.14), 9.0, true)
 	var f := clampf(rpm / RPM_MAX, 0.0, 1.0)

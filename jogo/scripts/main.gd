@@ -3,6 +3,7 @@ extends Node3D
 
 const Carro := preload("res://scripts/carro.gd")
 const Painel := preload("res://scripts/painel.gd")
+const Controles := preload("res://scripts/controles.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -45,6 +46,7 @@ func _interface() -> void:
 	var tela := CanvasLayer.new()
 	add_child(tela)
 	var painel := Painel.new()
+	painel.name = "Painel"
 	painel.carro = carro
 	tela.add_child(painel)
 	_mapa.texture = ImageTexture.create_from_image(arena.imagem_mapa())
@@ -61,45 +63,9 @@ func _interface() -> void:
 	_ponto.polygon = PackedVector2Array([Vector2(0, -9), Vector2(6, 7), Vector2(-6, 7)])
 	_ponto.color = Color("1f5fff")
 	_mapa.add_child(_ponto)
-	if DisplayServer.is_touchscreen_available():
-		_botoes_toque(tela)
-	else:
-		var dica := Label.new()
-		dica.text = "WASD ou setas: dirigir   Espaco: derrapar   R: voltar a base"
-		dica.position = Vector2(16, 12)
-		dica.add_theme_color_override("font_outline_color", Color.BLACK)
-		dica.add_theme_constant_override("outline_size", 6)
-		tela.add_child(dica)
-
-func _botoes_toque(tela: CanvasLayer) -> void:
-	var tam := get_viewport().get_visible_rect().size
-	var dados := [
-		["esquerda", "<", Vector2(40, tam.y - 190)], ["direita", ">", Vector2(210, tam.y - 190)],
-		["acelerar", "GAS", Vector2(tam.x - 180, tam.y - 220)], ["frear", "RE", Vector2(tam.x - 340, tam.y - 160)],
-		["derrapar", "DRIFT", Vector2(tam.x - 180, tam.y - 390)],
-	]
-	for d in dados:
-		var img := Image.create_empty(140, 140, false, Image.FORMAT_RGBA8)
-		for y in 140:
-			for x in 140:
-				var r := Vector2(x - 69.5, y - 69.5).length()
-				if r <= 69.0:
-					img.set_pixel(x, y, Color(1, 1, 1, 0.55 if r > 62.0 else 0.22))
-		var botao := TouchScreenButton.new()
-		botao.texture_normal = ImageTexture.create_from_image(img)
-		botao.action = d[0]
-		var forma := CircleShape2D.new()
-		forma.radius = 75.0
-		botao.shape = forma
-		botao.position = d[2]
-		tela.add_child(botao)
-		var rotulo := Label.new()
-		rotulo.text = d[1]
-		rotulo.size = Vector2(140, 140)
-		rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rotulo.add_theme_font_size_override("font_size", 32)
-		botao.add_child(rotulo)
+	var controles := Controles.new()
+	controles.name = "Controles"
+	tela.add_child(controles)
 
 func _process(delta: float) -> void:
 	var p := Vector2(carro.global_position.x, carro.global_position.z)
@@ -187,13 +153,14 @@ func _capturar() -> void:
 	for i in 150:
 		await get_tree().physics_frame
 		if i % 15 == 0:
-			var painel: Control = get_child(get_child_count() - 1).get_child(0)
+			var painel: Control = find_child("Painel", true, false)
 			print("turbo t=%.2f kmh=%.0f rpm=%.0f marcha=%s turbo=%.1f" % [i / 60.0, painel.kmh, painel.rpm, painel.texto_marcha(), carro.turbo])
 		if not fotografou and carro.turbo > 0.0 and carro.turbo < 1.7:
 			fotografou = true
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(pasta.path_join("09_turbo.png"))
 	Input.action_release("acelerar")
+	await _testar_toque(pasta)
 	# desempenho com a camera do jogador, parado
 	carro.global_transform = arena.pontos_de_partida()[0]
 	_seguir(1.0, true)
@@ -215,3 +182,37 @@ func _trajeto(nome: String, pos: Vector3, giro: float, segundos: float) -> void:
 		maior = maxf(maior, carro.global_position.y)
 	Input.action_release("acelerar")
 	print(nome, ": fim=", carro.global_position.snapped(Vector3.ONE * 0.1), " altura maxima=%.1f" % maior)
+
+func _dedo(id: int, pos: Vector2, apertou: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = id
+	ev.position = pos
+	ev.pressed = apertou
+	get_viewport().push_input(ev, true)
+
+## Dirige so com os controles da tela: um dedo no acelerador e outro no volante.
+func _testar_toque(pasta: String) -> void:
+	var c: Control = find_child("Controles", true, false)
+	carro.global_transform = arena.pontos_de_partida()[0]
+	carro.velocity = Vector3.ZERO
+	carro.velocidade = 0.0
+	carro.turbo = 0.0
+	_seguir(1.0, true)
+	for i in 20:
+		await get_tree().physics_frame
+	var frente := -carro.global_transform.basis.z
+	_dedo(0, c._acelerador().get_center(), true)
+	_dedo(1, c._centro_volante() + Vector2(60, 0), true)
+	for i in 60:
+		await get_tree().physics_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join("10_controles.png"))
+	print("toque: vel=%.1f curva=%.0f graus volante=%.2f" % [carro.velocidade, rad_to_deg(frente.signed_angle_to(-carro.global_transform.basis.z, Vector3.UP)), Input.get_axis("esquerda", "direita")])
+	_dedo(0, c._acelerador().get_center(), false)
+	_dedo(1, c._centro_volante(), false)
+	print("soltou: acelerar=", Input.is_action_pressed("acelerar"), " direcao=", Input.get_axis("esquerda", "direita"))
+	_dedo(2, c._freio().get_center(), true)
+	for i in 110:
+		await get_tree().physics_frame
+	print("freio/re: vel=%.1f" % carro.velocidade)
+	_dedo(2, c._freio().get_center(), false)
