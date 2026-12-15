@@ -42,6 +42,9 @@ Ajuste sugerido no Buggy: mísseis precisam travar a mira e têm distância mín
 ## Arena e identidade
 "Parque de diversões no deserto": montanha central, anel de estrada rápida, dunas que atrasam carros pesados, rampas, ponte e obstáculos destrutíveis. Visual cartoon, cores fortes, formas de brinquedo.
 
+## Arena 1 (v0.2)
+Cerca de 570 m de diâmetro (~20 s para cruzar). Regiões: montanha central, cânion labirinto, cidade, pátio de contêineres, oásis com palmeiras e rio, deserto de sal (escorrega), lamaçal (freia), dunas, planalto, túnel. Faixas de turbo, molas, rampas, caixotes que quebram e minimapa.
+
 ## Motor e plataformas (dono)
 Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrada, viaduto e água. Projeto em `jogo/`; `Jogar.bat` abre o teste da arena 1.
 

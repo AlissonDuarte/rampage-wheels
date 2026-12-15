@@ -1,12 +1,15 @@
 ## Carro de teste da arena (direcao arcade). Os carros definitivos vem depois.
 extends CharacterBody3D
 
-const VEL_MAX := 24.0
+const VEL_MAX := 27.0
 const VEL_RE := 9.0
 const ACELERACAO := 17.0
 const GRAVIDADE := 26.0
 
 var velocidade := 0.0
+var arena: Node3D
+var turbo := 0.0 # segundos de turbo restantes
+var _lancamento := 0.0
 var partida := Transform3D()
 var _visual := Node3D.new()
 var _rodas: Array[Node3D] = []
@@ -58,6 +61,10 @@ func _montar() -> void:
 			Formas.caixa(roda, Vector3(0.62, 0.12, 0.6), laranja)
 			_rodas.append(roda)
 
+## Plataforma de mola.
+func lancar(forca: float) -> void:
+	_lancamento = forca
+
 func _physics_process(delta: float) -> void:
 	var gas := Input.get_action_strength("acelerar") - Input.get_action_strength("frear")
 	var giro := Input.get_axis("esquerda", "direita")
@@ -65,22 +72,34 @@ func _physics_process(delta: float) -> void:
 	var chao := is_on_floor()
 	var frente := -global_transform.basis.z
 
+	var piso: Vector2 = arena.terreno_em(global_position)
+	turbo = maxf(turbo - delta, 0.0)
+
 	if chao:
 		var alvo := gas * (VEL_MAX if gas >= 0.0 else VEL_RE)
-		# agua rasa e dunas fofas seguram o carro
-		if global_position.y < -0.35:
-			alvo *= 0.55
+		alvo *= piso.x
 		var taxa := ACELERACAO if absf(gas) > 0.0 else 9.0
+		if turbo > 0.0:
+			alvo = 42.0
+			taxa = 60.0
 		velocidade = move_toward(velocidade, alvo, taxa * delta)
 	var fator := clampf(velocidade / 7.0, -1.0, 1.0)
 	rotate_y(-giro * (2.9 if derrapa else 2.1) * fator * delta)
 
-	var aderencia := (2.0 if derrapa else 9.0) if chao else 0.6
+	var aderencia := (minf(2.0, piso.y) if derrapa else piso.y) if chao else 0.6
 	var plano := Vector3(velocity.x, 0, velocity.z).lerp(frente * velocidade, 1.0 - exp(-aderencia * delta))
 	velocity.x = plano.x
 	velocity.z = plano.z
 	velocity.y -= GRAVIDADE * delta
+	if _lancamento > 0.0:
+		velocity.y = _lancamento
+		_lancamento = 0.0
+		floor_snap_length = 0.0
+		_no_chao = false
+	elif velocity.y <= 0.0:
+		floor_snap_length = 0.45
 	move_and_slide()
+	arena.interagir(self)
 
 	if is_on_wall():
 		velocidade = move_toward(velocidade, get_real_velocity().dot(frente), 60.0 * delta)
@@ -101,3 +120,4 @@ func _physics_process(delta: float) -> void:
 		global_transform = partida
 		velocity = Vector3.ZERO
 		velocidade = 0.0
+		turbo = 0.0

@@ -7,18 +7,22 @@ const Carro := preload("res://scripts/carro.gd")
 var carro: CharacterBody3D
 var camera := Camera3D.new()
 var _camera_livre := false
+var _ponto := Polygon2D.new()
+var _mapa := TextureRect.new()
 
 func _ready() -> void:
 	_acoes()
 	carro = Carro.new()
+	carro.arena = arena
 	carro.transform = arena.pontos_de_partida()[0]
 	add_child(carro)
 	camera.fov = 68.0
-	camera.far = 600.0
+	camera.far = 1100.0
 	add_child(camera)
 	camera.current = true
 	_seguir(1.0, true)
 	_interface()
+	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
 
@@ -39,6 +43,20 @@ func _acoes() -> void:
 func _interface() -> void:
 	var tela := CanvasLayer.new()
 	add_child(tela)
+	_mapa.texture = ImageTexture.create_from_image(arena.imagem_mapa())
+	_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mapa.size = Vector2(210, 210)
+	_mapa.anchor_left = 1.0
+	_mapa.anchor_right = 1.0
+	_mapa.offset_left = -226
+	_mapa.offset_right = -16
+	_mapa.offset_top = 16
+	_mapa.offset_bottom = 226
+	_mapa.modulate = Color(1, 1, 1, 0.9)
+	tela.add_child(_mapa)
+	_ponto.polygon = PackedVector2Array([Vector2(0, -9), Vector2(6, 7), Vector2(-6, 7)])
+	_ponto.color = Color("1f5fff")
+	_mapa.add_child(_ponto)
 	if DisplayServer.is_touchscreen_available():
 		_botoes_toque(tela)
 	else:
@@ -80,6 +98,10 @@ func _botoes_toque(tela: CanvasLayer) -> void:
 		botao.add_child(rotulo)
 
 func _process(delta: float) -> void:
+	var p := Vector2(carro.global_position.x, carro.global_position.z)
+	_ponto.position = (p / Relevo.RAIO_PAREDAO * 0.5 + Vector2(0.5, 0.5)) * _mapa.size
+	var f := -carro.global_transform.basis.z
+	_ponto.rotation = atan2(f.x, -f.z)
 	if not _camera_livre:
 		_seguir(delta, false)
 
@@ -102,11 +124,14 @@ func _capturar() -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
 	_camera_livre = true
 	var vistas := {
-		"01_geral": [Vector3(0, 150, 165), Vector3(0, 0, 0), 62.0],
-		"02_ponte": [Vector3(-30, 6, -40), Vector3(0, 6, -68), 70.0],
-		"03_lagoa": [Vector3(-66, 9, 56), Vector3(-30, 1, 26), 70.0],
-		"04_montanha": [Vector3(44, 13, 44), Vector3(0, 7, 0), 70.0],
+		"01_geral": [Vector3(0, 430, 330), Vector3(0, 0, 20), 62.0],
+		"02_canion": [Vector3(-84, 34, -66), Vector3(-142, 0, -145), 70.0],
+		"03_cidade": [Vector3(100, 30, -96), Vector3(162, 2, -156), 70.0],
+		"04_oasis": [Vector3(-80, 24, 214), Vector3(-148, 0, 148), 70.0],
 		"05_jogador": [Vector3.ZERO, Vector3.ZERO, 68.0],
+		"06_patio": [Vector3(-170, 28, 44), Vector3(-218, 0, -8), 70.0],
+		"07_tunel": [Vector3(52, 7, -158), Vector3(0, 4, -165), 70.0],
+		"08_lama_dunas": [Vector3(-10, 30, 150), Vector3(100, 0, 190), 75.0],
 	}
 	for nome in vistas:
 		var v: Array = vistas[nome]
@@ -116,7 +141,7 @@ func _capturar() -> void:
 		else:
 			camera.global_position = v[0]
 			camera.look_at(v[1])
-		for i in 20:
+		for i in 30:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
@@ -134,6 +159,10 @@ func _capturar() -> void:
 	Input.action_release("acelerar")
 	Input.action_release("direita")
 	print("distancia percorrida ", inicio.distance_to(carro.global_position))
+	await _trajeto("tunel", Vector3(34, 1, -161.5), PI * 0.5, 3.0)
+	await _trajeto("rampa do planalto", Vector3(150, 1, -218), PI * 0.5, 3.2)
+	await _trajeto("pista radial leste", Vector3(80, 1, 0), -PI * 0.5, 3.0)
+	await _trajeto("mola do canion", Vector3(-138, 1, -96), 0.0, 2.0)
 	await _trajeto("rampa leste da montanha", Vector3(48, 1, 0), PI * 0.5, 2.6)
 	await _trajeto("ponte ate o mirante", Vector3(0, 10, -18), 0.0, 3.9)
 	await _trajeto("rampa do mirante", Vector3(45, 1, -94), PI * 0.5, 2.7)

@@ -36,6 +36,11 @@ void fragment() {
 	vec3 rocha = mix(vec3(0.66, 0.29, 0.19), vec3(0.88, 0.52, 0.31), smoothstep(-0.3, 0.3, faixa));
 	rocha *= 0.92 + ruido(p * 0.8) * 0.16;
 
+	// regioes: vegetacao, sal rachado e lama
+	areia = mix(areia, vec3(0.53, 0.60, 0.30) * (0.85 + ruido(p * 0.5) * 0.3), COLOR.b * 0.85);
+	float rachas = smoothstep(0.06, 0.0, abs(ruido(p * 0.28) - 0.5));
+	areia = mix(areia, vec3(0.93, 0.90, 0.86) * (1.0 - rachas * 0.18), COLOR.r);
+	areia = mix(areia, mix(vec3(0.34, 0.21, 0.13), vec3(0.50, 0.33, 0.20), ruido(p * 0.3)), COLOR.g);
 	vec3 cor = mix(areia, rocha, inclinacao);
 	// areia molhada na beira da agua
 	cor *= mix(1.0, 0.68, smoothstep(-0.15, -0.55, pos_mundo.y));
@@ -43,5 +48,5 @@ void fragment() {
 	vec3 n = normalize(normal_mundo + vec3(dir.x, 0.0, dir.y) * cos(fase) * forca * plano * 0.16);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = pow(cor, vec3(2.2)); // cores escritas em sRGB
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mix(1.0, 0.35, COLOR.g);
 }

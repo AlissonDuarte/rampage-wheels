@@ -2,18 +2,19 @@
 ## Arena 1, "Parque do Deserto". Montada por codigo: mude as constantes e reabra a cena.
 extends Node3D
 
-const METADE := 150.0 # meio lado do terreno
-const CELULA := 2.0
-const RAIO_ESTRADA := 68.0
-const LARGURA_ESTRADA := 10.0
-const RAIO_PAREDAO := 108.0
-const ALTURA_MESA := 9.0
-const LAGOA := Vector2(-38, 33)
-const DUNAS := Vector2(36, 34)
+const METADE := 360.0 # meio lado do terreno
+const CELULA := 3.0
+const BLOCO := 30 # celulas por pedaco de terreno (descarta o que esta fora da tela)
+const ALTURA_MESA := Relevo.ALTURA_MESA
+const LAGOA := Relevo.LAGOA
+const Zonas := preload("res://scripts/zonas.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
-var _ruido := FastNoiseLite.new()
+var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
+var _quebraveis: Array = [] # [no, posicao, volta em]
+var _turbos: Array[Vector2] = []
+var _molas: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
 var _rochas: Array[ArrayMesh] = []
 var _formas_rocha: Array[Shape3D] = []
@@ -24,8 +25,6 @@ var _cabines: Array[Node3D] = []
 var _tempo := 0.0
 
 func _ready() -> void:
-	_ruido.seed = 7
-	_ruido.frequency = 0.02
 	_rng.seed = 2026
 	_mat_rocha.shader = load("res://shaders/rocha.gdshader")
 	for i in 6:
@@ -41,6 +40,13 @@ func _ready() -> void:
 	_obstaculos()
 	_saltos()
 	_vegetacao()
+	Zonas.canion(self)
+	Zonas.cidade(self)
+	Zonas.patio(self)
+	Zonas.floresta(self)
+	Zonas.tunel(self)
+	Zonas.dinamica(self)
+	Zonas.campo_aberto(self)
 	_parque()
 	_horizonte()
 	_bases()
@@ -81,99 +87,89 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- relevo
 
-## Sobe o relevo sem tapar os buracos (lagoa) onde a elevacao e zero.
-func _erguer(h: float, elevacao: float) -> float:
-	return h if elevacao <= 0.0 else maxf(h, elevacao)
-
 func altura(x: float, z: float) -> float:
-	var p := Vector2(x, z)
-	var r := p.length()
-	var n := _ruido.get_noise_2d(x, z)
-	var h := n * 0.5
-
-	# dunas
-	var peso := smoothstep(30.0, 10.0, p.distance_to(DUNAS))
-	h += peso * (sin((x * 0.6 + z * 0.8) * 0.30 + n * 3.0) * 1.3 + 1.0)
-
-	# lagoa rasa
-	h -= 1.5 * smoothstep(17.0, 6.0, p.distance_to(LAGOA) + _ruido.get_noise_2d(z * 3.0, x * 3.0) * 4.0)
-
-	# montanha central: rampas a leste, sul e oeste; paredao no resto
-	var ang := atan2(z, x)
-	var rampa := 0.0
-	for alvo in [0.0, PI * 0.5, PI]:
-		rampa = maxf(rampa, smoothstep(0.55, 0.28, absf(angle_difference(ang, alvo))))
-	var largura := lerpf(3.0, 27.0, rampa)
-	var borda := 16.0 + _ruido.get_noise_2d(x * 4.0, z * 4.0) * 2.0 * (1.0 - rampa)
-	h = _erguer(h, ALTURA_MESA * clampf(1.0 - (r - borda) / largura, 0.0, 1.0))
-
-	# mirante norte, no fim da ponte, com rampa para leste
-	var d_mirante := p.distance_to(Vector2(0, -94))
-	h = _erguer(h, ALTURA_MESA * clampf(1.0 - (d_mirante - 9.0) / 3.0, 0.0, 1.0))
-	if x >= 0.0 and x <= 42.0:
-		var lado := clampf(1.0 - (absf(z + 94.0) - 6.0) / 3.0, 0.0, 1.0)
-		h = _erguer(h, ALTURA_MESA * (1.0 - x / 42.0) * lado)
-
-	# pista nivelada
-	h = lerpf(h, 0.0, smoothstep(10.0, 6.0, absf(r - RAIO_ESTRADA)))
-
-	# paredao externo em degraus
-	var rb := r + _ruido.get_noise_2d(x * 2.5, z * 2.5) * 7.0
-	var muro := smoothstep(RAIO_PAREDAO - 3.0, RAIO_PAREDAO + 2.0, rb) * 7.0
-	muro += smoothstep(RAIO_PAREDAO + 8.0, RAIO_PAREDAO + 13.0, rb) * 8.0
-	return _erguer(h, muro)
+	return Relevo.altura(x, z)
 
 func _terreno() -> void:
 	var n := int(METADE * 2.0 / CELULA) + 1
-	var verts := PackedVector3Array()
-	var normais := PackedVector3Array()
-	var indices := PackedInt32Array()
+	var alturas := PackedFloat32Array()
+	alturas.resize(n * n)
 	for j in n:
 		for i in n:
-			var x := -METADE + i * CELULA
-			var z := -METADE + j * CELULA
-			verts.append(Vector3(x, altura(x, z), z))
-			var e := 0.7
-			normais.append(Vector3(altura(x - e, z) - altura(x + e, z), 2.0 * e, altura(x, z - e) - altura(x, z + e)).normalized())
-	for j in n - 1:
-		for i in n - 1:
-			var a := j * n + i
-			indices.append_array(PackedInt32Array([a, a + 1, a + n + 1, a, a + n + 1, a + n]))
-	var dados := []
-	dados.resize(Mesh.ARRAY_MAX)
-	dados[Mesh.ARRAY_VERTEX] = verts
-	dados[Mesh.ARRAY_NORMAL] = normais
-	dados[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/areia.gdshader")
-	Formas.no(self, mesh, mat)
-	Formas.corpo(self, mesh.create_trimesh_shape())
+	for bj in range(0, n - 1, BLOCO):
+		for bi in range(0, n - 1, BLOCO):
+			var larg := mini(BLOCO, n - 1 - bi) + 1
+			var comp := mini(BLOCO, n - 1 - bj) + 1
+			var verts := PackedVector3Array()
+			var normais := PackedVector3Array()
+			var cores := PackedColorArray()
+			var indices := PackedInt32Array()
+			for j in range(bj, bj + comp):
+				for i in range(bi, bi + larg):
+					var x := -METADE + i * CELULA
+					var z := -METADE + j * CELULA
+					verts.append(Vector3(x, alturas[j * n + i], z))
+					normais.append(Vector3(alturas[j * n + maxi(i - 1, 0)] - alturas[j * n + mini(i + 1, n - 1)], 2.0 * CELULA, alturas[maxi(j - 1, 0) * n + i] - alturas[mini(j + 1, n - 1) * n + i]).normalized())
+					cores.append(Relevo.zona(x, z))
+			for j in comp - 1:
+				for i in larg - 1:
+					var a := j * larg + i
+					indices.append_array(PackedInt32Array([a, a + 1, a + larg + 1, a, a + larg + 1, a + larg]))
+			var dados := []
+			dados.resize(Mesh.ARRAY_MAX)
+			dados[Mesh.ARRAY_VERTEX] = verts
+			dados[Mesh.ARRAY_NORMAL] = normais
+			dados[Mesh.ARRAY_COLOR] = cores
+			dados[Mesh.ARRAY_INDEX] = indices
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+			Formas.no(self, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Formas.corpo(self, mesh.create_trimesh_shape())
 
-func _estrada() -> void:
+## Fita no chao ao longo de uma linha (pistas e rio).
+func _fita(pontos: PackedVector2Array, largura: float, y: float, material: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var passos := 160
-	var metade := LARGURA_ESTRADA * 0.5
-	for k in passos:
-		var q: Array[Vector3] = []
-		var uv: Array[Vector2] = []
-		for s in [k, k + 1]:
-			var ang: float = TAU * s / passos
-			var dir := Vector3(cos(ang), 0, sin(ang))
-			for lado in 2:
-				var v: Vector3 = dir * (RAIO_ESTRADA - metade + lado * LARGURA_ESTRADA)
-				v.y = 0.07
-				q.append(v)
-				uv.append(Vector2(lado, ang * RAIO_ESTRADA))
-		for i in [0, 1, 3, 0, 3, 2]:
+	var comprimento := 0.0
+	var bordas: Array = []
+	for k in pontos.size():
+		var frente := (pontos[mini(k + 1, pontos.size() - 1)] - pontos[maxi(k - 1, 0)]).normalized()
+		var lado := Vector2(-frente.y, frente.x) * largura * 0.5
+		if k > 0:
+			comprimento += pontos[k].distance_to(pontos[k - 1])
+		var a := pontos[k] - lado
+		var b := pontos[k] + lado
+		bordas.append([Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), comprimento])
+	for k in pontos.size() - 1:
+		var q := [bordas[k][0], bordas[k][1], bordas[k + 1][0], bordas[k + 1][1]]
+		var uv := [Vector2(0, bordas[k][2]), Vector2(1, bordas[k][2]), Vector2(0, bordas[k + 1][2]), Vector2(1, bordas[k + 1][2])]
+		var ordem := [0, 1, 3, 0, 3, 2]
+		# mantem a face para cima em qualquer sentido da linha
+		if (q[3] - q[0]).cross(q[1] - q[0]).y < 0.0:
+			ordem = [0, 3, 1, 0, 2, 3]
+		for i in ordem:
 			st.set_normal(Vector3.UP)
 			st.set_uv(uv[i])
 			st.add_vertex(q[i])
+	Formas.no(self, st.commit(), material)
+
+func _estrada() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/estrada.gdshader")
-	Formas.no(self, st.commit(), mat)
+	for d in [[Relevo.ESTRADA_1, 10.0, 0.07], [Relevo.ESTRADA_2, 12.0, 0.075]]:
+		var pontos := PackedVector2Array()
+		var passos := int(TAU * d[0] / 4.0)
+		for k in passos + 1:
+			pontos.append(Vector2.from_angle(TAU * k / passos) * d[0])
+		_fita(pontos, d[1], d[2], mat)
+	for dir in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]:
+		var pontos := PackedVector2Array()
+		for k in 25:
+			pontos.append(dir * lerpf(Relevo.ESTRADA_1, Relevo.ESTRADA_2, k / 24.0))
+		_fita(pontos, 10.0, 0.085, mat)
 
 func _agua() -> void:
 	var m := PlaneMesh.new()
@@ -181,6 +177,13 @@ func _agua() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/agua.gdshader")
 	Formas.no(self, m, mat, Vector3(LAGOA.x, -0.45, LAGOA.y))
+	var pontos := PackedVector2Array()
+	for i in Relevo.RIO.size() - 1:
+		var passos := int(Relevo.RIO[i].distance_to(Relevo.RIO[i + 1]) / 5.0) + 1
+		for k in passos:
+			pontos.append(Relevo.RIO[i].lerp(Relevo.RIO[i + 1], float(k) / passos))
+	pontos.append(Relevo.RIO[Relevo.RIO.size() - 1])
+	_fita(pontos, 26.0, -0.47, mat)
 
 # ---------------------------------------------------------------- ponte
 
@@ -237,15 +240,15 @@ func _pedra(pos: Vector3, escala: Vector3, colide := true) -> void:
 		Formas.corpo(self, forma, pos, rot)
 
 func _paredoes() -> void:
-	var total := 92
+	var total := 232
 	for k in total:
 		var ang := TAU * k / total + _rng.randf_range(-0.02, 0.02)
 		var dir := Vector2(cos(ang), sin(ang))
-		var p := dir * _rng.randf_range(RAIO_PAREDAO, RAIO_PAREDAO + 4.0)
+		var p := dir * _rng.randf_range(Relevo.RAIO_PAREDAO, Relevo.RAIO_PAREDAO + 4.0)
 		var s := _rng.randf_range(3.5, 7.0)
 		_pedra(Vector3(p.x, altura(p.x, p.y) - 2.0, p.y), Vector3(s, s * _rng.randf_range(0.9, 1.7), s))
 		if k % 3 == 0:
-			var q := dir * _rng.randf_range(RAIO_PAREDAO + 16.0, RAIO_PAREDAO + 30.0)
+			var q := dir * _rng.randf_range(Relevo.RAIO_PAREDAO + 16.0, Relevo.RAIO_PAREDAO + 30.0)
 			var t := _rng.randf_range(7.0, 13.0)
 			_pedra(Vector3(q.x, altura(q.x, q.y) - 2.0, q.y), Vector3(t, t * _rng.randf_range(1.0, 1.9), t), false)
 	# blocos ao pe da montanha, entre as rampas
@@ -265,45 +268,30 @@ func _obstaculos() -> void:
 			var p: Vector2 = c + Vector2(_rng.randf_range(-3.5, 3.5), _rng.randf_range(-3.5, 3.5))
 			var s := _rng.randf_range(2.4, 3.2) if i == 0 else _rng.randf_range(0.9, 1.8)
 			_pedra(Vector3(p.x, altura(p.x, p.y) - 0.35 * s * 0.5, p.y), Vector3(s, s * _rng.randf_range(0.8, 1.25), s))
-	# caixotes e tambores
-	var madeira := Formas.mat(Color("d99a4e"))
-	var friso := Formas.mat(Color("8a5a34"))
-	for c in [Vector2(12, -52), Vector2(-44, -44), Vector2(56, -18), Vector2(-20, 58), Vector2(80, -12)]:
+	for c in [Vector2(12, -52), Vector2(-44, -44), Vector2(56, -18), Vector2(-20, 58), Vector2(80, -12), Vector2(-14, -40), Vector2(40, 16), Vector2(-58, 8), Vector2(6, 82), Vector2(74, -40)]:
 		for i in 3:
-			var x: float = c.x + (i - 1) * 2.3
-			var z: float = c.y + _rng.randf_range(-1.0, 1.0)
-			var pos := Vector3(x, altura(x, z) + 1.0, z)
-			Formas.caixa(self, Vector3(2, 2, 2), madeira, pos)
-			for dy in [-0.8, 0.8]:
-				Formas.caixa(self, Vector3(2.08, 0.22, 2.08), friso, pos + Vector3(0, dy, 0))
-			Formas.corpo(self, Formas.forma_caixa(Vector3(2, 2, 2)), pos)
-	for c in [Vector2(-14, -40), Vector2(40, 16), Vector2(-58, 8), Vector2(6, 82), Vector2(74, -40)]:
-		for i in 4:
-			var x: float = c.x + (i % 2) * 1.5 + _rng.randf_range(-0.2, 0.2)
-			var z: float = c.y + int(i / 2.0) * 1.5
-			var pos := Vector3(x, altura(x, z) + 0.8, z)
-			Formas.cilindro(self, 0.65, 0.65, 1.6, Formas.mat(Color("d8453b") if i % 2 == 0 else Color("2c8fb8"), 0.45), pos)
-			for dy in [-0.45, 0.45]:
-				Formas.cilindro(self, 0.7, 0.7, 0.12, Formas.mat(Color("f4efe6")), pos + Vector3(0, dy, 0))
-			Formas.corpo(self, Formas.forma_cilindro(0.65, 1.6), pos)
+			quebravel(c + Vector2((i - 1) * 2.3, _rng.randf_range(-1.0, 1.0)), c.x > 0.0)
 
 func _saltos() -> void:
+	for d in [[Vector2(38, -20), 40], [Vector2(-40, -20), -40], [Vector2(14, 46), 180], [Vector2(-18, -82), 90], [Vector2(78, 6), 0], [Vector2(-80, -6), 180], [Vector2(-52, 66), 55]]:
+		salto(d[0], d[1])
+
+## Rampa de madeira; sobe no sentido -Z antes do giro (em graus).
+func salto(p: Vector2, graus: float) -> void:
 	var madeira := Formas.mat(Color("c9824a"))
 	var faixa := Formas.mat(Color("ffc21f"), 0.6)
 	var mesh := Formas.cunha(7.0, 2.6, 9.0)
-	# [posicao, giro em graus]: o salto sobe no sentido -Z antes do giro
-	for d in [[Vector2(38, -20), 40], [Vector2(-40, -20), -40], [Vector2(14, 46), 180], [Vector2(-18, -82), 90], [Vector2(78, 6), 0], [Vector2(-80, -6), 180], [Vector2(-52, 66), 55]]:
-		var p: Vector2 = d[0]
-		var pos := Vector3(p.x, altura(p.x, p.y) - 0.05, p.y)
-		var rot := Vector3(0, deg_to_rad(d[1]), 0)
-		Formas.no(self, mesh, madeira, pos, rot)
-		Formas.corpo(self, mesh.create_trimesh_shape(), pos, rot)
-		var base := Basis(Vector3.UP, rot.y)
-		var inclina := atan(2.6 / 9.0)
-		for t in [-0.25, 0.1]:
-			var local := Vector3(0, 1.3 - t * 2.6 + 0.04, t * 9.0)
-			var mi := Formas.caixa(self, Vector3(7.02, 0.06, 0.8), faixa, pos + base * local)
-			mi.basis = base * Basis(Vector3.RIGHT, inclina)
+	var pos := Vector3(p.x, altura(p.x, p.y) - 0.05, p.y)
+	var rot := Vector3(0, deg_to_rad(graus), 0)
+	Formas.no(self, mesh, madeira, pos, rot)
+	Formas.corpo(self, mesh.create_trimesh_shape(), pos, rot)
+	var base := Basis(Vector3.UP, rot.y)
+	var inclina := atan(2.6 / 9.0)
+	for t in [-0.25, 0.1]:
+		var local := Vector3(0, 1.3 - t * 2.6 + 0.04, t * 9.0)
+		var mi := Formas.caixa(self, Vector3(7.02, 0.06, 0.8), faixa, pos + base * local)
+		mi.basis = base * Basis(Vector3.RIGHT, inclina)
+	marca(p, 4.0, Color("c9824a"))
 
 # ---------------------------------------------------------------- vegetacao
 
@@ -365,6 +353,7 @@ func _capim(centros: Array, raio: float, por_centro: int, alt: float, cor: Color
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = Formas.mat(cor)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 
 func _vegetacao() -> void:
@@ -377,12 +366,6 @@ func _vegetacao() -> void:
 	for i in 18:
 		juncos.append(LAGOA + Vector2.from_angle(TAU * i / 18.0) * _rng.randf_range(10.5, 13.5))
 	_capim(juncos, 1.2, 14, 2.2, Color("5c8f45"))
-	var tufos := []
-	while tufos.size() < 130:
-		var p := Vector2(_rng.randf_range(-100, 100), _rng.randf_range(-100, 100))
-		if p.length() < 100.0 and p.length() > 24.0 and absf(p.length() - RAIO_ESTRADA) > 8.0 and p.distance_to(LAGOA) > 15.0:
-			tufos.append(p)
-	_capim(tufos, 0.7, 9, 0.8, Color("8d9a4a"))
 
 # ---------------------------------------------------------------- identidade: parque e baloes
 
@@ -472,15 +455,15 @@ func _varal(a: Vector3, b: Vector3) -> void:
 		anterior = p
 
 func _parque() -> void:
-	_roda_gigante(Vector3(92, 13, 104), 20.0)
-	_tenda(Vector3(-106, 13, 88), 11.0, Color("f0423c"))
-	_tenda(Vector3(-126, 14, 62), 8.0, Color("2f7df6"))
-	_tenda(Vector3(20, 14, -134), 10.0, Color("a55bf0"))
+	_roda_gigante(Vector3(212, 13, 238), 30.0)
+	_tenda(Vector3(-262, 13, 217), 18.0, Color("f0423c"))
+	_tenda(Vector3(-304, 14, 150), 13.0, Color("2f7df6"))
+	_tenda(Vector3(48, 14, -325), 16.0, Color("a55bf0"))
 	var i := 0
-	for d in [[-70, 30, -112, 6.0], [118, 34, -40, 7.0], [-124, 28, 0, 5.0], [30, 40, 130, 6.5], [-40, 46, -150, 8.0], [130, 38, 44, 5.0]]:
+	for d in [[-170, 50, -270, 12.0], [300, 56, -100, 14.0], [-320, 46, 0, 10.0], [70, 64, 330, 13.0], [-100, 70, -360, 16.0], [320, 60, 110, 11.0]]:
 		_balao_gigante(Vector3(d[0], d[1], d[2]), d[3], CORES_EQUIPE[i % 5], i * 1.7)
 		i += 1
-	_varal(Vector3(-9, 6, -68 - 8), Vector3(-9, 6, -60))
+	_varal(Vector3(-9, 6, -76), Vector3(-9, 6, -60))
 	_varal(Vector3(-80, 7, -18), Vector3(-56, 7, -12))
 	_varal(Vector3(56, 7, 12), Vector3(80, 7, 18))
 	_varal(Vector3(-10, 8, 74), Vector3(14, 8, 76))
@@ -521,14 +504,14 @@ func _catavento(pos: Vector3, alt: float) -> void:
 	_girantes.append([pas, Vector3(0, 0, 1), 1.4])
 
 func _horizonte() -> void:
-	_torre(Vector3(-112, 13, -70), 34.0)
-	_torre(Vector3(116, 13, -84), 28.0)
-	_torre(Vector3(-60, 13, 122), 30.0)
-	for p in [Vector3(-30, 14, -128), Vector3(-10, 14, -136), Vector3(124, 14, -8)]:
+	_torre(Vector3(-270, 13, -170), 55.0)
+	_torre(Vector3(280, 13, -205), 46.0)
+	_torre(Vector3(-145, 13, 295), 50.0)
+	for p in [Vector3(-72, 14, -312), Vector3(-24, 14, -330), Vector3(315, 14, -20)]:
 		_catavento(p, 22.0)
 	# reservatorios brancos
 	var branco := Formas.mat(Color("f1ebe0"), 0.5)
-	for d in [[Vector3(58, 14, -124), 6.0], [Vector3(74, 14, -112), 4.5]]:
+	for d in [[Vector3(140, 14, -300), 9.0], [Vector3(178, 14, -272), 7.0]]:
 		var p: Vector3 = d[0]
 		var r: float = d[1]
 		for x in [-0.6, 0.6]:
@@ -541,9 +524,7 @@ func _horizonte() -> void:
 
 func pontos_de_partida() -> Array[Transform3D]:
 	var lista: Array[Transform3D] = []
-	for i in 5:
-		var ang := PI * 0.5 + TAU * i / 5.0
-		var p := Vector2(cos(ang), sin(ang)) * 86.0
+	for p in Relevo.PARTIDAS:
 		var pos := Vector3(p.x, altura(p.x, p.y) + 1.0, p.y)
 		lista.append(Transform3D(Basis(Vector3.UP, atan2(p.x, p.y)), pos))
 	return lista
@@ -578,13 +559,142 @@ func _balao_poder(pos: Vector3, cor: Color, raio: float) -> void:
 func _baloes_magicos() -> void:
 	# azul utilitario, vermelho belico, verde ajuda, roxo especial
 	var cores := [Color("2fa8ff"), Color("ff4a3d"), Color("3ee07a"), Color("b45cff")]
-	for i in 12:
-		var ang := TAU * i / 12.0 + 0.26
-		var raio := 68.0 if i % 2 == 0 else 40.0
-		var p := Vector2(cos(ang), sin(ang)) * raio
+	var i := 0
+	for p in [Vector2(62, 27), Vector2(-27, 62), Vector2(-62, -27), Vector2(27, -62), Vector2(34, 22), Vector2(-25, -31),
+			Relevo.CANION + Vector2(-20, -18), Relevo.CANION + Vector2(14, 34), Relevo.CIDADE, Relevo.PATIO + Vector2(7, 3),
+			Relevo.OASIS, Relevo.TUNEL, Relevo.PLANALTO, Relevo.LAMA, Relevo.SAL, Relevo.DUNAS,
+			Vector2(165, 4), Vector2(4, 165), Vector2(-165, 4), Vector2(200, -70), Vector2(-200, 100), Vector2(70, 130), Vector2(-60, -200), Vector2(120, 30)]:
 		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), cores[i % 4], 0.9)
+		i += 1
 	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Color("ffc21f"), 1.5)
 	Formas.anel(self, 3.2, 4.0, Formas.mat(Color("ffc21f"), 0.5, 0.8), Vector3(0, ALTURA_MESA + 0.12, 0))
+
+# ---------------------------------------------------------------- interacao
+
+func marca(p: Vector2, raio: float, cor: Color) -> void:
+	_marcas.append([p, raio, cor])
+
+## Ponto bom para por cobertura: fora de pistas, agua, bases e regioes ja construidas.
+func livre(p: Vector2, folga: float) -> bool:
+	if Relevo.estrada(p) < folga or Relevo.rio(p) < 12.0 + folga:
+		return false
+	for d in [[Relevo.CANION, 66.0], [Relevo.CIDADE, 52.0], [Relevo.PATIO, 50.0], [Relevo.OASIS, 52.0], [Relevo.TUNEL, 30.0], [Relevo.SAL, 45.0], [Relevo.LAMA, 30.0], [Relevo.PLANALTO, 62.0], [LAGOA, 18.0], [Vector2.ZERO, 80.0]]:
+		if p.distance_to(d[0]) < d[1]:
+			return false
+	# rampa do mirante desimpedida
+	if p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(0, -94), Vector2(52, -94))) < 14.0:
+		return false
+	for q in Relevo.PARTIDAS:
+		if p.distance_to(q) < 30.0:
+			return false
+	return true
+
+## Caixote ou tambor: o carro passa por cima e ele se parte; volta depois.
+func quebravel(p: Vector2, caixote: bool) -> void:
+	var n := Node3D.new()
+	n.position = Vector3(p.x, altura(p.x, p.y), p.y)
+	add_child(n)
+	if caixote:
+		Formas.caixa(n, Vector3(1.8, 1.8, 1.8), Formas.mat(Color("d99a4e")), Vector3(0, 0.9, 0))
+		for y in [0.2, 1.6]:
+			Formas.caixa(n, Vector3(1.88, 0.2, 1.88), Formas.mat(Color("8a5a34")), Vector3(0, y, 0))
+	else:
+		Formas.cilindro(n, 0.65, 0.65, 1.6, Formas.mat(Color("d8453b"), 0.45), Vector3(0, 0.8, 0))
+		for y in [0.35, 1.25]:
+			Formas.cilindro(n, 0.7, 0.7, 0.12, Formas.mat(Color("f4efe6")), Vector3(0, y, 0))
+	_quebraveis.append([n, p, 0.0])
+
+func turbo(p: Vector2, ang: float) -> void:
+	var y := altura(p.x, p.y) + 0.12
+	var mat := Formas.mat(Color("35e0ff"), 0.4, 2.0)
+	var dir := Vector3(cos(ang), 0, sin(ang))
+	for k in 3:
+		var c := Vector3(p.x, y, p.y) + dir * (k - 1) * 2.2
+		for lado in [-1.0, 1.0]:
+			Formas.barra(self, c + dir * 0.9, c + dir.cross(Vector3.UP) * 2.6 * lado - dir * 0.6, 0.16, mat)
+	_turbos.append(p)
+
+func mola(p: Vector2) -> void:
+	var y := altura(p.x, p.y)
+	Formas.cilindro(self, 3.0, 3.4, 0.3, Formas.mat(Color("3b4252")), Vector3(p.x, y + 0.1, p.y), Vector3.ZERO, 24)
+	Formas.anel(self, 1.9, 2.6, Formas.mat(Color("ff4fb0"), 0.4, 1.6), Vector3(p.x, y + 0.28, p.y))
+	_molas.append(p)
+	marca(p, 3.0, Color("ff4fb0"))
+
+## Chamado pelo carro a cada passo.
+func interagir(carro: CharacterBody3D) -> void:
+	var p := Vector2(carro.global_position.x, carro.global_position.z)
+	var agora := Time.get_ticks_msec() / 1000.0
+	for q in _quebraveis:
+		if q[0].visible:
+			if p.distance_squared_to(q[1]) < 5.8 and absf(carro.global_position.y - q[0].position.y) < 2.5:
+				q[0].visible = false
+				q[2] = agora + 20.0
+				_estilhacar(q[0].position)
+		elif agora > q[2] and p.distance_to(q[1]) > 15.0:
+			q[0].visible = true
+	if carro.is_on_floor():
+		for t in _turbos:
+			if p.distance_squared_to(t) < 14.0:
+				carro.turbo = 1.6
+		for m in _molas:
+			if p.distance_squared_to(m) < 9.0:
+				carro.lancar(17.0)
+
+func _estilhacar(pos: Vector3) -> void:
+	var mat := Formas.mat(Color("c98a48"))
+	for i in 8:
+		var caco := Formas.caixa(self, Vector3(0.5, 0.18, 0.7), mat, pos + Vector3(0, 1, 0))
+		var fim := pos + Vector3(randf_range(-4, 4), 0.1, randf_range(-4, 4))
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(caco, "position", fim, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(caco, "rotation", Vector3(randf() * 6.0, randf() * 6.0, randf() * 6.0), 0.6)
+		tw.chain().tween_property(caco, "scale", Vector3.ZERO, 0.4).set_delay(0.6)
+		tw.chain().tween_callback(caco.queue_free)
+
+## Como o chao muda a direcao: x = fator de velocidade, y = aderencia.
+func terreno_em(pos: Vector3) -> Vector2:
+	var p := Vector2(pos.x, pos.z)
+	if pos.y < -0.4:
+		return Vector2(0.62, 6.0) # agua
+	if pos.y < 1.5 and Relevo.estrada(p) < 0.0:
+		return Vector2(1.15, 11.0) # asfalto
+	var z := Relevo.zona(p.x, p.y)
+	if z.g > 0.5:
+		return Vector2(0.55, 3.5) # lama
+	if z.r > 0.5:
+		return Vector2(1.12, 2.2) # sal: rapido e escorregadio
+	if p.distance_to(Relevo.DUNAS) < 80.0:
+		return Vector2(0.88, 6.0)
+	return Vector2(1.0, 9.0)
+
+## Minimapa: um pixel por 3 m.
+func imagem_mapa() -> Image:
+	var lado := int(Relevo.RAIO_PAREDAO * 2.0 / 3.0)
+	var img := Image.create_empty(lado, lado, false, Image.FORMAT_RGBA8)
+	for j in lado:
+		for i in lado:
+			var p := Vector2(i, j) * 3.0 - Vector2.ONE * Relevo.RAIO_PAREDAO
+			if p.length() > Relevo.RAIO_PAREDAO:
+				continue
+			var h := altura(p.x, p.y)
+			var z := Relevo.zona(p.x, p.y)
+			var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("6e4a30"), z.g)
+			if h > 3.0:
+				cor = Color("b5663d")
+			if h < -0.45:
+				cor = Color("3fb4c4")
+			if Relevo.estrada(p) < 0.0:
+				cor = Color("4a4652")
+			img.set_pixel(i, j, cor)
+	for m in _marcas:
+		var c: Vector2 = (m[0] + Vector2.ONE * Relevo.RAIO_PAREDAO) / 3.0
+		var r: float = maxf(m[1] / 3.0, 1.0)
+		for j in range(int(c.y - r), int(c.y + r) + 1):
+			for i in range(int(c.x - r), int(c.x + r) + 1):
+				if i >= 0 and j >= 0 and i < lado and j < lado and Vector2(i, j).distance_to(c) <= r:
+					img.set_pixel(i, j, m[2])
+	return img
 
 # ---------------------------------------------------------------- luz e ceu
 
