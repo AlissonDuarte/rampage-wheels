@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 func _seguir(delta: float, imediato: bool) -> void:
 	var frente := -carro.global_transform.basis.z
 	var olhar := carro.global_position + Vector3(0, 2.0, 0)
-	var alvo := olhar - frente * 10.5 + Vector3(0, 3.6, 0)
+	var alvo := olhar - frente * 8.6 + Vector3(0, 3.1, 0)
 	# nao deixa a camera entrar nas rochas
 	var consulta := PhysicsRayQueryParameters3D.create(olhar, alvo)
 	consulta.exclude = [carro.get_rid()]
@@ -118,6 +118,17 @@ func _capturar() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
 		print("foto ", nome, " fps=", Engine.get_frames_per_second(), " desenhos=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	# retratos do carro
+	_camera_livre = true
+	camera.fov = 40.0
+	for foto in [["11_carro_frente", Vector3(4.6, 2.6, -5.6)], ["12_carro_traseira", Vector3(-4.2, 3.2, 6.0)]]:
+		camera.global_position = carro.global_position + carro.global_basis * foto[1]
+		camera.look_at(carro.global_position + Vector3(0, 0.9, 0))
+		for i in 20:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join(foto[0] + ".png"))
+	camera.fov = 68.0
 	# direcao: acelera da base e depois vira
 	_camera_livre = false
 	var inicio := carro.global_position

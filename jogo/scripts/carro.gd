@@ -10,6 +10,8 @@ var velocidade := 0.0
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
 var _lancamento := 0.0
+var _giro_roda := 0.0
+var _esterco := 0.0
 var _chamas: Array[MeshInstance3D] = []
 var partida := Transform3D()
 var _visual := Node3D.new()
@@ -33,41 +35,20 @@ func _ready() -> void:
 	_montar()
 	partida = global_transform
 
+## O modelo vem de arte/carro.py (Blender).
 func _montar() -> void:
-	var azul := Formas.mat(Color("2f7df6"), 0.35)
-	var escuro := Formas.mat(Color("22242e"), 0.7)
-	var metal := Formas.mat(Color("b9c1cc"), 0.3)
-	var laranja := Formas.mat(Color("ff9a1f"), 0.4)
-	Formas.caixa(_visual, Vector3(1.9, 0.6, 3.4), azul, Vector3(0, 0.85, 0))
-	Formas.caixa(_visual, Vector3(1.5, 0.4, 1.2), azul, Vector3(0, 1.3, -0.95), Vector3(-0.12, 0, 0))
-	Formas.caixa(_visual, Vector3(1.6, 0.5, 0.15), Formas.mat(Color("9fe4ff"), 0.15), Vector3(0, 1.5, -0.3), Vector3(-0.35, 0, 0))
-	Formas.caixa(_visual, Vector3(2.0, 0.3, 0.5), escuro, Vector3(0, 0.65, -1.85))
-	Formas.caixa(_visual, Vector3(0.35, 0.06, 1.25), laranja, Vector3(0, 1.53, -0.95), Vector3(-0.12, 0, 0))
-	for x in [-0.6, 0.6]:
-		Formas.esfera(_visual, 0.18, Formas.mat(Color("fff2b0"), 0.3, 2.0), Vector3(x, 0.95, -1.72))
-		Formas.cilindro(_visual, 0.16, 0.2, 0.8, metal, Vector3(x, 0.95, 1.85), Vector3(PI * 0.5, 0, 0))
+	var modelo: Node3D = preload("res://modelos/carro.glb").instantiate()
+	_visual.add_child(modelo)
+	for nome in ["roda_fe", "roda_fd", "roda_te", "roda_td"]:
+		var roda: Node3D = modelo.find_child(nome, true, false)
+		_rodas.append(roda)
 	# fogo dos escapamentos, so aparece no turbo
 	for x in [-0.6, 0.6]:
-		for d in [[Color("ff8a1f"), 0.26, 1.6], [Color("fff2b0"), 0.14, 0.9]]:
-			var chama := Formas.cilindro(_visual, 0.0, d[1], d[2], Formas.mat(d[0], 0.5, 3.0), Vector3(x, 0.95, 2.25 + d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
+		for d in [[Color("ff8a1f"), 0.2, 1.5], [Color("fff2b0"), 0.1, 0.85]]:
+			var chama := Formas.cilindro(_visual, 0.0, d[1], d[2], Formas.mat(d[0], 0.5, 3.0), Vector3(x, 0.95, 2.22 + d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
 			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chama.visible = false
 			_chamas.append(chama)
-	# torre do atirador
-	Formas.cilindro(_visual, 0.55, 0.65, 0.35, metal, Vector3(0, 1.35, 0.7))
-	Formas.esfera(_visual, 0.42, laranja, Vector3(0, 1.7, 0.7))
-	Formas.cilindro(_visual, 0.17, 0.2, 1.6, escuro, Vector3(0, 1.75, -0.15), Vector3(PI * 0.5, 0, 0))
-	for x in [-1.15, 1.15]:
-		for z in [-1.2, 1.2]:
-			var pivo := Node3D.new()
-			pivo.position = Vector3(x, 0.62, z)
-			_visual.add_child(pivo)
-			var roda := Node3D.new()
-			pivo.add_child(roda)
-			Formas.cilindro(roda, 0.62, 0.62, 0.55, escuro, Vector3.ZERO, Vector3(0, 0, PI * 0.5), 16)
-			Formas.cilindro(roda, 0.28, 0.28, 0.6, metal, Vector3.ZERO, Vector3(0, 0, PI * 0.5), 8)
-			Formas.caixa(roda, Vector3(0.62, 0.12, 0.6), laranja)
-			_rodas.append(roda)
 
 ## Faixa de setas: tranco imediato e velocidade extra por alguns segundos.
 func acelerar_turbo() -> void:
@@ -133,8 +114,11 @@ func _physics_process(delta: float) -> void:
 	for chama in _chamas:
 		chama.visible = turbo > 0.0
 		chama.scale = Vector3(1.0, randf_range(0.75, 1.35), 1.0)
-	for r in _rodas:
-		r.rotate_x(-velocidade * delta / 0.62)
+	_giro_roda = fposmod(_giro_roda - velocidade * delta / 0.66, TAU)
+	_esterco = lerpf(_esterco, -giro * 0.45, 1.0 - exp(-10.0 * delta))
+	for i in _rodas.size():
+		# as duas primeiras sao as dianteiras: tambem viram
+		_rodas[i].rotation = Vector3(_giro_roda, _esterco if i < 2 else 0.0, 0.0)
 
 	if Input.is_action_just_pressed("reiniciar") or global_position.y < -20.0:
 		global_transform = partida
