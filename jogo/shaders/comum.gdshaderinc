@@ -1,7 +1,12 @@
 // Texturas reais usadas como grao e relevo por cima das cores do mapa.
 #define AMOSTRA filter_linear_mipmap_anisotropic, repeat_enable
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// sem sin(): com coordenadas grandes ele criava quadrados marcados no chao e na agua
+float hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
 float ruido(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
