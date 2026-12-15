@@ -157,6 +157,24 @@ func _capturar() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(pasta.path_join("17_esteira.png"))
 	carro.global_transform = na_base
+	# terceiro carro
+	carro.trocar_modelo()
+	camera.fov = 40.0
+	for foto in [["18_interceptador_frente", Vector3(6.0, 3.4, -7.2)], ["19_interceptador_traseira", Vector3(-5.4, 3.8, 7.6)]]:
+		camera.global_position = carro.global_position + carro.global_basis * foto[1]
+		camera.look_at(carro.global_position + Vector3(0, 1.0, 0))
+		for i in 20:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join(foto[0] + ".png"))
+	_seguir(1.0, true)
+	for i in 20:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join("20_interceptador_jogo.png"))
+	# volta ao tanque para os testes de direcao
+	carro.trocar_modelo()
+	carro.trocar_modelo()
 	var outro: Node3D = preload("res://modelos/carro.glb").instantiate()
 	add_child(outro)
 	outro.global_transform = carro.global_transform.translated_local(Vector3(5.6, 0, 0))

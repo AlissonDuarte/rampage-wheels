@@ -14,6 +14,9 @@ const MODELOS := [
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4},
+	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
+		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8},
 ]
 # caminho da esteira em (frente, altura); igual ao de arte/tanque.py
 const BITOLA := 1.55
@@ -48,7 +51,7 @@ func _ready() -> void:
 	_montar()
 	partida = global_transform
 
-## Os modelos vem de arte/carro.py e arte/chibi.py (Blender).
+## Os modelos vem de arte/carro.py, tanque.py e interceptador.py (Blender).
 func _montar() -> void:
 	for filho in _visual.get_children():
 		filho.queue_free()
