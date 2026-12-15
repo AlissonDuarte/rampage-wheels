@@ -32,7 +32,7 @@ func _acoes() -> void:
 	var mapa := {
 		"acelerar": [KEY_W, KEY_UP], "frear": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R],
+		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R], "trocar": [KEY_C],
 	}
 	for nome in mapa:
 		if not InputMap.has_action(nome):
@@ -128,6 +128,21 @@ func _capturar() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(pasta.path_join(foto[0] + ".png"))
+	# retratos do segundo carro
+	carro.trocar_modelo()
+	camera.fov = 40.0
+	for foto in [["13_chibi_frente", Vector3(3.6, 2.2, -4.4)], ["14_chibi_traseira", Vector3(-3.3, 2.6, 4.8)]]:
+		camera.global_position = carro.global_position + carro.global_basis * foto[1]
+		camera.look_at(carro.global_position + Vector3(0, 0.8, 0))
+		for i in 20:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join(foto[0] + ".png"))
+	_seguir(1.0, true)
+	for i in 20:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join("15_chibi_jogo.png"))
 	camera.fov = 68.0
 	# direcao: acelera da base e depois vira
 	_camera_livre = false

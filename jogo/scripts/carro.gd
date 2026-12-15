@@ -5,8 +5,17 @@ const VEL_MAX := 27.0
 const VEL_RE := 9.0
 const ACELERACAO := 17.0
 const GRAVIDADE := 26.0
+# fogo = bocas de escape; raio_roda em metros (gira a roda na velocidade certa)
+const MODELOS := [
+	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
+		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2},
+	{"nome": "Chibi Blindado", "cena": preload("res://modelos/chibi.glb"), "raio_roda": 0.48, "raio_corpo": 0.82, "comprimento": 2.7,
+		"fogo": [Vector3(0, 1.14, 1.27)], "largura_fogo": 0.3},
+]
 
 var velocidade := 0.0
+var modelo := 0
+var _colisao := CollisionShape3D.new()
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
 var _lancamento := 0.0
@@ -20,14 +29,8 @@ var _no_chao := false
 var _subida := 0.0
 
 func _ready() -> void:
-	var cs := CollisionShape3D.new()
-	var forma := CapsuleShape3D.new()
-	forma.radius = 0.95
-	forma.height = 3.6
-	cs.shape = forma
-	cs.rotation.x = PI * 0.5
-	cs.position.y = 0.95
-	add_child(cs)
+	_colisao.rotation.x = PI * 0.5
+	add_child(_colisao)
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.45
 	floor_constant_speed = true
@@ -35,20 +38,33 @@ func _ready() -> void:
 	_montar()
 	partida = global_transform
 
-## O modelo vem de arte/carro.py (Blender).
+## Os modelos vem de arte/carro.py e arte/chibi.py (Blender).
 func _montar() -> void:
-	var modelo: Node3D = preload("res://modelos/carro.glb").instantiate()
-	_visual.add_child(modelo)
+	for filho in _visual.get_children():
+		filho.queue_free()
+	_rodas.clear()
+	_chamas.clear()
+	var dados: Dictionary = MODELOS[modelo]
+	var no: Node3D = dados.cena.instantiate()
+	_visual.add_child(no)
 	for nome in ["roda_fe", "roda_fd", "roda_te", "roda_td"]:
-		var roda: Node3D = modelo.find_child(nome, true, false)
-		_rodas.append(roda)
+		_rodas.append(no.find_child(nome, true, false))
+	var forma := CapsuleShape3D.new()
+	forma.radius = dados.raio_corpo
+	forma.height = dados.comprimento
+	_colisao.shape = forma
+	_colisao.position.y = dados.raio_corpo
 	# fogo dos escapamentos, so aparece no turbo
-	for x in [-0.6, 0.6]:
-		for d in [[Color("ff8a1f"), 0.2, 1.5], [Color("fff2b0"), 0.1, 0.85]]:
-			var chama := Formas.cilindro(_visual, 0.0, d[1], d[2], Formas.mat(d[0], 0.5, 3.0), Vector3(x, 0.95, 2.22 + d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
+	for boca in dados.fogo:
+		for d in [[Color("ff8a1f"), 1.0, 1.5], [Color("fff2b0"), 0.5, 0.85]]:
+			var chama := Formas.cilindro(_visual, 0.0, d[1] * dados.largura_fogo, d[2], Formas.mat(d[0], 0.5, 3.0), boca + Vector3(0, 0, d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
 			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chama.visible = false
 			_chamas.append(chama)
+
+func trocar_modelo() -> void:
+	modelo = (modelo + 1) % MODELOS.size()
+	_montar()
 
 ## Faixa de setas: tranco imediato e velocidade extra por alguns segundos.
 func acelerar_turbo() -> void:
@@ -114,11 +130,14 @@ func _physics_process(delta: float) -> void:
 	for chama in _chamas:
 		chama.visible = turbo > 0.0
 		chama.scale = Vector3(1.0, randf_range(0.75, 1.35), 1.0)
-	_giro_roda = fposmod(_giro_roda - velocidade * delta / 0.66, TAU)
+	_giro_roda = fposmod(_giro_roda - velocidade * delta / float(MODELOS[modelo].raio_roda), TAU)
 	_esterco = lerpf(_esterco, -giro * 0.45, 1.0 - exp(-10.0 * delta))
 	for i in _rodas.size():
 		# as duas primeiras sao as dianteiras: tambem viram
 		_rodas[i].rotation = Vector3(_giro_roda, _esterco if i < 2 else 0.0, 0.0)
+
+	if Input.is_action_just_pressed("trocar"):
+		trocar_modelo()
 
 	if Input.is_action_just_pressed("reiniciar") or global_position.y < -20.0:
 		global_transform = partida

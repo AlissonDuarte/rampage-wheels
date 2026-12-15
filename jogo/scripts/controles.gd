@@ -9,6 +9,7 @@ const BOTOES := [
 	["frear", -130.0, 68.0, 42.0, Color("ff5a4d"), "FREIO/RÉ"],
 	["acelerar", 134.0, 72.0, 48.0, Color("3ee07a"), "ACELERA"],
 	["reiniciar", 222.0, 50.0, 32.0, Color("9fc8ff"), "BASE"],
+	["trocar", 296.0, 50.0, 32.0, Color("c9a2ff"), "CARRO"],
 ]
 
 var _dedos := {} # id do toque -> nome da acao, ou "direcao"
@@ -108,6 +109,12 @@ func _icone(nome: String, c: Vector2, t: float, cor: Color) -> void:
 					var f := i / 8.0
 					p.append(c + Vector2(dx * t + sin(f * TAU) * t * 0.35, lerpf(-t, t * 0.8, f)))
 				draw_polyline(p, cor, w, true)
+		"trocar": # duas setas em sentidos opostos
+			for d in [[-0.4, 1.0], [0.45, -1.0]]:
+				var y: float = d[0] * t
+				var sentido: float = d[1]
+				draw_line(c + Vector2(-t, y), c + Vector2(t, y), cor, w, true)
+				draw_polyline(PackedVector2Array([c + Vector2(sentido * t * 0.4, y - t * 0.45), c + Vector2(sentido * t, y), c + Vector2(sentido * t * 0.4, y + t * 0.45)]), cor, w, true)
 		"reiniciar": # casa
 			draw_polyline(PackedVector2Array([c + Vector2(-t, 0), c + Vector2(0, -t), c + Vector2(t, 0)]), cor, w, true)
 			draw_rect(Rect2(c + Vector2(-t * 0.6, 0), Vector2(t * 1.2, t * 0.8)), cor, false, w)
