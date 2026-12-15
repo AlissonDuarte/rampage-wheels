@@ -201,18 +201,23 @@ func _testar_toque(pasta: String) -> void:
 	for i in 20:
 		await get_tree().physics_frame
 	var frente := -carro.global_transform.basis.z
-	_dedo(0, c._acelerador().get_center(), true)
-	_dedo(1, c._centro_volante() + Vector2(60, 0), true)
+	var livre := Vector2(250, 420) # ponto qualquer sem botao
+	_dedo(0, c.centro("acelerar"), true)
+	_dedo(1, livre, true)
+	var arrasto := InputEventScreenDrag.new()
+	arrasto.index = 1
+	arrasto.position = livre + Vector2(70, 0)
+	get_viewport().push_input(arrasto, true)
 	for i in 60:
 		await get_tree().physics_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(pasta.path_join("10_controles.png"))
-	print("toque: vel=%.1f curva=%.0f graus volante=%.2f" % [carro.velocidade, rad_to_deg(frente.signed_angle_to(-carro.global_transform.basis.z, Vector3.UP)), Input.get_axis("esquerda", "direita")])
-	_dedo(0, c._acelerador().get_center(), false)
-	_dedo(1, c._centro_volante(), false)
+	print("toque: vel=%.1f curva=%.0f graus direcao=%.2f" % [carro.velocidade, rad_to_deg(frente.signed_angle_to(-carro.global_transform.basis.z, Vector3.UP)), Input.get_axis("esquerda", "direita")])
+	_dedo(0, c.centro("acelerar"), false)
+	_dedo(1, livre, false)
 	print("soltou: acelerar=", Input.is_action_pressed("acelerar"), " direcao=", Input.get_axis("esquerda", "direita"))
-	_dedo(2, c._freio().get_center(), true)
+	_dedo(2, c.centro("frear"), true)
 	for i in 110:
 		await get_tree().physics_frame
 	print("freio/re: vel=%.1f" % carro.velocidade)
-	_dedo(2, c._freio().get_center(), false)
+	_dedo(2, c.centro("frear"), false)

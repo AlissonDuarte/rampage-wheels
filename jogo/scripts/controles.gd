@@ -1,42 +1,33 @@
-## Controles na tela: volante, pedais, derrapagem e voltar a base.
-## Funciona com varios dedos ou com o mouse; no teclado, as pecas apenas acompanham.
+## Botoes ao lado do velocimetro. A direcao nao tem desenho: deslizar o dedo para os
+## lados, em qualquer ponto livre da tela, vira o carro. O teclado continua valendo.
 extends Control
 
-const RAIO_VOLANTE := 108.0
+const CURSO_DIRECAO := 90.0 # pixels de deslize para virar tudo
+# nome da acao, deslocamento do centro da tela, altura a partir de baixo, raio, cor, rotulo
+const BOTOES := [
+	["derrapar", -214.0, 50.0, 32.0, Color("ffc21f"), "DRIFT"],
+	["frear", -130.0, 68.0, 42.0, Color("ff5a4d"), "FREIO/RÉ"],
+	["acelerar", 134.0, 72.0, 48.0, Color("3ee07a"), "ACELERA"],
+	["reiniciar", 222.0, 50.0, 32.0, Color("9fc8ff"), "BASE"],
+]
 
-var _dedos := {} # id do toque -> nome da peca
-var _volante := 0.0 # -1..1 pedido pelo dedo
+var _dedos := {} # id do toque -> nome da acao, ou "direcao"
+var _origem := 0.0 # x onde o dedo da direcao encostou
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func _centro_volante() -> Vector2:
-	return Vector2(RAIO_VOLANTE + 34, size.y - RAIO_VOLANTE - 24)
-
-func _acelerador() -> Rect2:
-	return Rect2(size.x - 128, size.y - 222, 98, 196)
-
-func _freio() -> Rect2:
-	return Rect2(size.x - 272, size.y - 156, 118, 128)
-
-func _drift() -> Vector2:
-	return Vector2(size.x - 213, size.y - 222)
-
-func _base() -> Vector2:
-	return Vector2(size.x - 52, 268)
+func centro(nome: String) -> Vector2:
+	for b in BOTOES:
+		if b[0] == nome:
+			return Vector2(size.x * 0.5 + b[1], size.y - b[2])
+	return Vector2.ZERO
 
 func peca_em(p: Vector2) -> String:
-	if p.distance_to(_centro_volante()) < RAIO_VOLANTE + 30:
-		return "volante"
-	if _acelerador().grow(12).has_point(p):
-		return "acelerar"
-	if _freio().grow(10).has_point(p):
-		return "frear"
-	if p.distance_to(_drift()) < 52:
-		return "derrapar"
-	if p.distance_to(_base()) < 36:
-		return "reiniciar"
+	for b in BOTOES:
+		if p.distance_to(centro(b[0])) < b[3] + 8.0:
+			return b[0]
 	return ""
 
 func _input(event: InputEvent) -> void:
@@ -56,33 +47,32 @@ func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 	if apertou:
 		var peca := peca_em(pos)
 		if peca == "":
-			return
-		_dedos[id] = peca
-		if peca == "volante":
-			_arrastar(id, pos)
+			if _dedos.values().has("direcao"):
+				return
+			_origem = pos.x
+			_dedos[id] = "direcao"
 		else:
+			_dedos[id] = peca
 			Input.action_press(peca)
 	elif _dedos.has(id):
 		var peca: String = _dedos[id]
 		_dedos.erase(id)
-		if peca == "volante":
-			_volante = 0.0
+		if peca == "direcao":
 			Input.action_release("esquerda")
 			Input.action_release("direita")
 		elif not _dedos.values().has(peca):
 			Input.action_release(peca)
 
 func _arrastar(id: int, pos: Vector2) -> void:
-	if _dedos.get(id) != "volante":
+	if _dedos.get(id) != "direcao":
 		return
-	# basta deslizar o polegar para os lados
-	_volante = clampf((pos.x - _centro_volante().x) / (RAIO_VOLANTE * 0.75), -1.0, 1.0)
-	if _volante > 0.05:
+	var v := clampf((pos.x - _origem) / CURSO_DIRECAO, -1.0, 1.0)
+	if v > 0.08:
 		Input.action_release("esquerda")
-		Input.action_press("direita", _volante)
-	elif _volante < -0.05:
+		Input.action_press("direita", v)
+	elif v < -0.08:
 		Input.action_release("direita")
-		Input.action_press("esquerda", -_volante)
+		Input.action_press("esquerda", -v)
 	else:
 		Input.action_release("esquerda")
 		Input.action_release("direita")
@@ -91,55 +81,40 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	_desenhar_volante()
-	_pedal(_acelerador(), Color("3ee07a"), "ACELERA", Input.get_action_strength("acelerar"))
-	_pedal(_freio(), Color("ff5a4d"), "FREIO / RÉ", Input.get_action_strength("frear"))
-	_botao(_drift(), 44.0, Color("ffc21f"), "DRIFT", Input.is_action_pressed("derrapar"))
-	_botao(_base(), 28.0, Color("9fc8ff"), "BASE", Input.is_action_pressed("reiniciar"))
+	for b in BOTOES:
+		var nome: String = b[0]
+		var ativo := Input.is_action_pressed(nome)
+		var raio: float = b[3]
+		var cor: Color = b[4]
+		var c := centro(nome)
+		draw_circle(c, raio, Color(cor, 0.55) if ativo else Color(0.07, 0.08, 0.12, 0.42))
+		draw_arc(c, raio, 0, TAU, 48, Color(cor, 0.95 if ativo else 0.7), 3.0, true)
+		_icone(nome, c + Vector2(0, -raio * 0.16), raio * 0.36, Color.WHITE if ativo else cor.lightened(0.25))
+		_texto(c + Vector2(0, raio * 0.52), b[5], 11 if raio < 40.0 else 12)
 
-func _desenhar_volante() -> void:
-	var c := _centro_volante()
-	var giro := Input.get_axis("esquerda", "direita")
-	var ativo := absf(giro) > 0.05
-	var aro := Color("35e0ff", 0.85) if ativo else Color(1, 1, 1, 0.5)
-	draw_circle(c, RAIO_VOLANTE, Color(0.07, 0.08, 0.12, 0.28))
-	draw_arc(c, RAIO_VOLANTE - 9, 0, TAU, 64, Color(0.07, 0.08, 0.12, 0.55), 18.0, true)
-	draw_arc(c, RAIO_VOLANTE, 0, TAU, 64, aro, 3.0, true)
-	draw_arc(c, RAIO_VOLANTE - 19, 0, TAU, 64, Color(1, 1, 1, 0.25), 2.0, true)
-	# raios e marca do topo giram junto com a direcao
-	draw_set_transform(c, giro * 1.75, Vector2.ONE)
-	for ang in [0.0, PI * 0.5, PI]:
-		var dir := Vector2.from_angle(ang)
-		draw_line(dir * 26, dir * (RAIO_VOLANTE - 16), Color(1, 1, 1, 0.45), 11.0, true)
-	draw_circle(Vector2.ZERO, 30, Color(0.07, 0.08, 0.12, 0.6))
-	draw_arc(Vector2.ZERO, 30, 0, TAU, 32, aro, 3.0, true)
-	draw_line(Vector2(0, -RAIO_VOLANTE + 2), Vector2(0, -RAIO_VOLANTE + 18), Color("ffc21f", 0.95), 8.0, true)
-	draw_set_transform(Vector2.ZERO)
+func _icone(nome: String, c: Vector2, t: float, cor: Color) -> void:
+	var w := maxf(t * 0.28, 3.0)
+	match nome:
+		"acelerar": # duas setas para cima
+			for dy in [-0.45, 0.35]:
+				draw_polyline(PackedVector2Array([c + Vector2(-t, dy * t + t * 0.45), c + Vector2(0, dy * t - t * 0.35), c + Vector2(t, dy * t + t * 0.45)]), cor, w, true)
+		"frear": # seta para baixo sobre uma barra
+			draw_polyline(PackedVector2Array([c + Vector2(-t, -t * 0.6), c + Vector2(0, t * 0.25), c + Vector2(t, -t * 0.6)]), cor, w, true)
+			draw_line(c + Vector2(-t, t * 0.75), c + Vector2(t, t * 0.75), cor, w, true)
+		"derrapar": # marcas de pneu em curva
+			for dx in [-0.45, 0.45]:
+				var p := PackedVector2Array()
+				for i in 9:
+					var f := i / 8.0
+					p.append(c + Vector2(dx * t + sin(f * TAU) * t * 0.35, lerpf(-t, t * 0.8, f)))
+				draw_polyline(p, cor, w, true)
+		"reiniciar": # casa
+			draw_polyline(PackedVector2Array([c + Vector2(-t, 0), c + Vector2(0, -t), c + Vector2(t, 0)]), cor, w, true)
+			draw_rect(Rect2(c + Vector2(-t * 0.6, 0), Vector2(t * 1.2, t * 0.8)), cor, false, w)
 
-func _pedal(area: Rect2, cor: Color, nome: String, forca: float) -> void:
-	var ativo := forca > 0.05
-	var r := Rect2(area.position + Vector2(0, 6 if ativo else 0), area.size - Vector2(0, 6 if ativo else 0))
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(cor, 0.62 if ativo else 0.26)
-	estilo.border_color = Color(cor.lightened(0.35), 0.9)
-	estilo.set_border_width_all(3)
-	estilo.set_corner_radius_all(22)
-	draw_style_box(estilo, r)
-	# frisos de borracha
-	var y := r.position.y + 22
-	while y < r.end.y - 34:
-		draw_line(Vector2(r.position.x + 16, y), Vector2(r.end.x - 16, y), Color(1, 1, 1, 0.45), 5.0, true)
-		y += 22
-	_texto(Vector2(r.get_center().x, r.end.y - 18), nome, 15)
-
-func _botao(c: Vector2, raio: float, cor: Color, nome: String, ativo: bool) -> void:
-	draw_circle(c, raio, Color(cor, 0.62 if ativo else 0.26))
-	draw_arc(c, raio, 0, TAU, 48, Color(cor.lightened(0.35), 0.9), 3.0, true)
-	_texto(c, nome, int(raio * 0.36) + 1)
-
-func _texto(centro: Vector2, texto: String, tam: int) -> void:
+func _texto(centro_texto: Vector2, texto: String, tam: int) -> void:
 	var fonte := get_theme_default_font()
 	var larg := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var pos := centro + Vector2(-larg * 0.5, tam * 0.36)
+	var pos := centro_texto + Vector2(-larg * 0.5, tam * 0.36)
 	draw_string_outline(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 4, Color(0, 0, 0, 0.55))
 	draw_string(fonte, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color.WHITE)
