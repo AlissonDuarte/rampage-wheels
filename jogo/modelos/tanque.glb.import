@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://u0fllenmnn0q"
-path="res://.godot/imported/chibi.glb-8787be5d40e4a8b53ac94ff8358602b5.scn"
+uid="uid://dhkm8xbwhivi6"
+path="res://.godot/imported/tanque.glb-fb3335459c83fa19236859c2b423c27f.scn"
 
 [deps]
 
-source_file="res://modelos/chibi.glb"
-dest_files=["res://.godot/imported/chibi.glb-8787be5d40e4a8b53ac94ff8358602b5.scn"]
+source_file="res://modelos/tanque.glb"
+dest_files=["res://.godot/imported/tanque.glb-fb3335459c83fa19236859c2b423c27f.scn"]
 
 [params]
 

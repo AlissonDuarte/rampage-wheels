@@ -78,7 +78,8 @@ func _process(delta: float) -> void:
 func _seguir(delta: float, imediato: bool) -> void:
 	var frente := -carro.global_transform.basis.z
 	var olhar := carro.global_position + Vector3(0, 2.0, 0)
-	var alvo := olhar - frente * 8.6 + Vector3(0, 3.1, 0)
+	var recuo: Vector2 = carro.MODELOS[carro.modelo].camera # carros maiores pedem camera mais longe
+	var alvo := olhar - frente * recuo.x + Vector3(0, recuo.y, 0)
 	# nao deixa a camera entrar nas rochas
 	var consulta := PhysicsRayQueryParameters3D.create(olhar, alvo)
 	consulta.exclude = [carro.get_rid()]
@@ -131,9 +132,9 @@ func _capturar() -> void:
 	# retratos do segundo carro
 	carro.trocar_modelo()
 	camera.fov = 40.0
-	for foto in [["13_chibi_frente", Vector3(3.6, 2.2, -4.4)], ["14_chibi_traseira", Vector3(-3.3, 2.6, 4.8)]]:
+	for foto in [["13_chibi_frente", Vector3(7.6, 5.0, -9.4)], ["14_chibi_traseira", Vector3(-7.0, 5.6, 9.8)]]:
 		camera.global_position = carro.global_position + carro.global_basis * foto[1]
-		camera.look_at(carro.global_position + Vector3(0, 0.8, 0))
+		camera.look_at(carro.global_position + Vector3(0, 1.9, 0))
 		for i in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -143,6 +144,30 @@ func _capturar() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(pasta.path_join("15_chibi_jogo.png"))
+	# de lado e fora da base, para conferir a esteira no chao
+	var na_base := carro.global_transform
+	carro.global_position += -carro.global_basis.z * 11.0 + Vector3(0, 0.5, 0)
+	for i in 60:
+		await get_tree().process_frame
+	camera.fov = 34.0
+	camera.global_position = carro.global_position + carro.global_basis * Vector3(13.0, 2.0, 0.0)
+	camera.look_at(carro.global_position + Vector3(0, 1.3, 0))
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join("17_esteira.png"))
+	carro.global_transform = na_base
+	var outro: Node3D = preload("res://modelos/carro.glb").instantiate()
+	add_child(outro)
+	outro.global_transform = carro.global_transform.translated_local(Vector3(5.6, 0, 0))
+	camera.fov = 40.0
+	camera.global_position = carro.global_position + carro.global_basis * Vector3(2.8, 4.2, -18.0)
+	camera.look_at(carro.global_position + carro.global_basis * Vector3(2.3, 1.4, 0))
+	for i in 20:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pasta.path_join("16_comparacao.png"))
+	outro.queue_free()
 	camera.fov = 68.0
 	# direcao: acelera da base e depois vira
 	_camera_livre = false
@@ -187,6 +212,19 @@ func _capturar() -> void:
 			get_viewport().get_texture().get_image().save_png(pasta.path_join("09_turbo.png"))
 	Input.action_release("acelerar")
 	await _testar_toque(pasta)
+	# tanque parado gira no proprio eixo
+	carro.global_transform = arena.pontos_de_partida()[0]
+	carro.velocity = Vector3.ZERO
+	carro.velocidade = 0.0
+	for i in 20:
+		await get_tree().physics_frame
+	var antes_giro := -carro.global_transform.basis.z
+	var onde := carro.global_position
+	Input.action_press("direita")
+	for i in 60:
+		await get_tree().physics_frame
+	Input.action_release("direita")
+	print("giro parado: %.0f graus, andou %.2f m" % [rad_to_deg(antes_giro.signed_angle_to(-carro.global_transform.basis.z, Vector3.UP)), onde.distance_to(carro.global_position)])
 	# desempenho com a camera do jogador, parado
 	carro.global_transform = arena.pontos_de_partida()[0]
 	_seguir(1.0, true)
@@ -203,7 +241,7 @@ func _trajeto(nome: String, pos: Vector3, giro: float, segundos: float) -> void:
 		await get_tree().physics_frame
 	Input.action_press("acelerar")
 	var maior := carro.global_position.y
-	for i in int(segundos * 60):
+	for i in int(segundos * 60 * (1.5 if carro.MODELOS[carro.modelo].esteira else 1.0)):
 		await get_tree().physics_frame
 		maior = maxf(maior, carro.global_position.y)
 	Input.action_release("acelerar")

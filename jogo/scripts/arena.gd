@@ -266,7 +266,7 @@ func _paredoes() -> void:
 		_pedra(Vector3(q.x, altura(q.x, q.y) - 0.6, q.y), Vector3(t, t * 1.6, t))
 
 func _obstaculos() -> void:
-	for c in [Vector2(30, -34), Vector2(-33, -30), Vector2(50, 14), Vector2(-50, -8), Vector2(-8, 50), Vector2(22, 52), Vector2(84, 30), Vector2(-86, 18), Vector2(-60, -62), Vector2(62, -60), Vector2(-28, 84), Vector2(50, 74)]:
+	for c in [Vector2(30, -34), Vector2(-33, -30), Vector2(50, 14), Vector2(-50, -15), Vector2(-8, 50), Vector2(22, 52), Vector2(84, 30), Vector2(-86, 18), Vector2(-60, -62), Vector2(62, -60), Vector2(-28, 84), Vector2(50, 74)]:
 		for i in 3:
 			var p: Vector2 = c + Vector2(_rng.randf_range(-3.5, 3.5), _rng.randf_range(-3.5, 3.5))
 			var s := _rng.randf_range(2.4, 3.2) if i == 0 else _rng.randf_range(0.9, 1.8)
@@ -633,7 +633,7 @@ func interagir(carro: CharacterBody3D) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
 	for q in _quebraveis:
 		if q[0].visible:
-			if p.distance_squared_to(q[1]) < 5.8 and absf(carro.global_position.y - q[0].position.y) < 2.5:
+			if p.distance_to(q[1]) < carro.MODELOS[carro.modelo].alcance and absf(carro.global_position.y - q[0].position.y) < 2.5:
 				q[0].visible = false
 				q[2] = agora + 20.0
 				_estilhacar(q[0].position)
