@@ -1,0 +1,56 @@
+# Clash of Cars (nome provisório) — GDD v0.1
+
+Status: proposta. Itens marcados com (dono) vieram do dono; o resto é sugestão a aprovar.
+
+## Base (dono)
+- Arena com 5 duplas; cada dupla divide um carro (um dirige, um atira) e pode trocar de função na partida.
+- 10 carros no futuro; protótipo com 5.
+- Balões mágicos dão poderes temporários: Utilitários, Bélicos, Ajuda, Especiais.
+- Arena rica, com identidade própria: montanha, estradas, areia, rampas, obstáculos.
+
+## Carros do protótipo (dano / mobilidade / resistência)
+| # | Carro | D | M | R | Arma | Origem |
+|---|---|---|---|---|---|---|
+| 1 | Pesado | 6 | 5 | 10 | 2 espingardas, recarga lenta | dono |
+| 2 | Sedan | 7 | 8 | 6 | metralhadoras, recarga média | dono |
+| 3 | Buggy | 8 | 10 | 4 | 4 mísseis de longa distância | dono |
+| 4 | Guincho | 4 | 7 | 8 | arpão que puxa e arrasta | sugestão |
+| 5 | Caminhão de sorvete | 6 | 6 | 7 | morteiro em arco e poças escorregadias | sugestão |
+
+Ajuste sugerido no Buggy: mísseis precisam travar a mira e têm distância mínima.
+
+## Dupla
+- Motorista: direção, turbo, freio de mão e batida. Atirador: mira, tiro e habilidade do carro.
+- Troca: um pede, o outro confirma; recarga de 10 s.
+- Sem parceiro humano: bot.
+
+## Modo principal (sugestão)
+- Tempo + pontos, 6 minutos, renascimento em 5 s.
+- Destruir = 3 pontos; assistência = 1; a dupla líder vira alvo e vale +3.
+- Último minuto vale em dobro.
+- Eliminação sem renascimento fica para um modo extra.
+
+## Balões
+| Cor | Categoria | Exemplos | Duração sugerida |
+|---|---|---|---|
+| Azul | Utilitário | turbo, intangível, em chamas (empurra) | 5–15 s |
+| Vermelho | Bélico | mais mísseis, recarga rápida, pente maior, fogo, granadas | 15–20 s |
+| Verde | Ajuda | cura, vida extra, escudo | cura na hora; escudo 15 s |
+| Roxo | Especial | trocar de lugar com rival, carro gigante, ímã, baixa gravidade, iscas falsas | 8–15 s |
+| Dourado | Evento | nasce no topo da montanha, com aviso no mapa | 20 s |
+
+## Arena e identidade
+"Parque de diversões no deserto": montanha central, anel de estrada rápida, dunas que atrasam carros pesados, rampas, ponte e obstáculos destrutíveis. Visual cartoon, cores fortes, formas de brinquedo.
+
+## Motor e plataformas (dono)
+Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrada, viaduto e água. Projeto em `jogo/`; `Jogar.bat` abre o teste da arena 1.
+
+## Etapas do protótipo
+1. Um carro, uma arma, arena de blocos, bot.
+2. Dois computadores em rede, com dupla no mesmo carro.
+3. Três carros e balões.
+4. Cinco carros, arena final e identidade visual.
+
+## Em aberto
+- Testar em celular real (exportação Android ainda não configurada).
+- Nome definitivo (muito parecido com "Crash of Cars", da Not Doppler).
