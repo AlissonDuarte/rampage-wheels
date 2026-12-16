@@ -1,20 +1,17 @@
 # Interceptador (terceiro carro): cupe blindado com grades, lamina em V e estepe.
 # Uso: blender --background --python arte/interceptador.py   (Blender: Z para cima, frente +Y)
-# Saidas: arte/interceptador.blend, arte/renders/interceptador_*.png, jogo/modelos/interceptador.glb
+# Estrutura, nos, pivos e pecas 100% originais; acabamento PBR (secao 3.1), normais ponderadas e textura assada (AO + quinas + poeira).
 import bpy, math, os
 from mathutils import Vector, Matrix
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-# mesmos materiais e ferramentas de modelagem do tanque (tudo antes das esteiras)
 _fonte = open(os.path.join(AQUI, "tanque.py"), encoding="utf-8").read()
 exec(_fonte[:_fonte.index("# ------------------------------------------------------------------ esteiras e rodas")])
 
-LARANJA = material("Mat_Armor_Orange", "C9461C", 0.40, 0.42)
-VIDRO = material("Mat_Glass_Dark", "22364A", 0.65, 0.12)
-AMBAR = material("Mat_Light_Amber", "FFA21F", 0.0, 0.3)
-_b = AMBAR.node_tree.nodes["Principled BSDF"]
-_b.inputs["Emission Color"].default_value = (1.0, 0.33, 0.01, 1)
-_b.inputs["Emission Strength"].default_value = 1.6
+LARANJA = material("Mat_Armor_Orange", "C9461C", 0.12, 0.42, coat=(0.65, 0.16), k_quina=0.16, k_poeira=0.09)
+VIDRO = material("Mat_Glass_Dark", "1A2B3C", 0.00, 0.10, coat=(0.70, 0.06), k_quina=0.08, k_poeira=0.02)
+# Emissivo preservado exatamente como no original (mesma cor base, brilho e rugosidade).
+AMBAR = material("Mat_Light_Amber", "FFA21F", 0.00, 0.30, brilho=1.6, cor_emissao=(1.0, 0.33, 0.01))
 
 
 def barra(a, b, r=0.028, mat=None, grupo="Greebles"):
@@ -66,17 +63,14 @@ corpo += caixa_de_roda(EIXO_F, 0.64, 8, 172) + [(0.66, 0.52), (-0.62, 0.52)] + c
 perfil_x("Chassis", corpo, 1.00, LARANJA, bevel=0.06)
 for sx in (-1, 1):
     for y in (EIXO_F, EIXO_T):
-        # para-lamas largos e parafusados
         arco_f = caixa_de_roda(y, 0.76, 12, 168) + caixa_de_roda(y, 0.62, 168, 12)
         perfil_x("Chassis", arco_f, 0.20, CHUMBO, x=sx * 1.14, bevel=0.035)
         for a in (35, 90, 145):
             rebite("Greebles", (sx * 1.345, y + math.cos(math.radians(a)) * 0.69, RAIO + math.sin(math.radians(a)) * 0.69), "X", 0.035)
-    # soleira e canos laterais
     caixa("Chassis", (0.30, 1.30, 0.16), (sx * 1.02, 0.02, 0.48), CHUMBO, bevel=0.05)
     for z, x in ((0.52, 1.22), (0.66, 1.14)):
         barra((sx * x, -0.62, z), (sx * x, 0.66, z), 0.065, ACO)
         cil("Greebles", 0.078, 0.10, (sx * x, -0.64, z), ESCURO, "Y", lados=12)
-    # placa de blindagem na porta, com frestas
     caixa("Chassis", (0.07, 0.92, 0.42), (sx * 1.025, -0.10, 0.98), CHUMBO, bevel=0.025)
     for i in range(3):
         caixa("Chassis", (0.04, 0.16, 0.27), (sx * 1.07, -0.34 + i * 0.26, 0.98), ESCURO, (math.radians(-22), 0, 0), 0.012, 1)
@@ -109,7 +103,6 @@ def placa(cantos, desloca, mat):
 
 
 Z0, Z1 = 1.45, 1.84
-# para-brisa e vigia com grade
 for yf, sinal in ((y_frente, 1), (y_tras, -1)):
     placa([(-0.74, yf(Z0), Z0), (0.74, yf(Z0), Z0), (0.68, yf(Z1), Z1), (-0.68, yf(Z1), Z1)], (0, sinal * 0.03, 0.02), VIDRO)
     for i in range(4):
@@ -117,7 +110,6 @@ for yf, sinal in ((y_frente, 1), (y_tras, -1)):
         barra((-0.77, yf(z) + sinal * 0.07, z + 0.035), (0.77, yf(z) + sinal * 0.07, z + 0.035), 0.022)
     for x in (-0.76, 0.0, 0.76):
         barra((x, yf(Z0 - 0.05) + sinal * 0.07, Z0 - 0.01), (x * 0.92, yf(Z1 + 0.05) + sinal * 0.07, Z1 + 0.08), 0.03)
-# janelas laterais com barras
 for sx in (-1, 1):
     for y0a, y0b, y1a, y1b in ((-0.42, 0.42, -0.42, 0.04), (-1.28, -0.56, -1.04, -0.56)):
         placa([(sx * x_cabine(Z0), y0a, Z0), (sx * x_cabine(Z0), y0b, Z0), (sx * x_cabine(Z1), y1b, Z1), (sx * x_cabine(Z1), y1a, Z1)], (sx * 0.025, 0, 0), VIDRO)
@@ -126,7 +118,6 @@ for sx in (-1, 1):
             f = (z - Z0) / (Z1 - Z0)
             x = sx * (x_cabine(z) + 0.06)
             barra((x, y0a + (y1a - y0a) * f - 0.04, z), (x, y0b + (y1b - y0b) * f + 0.04, z), 0.022)
-    # alca e retrovisor
     caixa("Greebles", (0.05, 0.20, 0.05), (sx * 1.03, -0.45, 1.24), ACO, bevel=0.015, seg=1)
     barra((sx * 0.96, 0.62, 1.38), (sx * 1.18, 0.60, 1.50), 0.022)
     caixa("Greebles", (0.12, 0.09, 0.15), (sx * 1.21, 0.60, 1.53), CHUMBO, bevel=0.035)
@@ -238,39 +229,9 @@ def _canos():
 
 SUPORTE, ARMA, CANOS = pecas_novas(_suporte), pecas_novas(_arma), pecas_novas(_canos)
 
-
-# ------------------------------------------------------------------ medidas, fonte .blend e renders
-def medidas():
-    dg = bpy.context.evaluated_depsgraph_get()
-    mn, mx, tris = Vector((9, 9, 9)), Vector((-9, -9, -9)), 0
-    for o in bpy.context.scene.objects:
-        if o.type != "MESH" or o.name == "chao":
-            continue
-        ev = o.evaluated_get(dg)
-        me = ev.to_mesh()
-        tris += sum(len(p.vertices) - 2 for p in me.polygons)
-        for v in me.vertices:
-            p = ev.matrix_world @ v.co
-            mn = Vector(map(min, mn, p))
-            mx = Vector(map(max, mx, p))
-        ev.to_mesh_clear()
-    return mn, mx, tris
-
-
-mn, mx, tris = medidas()
-print("MEDIDAS largura=%.2f comprimento=%.2f altura=%.2f zmin=%.3f triangulos=%d" % (mx.x - mn.x, mx.y - mn.y, mx.z, mn.z, tris))
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(AQUI, "interceptador.blend"))
-
-# mesmo estudio do tanque
-_estudio = _fonte[_fonte.index("cena = bpy.context.scene\n"):_fonte.index("# ------------------------------------------------------------------ exportacao")]
-_estudio = _estudio.replace('"tanque_', '"interceptador_').replace("Vector((0, 0, 1.7))", "Vector((0, 0, 1.0))")
-_estudio = _estudio.replace("(7.4, 9.0, 5.6)", "(6.4, 7.6, 4.4)").replace("(-7.2, -9.0, 6.2)", "(-6.2, -7.8, 4.8)").replace("(14, 0, 1.9), 6.6", "(14, 0, 1.0), 6.0").replace("(0, -0.001, 14), 7.0", "(0, -0.001, 14), 6.2")
-exec(_estudio)
-
-# ------------------------------------------------------------------ exportacao (mesma regra do tanque)
-_unir = _fonte[_fonte.index("def unir("):_fonte.index('unir(PECAS_ELO')]
-_unir = _unir[:_unir.index("for o in COPIAS:")] + _unir[_unir.index("for nome, c in RODAS.items():"):].replace("for o in PECAS_ELO:\n    o.hide_render = False\n", "")
-exec(_unir)
+# ------------------------------------------------------------------ exportacao: une por grupo, assa textura e exporta GLB
+for nome, c in RODAS.items():
+    unir(PECAS_RODA[nome], nome, c)
 unir(list(COLECOES["Chassis"].objects), "chassi", (0, 0, 0))
 torre = unir(SUPORTE, "torre", BASE_MG)
 arma = unir(ARMA, "arma_d", ALTO)
@@ -280,9 +241,6 @@ for filho, pai in ((arma, torre), (canos, arma)):
     filho.parent = pai
     filho.matrix_parent_inverse = pai.matrix_world.inverted()
 unir([o for o in COLECOES["Greebles"].objects if o not in (torre, arma, canos)], "detalhes", (0, 0, 0))
-for o in list(cena.objects):
-    if o.type != "MESH":
-        bpy.data.objects.remove(o)
+
 destino = os.path.join(AQUI, "..", "jogo", "modelos", "interceptador.glb")
-bpy.ops.export_scene.gltf(filepath=destino, export_format="GLB", export_yup=True, export_apply=True)
-print("EXPORTADO", sorted(o.name for o in cena.objects))
+assar_e_exportar("interceptador_acabamento", destino, z_poeira_max=0.68, z_topo=2.4)
