@@ -1,4 +1,4 @@
-## Painel da dupla: velocimetro, conta-giros, marcha, vida, municao e barra de nitro.
+## Painel da dupla: velocimetro, conta-giros, marcha, barra de vida e barra de nitro.
 extends Control
 
 # km/h em que cada marcha comeca
@@ -6,8 +6,6 @@ const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const RPM_MAX := 8000.0
 
 var carro: CharacterBody3D
-var combate: Node3D
-var camera: Camera3D
 var marcha := 1
 var rpm := 900.0
 var kmh := 0.0
@@ -81,7 +79,7 @@ func _draw() -> void:
 		_texto(fonte, c + Vector2(0, -44), "TURBO", 17, Color("35e0ff"))
 	_estado(fonte)
 
-## Vida a esquerda, nitro a direita, municao em cima; barras dos alvos e aviso de destruido.
+## Vida a esquerda, nitro a direita e o aviso de destruido.
 func _estado(fonte: Font) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var dados: Dictionary = carro.MODELOS[carro.modelo]
@@ -90,23 +88,6 @@ func _estado(fonte: Font) -> void:
 	var cor := Color("3ee07a") if vida > 0.5 else (Color("ffc21f") if vida > 0.25 else Color("ff4a3d"))
 	_barra(fonte, meio - 110.0, vida, cor, "VIDA", str(ceili(carro.vida)))
 	_barra(fonte, meio + 92.0, carro.nitro / 100.0, Color("35e0ff"), "NITRO", str(floori(carro.nitro)))
-	var caixa := Rect2(meio + 124.0, size.y - 260.0, 144.0, 30.0) # acima do botao de atirar
-	draw_rect(caixa, Color(0.07, 0.08, 0.12, 0.6))
-	draw_rect(caixa, Color(1, 1, 1, 0.3), false, 2.0)
-	var nomes := {"missil": "MÍSSEIS", "canhao": "CANHÃO", "metralha": "BALAS"}
-	if carro.recarregando > 0.0:
-		var f: float = 1.0 - carro.recarregando / dados.recarga
-		draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * f, caixa.size.y)), Color(1.0, 0.54, 0.12, 0.55))
-		_texto(fonte, caixa.get_center(), "RECARREGANDO", 15, Color.WHITE)
-	else:
-		_texto(fonte, caixa.get_center(), "%s %d/%d" % [nomes[dados.arma], carro.municao, dados.municao], 16, Color.WHITE)
-	for a in combate.inimigos:
-		var topo: Vector3 = a.global_position + Vector3(0, 3.3, 0)
-		if a.morto or camera.is_position_behind(topo) or camera.global_position.distance_to(topo) > 90.0:
-			continue
-		var p := camera.unproject_position(topo)
-		draw_rect(Rect2(p + Vector2(-31, -5), Vector2(62, 9)), Color(0.05, 0.05, 0.08, 0.75))
-		draw_rect(Rect2(p + Vector2(-29, -3), Vector2(58.0 * a.vida / a.vida_max, 5)), Color("ff4a3d"))
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
 		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)

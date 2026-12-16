@@ -11,8 +11,6 @@ var carro: CharacterBody3D
 var combate := Combate.new()
 var camera := Camera3D.new()
 var _camera_livre := false
-var _ponto := Polygon2D.new()
-var _mapa := TextureRect.new()
 
 func _ready() -> void:
 	_acoes()
@@ -58,32 +56,12 @@ func _interface() -> void:
 	var painel := Painel.new()
 	painel.name = "Painel"
 	painel.carro = carro
-	painel.combate = combate
-	painel.camera = camera
 	tela.add_child(painel)
-	_mapa.texture = ImageTexture.create_from_image(arena.imagem_mapa())
-	_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_mapa.size = Vector2(210, 210)
-	_mapa.anchor_left = 1.0
-	_mapa.anchor_right = 1.0
-	_mapa.offset_left = -226
-	_mapa.offset_right = -16
-	_mapa.offset_top = 16
-	_mapa.offset_bottom = 226
-	_mapa.modulate = Color(1, 1, 1, 0.9)
-	tela.add_child(_mapa)
-	_ponto.polygon = PackedVector2Array([Vector2(0, -9), Vector2(6, 7), Vector2(-6, 7)])
-	_ponto.color = Color("1f5fff")
-	_mapa.add_child(_ponto)
 	var controles := Controles.new()
 	controles.name = "Controles"
 	tela.add_child(controles)
 
 func _process(delta: float) -> void:
-	var p := Vector2(carro.global_position.x, carro.global_position.z)
-	_ponto.position = (p / Relevo.RAIO_PAREDAO * 0.5 + Vector2(0.5, 0.5)) * _mapa.size
-	var f := -carro.global_transform.basis.z
-	_ponto.rotation = atan2(f.x, -f.z)
 	if not _camera_livre:
 		_seguir(delta, false)
 
