@@ -4,7 +4,7 @@ extends Node
 
 const SENS_MOUSE := 0.0028 # radianos por pixel
 const SENS_TOQUE := 0.009
-const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0} # rad/s
+const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0, "chama": 5.0} # rad/s
 const TEMPO_TRAVA := 0.8
 
 var carro: CharacterBody3D

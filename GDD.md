@@ -64,6 +64,7 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 | Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 28 | 4,5 s |
 | Tanque | 220 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 6 | 3,2 s |
 | Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 | 3 s |
+| Razor (nome só de referência) | 95 | 2 lança-chamas no teto | 3 s de fogo / 18 s | 130 por segundo até 5 m, 40% a 10 m | 2,6 s |
 
 - A reserva volta cheia quando o carro renasce.
 - Tanque: segurar o gatilho alterna esquerda e direita (4 tiros cada, 8 no total); as duas só recarregam, juntas, quando ambas esvaziam.
@@ -120,3 +121,15 @@ Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em 
 | Foguete | 70 m | 120 m | sempre | 100% |
 
 Foguete teleguiado (com alvo travado) nao cai.
+
+## Razor: carro de curta distância (dono; números são sugestão a aprovar)
+Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
+| Dano | Alcance | Mobilidade | Resistência | Velocidade | Aceleração |
+|---|---|---|---|---|---|
+| Muito alto | Muito baixo (10 m) | Muito alta (giro 1,15) | Baixa (95) | Alta (107 km/h; Buggy 97) | Alta (0–60 em 0,7 s; Buggy 1,0) |
+
+- Fogo: queima todos no cone, não atravessa paredes e enche o nitro pela metade (0,35 por ponto de dano).
+- Dentes: só contam batendo com o bico a mais de 29 km/h. Dano 1,9 por m/s (batida comum 1,4) e quase não machuca quem morde.
+- Derrapagem do alvo: na lateral roda cerca de uma volta e escorrega ~8 m; na frente ou na traseira, ~40° e 2 m. Enquanto derrapa, o carro-alvo não atira; o jogador atingido fica sem tração.
+- Motor: gravação de um Nissan GT-R R35 (CC BY 3.0, exige crédito; ver `jogo/sons/CREDITOS.md`).
+- Arquivos: `arte/razor.py`, `arte/sons_razor.py`, `arte/textura_chama.py`, `jogo/scripts/lanca_chamas.gd`, teste em `jogo/testes/razor.gd`.

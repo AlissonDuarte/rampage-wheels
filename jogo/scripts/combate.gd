@@ -19,6 +19,7 @@ const BALISTICA := {
 	"metralha": [70.0, 110.0, 25.0, 0.35],
 	"chumbo": [42.0, 60.0, 12.0, 0.3],
 	"missil": [70.0, 120.0, 0.0, 1.0],
+	"chama": [0.0, 10.0, 5.0, 0.4], # nao e projetil: Y e o alcance do fogo
 }
 const ImpactoFoguete := preload("res://scripts/impacto_foguete.gd")
 const Susto := preload("res://scripts/susto.gd")
@@ -27,6 +28,12 @@ var destrocos := Destrocos.new()
 var vfx := EfeitosTiro.new()
 var _tiros: Array = [] # {pos, vel, tipo, rastro, dano, autor, alvo, resta, passou}
 var _consulta := PhysicsRayQueryParameters3D.new()
+const Labareda := preload("res://scripts/labareda.gd")
+const DENTES_DANO := 1.9 # dano por m/s na dentada (a batida comum da 1.4)
+const DENTES_TROCO := 0.15 # o que volta para quem mordeu (na batida comum, 0.5)
+const RAIO_CARRO := 1.1
+const NITRO_POR_FOGO := 0.35 # o fogo tira muita vida por segundo: com 0.7 o nitro nunca acabaria
+var _fogos := {} # carro -> labaredas
 var _batida := 0.0 # descanso entre duas batidas
 
 func _ready() -> void:
@@ -68,6 +75,7 @@ func criar_alvos() -> void:
 func remover_alvos() -> void:
 	for a in inimigos:
 		a.queue_free()
+		_fogos.erase(a)
 	inimigos.clear()
 	_tiros.clear()
 	vfx.limpar()
@@ -107,24 +115,91 @@ func dano_a(tipo: String, dano: float, distancia: float) -> float:
 	var b: Array = BALISTICA[tipo]
 	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
 
-func causar(alvo: Node3D, dano: float, autor: Node3D) -> void:
+func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> void:
 	if alvo.morto or (autor != carro and alvo != carro):
 		return # sem fogo amigo entre os carros de treino
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
 	if autor == carro or alvo == carro:
-		carro.nitro = minf(carro.nitro + real * NITRO_POR_DANO, 100.0)
+		carro.nitro = minf(carro.nitro + real * nitro, 100.0)
 
 ## Encontrao: os dois se machucam, mais quem leva a pancada.
-func batida(alvo: Node3D, velocidade: float) -> void:
+func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO) -> void:
 	if _batida > 0.0 or velocidade < 4.0 or alvo.morto:
 		return
 	_batida = 0.8
 	som.tocar("batida_carro", (carro.centro() + alvo.centro()) * 0.5)
 	if velocidade < 8.0: # encostao: faz barulho mas nao machuca
 		return
+	if carro.MODELOS[carro.modelo].get("dentes", false) and dentada(carro, alvo, velocidade, normal, ponto):
+		causar(alvo, velocidade * DENTES_DANO, carro)
+		causar(carro, velocidade * DENTES_TROCO, alvo)
+		return
 	causar(alvo, velocidade * 1.4, carro)
 	causar(carro, velocidade * 0.5, alvo)
+
+## Bico com dentes: crava e faz o alvo derrapar. De lado ele roda e escorrega muito; de frente ou
+## por tras, pouco. Devolve false se a pancada nao foi com o bico de quem bateu.
+func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, ponto: Vector3) -> bool:
+	var rumo := -autor.global_basis.z
+	rumo = Vector3(rumo.x, 0, rumo.z).normalized()
+	var n := Vector3(normal.x, 0, normal.z)
+	if n.length() < 0.1 or rumo.dot(-n.normalized()) < 0.5:
+		return false
+	# 1 = pegou em cheio na lateral do alvo; 0 = na frente ou na traseira
+	var lateral := smoothstep(0.35, 0.8, absf((alvo.global_basis.inverse() * n.normalized()).x))
+	var forca := clampf(velocidade / 25.0, 0.45, 1.4)
+	var braco: Vector3 = ponto - alvo.global_position
+	var torque := braco.cross(rumo).y # bateu perto da ponta: roda para o lado certo
+	var sentido := signf(torque) if absf(torque) > 0.15 else (1.0 if randf() < 0.5 else -1.0)
+	if alvo.has_method("derrapar"):
+		alvo.derrapar(rumo * lerpf(6.0, 13.0, lateral) * forca, sentido * lerpf(1.3, 6.5, lateral) * forca, lerpf(0.55, 1.7, lateral))
+	som.tocar("dentes", ponto)
+	som.tocar("freio", alvo.centro())
+	vfx.impacto("metralha", -1, ponto, normal, &"metal", alvo, autor)
+	return true
+
+## Quanto o jato corre nesta direcao antes de bater em parede, chao ou carro (m).
+func livre_ate(autor: CollisionObject3D, boca: Vector3, direcao: Vector3) -> float:
+	var alcance: float = BALISTICA.chama[1]
+	_consulta.from = boca
+	_consulta.to = boca + direcao * alcance
+	_consulta.exclude = [autor.get_rid()]
+	var bate := get_world_3d().direct_space_state.intersect_ray(_consulta)
+	if not bate:
+		return alcance
+	var lambe := 1.5 if bate.collider == carro or inimigos.has(bate.collider) else 0.5
+	return minf(boca.distance_to(bate.position) + lambe, alcance)
+
+## Um sopro do lanca-chamas: queima todo carro dentro do cone que nao esteja atras de uma parede.
+func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: float) -> void:
+	for alvo in [carro] + inimigos:
+		if alvo == autor or alvo.morto:
+			continue
+		var d: Vector3 = alvo.centro() - boca
+		var ao_longo := d.dot(direcao)
+		var perto := maxf(d.length() - RAIO_CARRO, 0.0) # ate a lataria
+		if ao_longo < 0.0 or perto > BALISTICA.chama[1]:
+			continue
+		if (d - direcao * ao_longo).length() > RAIO_CARRO + 0.3 + ao_longo * 0.12:
+			continue
+		_consulta.from = boca
+		_consulta.to = alvo.centro()
+		_consulta.exclude = [autor.get_rid()]
+		var bate := get_world_3d().direct_space_state.intersect_ray(_consulta)
+		if bate and bate.collider != alvo and not inimigos.has(bate.collider):
+			continue
+		causar(alvo, dano_a("chama", dano, perto), autor, NITRO_POR_FOGO)
+		_arder(alvo)
+
+## Labaredas presas na lataria de quem esta sendo queimado; apagam sozinhas.
+func _arder(alvo: Node3D) -> void:
+	var fogo: GPUParticles3D = _fogos.get(alvo)
+	if fogo == null:
+		fogo = Labareda.new()
+		alvo.add_child(fogo)
+		_fogos[alvo] = fogo
+	fogo.atear()
 
 func explodir(pos: Vector3, tamanho: float) -> void:
 	som.distante("explosao", pos)

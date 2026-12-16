@@ -15,8 +15,17 @@ var _espera := 1.0
 var _torre: Node3D
 var _colisao := CollisionShape3D.new()
 var _visual: Node3D
+const Poeira := preload("res://scripts/poeira.gd")
+const ATRITO := 13.0 # m/s perdidos por segundo ao escorregar
+var _poeira := Poeira.new()
+var _lugar := Transform3D() # onde renasce
+var _arrasto := Vector3.ZERO
+var _rodopio := 0.0
+var _rodando := 0.0
 
 func _ready() -> void:
+	_lugar = global_transform
+	add_child(_poeira)
 	vida_max = VIDA_MAX[tipo]
 	vida = vida_max
 	_visual = MODELOS[tipo].instantiate()
@@ -33,6 +42,37 @@ func _ready() -> void:
 func centro() -> Vector3:
 	return global_position + Vector3(0, 1.1, 0)
 
+## Levou uma dentada: escorrega, roda e para de atirar ate os pneus agarrarem.
+func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
+	_arrasto = Vector3(impulso.x, 0, impulso.z)
+	_rodopio = giro
+	_rodando = segundos
+	_poeira.emitting = true
+
+func sem_controle() -> bool:
+	return _rodando > 0.0
+
+func _escorregar(delta: float) -> void:
+	_rodando -= delta
+	rotate_y(_rodopio * delta)
+	_rodopio *= exp(-1.1 * delta)
+	global_position.y += 0.35 # folga para o chao nao segurar
+	var bate := move_and_collide(_arrasto * delta)
+	global_position.y -= 0.35
+	if bate:
+		_arrasto = _arrasto.bounce(bate.get_normal()) * 0.3
+		_arrasto.y = 0.0
+	_arrasto = _arrasto.move_toward(Vector3.ZERO, ATRITO * delta)
+	# acompanha o terreno
+	var de := global_position + Vector3.UP * 1.5
+	var consulta := PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * 6.0)
+	consulta.exclude = [get_rid(), combate.carro.get_rid()]
+	var chao := get_world_3d().direct_space_state.intersect_ray(consulta)
+	if chao and chao.normal.y > 0.6:
+		global_position.y = lerpf(global_position.y, chao.position.y, 1.0 - exp(-14.0 * delta))
+	if _rodando <= 0.0:
+		_poeira.emitting = false
+
 func receber(dano: float) -> void:
 	vida -= dano
 	if vida <= 0.0:
@@ -42,6 +82,8 @@ func receber(dano: float) -> void:
 		combate.destrocos.soltar(_visual)
 		combate.explodir(global_position, 1.3)
 		_visual.visible = false
+		_rodando = 0.0
+		_poeira.emitting = false
 		_colisao.set_deferred("disabled", true)
 
 func _physics_process(delta: float) -> void:
@@ -50,8 +92,12 @@ func _physics_process(delta: float) -> void:
 		if _volta <= 0.0:
 			morto = false
 			vida = vida_max
+			global_transform = _lugar
 			_visual.visible = true
 			_colisao.set_deferred("disabled", false)
+		return
+	if _rodando > 0.0:
+		_escorregar(delta)
 		return
 	_espera -= delta
 	var jogador: CharacterBody3D = combate.carro

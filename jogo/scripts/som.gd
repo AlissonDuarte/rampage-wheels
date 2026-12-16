@@ -17,6 +17,7 @@ const SONS := {
 	"impacto_rocha": [3, -5.0, 7.0, 55.0],
 	"recarga_escopeta": [1, 0.0, 10.0, 40.0], "recarga_metralha": [1, 0.0, 10.0, 40.0],
 	"recarga_foguete": [1, 0.0, 10.0, 40.0], "pronta": [1, -2.0, 10.0, 30.0],
+	"recarga_chama": [1, 0.0, 10.0, 40.0], "dentes": [1, 4.0, 14.0, 130.0], "freio": [1, -3.0, 12.0, 110.0],
 	"vazio": [1, -2.0, 10.0, 25.0], "foguete_voo": [1, -5.0, 8.0, 90.0],
 }
 

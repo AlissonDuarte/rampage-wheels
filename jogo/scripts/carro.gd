@@ -23,6 +23,12 @@ const MODELOS := [
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8,
 		"vida": 140.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.42, -1.25)]},
+	# dentes = o bico crava no alvo e o faz derrapar (combate.gd, dentada); municao = decimos de segundo de fogo
+	{"nome": "Razor", "cena": preload("res://modelos/razor.glb"), "raio_roda": 0.53, "raio_corpo": 1.1, "comprimento": 5.4,
+		"fogo": [Vector3(-0.42, 0.52, 2.72), Vector3(0.42, 0.52, 2.72)], "largura_fogo": 0.2, "camera": Vector2(9.6, 3.6),
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
+		"vida": 95.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 13.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
+		"pentes": 1, "bocas": [Vector3(-0.27, 0.40, -1.14), Vector3(0.27, 0.40, -1.14)]},
 ]
 # caminho da esteira em (frente, altura); igual ao de arte/tanque.py
 const BITOLA := 1.55
@@ -43,7 +49,7 @@ var _recuo: Array[float] = [0.0, 0.0]
 var _canos: Node3D
 var _sons_recarga: Array[AudioStreamPlayer3D] = [] # acompanham o carro, um por arma
 const Motor := preload("res://scripts/motor.gd")
-var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha"}
+var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha", "chama": "recarga_chama"}
 var morto := false
 var renasce := 0.0
 var combate: Node3D
@@ -67,6 +73,13 @@ var _visual := Node3D.new()
 var _rodas: Array[Node3D] = []
 var _no_chao := false
 var _subida := 0.0
+const LancaChamas := preload("res://scripts/lanca_chamas.gd")
+const Poeira := preload("res://scripts/poeira.gd")
+var _chama: Node3D # jato do lanca-chamas (so no carro que tem)
+var _soprando := 0.0 # segundos ate o jato apagar
+var _rodando := 0.0 # segundos derrapando sem controle
+var _rodopio := 0.0 # rad/s enquanto derrapa
+var _poeira := Poeira.new()
 
 func _ready() -> void:
 	add_child(Motor.new())
@@ -76,6 +89,7 @@ func _ready() -> void:
 	floor_snap_length = 0.45
 	floor_constant_speed = true
 	add_child(_visual)
+	add_child(_poeira)
 	_montar()
 	partida = global_transform
 
@@ -110,6 +124,23 @@ func _montar() -> void:
 			_armas_nos.append(arma)
 			_repouso.append(arma.position)
 	_municiar()
+	if _chama:
+		_chama.queue_free()
+		_chama = null
+	if dados.arma == "chama":
+		_chama = LancaChamas.new()
+		add_child(_chama)
+
+## Levou uma dentada: o carro escorrega na direcao da pancada e roda; volante e pedais quase nao respondem.
+func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
+	velocity.x += impulso.x
+	velocity.z += impulso.z
+	_rodopio = giro
+	_rodando = segundos
+	_poeira.emitting = true
+
+func sem_controle() -> bool:
+	return _rodando > 0.0
 
 func reserva_total() -> int:
 	var total := 0
@@ -204,6 +235,10 @@ func receber(dano: float) -> void:
 		vida = 0.0
 		morto = true
 		_calar_recargas()
+		_rodando = 0.0
+		_poeira.emitting = false
+		if _chama:
+			_chama.parar()
 		renasce = combate.RENASCE
 		combate.destrocos.soltar(_visual)
 		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4)
@@ -252,12 +287,57 @@ func _armas(delta: float) -> void:
 	_animar_armas(delta)
 
 	if Input.is_action_pressed("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
-		_atirar(dados, alvo)
+		if dados.arma == "chama":
+			_soprar(dados, alvo)
+		else:
+			_atirar(dados, alvo)
 	elif Input.is_action_just_pressed("atirar") and _pente[_ativa] <= 0:
 		combate.som.tocar("vazio", _torre.global_position)
 	municao = 0
 	for n in _pente:
 		municao += n
+	if _chama:
+		_soprando -= delta
+		if _soprando > 0.0:
+			_jatos(dados, alvo)
+		else:
+			_chama.acompanhar(global_position)
+			_chama.parar()
+
+## Lanca-chamas: um gole de combustivel a cada decimo de segundo, pelos dois bicos juntos.
+func _soprar(dados: Dictionary, alvo: Node3D) -> void:
+	_cadencia = dados.intervalo
+	_pente[0] -= 1
+	_soprando = dados.intervalo + 0.06
+	var b := _bicos(dados, alvo)
+	combate.soprar(self, (b[0][0] + b[0][1]) * 0.5, ((b[1][0] + b[1][1]) as Vector3).normalized(), dados.dano)
+	if _pente[0] <= 0 and _reserva[0] > 0:
+		_recarga[0] = dados.recarga
+		_som_recarga(0, dados)
+
+## [bocas, direcoes] dos dois bicos neste instante.
+func _bicos(dados: Dictionary, alvo: Node3D) -> Array:
+	var bocas := []
+	var direcoes := []
+	for i in 2:
+		var boca: Vector3 = _torre.global_transform * dados.bocas[i]
+		var d: Vector3 = -_torre.global_basis.z
+		if mira and mira.ativa:
+			d = direcao_manual(boca)
+		elif alvo: # a torre ainda pode estar girando: so a altura e corrigida
+			var ate: Vector3 = alvo.centro() - boca
+			d = (Vector3(d.x, 0, d.z).normalized() * Vector2(ate.x, ate.z).length() + Vector3(0, ate.y, 0)).normalized()
+		bocas.append(boca)
+		direcoes.append(d)
+	return [bocas, direcoes]
+
+func _jatos(dados: Dictionary, alvo: Node3D) -> void:
+	var b := _bicos(dados, alvo)
+	var livres := []
+	for i in 2:
+		livres.append(combate.livre_ate(self, b[0][i], b[1][i]))
+		_recuo[i] = 0.03 + randf() * 0.02 # treme com a pressao
+	_chama.soprar(global_position, b[0], b[1], livres)
 
 func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_cadencia = dados.intervalo
@@ -387,14 +467,26 @@ func _physics_process(delta: float) -> void:
 		if usando_nitro:
 			alvo = 44.0 * dados.vel
 			taxa = 45.0
+		if _rodando > 0.0: # sem tracao: so perde embalo
+			alvo = 0.0
+			taxa = 9.0
 		velocidade = move_toward(velocidade, alvo, taxa * dados.acel * delta)
 	var fator := clampf(velocidade / 7.0, -1.0, 1.0)
 	if dados.esteira and velocidade > -2.0:
 		fator = 1.0 # tanque gira no proprio eixo, mesmo parado
 	var rotacao: float = -giro * (2.9 if derrapa else 2.1) * dados.giro * fator
+	if _rodando > 0.0:
+		_rodando -= delta
+		_rodopio *= exp(-1.1 * delta)
+		rotacao = rotacao * 0.2 + _rodopio
+		if _rodando <= 0.0: # os pneus agarram: segue no rumo em que ficou apontado
+			_poeira.emitting = false
+			velocidade = velocity.dot(-global_transform.basis.z)
 	rotate_y(rotacao * delta)
 
 	var aderencia := (minf(2.0, piso.y) if derrapa else piso.y) if chao else 0.6
+	if _rodando > 0.0:
+		aderencia = 0.5
 	var plano := Vector3(velocity.x, 0, velocity.z).lerp(frente * velocidade, 1.0 - exp(-aderencia * delta))
 	velocity.x = plano.x
 	velocity.z = plano.z
@@ -412,7 +504,7 @@ func _physics_process(delta: float) -> void:
 	for i in get_slide_collision_count():
 		var quem := get_slide_collision(i).get_collider()
 		if combate.inimigos.has(quem):
-			combate.batida(quem, impacto)
+			combate.batida(quem, impacto, get_slide_collision(i).get_normal(), get_slide_collision(i).get_position())
 	_armas(delta)
 
 	if is_on_wall():

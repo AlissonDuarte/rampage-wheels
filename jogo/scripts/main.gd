@@ -180,7 +180,8 @@ func _capturar() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(pasta.path_join("20_interceptador_jogo.png"))
-	# volta ao tanque para os testes de direcao
+	# volta ao tanque para os testes de direcao (passa pelo quarto carro)
+	carro.trocar_modelo()
 	carro.trocar_modelo()
 	carro.trocar_modelo()
 	var outro: Node3D = preload("res://modelos/carro.glb").instantiate()
@@ -318,6 +319,8 @@ func _testar_combate(pasta: String) -> void:
 				await get_tree().physics_frame
 			print("renasceu=", not carro.morto, " vida=", carro.vida, " alvo renasceu=", not alvo.morto)
 		carro.trocar_modelo()
+		if carro.MODELOS[carro.modelo].arma == "chama": # este nao alcanca o alvo parado; tem teste proprio em testes/razor.gd
+			carro.trocar_modelo()
 
 func _trajeto(nome: String, pos: Vector3, giro: float, segundos: float) -> void:
 	carro.global_transform = Transform3D(Basis(Vector3.UP, giro), pos)

@@ -8,6 +8,7 @@ const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
 	"metralha": ["motor_sedan_lento", "motor_sedan", 1.0],
+	"chama": ["motor_razor_lento", "motor_razor", 1.0],
 }
 const VOLUME_LENTO := -13.0
 const VOLUME_FORTE := -7.0
@@ -93,7 +94,7 @@ func _physics_process(delta: float) -> void:
 ## Chiado dos pneus (ou das esteiras): freando embalado, nos dois sentidos, ou derrapando.
 func _frear(delta: float, kmh: float, dados: Dictionary) -> void:
 	var freando: bool = carro.is_on_floor() and (
-		(Input.is_action_pressed("frear") and carro.velocidade > 4.0)
+		carro.sem_controle() or (Input.is_action_pressed("frear") and carro.velocidade > 4.0)
 		or (Input.is_action_pressed("acelerar") and carro.velocidade < -4.0)
 		or (Input.is_action_pressed("derrapar") and absf(carro.velocidade) > 8.0))
 	var alvo := clampf(kmh / 70.0, 0.25, 1.0) if freando else 0.0
