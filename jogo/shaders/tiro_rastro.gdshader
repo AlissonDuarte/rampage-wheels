@@ -28,6 +28,9 @@ void vertex() {
 	} else {
 		vec3 dir = MODEL_MATRIX[1].xyz / max(vel, 0.001);
 		vec3 p = MODEL_MATRIX[0].xyz + dir * mix(cauda, ponta, UV.y);
+		// depois de COLOR.a metros o traco cai (mesma conta do projetil)
+		float caindo = max(mix(cauda, ponta, UV.y) - COLOR.a, 0.0) / max(vel, 0.001);
+		p.y -= 0.5 * INSTANCE_CUSTOM.a * caindo * caindo;
 		vec3 ate = CAMERA_POSITION_WORLD - p;
 		float dist = length(ate);
 		float larg = max(f.x, f.y * metros_por_pixel(dist, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y));

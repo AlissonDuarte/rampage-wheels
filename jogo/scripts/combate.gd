@@ -14,6 +14,12 @@ var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
 var som := Som.new()
+# tipo: [X = comeca a cair (m), Y = toca o chao (m), dano cheio ate (m), fracao do dano em Y]
+const BALISTICA := {
+	"metralha": [70.0, 110.0, 25.0, 0.35],
+	"chumbo": [42.0, 60.0, 12.0, 0.3],
+	"missil": [70.0, 120.0, 0.0, 1.0],
+}
 const ImpactoFoguete := preload("res://scripts/impacto_foguete.gd")
 const Susto := preload("res://scripts/susto.gd")
 var susto := Susto.new()
@@ -81,8 +87,25 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 	return melhor
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
-	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor)
-	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false})
+	var b: Array = BALISTICA[tipo]
+	var queda := _gravidade_da_queda(de, direcao, velocidade, b[0], b[1])
+	duracao = minf(duracao, b[1] * 1.15 / velocidade) # alcance maximo
+	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(b[0], queda))
+	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
+		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda})
+
+## Gravidade que, ligada a partir de X metros, faz o tiro tocar o chao por volta de Y metros.
+func _gravidade_da_queda(de: Vector3, dir: Vector3, v: float, x: float, y: float) -> float:
+	var em_x := de + dir * x
+	var bate := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(em_x + Vector3.UP, em_x + Vector3.DOWN * 200.0))
+	var altura: float = em_x.y - bate.position.y if bate else 2.0
+	var t := (y - x) / v
+	return clampf(2.0 * (maxf(altura, 1.0) + dir.y * v * t) / (t * t), 2.0, 600.0)
+
+## O dano cai com a distancia percorrida desde quem atirou (o do foguete nao).
+func dano_a(tipo: String, dano: float, distancia: float) -> float:
+	var b: Array = BALISTICA[tipo]
+	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
 
 func causar(alvo: Node3D, dano: float, autor: Node3D) -> void:
 	if alvo.morto or (autor != carro and alvo != carro):
@@ -120,7 +143,16 @@ func _physics_process(delta: float) -> void:
 			var querido: Vector3 = (t.alvo.centro() - t.pos).normalized() * t.vel.length()
 			t.vel = t.vel.lerp(querido, 1.0 - exp(-5.0 * delta))
 		var de: Vector3 = t.pos
-		var ate: Vector3 = de + t.vel * delta
+		t.idade += delta
+		var queda_de: float = BALISTICA[t.tipo][0] / t.v # instante em que comeca a cair
+		var ate: Vector3
+		if t.tipo == "missil":
+			if t.alvo == null and t.idade > queda_de: # o teleguiado nao cai
+				t.vel.y -= t.queda * delta
+			ate = de + t.vel * delta
+		else: # conta fechada, igual a do rastro
+			var caindo := maxf(t.idade - queda_de, 0.0)
+			ate = t.de + t.dir * (t.v * t.idade) + Vector3.DOWN * (0.5 * t.queda * caindo * caindo)
 		_consulta.from = de
 		_consulta.to = ate
 		_consulta.exclude = [t.autor.get_rid()] if is_instance_valid(t.autor) else []
@@ -131,7 +163,7 @@ func _physics_process(delta: float) -> void:
 			var veiculo: bool = quem == carro or inimigos.has(quem)
 			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, Superficies.de(bate, veiculo), quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
-				causar(quem, t.dano, t.autor)
+				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor)
 			_som_batida(bate, veiculo, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)

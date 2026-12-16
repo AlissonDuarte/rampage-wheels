@@ -111,3 +111,12 @@ Cada carro usa a propria gravacao (`tank_mov`, `sedan_mov`, `buggy_mov`): o tom 
 
 ## Foguete, batida e freio
 Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em cheio cega, zumbe e abafa o som (`susto.gd`; tecla J simula na versao de teste, remover antes de publicar). Batida entre carros toca `car_shock`. Freio e derrapagem tem chiado sintetizado.
+
+## Alcance e queda dos tiros
+| Arma | Comeca a cair | Toca o chao | Dano cheio ate | Dano no fim |
+|---|---|---|---|---|
+| Metralhadora | 70 m | 110 m | 25 m | 35% |
+| Espingarda | 42 m | 60 m | 12 m | 30% |
+| Foguete | 70 m | 120 m | sempre | 100% |
+
+Foguete teleguiado (com alvo travado) nao cai.

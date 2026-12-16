@@ -89,6 +89,7 @@ var _i_junta := 0
 # rastros (uma posicao por vaga)
 var _r_id := PackedInt64Array()
 var _r_de := PackedVector3Array()
+var _r_queda := PackedVector2Array()
 var _r_vel := PackedVector3Array()
 var _r_nasce := PackedFloat32Array()
 var _r_fim := PackedFloat32Array()
@@ -137,6 +138,7 @@ func _ready() -> void:
 	for i in vagas_fita:
 		_fitas.set_instance_color(i, Color.WHITE)
 	_r_id.resize(N_RASTROS)
+	_r_queda.resize(N_RASTROS)
 	_r_id.fill(-1)
 	for lista in [_r_de, _r_vel, _r_nasce, _r_fim, _r_some, _r_chumbo, _r_visivel, _r_disparo]:
 		lista.resize(N_RASTROS)
@@ -206,7 +208,7 @@ func fumegar(autor: Node3D, tipo: String, lado: int, segundos: float) -> void:
 		cano.ate = _agora + segundos
 
 ## Um projetil saiu. Devolve o id do rastro, ou -1 quando este nao ganha rastro (isso e normal).
-func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, duracao: float, autor: Node3D) -> int:
+func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, duracao: float, autor: Node3D, queda := Vector2.ZERO) -> int:
 	if tipo == "missil":
 		return _soltar_foguete(de, direcao * velocidade, autor)
 	if tipo == "metralha" and _conta(autor, 2) % int(Arte.RASTRO.metralha.cada[perfil]) != 0:
@@ -215,6 +217,7 @@ func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, dura
 	_i_rastro = (i + 1) % N_RASTROS
 	_r_id[i] = (_r_id[i] - _r_id[i] % N_RASTROS if _r_id[i] >= 0 else 0) + N_RASTROS + i
 	_r_de[i] = de
+	_r_queda[i] = queda
 	_r_vel[i] = direcao * velocidade
 	_r_nasce[i] = _agora
 	_r_fim[i] = velocidade * duracao
@@ -263,7 +266,7 @@ func impacto(tipo: String, id: int, pos: Vector3, normal: Vector3, superficie: S
 		_parar_foguete(id, pos)
 	elif id >= 0 and _r_id[id % N_RASTROS] == id:
 		var i := id % N_RASTROS
-		_r_fim[i] = _r_de[i].distance_to(pos)
+		_r_fim[i] = (pos - _r_de[i]).dot(_r_vel[i].normalized()) # o traco curva: conta na direcao do tiro
 		_r_some[i] = 0.0 # corta no contato; a cauda chega por ultimo
 		_gravar_rastro(i)
 	if superficie == &"agua":
@@ -385,8 +388,13 @@ func _gravar_rastro(i: int) -> void:
 	var a: Dictionary = Arte.RASTRO.chumbo if chumbo else Arte.RASTRO.metralha
 	var larg: float = a.larg if _r_visivel[i] == 1 else 0.0
 	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, Arte.RASTRO_PX[perfil], _r_some[i])))
-	_rastros.set_instance_color(i, _cor(a.cor))
-	_rastros.set_instance_custom_data(i, _cor(a.filete))
+	# a sobra do alfa leva a queda para o shader: onde comeca (m) e a gravidade
+	var cor := _cor(a.cor)
+	var filete := _cor(a.filete)
+	cor.a = _r_queda[i].x
+	filete.a = _r_queda[i].y
+	_rastros.set_instance_color(i, cor)
+	_rastros.set_instance_custom_data(i, filete)
 
 func _clarao(vaga: int, a: Dictionary, boca: Vector3, direcao: Vector3, vel: Vector3, escala: float, vida: float, opaca := 1.0, frente := 1.0) -> void:
 	_claroes.set_instance_transform(vaga, Transform3D(boca, direcao * float(a.comp) * escala, vel, Vector3(_agora, vida, float(a.larg) * escala)))
