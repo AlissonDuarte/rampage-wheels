@@ -80,6 +80,8 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 		await get_tree().create_timer(atraso).timeout
 	var e: Node3D = cena.instantiate()
 	e.one_shot = true
+	# a animacao do pacote vem em loop e explodia de novo a cada 2,6 s
+	e.get_node("AnimationPlayer").get_animation("main").loop_mode = Animation.LOOP_NONE
 	e.position = pos
 	e.scale = Vector3.ONE * escala
 	add_child(e)

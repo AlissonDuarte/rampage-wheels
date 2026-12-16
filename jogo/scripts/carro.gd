@@ -16,8 +16,8 @@ const MODELOS := [
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4,
-		"vida": 220.0, "arma": "espingarda", "municao": 8, "reserva": 40, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
-		"pentes": 2, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
+		"vida": 220.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
+		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8,
@@ -289,7 +289,20 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 			combate.disparar(self, boca, (direcao + espalha).normalized(), "metralha", dados.tiro_vel, dados.dano)
 		_:
 			combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
-	if _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
+	if dados.get("alterna", false):
+		# um tiro de cada lado; so recarrega quando os dois esvaziam, e os dois juntos
+		var outra := 1 - lado
+		if _pente[outra] > 0:
+			_ativa = outra
+		elif _pente[lado] <= 0:
+			_ativa = 0
+			for i in _pente.size():
+				if _reserva[i] > 0:
+					_recarga[i] = dados.recarga
+					combate.vfx.fumegar(self, tipo, i * 2 - 1, dados.recarga)
+			if reserva_total() > 0:
+				_som_recarga(0, dados)
+	elif _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
 		_recarga[_ativa] = dados.recarga
 		if tipo == "chumbo":
 			combate.vfx.fumegar(self, tipo, fora, dados.recarga)

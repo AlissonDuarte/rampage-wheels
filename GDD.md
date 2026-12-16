@@ -62,11 +62,11 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 | Veículo | Vida | Arma | Pente / reserva (dono) | Dano | Recarga |
 |---|---|---|---|---|---|
 | Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 28 | 4,5 s |
-| Tanque | 220 | 2 espingardas pesadas de pente | 8 por arma / 80 (40 por arma) | 8 bagos de 6 | 3,2 s |
+| Tanque | 220 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 6 | 3,2 s |
 | Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 | 3 s |
 
 - A reserva volta cheia quando o carro renasce.
-- Tanque: segurar o gatilho atira em sequência; esvaziou uma, passa para a outra enquanto a primeira recarrega.
+- Tanque: segurar o gatilho alterna esquerda e direita (4 tiros cada, 8 no total); as duas só recarregam, juntas, quando ambas esvaziam.
 - Painel: velocímetro, vida (esquerda), pente em barra branca (direita, com a reserva embaixo) e nitro deitado no rodapé.
 - Nitro (dono): enche ao causar ou levar dano (hoje 0,7 por ponto de dano); gasta 30 por segundo.
 - Explosão com ExplosionFXFree (dono); volta à base em 5 s.
