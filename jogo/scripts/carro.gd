@@ -5,6 +5,10 @@ extends CharacterBody3D
 const VEL_RE := 9.0
 const G := 9.81 # peso nos pneus; a queda dos saltos usa GRAVIDADE
 const SUBPASSOS := 6
+# volante, calibrado pela curva do pacote rvce-fun: o angulo maximo cai com (1 / (1 + v / V_VOLANTE))^2
+const ANGULO_VOLANTE := 0.70 # rad, parado
+const V_VOLANTE := 30.0 # m/s
+const ADERENCIA_CURVA := 1.32 # pneu segura mais de lado, sem mudar arrancada nem freio
 # por material sob cada roda: [aderencia relativa, arrasto m/s2, ondulacao em metros]
 const PISOS := {
 	&"asfalto": [1.0, 0.0, 0.0], &"rocha": [0.92, 0.1, 0.02], &"madeira": [0.88, 0.0, 0.008], &"metal": [0.82, 0.0, 0.0],
@@ -612,13 +616,13 @@ func _physics_process(delta: float) -> void:
 	_espera_estouro = maxf(_espera_estouro - delta, 0.0)
 
 	# volante progressivo: o teclado vira um giro de mao, e volta rapido ao inverter
-	var taxa_volante := 6.5
+	var taxa_volante := 10.0
 	if absf(giro_bruto) < 0.01:
-		taxa_volante = 7.0
+		taxa_volante = 12.0
 	elif giro_bruto * _volante < -0.02:
-		taxa_volante = 11.0
+		taxa_volante = 18.0
 	elif absf(giro_bruto) < 0.95:
-		taxa_volante = 9.0 # alavanca ou toque: acompanha o dedo
+		taxa_volante = 14.0 # alavanca ou toque: acompanha o dedo
 	_volante = move_toward(_volante, giro_bruto, taxa_volante * delta)
 
 	var normal_chao := get_floor_normal() if chao else Vector3.UP
@@ -760,8 +764,10 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	elif gas < -0.05 and _pausa_re <= 0.0:
 		motor = f.arranque * 0.65 * gas * clampf(1.0 + u / teto_re, 0.0, 1.0)
 
-	# volante: o curso encolhe com a velocidade para pedir pouco mais que a aderencia
-	var curso := clampf(atan(eixos * mu * G / maxf(u * u, 1.0)) * 1.9 + 0.04, 0.11, 0.58)
+	# volante: menos curso em alta velocidade; peso na frente (freando) da mais resposta, como no rvce-fun
+	var curso := ANGULO_VOLANTE * pow(1.0 / (1.0 + absf(u) / V_VOLANTE), 2.0)
+	var peso_frente: float = clampf(G * dist_t / eixos - _ax * float(f.cg) / eixos, G * 0.15, G * 0.85) / (G * dist_t / eixos)
+	curso = minf(curso * clampf(1.0 + 0.6 * (peso_frente - 1.0), 0.85, 1.3), 0.60)
 	var comando := _volante * curso
 
 	# o que cada roda pisa: apoio por eixo (roda no ar segura menos), arrasto e puxao para o lado mais pesado
@@ -793,9 +799,9 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 
 		if dados.esteira:
 			# lagartas: giro pela diferenca entre os lados, quase sem escorregar de lado
-			var giro_max := minf(1.7 * float(dados.giro), mu * G / maxf(absf(u), 1.0)) # rapido, abre a curva
+			var giro_max := minf(2.1 * float(dados.giro), mu * ADERENCIA_CURVA * G / maxf(absf(u), 1.0)) # rapido, abre a curva
 			var alvo_giro: float = _volante * giro_max * (1.0 if u > -2.0 else -1.0)
-			_guinada = move_toward(_guinada, alvo_giro, 7.0 * h)
+			_guinada = move_toward(_guinada, alvo_giro, 11.0 * h)
 			var acel_t := motor - freio * mu * G * sentido - subindo * G * 0.25
 			if absf(gas) < 0.05:
 				acel_t -= sentido * minf(4.0, rapidez / h)
@@ -836,9 +842,11 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 				lat_t = ader_t * 0.34
 			var lat_f := sqrt(maxf(ader_f * ader_f - fx_f * fx_f, ader_f * ader_f * 0.30))
 
+			lat_f *= ADERENCIA_CURVA
+			lat_t *= ADERENCIA_CURVA
 			var deriva_f := atan2(v + dist_f * _guinada, base_long) - delta_rodas * (1.0 if u >= -0.5 else -1.0)
-			var fy_f := -lat_f * _pneu(deriva_f, 9.0)
-			var fy_t := -lat_t * _pneu(deriva_t, 10.5)
+			var fy_f := -lat_f * _pneu(deriva_f, 11.0)
+			var fy_t := -lat_t * _pneu(deriva_t, 13.0)
 
 			var forca_x := fx_f * cos(delta_rodas) + fx_t - fy_f * sin(delta_rodas) * sentido
 			var forca_y := fy_f * cos(delta_rodas)
@@ -853,11 +861,11 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			u += (forca_x + v * _guinada) * h
 			v += (forca_lado - u * _guinada) * h
 			# inercia de giro (raio de giracao ao quadrado)
-			_guinada += (dist_f * forca_y - dist_t * fy_t) / (dist_f * dist_t * 1.25) * h
+			_guinada += (dist_f * forca_y - dist_t * fy_t) / (dist_f * dist_t) * h
 			_guinada += puxada * clampf(u / 15.0, -1.0, 1.0) * h # um lado na lama puxa o carro
 			# controle de estabilidade: segura o rodopio que o volante nao pediu
 			if not mao and rapidez > 4.0:
-				var limite := mu * G / maxf(absf(u), 3.0)
+				var limite := mu * ADERENCIA_CURVA * G / maxf(absf(u), 3.0)
 				var pedido := clampf(u * tan(comando) / eixos, -limite, limite)
 				_guinada = lerpf(_guinada, pedido, minf(float(f.get("estab", 2.4)) * h, 1.0))
 			# manobra lenta: segue a geometria das rodas, sem deriva
