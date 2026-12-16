@@ -11,6 +11,7 @@ const BOTOES := [
 	["acelerar", 162.0, 72.0, 48.0],
 	["nitro", -184.0, 166.0, 38.0],
 	["atirar", 196.0, 176.0, 46.0],
+	["mirar", 196.0, 282.0, 38.0], # um toque trava a mira, outro solta
 ]
 
 var mira: Node
@@ -55,6 +56,11 @@ func _mouse_atirador(event: InputEventMouse) -> void:
 	if event is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			mira.mover(event.screen_relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if not event.pressed:
+			Input.action_release("mirar")
+		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.action_press("mirar")
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not event.pressed:
 			Input.action_release("atirar")
@@ -66,7 +72,13 @@ func _mouse_atirador(event: InputEventMouse) -> void:
 func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 	if apertou:
 		var peca := peca_em(pos)
-		if peca == "" and mira.ativa and pos.x > size.x * 0.5:
+		if peca == "mirar" and mira.ativa:
+			if Input.is_action_pressed("mirar"):
+				Input.action_release("mirar")
+			else:
+				Input.action_press("mirar")
+			_dedos[id] = "mira"
+		elif peca == "" and mira.ativa and pos.x > size.x * 0.5:
 			_dedos[id] = "mira"
 		elif peca == "":
 			if _dedos.values().has("direcao"):

@@ -96,6 +96,8 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
 	var b: Array = BALISTICA[tipo]
+	if autor == carro and alvo == null and carro.mira: # o foguete travado nao espalha
+		direcao = carro.mira.espalhar(direcao)
 	var queda := _gravidade_da_queda(de, direcao, velocidade, b[0], b[1])
 	duracao = minf(duracao, b[1] * 1.15 / velocidade) # alcance maximo
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(b[0], queda))

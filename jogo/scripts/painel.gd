@@ -88,7 +88,7 @@ func _estado(fonte: Font) -> void:
 		_mira()
 	if mira.aviso > 0.0:
 		var lugar := "ATIRADOR" if mira.ativa else "MOTORISTA (mira automática)"
-		_texto(fonte, Vector2(meio, 34.0), lugar + "  ·  Tab troca de lugar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
+		_texto(fonte, Vector2(meio, 34.0), lugar + ("  ·  botão direito trava a mira" if mira.ativa else "") + "  ·  Tab troca de lugar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
 	_nitro(fonte, meio)
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
@@ -104,9 +104,13 @@ func _mira() -> void:
 		cor = Color("ff4a3d")
 		draw_arc(meio, 22.0, 0, TAU, 32, cor, 2.5, true)
 	draw_circle(meio, 2.0, cor)
+	# os tracos abrem ate a borda do cone de dispersao
+	var vao := 7.0
+	if carro.MODELOS[carro.modelo].arma != "chama":
+		vao = maxf(tan(deg_to_rad(mira.dispersao())) / tan(deg_to_rad(mira.camera.fov * 0.5)) * meio.y, 4.0)
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_line(meio + d * 7.0, meio + d * 15.0, Color(0, 0, 0, 0.6), 4.0)
-		draw_line(meio + d * 7.0, meio + d * 15.0, cor, 2.0)
+		draw_line(meio + d * vao, meio + d * (vao + 8.0), Color(0, 0, 0, 0.6), 4.0)
+		draw_line(meio + d * vao, meio + d * (vao + 8.0), cor, 2.0)
 	var p: Vector3 = carro.ponto_dos_canos()
 	if not mira.camera.is_position_behind(p):
 		var tela: Vector2 = mira.camera.unproject_position(p)
