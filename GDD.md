@@ -179,5 +179,5 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 ## Alarme de pane (dono)
 
 - Apanhando com menos de 30% de vida, o carro do jogador soa um alarme; só ele ouve.
-- Buggy: cigarra elétrica; Tank: sirene grave de máquina; Phantom: sinos de cabine de avião; Razor: radar travando.
+- Um som por carro, das gravações do dono (`bug`, `tank`, `sedan` e `razor_alarm`), no mesmo volume.
 - Continua por 2,5 s depois do último dano (números a aprovar). `jogo/scripts/alarme.gd` e `arte/sons_alarme.py`.

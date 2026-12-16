@@ -16,4 +16,4 @@ Motor do quarto carro (`motor_razor`, `motor_razor_lento`): trechos editados de 
 
 Lança-chamas e dentes (`chama_*`, `recarga_chama`, `dentes`): sintetizados em `arte/sons_razor.py`.
 
-Alarmes de pane (`alarme_*`): sintetizados em `arte/sons_alarme.py`.
+Alarmes de pane (`alarme_*`): gravações entregues pelo dono do projeto, pasta `godot-skills-assets/sounds` (`*_alarm.mp3`, origem e licença não informadas), recortadas em `arte/sons_alarme.py`.

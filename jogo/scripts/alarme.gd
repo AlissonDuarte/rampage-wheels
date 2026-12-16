@@ -5,7 +5,7 @@ extends AudioStreamPlayer
 const LIMITE := 0.3 # fracao da vida
 const SEGURA := 2.5 # segundos tocando depois do ultimo dano
 const SOME := 0.35
-const VOLUME := -9.0
+const VOLUME := 0.0 # o nivel ja vem acertado nos arquivos
 const SONS := {"Buggy": "alarme_buggy", "Mini Tanque": "alarme_tanque",
 	"Interceptador": "alarme_sedan", "Razor": "alarme_razor"}
 
