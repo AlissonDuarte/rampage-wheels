@@ -4,6 +4,7 @@ extends Node
 
 const Carro := preload("res://scripts/carro.gd")
 const Bot := preload("res://scripts/bot.gd")
+const Etiqueta := preload("res://scripts/etiqueta.gd")
 const MODOS := ["treino", "facil", "medio", "dificil", "ultra", "misto"]
 const ORDEM := ["facil", "medio", "dificil", "ultra"]
 
@@ -75,15 +76,11 @@ func mudar(novo: String) -> void:
 			c.transform = base.translated_local(Vector3(6.0 * ((i + 1) / bases.size()), 0, 0))
 			combate.add_child(c)
 			c.add_child(b)
-			var nome := Label3D.new()
-			nome.name = "Nome"
-			nome.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			nome.position.y = 4.6
-			nome.pixel_size = 0.012
-			nome.font_size = 64
-			nome.outline_size = 16
-			nome.modulate = Bot.NIVEIS[nivel].cor
-			c.add_child(nome)
+			var etiqueta := Etiqueta.new()
+			etiqueta.name = "Etiqueta"
+			etiqueta.texto = "Bot %d · %s" % [i + 1, Bot.NIVEIS[nivel].nome]
+			etiqueta.cor = Bot.NIVEIS[nivel].cor
+			c.add_child(etiqueta)
 			combate.inimigos.append(c)
 	_escrever_aviso("  ·  partida anterior salva" if salvo != "" else "")
 
@@ -92,12 +89,6 @@ func _process(delta: float) -> void:
 	if _rotulo_t > 0.0:
 		return
 	_rotulo_t = 0.2
-	for i in combate.inimigos.size():
-		var c: Node3D = combate.inimigos[i]
-		var nome: Label3D = c.get_node_or_null("Nome")
-		if nome:
-			nome.text = "Bot %d · %s\n%d" % [i + 1, Bot.NIVEIS[c.piloto.nivel].nome, ceili(c.vida)]
-			nome.visible = not c.morto
 	if _quadro.visible:
 		_quadro.text = "%d:%02d de partida\n%s" % [int(combate.metricas.tempo) / 60, int(combate.metricas.tempo) % 60, combate.metricas.tabela()]
 

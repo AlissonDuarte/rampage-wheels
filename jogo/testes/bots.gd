@@ -32,6 +32,14 @@ func _rodar(main: Node3D) -> void:
 	var bots: Node = main.get_node("Bots")
 	bots.mudar(modo)
 	ver(main.combate.inimigos.size() == bots.quantos, "%d bots na arena" % bots.quantos)
+	var ferido: Node3D = main.combate.inimigos[0]
+	ferido.vida = ferido.vida_max * 0.25
+	await process_frame
+	await process_frame
+	var etiqueta: Node3D = ferido.get_node_or_null("Etiqueta")
+	ver(etiqueta != null and etiqueta.texto.begins_with("Bot 1"), "nome sobre o bot")
+	ver(etiqueta != null and absf(etiqueta.fracao - ferido.vida / ferido.vida_max) < 0.05, "barra acompanha a vida")
+	ferido.vida = ferido.vida_max
 	for i in int(minutos * 3600.0):
 		await physics_frame
 	var m: Node = main.combate.metricas

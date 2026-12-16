@@ -7,6 +7,7 @@ const ALCANCE := 45.0
 
 var combate: Node3D
 var tipo := 0
+var nome := "Treino"
 var vida := 0.0
 var vida_max := 0.0
 var morto := false
@@ -16,6 +17,7 @@ var _torre: Node3D
 var _colisao := CollisionShape3D.new()
 var _visual: Node3D
 const Poeira := preload("res://scripts/poeira.gd")
+const Etiqueta := preload("res://scripts/etiqueta.gd")
 const ATRITO := 13.0 # m/s perdidos por segundo ao escorregar
 var _poeira := Poeira.new()
 var _lugar := Transform3D() # onde renasce
@@ -38,6 +40,11 @@ func _ready() -> void:
 	_colisao.rotation.x = PI * 0.5
 	_colisao.position.y = 1.1
 	add_child(_colisao)
+	var etiqueta := Etiqueta.new()
+	etiqueta.name = "Etiqueta"
+	etiqueta.texto = nome
+	etiqueta.cor = Color("ff8a7a")
+	add_child(etiqueta)
 
 func centro() -> Vector3:
 	return global_position + Vector3(0, 1.1, 0)

@@ -67,6 +67,7 @@ func criar_alvos() -> void:
 		var alvo := Inimigo.new()
 		alvo.combate = self
 		alvo.tipo = d[2]
+		alvo.nome = "Treino %d" % (inimigos.size() + 1)
 		alvo.transform = Transform3D(base.basis.rotated(Vector3.UP, PI + d[1] * 0.02), p)
 		add_child(alvo)
 		inimigos.append(alvo)
@@ -74,6 +75,7 @@ func criar_alvos() -> void:
 	var tocaia := Inimigo.new()
 	tocaia.combate = self
 	tocaia.tipo = 1
+	tocaia.nome = "Tocaia"
 	tocaia.position = Vector3(Tuneis.CAMARA.x, Tuneis.FUNDO, Tuneis.CAMARA.y)
 	tocaia.rotation.y = PI * 0.5
 	add_child(tocaia)
