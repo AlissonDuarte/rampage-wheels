@@ -13,8 +13,8 @@ const NEVE := Vector2(215, 0)
 const LAMA := Vector2(0, 218)
 const OASIS := Vector2(-142, 156)
 const PLANALTO := Vector2(82, -218)
-const PATIO := Vector2(-215, -5)
-const CIDADE := Vector2(158, -152)
+const PATIO := Vector2(-218, -10)
+const CIDADE := Vector2(170, -139)
 const CANION := Vector2(-138, -138)
 const TUNEL := Vector2(0, -165)
 const RIO := [Vector2(-320, 52), Vector2(-195, 72), Vector2(-128, 96), Vector2(-96, 142), Vector2(-82, 200), Vector2(-66, 320)]
@@ -68,7 +68,7 @@ static func altura(x: float, z: float) -> float:
 	# neve: montes fofos, lisos em volta do lago congelado
 	var montes := maxf(ruido(x * 2.2, z * 2.2) + 0.1, 0.0) * 2.6 * smoothstep(17.0, 27.0, p.distance_to(Vector2(232, 24)))
 	h = lerpf(h, montes, smoothstep(86.0, 68.0, p.distance_to(NEVE)))
-	for plano in [[CIDADE, 55.0], [PATIO, 50.0], [CANION, 68.0]]:
+	for plano in [[CIDADE, 88.0], [PATIO, 70.0], [CANION, 68.0]]:
 		h = lerpf(h, 0.0, smoothstep(plano[1], plano[1] - 14.0, p.distance_to(plano[0])))
 
 	# montanha central: rampas a leste, sul e oeste

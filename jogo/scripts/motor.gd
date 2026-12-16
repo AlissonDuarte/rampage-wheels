@@ -7,7 +7,7 @@ const Painel := preload("res://scripts/painel.gd")
 const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
-	"metralha": ["motor_sedan_lento", "motor_sedan", 1.0],
+	"metralha": ["motor_sedan_lento", "motor_sedan", 0.65],
 	"chama": ["motor_razor_lento", "motor_razor", 1.0],
 }
 const VOLUME_LENTO := -13.0

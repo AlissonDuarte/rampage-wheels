@@ -11,10 +11,12 @@ const Zonas := preload("res://scripts/zonas.gd")
 const Efeitos := preload("res://scripts/efeitos.gd")
 const Vegetacao := preload("res://scripts/vegetacao.gd")
 const Neve := preload("res://scripts/neve.gd")
+const Construcoes := preload("res://scripts/construcoes.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
 var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
+var _pontas: Array = [] # pontas das rampas: [posicao, sentido da subida, inclinacao]
 var _quebraveis: Array = [] # [no, posicao, volta em]
 var _turbos: Array = [] # [posicao, direcao]
 var _mat_setas: Array[StandardMaterial3D] = []
@@ -302,22 +304,57 @@ func _saltos() -> void:
 	for d in [[Vector2(38, -20), 40], [Vector2(-40, -20), -40], [Vector2(14, 46), 180], [Vector2(-18, -82), 90], [Vector2(78, 6), 0], [Vector2(-80, -6), 180], [Vector2(-52, 66), 55]]:
 		salto(d[0], d[1])
 
-## Rampa de madeira; sobe no sentido -Z antes do giro (em graus).
+## Rampa de madeira curva (lanca mais alto); sobe no sentido -Z antes do giro (em graus).
 func salto(p: Vector2, graus: float) -> void:
-	var madeira := Formas.mat(Color("c9824a"))
+	const LARGURA := 8.0
+	const ALTO := 4.4
+	const COMPRIDO := 13.0
+	const GOMOS := 10
+	var o := Construcoes.Obra.new(self, Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), deg_to_rad(graus))
+	var tabua := Formas.mat(Color("c9824a"))
+	var tabua2 := Formas.mat(Color("b06d38"))
+	var viga := Formas.mat(Color("6e4526"))
 	var faixa := Formas.mat(Color("ffc21f"), 0.6)
-	var mesh := Formas.cunha(7.0, 2.6, 9.0)
-	var pos := Vector3(p.x, altura(p.x, p.y) - 0.05, p.y)
-	var rot := Vector3(0, deg_to_rad(graus), 0)
-	Formas.no(self, mesh, madeira, pos, rot)
-	Formas.corpo(self, mesh.create_trimesh_shape(), pos, rot)
-	var base := Basis(Vector3.UP, rot.y)
-	var inclina := atan(2.6 / 9.0)
-	for t in [-0.25, 0.1]:
-		var local := Vector3(0, 1.3 - t * 2.6 + 0.04, t * 9.0)
-		var mi := Formas.caixa(self, Vector3(7.02, 0.06, 0.8), faixa, pos + base * local)
-		mi.basis = base * Basis(Vector3.RIGHT, inclina)
-	marca(p, 4.0, Color("c9824a"))
+	var aviso := Formas.mat(Color("2f2f33"), 0.6)
+	var pontos: Array[Vector2] = [] # (z, altura)
+	for k in GOMOS + 1:
+		var t := float(k) / GOMOS
+		pontos.append(Vector2(COMPRIDO * (0.5 - t), ALTO * pow(t, 1.55)))
+	var w := LARGURA * 0.5
+	var faces := PackedVector3Array()
+	for k in GOMOS:
+		var a := pontos[k]
+		var b := pontos[k + 1]
+		var miolo := Vector3(0, -1.0, (a.x + b.x) * 0.5)
+		var topo := [Vector3(-w, a.y, a.x), Vector3(w, a.y, a.x), Vector3(w, b.y, b.x), Vector3(-w, b.y, b.x)]
+		o.quad(tabua if k % 2 == 0 else tabua2, topo[0], topo[1], topo[2], topo[3], miolo)
+		for q in [0, 1, 2, 0, 2, 3]:
+			faces.append(o.base * (topo[q] as Vector3))
+		for x in [-w, w]:
+			var lado := [Vector3(x, 0, a.x), Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, 0, b.x)]
+			o.quad(viga, lado[0], lado[1], lado[2], lado[3], Vector3(0, a.y * 0.5, miolo.z))
+			for q in [0, 1, 2, 0, 2, 3]:
+				faces.append(o.base * (lado[q] as Vector3))
+			# guia amarela e preta na beirada
+			var meio := Vector3(x, (a.y + b.y) * 0.5 + 0.12, (a.x + b.x) * 0.5)
+			o.caixa(faixa if k % 2 == 0 else aviso, Vector3(0.34, 0.22, a.distance_to(b)), meio, Vector3(atan2(b.y - a.y, a.x - b.x), 0, 0))
+		# escoras aparentes
+		if k % 3 == 2:
+			for x in [-w - 0.12, w + 0.12]:
+				o.caixa(tabua2, Vector3(0.22, b.y, 0.34), Vector3(x, b.y * 0.5, b.x))
+	var fim := pontos[GOMOS]
+	var fundo := [Vector3(-w, 0, fim.x), Vector3(w, 0, fim.x), Vector3(w, fim.y, fim.x), Vector3(-w, fim.y, fim.x)]
+	o.quad(viga, fundo[0], fundo[1], fundo[2], fundo[3], Vector3(0, fim.y * 0.5, fim.x + 1.0))
+	for q in [0, 1, 2, 0, 2, 3]:
+		faces.append(o.base * (fundo[q] as Vector3))
+	o.fim()
+	var forma := ConcavePolygonShape3D.new()
+	forma.backface_collision = true
+	forma.set_faces(faces)
+	Formas.corpo(self, forma)
+	var sobe := -Vector2(sin(deg_to_rad(graus)), cos(deg_to_rad(graus)))
+	_pontas.append([p + sobe * COMPRIDO * 0.5, sobe, 1.55 * ALTO / COMPRIDO, o.base.origin.y + ALTO])
+	marca(p, 4.5, Color("c9824a"))
 
 # ---------------------------------------------------------------- vegetacao
 
@@ -409,7 +446,7 @@ func _sub_bosque(movel: bool) -> void:
 func _ponto_de_deserto(p: Vector2) -> bool:
 	if p.length() > 272.0 or p.length() < 22.0 or Relevo.estrada(p) < 3.0 or Relevo.rio(p) < 14.0 or Relevo.verde(p) > 0.15:
 		return false
-	for d in [[Relevo.NEVE, 86.0], [Relevo.LAMA, 36.0], [Relevo.CIDADE, 40.0], [Relevo.PATIO, 42.0], [LAGOA, 20.0]]:
+	for d in [[Relevo.NEVE, 86.0], [Relevo.LAMA, 36.0], [Relevo.CIDADE, 72.0], [Relevo.PATIO, 60.0], [LAGOA, 20.0]]:
 		if p.distance_to(d[0]) < d[1]:
 			return false
 	for q in Relevo.PARTIDAS:
@@ -622,6 +659,8 @@ func pontos_de_partida() -> Array[Transform3D]:
 	return lista
 
 func _bases() -> void:
+	var mastros := Node3D.new() # fora da juncao de malhas: o pano usa as proprias coordenadas
+	add_child(mastros)
 	var i := 0
 	for t in pontos_de_partida():
 		var cor: Color = CORES_EQUIPE[i]
@@ -629,9 +668,7 @@ func _bases() -> void:
 		Efeitos.circulo(self, chao, 4.8, cor)
 		var lado := t.basis.x
 		for s in [-1.0, 1.0]:
-			var p: Vector3 = chao + lado * 6.0 * s
-			Formas.barra(self, p, p + Vector3(0, 6, 0), 0.18, Formas.mat(Color("f4efe6")))
-			Formas.caixa(self, Vector3(1.8, 1.1, 0.1), Formas.mat(cor), p + Vector3(0, 5.4, 0) - lado * 0.95 * s, Vector3(0, t.basis.get_euler().y, 0))
+			Construcoes.bandeira(mastros, chao + lado * 6.5 * s, lado, cor)
 		i += 1
 
 func _balao_poder(pos: Vector3, cor: Color, raio: float) -> void:
@@ -663,7 +700,7 @@ func marca(p: Vector2, raio: float, cor: Color) -> void:
 func livre(p: Vector2, folga: float) -> bool:
 	if Relevo.estrada(p) < folga or Relevo.rio(p) < 12.0 + folga:
 		return false
-	for d in [[Relevo.CANION, 66.0], [Relevo.CIDADE, 52.0], [Relevo.PATIO, 50.0], [Relevo.OASIS, 52.0], [Relevo.TUNEL, 30.0], [Relevo.NEVE, 82.0], [Relevo.LAMA, 30.0], [Relevo.PLANALTO, 62.0], [LAGOA, 18.0], [Vector2.ZERO, 80.0]]:
+	for d in [[Relevo.CANION, 66.0], [Relevo.CIDADE, 80.0], [Relevo.PATIO, 66.0], [Relevo.OASIS, 52.0], [Relevo.TUNEL, 30.0], [Relevo.NEVE, 82.0], [Relevo.LAMA, 30.0], [Relevo.PLANALTO, 62.0], [LAGOA, 18.0], [Vector2.ZERO, 80.0]]:
 		if p.distance_to(d[0]) < d[1]:
 			return false
 	if Relevo.verde(p) > 0.3 or Tuneis.AREA.grow(folga).has_point(p):
@@ -730,6 +767,14 @@ func interagir(carro: CharacterBody3D) -> void:
 		for m in _molas:
 			if p.distance_squared_to(m) < 9.0:
 				carro.lancar(17.0)
+		# na ponta da rampa o carro sai voando conforme a velocidade com que chegou
+		var plana := Vector2(carro.velocity.x, carro.velocity.z)
+		for r in _pontas:
+			var d: Vector2 = p - r[0]
+			var antes := d.dot(r[1])
+			var embalo := plana.dot(r[1])
+			if antes > -1.6 and antes < 0.6 and absf(d.cross(r[1])) < 4.4 and embalo > 8.0 and absf(carro.global_position.y - r[3]) < 1.0:
+				carro.lancar(minf(embalo * r[2] * 0.9, 15.0))
 
 func _estilhacar(pos: Vector3) -> void:
 	var mat := Formas.mat(Color("c98a48"))

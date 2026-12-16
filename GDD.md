@@ -122,6 +122,9 @@ Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em 
 
 Foguete teleguiado (com alvo travado) nao cai.
 
+## Vila, patio, rampas e bandeiras
+Vila com cerca do dobro da area: casas com telhado, janelas e varandas, dois celeiros atravessaveis e praca com poco. Patio maior com conteineres detalhados e portico de carga. Rampas curvas de 4,4 m (antes 2,6 m). Bandeiras de pano que ondulam (`construcoes.gd`).
+
 ## Razor: carro de curta distância (dono; números são sugestão a aprovar)
 Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
 | Dano | Alcance | Mobilidade | Resistência | Velocidade | Aceleração |

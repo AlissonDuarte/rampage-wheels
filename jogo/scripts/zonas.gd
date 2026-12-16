@@ -1,6 +1,8 @@
 ## Construcoes das regioes externas da arena. Cada funcao recebe a arena (a).
 extends RefCounted
 
+const Construcoes := preload("res://scripts/construcoes.gd")
+
 static func canion(a: Node3D) -> void:
 	# paredes em coordenadas relativas ao centro do canion
 	var paredes := [
@@ -23,66 +25,55 @@ static func canion(a: Node3D) -> void:
 				a.marca(p, 3.0, Color("9c4a2c"))
 
 static func cidade(a: Node3D) -> void:
-	var cores := [Color("e8785a"), Color("5fb3c9"), Color("f2c14e"), Color("c98bd9"), Color("8fc97a"), Color("efe3cc")]
-	var telhado := Formas.mat(Color("8a4a3c"))
-	var vidro := Formas.mat(Color("35506b"), 0.2)
+	# grade alinhada ao anel: "fora" aponta para o paredao, "ao_lado" acompanha a pista
+	var fora := Relevo.CIDADE.normalized()
+	var ao_lado := Vector2(-fora.y, fora.x)
 	var i := 0
-	for gx in [-26, 0, 26]:
-		for gz in [-26, 0, 26]:
-			var p: Vector2 = Relevo.CIDADE + Vector2(gx, gz)
+	for fila in [-18.0, 14.0, 46.0]:
+		for coluna in [-54.0, -18.0, 18.0, 54.0]:
+			var p: Vector2 = Relevo.CIDADE + fora * fila + ao_lado * coluna
 			i += 1
-			if gx == 0 and gz == 0:
-				continue # praca central
-			if Relevo.estrada(p) < 10.0:
+			if Relevo.estrada(p) < 11.0 or p.distance_to(Vector2(120, -152)) < 14.0: # plataforma de mola
 				continue
-			var parede := Formas.mat(cores[i % cores.size()])
-			var alt: float = a._rng.randf_range(7.0, 12.0)
+			var pos := Vector3(p.x, a.altura(p.x, p.y), p.y)
+			# a frente olha para a rua do meio
+			var frente := -fora if fila > 14.0 else fora
+			if fila == 14.0:
+				frente = -fora if coluna > 0.0 else fora
+			var giro := atan2(frente.x, frente.y)
 			a.marca(p, 8.0, Color("6d5a66"))
-			if gx == 0:
-				# galpao atravessavel: esconderijo e atalho
-				for lado in [-1.0, 1.0]:
-					var pos := Vector3(p.x + lado * 6.5, 3.5, p.y)
-					Formas.caixa(a, Vector3(1.0, 7.0, 15), parede, pos)
-					Formas.corpo(a, Formas.forma_caixa(Vector3(1.0, 7.0, 15)), pos)
-				Formas.caixa(a, Vector3(15, 0.8, 16), telhado, Vector3(p.x, 7.4, p.y))
-				Formas.corpo(a, Formas.forma_caixa(Vector3(15, 0.8, 16)), Vector3(p.x, 7.4, p.y))
-				continue
-			var centro := Vector3(p.x, alt * 0.5, p.y)
-			Formas.caixa(a, Vector3(13, alt, 13), parede, centro)
-			Formas.corpo(a, Formas.forma_caixa(Vector3(13, alt, 13)), centro)
-			Formas.caixa(a, Vector3(14, 0.8, 14), telhado, Vector3(p.x, alt + 0.4, p.y))
-			var y := 2.6
-			while y < alt - 1.5:
-				Formas.caixa(a, Vector3(13.1, 1.2, 9), vidro, Vector3(p.x, y, p.y))
-				Formas.caixa(a, Vector3(9, 1.2, 13.1), vidro, Vector3(p.x, y, p.y))
-				y += 3.0
-	for k in 14:
-		var p: Vector2 = Relevo.CIDADE + Vector2(a._rng.randf_range(-7, 7), a._rng.randf_range(-7, 7))
-		a.quebravel(p, k % 2 == 0)
+			if fila == 14.0 and coluna == -18.0:
+				Construcoes.praca(a, pos, giro)
+				for k in 10:
+					var q: Vector2 = p + Vector2.from_angle(TAU * k / 10.0) * a._rng.randf_range(4.5, 7.5)
+					a.quebravel(q, k % 2 == 0)
+			elif fila == 14.0 and coluna == 18.0 or fila == -18.0 and coluna == 54.0:
+				Construcoes.celeiro(a, pos, giro, i)
+			else:
+				Construcoes.casa(a, pos, giro, i % 3, i)
 
 static func patio(a: Node3D) -> void:
-	var cores := [Color("d8453b"), Color("2c8fb8"), Color("e8a13a"), Color("4c9a6a"), Color("7a62b0")]
-	# fileiras de contentores com passagens desencontradas
+	# fileiras de conteineres com passagens desencontradas; alguns empilhados
 	var i := 0
-	for fx in [-30, -15, 0, 15, 30]:
-		for fz in [-30, -17, -4, 9, 22, 35]:
+	for fx in [-42.0, -25.0, -8.0, 9.0, 26.0]:
+		for fz in [-44.0, -28.0, -12.0, 4.0, 20.0, 36.0]:
 			i += 1
-			if (i * 7 + int(fx)) % 4 == 0:
+			if (i * 7 + int(fx)) % 5 == 0:
 				continue
-			var p: Vector2 = Relevo.PATIO + Vector2(fx, fz)
-			if Relevo.estrada(p) < 6.0:
+			var p: Vector2 = Relevo.PATIO + Vector2(fx + (3.0 if int(fz) % 8 == 0 else 0.0), fz)
+			if Relevo.estrada(p) < 8.0 or Relevo.verde(p) > 0.3 or p.distance_to(Vector2(-192, -4)) < 11.0:
 				continue
-			var andares := 1 + (i * 5) % 3 % 2
-			var cor := Formas.mat(cores[i % 5], 0.6)
+			if fx == -8.0 and fz == -12.0:
+				continue # vao do guindaste
+			var giro := PI * 0.5 if i % 7 == 3 else (PI if i % 2 == 0 else 0.0)
+			var andares := 1 + (1 if (i * 5) % 7 < 2 else 0) + (1 if i % 11 == 0 else 0)
 			for n in andares:
-				var pos := Vector3(p.x, 1.5 + n * 3.0, p.y)
-				Formas.caixa(a, Vector3(4.2, 3.0, 10), cor, pos)
-				for dz in [-3.4, -1.1, 1.1, 3.4]:
-					Formas.caixa(a, Vector3(4.32, 2.7, 0.25), cor, pos + Vector3(0, 0, dz))
-				Formas.corpo(a, Formas.forma_caixa(Vector3(4.3, 3.0, 10)), pos)
-			a.marca(p, 4.0, cores[i % 5])
-	for k in 12:
-		a.quebravel(Relevo.PATIO + Vector2(-22.5 + (k % 4) * 15.0, a._rng.randf_range(-28, 30)), k % 2 == 0)
+				Construcoes.conteiner(a, Vector3(p.x + n * 0.25, n * 3.4, p.y - n * 0.4), giro, i + n * 3)
+			a.marca(p, 5.0, Color(Construcoes.CORES_CAIXA[i % 7]))
+	var g: Vector2 = Relevo.PATIO + Vector2(-8, -12)
+	Construcoes.guindaste(a, Vector3(g.x, 0, g.y), 0.0, 14.0)
+	for k in 14:
+		a.quebravel(Relevo.PATIO + Vector2(-33.5 + (k % 4) * 17.0, a._rng.randf_range(-40, 32)), k % 2 == 0)
 
 static func tunel(a: Node3D) -> void:
 	var c := Relevo.TUNEL
