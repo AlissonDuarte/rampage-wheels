@@ -38,8 +38,11 @@ void fragment() {
 	vec3 verde = mix(texture(capim, p / 6.0).rgb * 1.15, texture(grama, p / 4.0).rgb * vec3(1.15, 1.1, 0.8), smoothstep(0.35, 0.7, ruido(p * 0.09)));
 	verde *= mix(vec3(0.72, 0.92, 0.55), vec3(0.92, 1.05, 0.6), ruido(p * 0.13));
 	areia = mix(areia, verde, COLOR.b * smoothstep(0.02, 0.4, ruido(p * 0.6) * 0.3 + COLOR.b * 0.6));
-	vec3 lama = mix(vec3(0.29, 0.17, 0.10), vec3(0.46, 0.29, 0.17), ruido(p * 0.3)) * grao(cascalho, p / 3.0);
-	areia = mix(areia, lama, COLOR.g);
+	// terra queimada: carvao, cinza clara em placas e borda chamuscada
+	vec3 queimado = mix(vec3(0.13, 0.11, 0.10), vec3(0.30, 0.25, 0.22), ruido(p * 0.3));
+	queimado = mix(queimado, vec3(0.52, 0.49, 0.46), smoothstep(0.62, 0.80, ruido(p * 0.16 + 3.0)) * 0.7);
+	queimado *= grao(cascalho, p / 3.0);
+	areia = mix(areia, queimado, smoothstep(0.0, 0.75, COLOR.g + (ruido(p * 0.45) - 0.5) * COLOR.g));
 
 	// paredes: camadas de rocha com a textura de pedra projetada de lado
 	float inclinacao = smoothstep(0.90, 0.72, normal_mundo.y);
@@ -69,6 +72,6 @@ void fragment() {
 	vec3 n = normalize(normal_mundo + mix(vec3(rel.x, 0.0, -rel.y), rel_parede, inclinacao));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = pow(cor, vec3(2.2)); // cores escritas em sRGB
-	ROUGHNESS = mix(mix(0.95, 0.30, COLOR.g), 0.25, molhado);
+	ROUGHNESS = mix(mix(0.95, 0.80, COLOR.g), 0.25, molhado);
 	SPECULAR = 0.25;
 }

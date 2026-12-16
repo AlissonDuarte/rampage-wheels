@@ -12,6 +12,7 @@ const Efeitos := preload("res://scripts/efeitos.gd")
 const Vegetacao := preload("res://scripts/vegetacao.gd")
 const Neve := preload("res://scripts/neve.gd")
 const Construcoes := preload("res://scripts/construcoes.gd")
+const FerroVelho := preload("res://scripts/ferro_velho.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
@@ -64,6 +65,7 @@ func _ready() -> void:
 	Neve.construir(self, _veg)
 	Zonas.dinamica(self)
 	Zonas.campo_aberto(self)
+	FerroVelho.construir(self)
 	_parque()
 	_horizonte()
 	_bases()
@@ -816,7 +818,7 @@ func imagem_mapa() -> Image:
 				continue
 			var h := altura(p.x, p.y)
 			var z := Relevo.zona(p.x, p.y)
-			var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("6e4a30"), z.g)
+			var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("4a403c"), z.g)
 			if h > 3.0:
 				cor = Color("b5663d")
 			if h < -0.45:
