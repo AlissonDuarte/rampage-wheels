@@ -236,10 +236,11 @@ func _physics_process(delta: float) -> void:
 		if bate:
 			var quem = bate.collider
 			var veiculo: bool = quem == carro or inimigos.has(quem)
-			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, Superficies.de(bate, veiculo), quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
+			var superficie: StringName = Superficies.de(bate, veiculo)
+			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, superficie, quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
 				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor)
-			_som_batida(bate, veiculo, t.dano)
+			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)
 		if bate or t.resta <= 0.0:
@@ -251,16 +252,19 @@ func _physics_process(delta: float) -> void:
 			if t.tipo == "missil":
 				vfx.mover(t.rastro, ate, t.vel)
 
-func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
+func _som_batida(bate: Dictionary, superficie: StringName, dano: float) -> void:
 	if dano >= 10.0: # foguete explode onde bate
 		foguete_acertou(bate.position, bate.collider == carro)
 		return
-	if veiculo:
+	if bate.collider == carro:
+		som.tocar("bala_lataria", bate.position, 0.035)
+		return
+	if superficie == &"metal":
 		som.tocar("impacto_metal", bate.position, 0.05)
 	else:
 		som.tocar("impacto_areia" if bate.normal.y > 0.8 else "impacto_rocha", bate.position, 0.05)
-	if bate.normal.y <= 0.8 and randf() < 0.25:
-		som.tocar("ricochete", bate.position, 0.2)
+		if bate.normal.y <= 0.8 and randf() < 0.25:
+			som.tocar("ricochete", bate.position, 0.2)
 
 func foguete_acertou(pos: Vector3, no_jogador: bool) -> void:
 	som.distante("foguete_explode", pos)

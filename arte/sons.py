@@ -187,7 +187,7 @@ salva("batida_carro", trecho("car_shock.mp3", 0.0, 1.45, 0.4), 0.95)
 # ouvido zumbindo depois de levar um foguete
 tt = t(2.4)
 salva("zumbido", (np.sin(2 * np.pi * 3350 * tt) + 0.6 * np.sin(2 * np.pi * 3383 * tt)) * np.minimum(tt * 40, 1) * np.exp(-tt * 1.5), 0.6, 0.3)
-# freio (sintetizado): pneu arrastando e um guincho tremido, com o fim emendado no comeco
+# freio (sintetizado, mantido como reserva) e sons mecanicos/pneus do pacote VitaVehicle / G-RCP2
 sorte = np.random.default_rng(31)
 tt = t(1.45)
 chao = filtro(sorte.uniform(-1, 1, len(tt)), [900, 4200], "band")
@@ -199,3 +199,87 @@ n = len(x) - m
 k = np.linspace(0, np.pi / 2, m)
 x[:m] = x[:m] * np.sin(k) + x[n:] * np.cos(k)
 salva("freio", x[:n], 0.7, 0.0)
+
+def laco_sinal(sinal, ini, dur, emenda=0.22):
+    x = sinal[int(ini * SR): int((ini + dur + emenda) * SR)].copy()
+    n2, m2 = len(x) - int(emenda * SR), int(emenda * SR)
+    k2 = np.linspace(0, np.pi / 2, m2)
+    x[:m2] = x[:m2] * np.sin(k2) + x[n2:] * np.cos(k2)
+    return norm(x[:n2])
+
+grcp = os.path.join(FONTE, "grcp2")
+if os.path.isdir(grcp):
+    # pipoco real de escapamento ao aliviar o acelerador em giro alto
+    bf = norm(le(os.path.join("grcp2", "mech", "backfire.ogg")))
+    salva("escape_estouro", bf[:int(0.46 * SR)], 0.88, 0.08)
+
+    # assobio da turbina enchendo sob carga / nitro
+    sp = le(os.path.join("grcp2", "mech", "spool.ogg"))
+    salva("turbo_enchendo", laco_sinal(sp, 0.02, 0.82, 0.16), 0.65, 0.0)
+
+    # valvula de alivio (blow-off) curta ao trocar marcha sob pressao ou soltar o gas
+    bl = norm(le(os.path.join("grcp2", "mech", "blow.ogg"))[int(0.4 * SR): int(0.82 * SR)])
+    wl = norm(le(os.path.join("grcp2", "mech", "whine_low.ogg"))[:len(bl)])
+    tb = np.arange(len(bl)) / SR
+    env_b = np.minimum(tb / 0.014, 1.0) * np.exp(-tb * 9.0)
+    salva("turbo_alivio", norm((bl * 0.82 + wl * 0.28) * env_b), 0.78, 0.08)
+
+    # zunido mecanico da transmissao / diferencial sob torque
+    wl_l = laco_sinal(le(os.path.join("grcp2", "mech", "whine_low.ogg")), 0.2, 2.2, 0.25)
+    wh_l = laco_sinal(le(os.path.join("grcp2", "mech", "whine_high.ogg")), 0.2, 2.2, 0.25)
+    salva("transmissao", norm(wl_l * 0.7 + wh_l * 0.45), 0.6, 0.0)
+
+    # cantada real de pneu no asfalto e atrito em terra/areia/neve
+    p_asf = laco_sinal(le(os.path.join("grcp2", "tyre", "peel1.ogg")), 0.4, 2.2, 0.25)
+    r_asf = laco_sinal(le(os.path.join("grcp2", "tyre", "roll1.ogg")), 0.4, 2.2, 0.25)
+    salva("pneu_asfalto", norm(p_asf * 0.72 + r_asf * 0.42), 0.78, 0.0)
+    p_ter = laco_sinal(le(os.path.join("grcp2", "tyre", "offroad.ogg")), 0.4, 2.4, 0.25)
+    salva("pneu_terra", p_ter, 0.75, 0.0)
+
+# batida amortecida da suspensao e pneus ao pousar de salto
+sorte_p = np.random.default_rng(43)
+tp = t(0.32)
+mola = pancada(0.32, 125, 38, 13.0) * 0.9 + filtro(sorte_p.uniform(-1, 1, len(tp)), [180, 1400], "band") * np.exp(-tp * 22.0) * 0.55
+salva("pouso_carro", norm(mola), 0.85, 0.06)
+
+# impactos reais de bala em metal (gravacoes CC0 de metal_cc0/):
+# - impacto_metal_1..3: tiro batendo em outro carro ou conteiner (perspectiva externa)
+# - bala_lataria_1..5: tiro batendo no carro do jogador (estalo no aco + chapa da lataria + soco seco)
+metal_dir = os.path.join(FONTE, "metal_cc0")
+if os.path.isdir(metal_dir):
+    def corta_ataque(caminho, vel=1.0, dur=0.22):
+        x = le(os.path.join("metal_cc0", caminho))
+        i0 = max(int(np.argmax(np.abs(x) > np.abs(x).max() * 0.08)) - 8, 0)
+        x = x[i0:]
+        if vel != 1.0:
+            x = signal.resample(x, max(int(len(x) / vel), 64))
+        n_am = int(dur * SR)
+        if len(x) < n_am:
+            x = np.pad(x, (0, n_am - len(x)))
+        return norm(x[:n_am])
+
+    pares_lataria = (
+        ("metal_hit_01.ogg", "metal_sheet_05.ogg", 1.06, 1.24, 195, 68),
+        ("metal_hit_04.ogg", "metal_sheet_01.ogg", 1.00, 1.32, 175, 62),
+        ("metal_hit_03.ogg", "metal_sheet_04.ogg", 1.12, 1.20, 210, 74),
+        ("metal_hit_05.ogg", "metal_sheet_02.ogg", 0.96, 1.36, 185, 65),
+        ("metal_hit_01.ogg", "metal_sheet_06.ogg", 1.16, 1.42, 168, 58),
+    )
+    tb = t(0.22)
+    for idx, (arq_hit, arq_chapa, v_hit, v_chapa, f_ini, f_fim) in enumerate(pares_lataria, 1):
+        aco = filtro(corta_ataque(arq_hit, v_hit, 0.22), 950, "high") * np.exp(-tb * 26.0)
+        chapa = filtro(corta_ataque(arq_chapa, v_chapa, 0.22), [360, 7200], "band") * np.exp(-tb * 15.5)
+        soco = pancada(0.22, f_ini, f_fim, 42.0)
+        mistura = norm(aco) * 0.95 + norm(chapa) * 0.80 + soco * 0.42
+        salva(f"bala_lataria_{idx}", np.tanh(norm(mistura) * 1.45), 0.94, 0.03)
+
+    pares_ext = (
+        ("metal_hit_01.ogg", "metal_sheet_04.ogg", 1.04, 1.28),
+        ("metal_hit_04.ogg", "metal_sheet_05.ogg", 1.10, 1.22),
+        ("metal_hit_05.ogg", "metal_sheet_01.ogg", 0.98, 1.34),
+    )
+    te = t(0.20)
+    for idx, (arq_hit, arq_chapa, v_hit, v_chapa) in enumerate(pares_ext, 1):
+        aco = filtro(corta_ataque(arq_hit, v_hit, 0.20), 1100, "high") * np.exp(-te * 28.0)
+        chapa = filtro(corta_ataque(arq_chapa, v_chapa, 0.20), [450, 7500], "band") * np.exp(-te * 17.0)
+        salva(f"impacto_metal_{idx}", np.tanh(norm(norm(aco) * 1.0 + norm(chapa) * 0.72) * 1.35), 0.92, 0.03)

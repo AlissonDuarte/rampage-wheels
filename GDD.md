@@ -78,7 +78,7 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 
 - Cada som sai do ponto do mapa: esquerda/direita pelo estéreo, distância pelo volume; atrás soa abafado.
 - Acima de 35 m toca a versão distante (sem agudos, com eco), com o atraso real do som.
-- Cobertura: disparo de cada arma, recarga, recarga pronta, gatilho vazio, foguete em voo, explosão, bala passando, impacto em metal, areia e rocha, ricochete.
+- Cobertura: disparo de cada arma, recarga, recarga pronta, gatilho vazio, foguete em voo, explosão, bala passando, impacto de bala em metal (com som próprio de chapa e lataria quando acerta o carro do jogador), areia e rocha, ricochete.
 - Origem e licenças em `jogo/sons/CREDITOS.md`; geração em `arte/sons.py`.
 
 ## Mira (teste num aparelho, a confirmar)
@@ -107,8 +107,10 @@ Clarão, rastro, cápsulas, impacto por superfície e fumaça própria de cada a
 ## Eco e som de carro destruido
 Tiros terminam com um eco discreto: escopeta e foguete ja trazem o eco na gravacao; a metralhadora toca `metralha_cauda` quando a rajada para. Carro destruido usa `car_crash` cortado em 4 s.
 
-## Som de motor
-Cada carro usa a propria gravacao (`tank_mov`, `sedan_mov`, `buggy_mov`): o tom sobe a cada marcha e o volume com o acelerador (`jogo/scripts/motor.gd`).
+## Som de motor, mecânica e física de direção
+- Cada carro mantém a gravação escolhida (`tank_mov`, `sedan_mov`, `buggy_mov` e o GT-R R35 em `motor_razor`), agora guiada por rotação física, carga da borboleta, freio-motor (filtro de admissão/escape fecha ao soltar o gás), corte na troca de marcha, *rev-match* na redução, patinada na neve/lama/areia e limitador de giro no ar (`jogo/scripts/carro.gd`, `jogo/scripts/motor.gd`).
+- Camadas mecânicas e de pneus vindas do pacote VitaVehicle / G-RCP2 (`Jreo`, `devHrytsan`): turbina enchendo, válvula de alívio ao soltar pressão, pipoco no escapamento (com clarão nas bocas), zunido de transmissão sob esforço, cantada de pneu no asfalto e cascalho/terra fora de estrada, além de som e compressão de suspensão no pouso.
+- Direção com volante progressivo, compensação rápida ao inverter o lado, redução de sensibilidade em alta velocidade, assistência contra rodopio, freio dedicado (mais forte que a aceleração, com pausa breve antes da ré), transferência de peso da carroceria (mergulho, empinada e inclinação lateral) e fumaça/poeira nas rodas conforme o terreno.
 
 ## Foguete, batida e freio
 Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em cheio cega, zumbe e abafa o som (`susto.gd`; tecla J simula na versao de teste, remover antes de publicar). Batida entre carros toca `car_shock`. Freio e derrapagem tem chiado sintetizado.

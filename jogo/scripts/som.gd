@@ -13,7 +13,8 @@ const SONS := {
 	"foguete_explode": [1, 8.0, 26.0, 240.0], "batida_carro": [1, 3.0, 14.0, 130.0], "foguete_explode_longe": [1, 5.0, 45.0, 260.0],
 	"explosao": [1, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
 	"passa": [4, 0.0, 6.0, 25.0], "ricochete": [3, -6.0, 8.0, 60.0],
-	"impacto_metal": [3, -3.0, 8.0, 70.0], "impacto_areia": [3, -5.0, 7.0, 55.0],
+	"impacto_metal": [3, -1.5, 9.0, 75.0], "bala_lataria": [5, 2.5, 16.0, 90.0],
+	"impacto_areia": [3, -5.0, 7.0, 55.0],
 	"impacto_rocha": [3, -5.0, 7.0, 55.0],
 	"recarga_escopeta": [1, 0.0, 10.0, 40.0], "recarga_metralha": [1, 0.0, 10.0, 40.0],
 	"recarga_foguete": [1, 0.0, 10.0, 40.0], "pronta": [1, -2.0, 10.0, 30.0],
@@ -94,7 +95,7 @@ func tocar(nome: String, pos: Vector3, espera_minima := 0.0, atraso := 0.0) -> v
 	v.stop()
 	ajustar(v, nome)
 	v.global_position = pos
-	v.bus = _barramento(pos)
+	v.bus = &"Mundo" if nome == "bala_lataria" else _barramento(pos)
 	v.play()
 
 ## Cada tiro de metralha passa aqui; quando a arma para, o eco fecha a rajada.

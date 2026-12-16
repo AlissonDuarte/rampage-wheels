@@ -155,6 +155,15 @@ func _rodar() -> void:
 	ver(carro.morto and not carro._chama.ligado, "explode sem deixar fogo aceso")
 	await passos(330)
 	ver(not carro.morto and carro.vida == 95.0, "renasce inteiro")
+	# ---------- som de bala batendo no metal da lataria do jogador
+	var lista_lataria: Array = combate.som._arquivos.get("bala_lataria", [])
+	ver(lista_lataria.size() == 5 and not lista_lataria.has(null), "5 variacoes de som de bala na lataria carregadas")
+	combate.som._ultimo.erase("bala_lataria")
+	combate.som._ultimo.erase("ricochete")
+	var boca_ini: Vector3 = carro.centro() + frente * 8.0
+	combate.disparar(alvo, boca_ini, (carro.centro() - boca_ini).normalized(), "metralha", 90.0, 5.0)
+	await passos(15)
+	ver(combate.som._ultimo.has("bala_lataria") and not combate.som._ultimo.has("ricochete"), "bala no jogador toca som de metal na lataria sem ricochete sintetico")
 	print("FIM falhas=%d" % falhas)
 	quit(1 if falhas else 0)
 
