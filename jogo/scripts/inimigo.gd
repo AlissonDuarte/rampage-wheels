@@ -2,7 +2,7 @@
 extends StaticBody3D
 
 const MODELOS := [preload("res://modelos/carro.glb"), preload("res://modelos/interceptador.glb")]
-const VIDA_MAX := [90.0, 140.0]
+const VIDA_MAX := [180.0, 250.0]
 const ALCANCE := 45.0
 
 var combate: Node3D

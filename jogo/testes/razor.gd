@@ -105,7 +105,7 @@ func _rodar() -> void:
 		alvo.global_transform = Transform3D(base.basis.rotated(Vector3.UP, caso[1]), onde)
 		alvo._rodando = 0.0
 		por(base.origin + frente * 8.0, base.basis.get_euler().y)
-		carro.vida = 95.0
+		carro.vida = 190.0
 		combate._batida.clear()
 		await passos(20)
 		var v0: float = alvo.vida
@@ -125,7 +125,7 @@ func _rodar() -> void:
 				Input.action_release("frear")
 		Input.action_release("acelerar")
 		Input.action_release("frear")
-		medidas[caso[0]] = [rad_to_deg(rot), alvo.global_position.distance_to(onde), v0 - alvo.vida, 95.0 - carro.vida]
+		medidas[caso[0]] = [rad_to_deg(rot), alvo.global_position.distance_to(onde), v0 - alvo.vida, 190.0 - carro.vida]
 		print("dentada na %s: rodou %.0f graus, escorregou %.1f m, dano %.0f, custou %.0f de vida" % ([caso[0]] + medidas[caso[0]]))
 	ver(medidas.lateral[0] > medidas.frente[0] * 2.0 and medidas.lateral[0] > medidas.traseira[0] * 2.0, "na lateral roda bem mais")
 	ver(medidas.lateral[1] > medidas.frente[1] * 1.4 and medidas.lateral[1] > medidas.traseira[1] * 1.4, "na lateral escorrega mais longe")
@@ -154,7 +154,7 @@ func _rodar() -> void:
 	await passos(10)
 	ver(carro.morto and not carro._chama.ligado, "explode sem deixar fogo aceso")
 	await passos(330)
-	ver(not carro.morto and carro.vida == 95.0, "renasce inteiro")
+	ver(not carro.morto and carro.vida == 190.0, "renasce inteiro")
 	# ---------- som de bala batendo no metal da lataria do jogador
 	var lista_lataria: Array = combate.som._arquivos.get("bala_lataria", [])
 	ver(lista_lataria.size() == 5 and not lista_lataria.has(null), "5 variacoes de som de bala na lataria carregadas")

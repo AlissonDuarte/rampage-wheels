@@ -19,7 +19,7 @@ func _de(no: Object) -> Dictionary:
 		var modelo: Variant = no.get("modelo")
 		dados[id] = {"nome": nome, "nivel": bot.nivel if bot else ("jogador" if no == combate.carro else "alvo"),
 			"carro": no.MODELOS[modelo].nome if modelo != null else "-", "abates": 0, "mortes": 0, "dano_causado": 0.0, "dano_batida": 0.0, "dano_recebido": 0.0,
-			"disparos": 0, "acertos": 0, "tempo_vivo": 0.0, "distancia": 0.0, "nitro_gasto": 0.0, "setas": 0,
+			"disparos": 0, "acertos": 0, "tempo_vivo": 0.0, "quedas": [], "distancia": 0.0, "nitro_gasto": 0.0, "setas": 0,
 			"_pos": no.global_position, "_nitro": 0.0, "_turbo": 0.0}
 	return dados[id]
 
@@ -34,6 +34,12 @@ func batida(autor: Object, valor: float) -> void:
 	_de(autor).dano_batida += valor
 
 func dano(autor: Object, alvo: Object, valor: float) -> void:
+	var v := _de(alvo)
+	if not v.has("_ferido"):
+		v._ferido = tempo # primeiro dano desta vida
+	if alvo.morto:
+		v.quedas.append(snappedf(tempo - v._ferido, 0.1)) # segundos do primeiro dano ate explodir
+		v.erase("_ferido")
 	_de(autor).dano_causado += valor
 	_de(alvo).dano_recebido += valor
 	if alvo.morto:

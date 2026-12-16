@@ -61,10 +61,10 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 ## Combate (teste atual; números são sugestão a aprovar)
 | Veículo | Vida | Arma | Pente / reserva (dono) | Dano | Recarga |
 |---|---|---|---|---|---|
-| Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 42 | 3,2 s |
-| Tanque | 220 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 4,5 | 3,2 s |
-| Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 (20 tiros/s) | 3 s |
-| Razor (nome só de referência) | 95 | 2 lança-chamas no teto | 3 s de fogo / 18 s | 130 por segundo até 5 m, 40% a 10 m | 2,6 s |
+| Buggy | 180 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 42 | 3,2 s |
+| Tanque | 300 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 4,5 | 3,2 s |
+| Interceptador (sedã) | 250 | metralhadora giratória no teto | 50 / 300 | 2,5 (20 tiros/s) | 3 s |
+| Razor (nome só de referência) | 190 | 2 lança-chamas no teto | 3 s de fogo / 18 s | 130 por segundo até 5 m, 40% a 10 m | 2,6 s |
 
 - A reserva volta cheia quando o carro renasce.
 - Tanque: segurar o gatilho alterna esquerda e direita (4 tiros cada, 8 no total); as duas só recarregam, juntas, quando ambas esvaziam.
@@ -131,7 +131,7 @@ Vila com cerca do dobro da area: casas com telhado, janelas e varandas, dois cel
 Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
 | Dano | Alcance | Mobilidade | Resistência | Velocidade | Aceleração |
 |---|---|---|---|---|---|
-| Muito alto | Muito baixo (10 m) | Muito alta (giro 1,15) | Baixa (95) | Alta (107 km/h; Buggy 97) | Alta (0–60 em 0,7 s; Buggy 1,0) |
+| Muito alto | Muito baixo (10 m) | Muito alta (giro 1,15) | Baixa (190) | Alta (107 km/h; Buggy 97) | Alta (0–60 em 0,7 s; Buggy 1,0) |
 
 - Fogo: queima todos no cone, não atravessa paredes e enche o nitro pela metade (0,35 por ponto de dano).
 - Dentes: só contam batendo com o bico a mais de 29 km/h. Dano 1,9 por m/s (batida comum 1,4) e quase não machuca quem morde.

@@ -1,6 +1,6 @@
 """Roda muitas partidas so de bots em paralelo e resume o equilibrio das armas.
 Uso: python jogo/testes/partidas.py <caminho do godot console> <pasta de saida> [minutos] [em paralelo]"""
-import glob, json, os, subprocess, sys
+import glob, json, os, statistics, subprocess, sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -29,6 +29,7 @@ with ThreadPoolExecutor(paralelo) as ex:
     list(ex.map(rodar, partidas))
 
 soma = defaultdict(lambda: defaultdict(float))
+quedas = defaultdict(list)
 for arq in glob.glob(os.path.join(pasta, "*.json")):
     d = json.load(open(arq, encoding="utf-8"))
     modo = d["opcoes"]["modo"]
@@ -37,12 +38,13 @@ for arq in glob.glob(os.path.join(pasta, "*.json")):
         for alvo in [chave] + ([] if modo == "misto" else [("todos", b["carro"])]):
             s = soma[alvo]
             s["n"] += 1
+            quedas[alvo] += b.get("quedas", [])
             for c in ["abates", "mortes", "dano_causado", "dano_batida", "dano_recebido", "disparos", "acertos", "tempo_vivo", "distancia"]:
                 s[c] += b[c]
 
-print(f"{'grupo':8} {'quem':14} {'n':>3} {'abt':>5} {'mort':>5} {'a/m':>5} {'arma/min':>8} {'batida/min':>10} {'acerto%':>7} {'km/min':>6}")
+print(f"{'grupo':8} {'quem':14} {'n':>3} {'abt':>5} {'mort':>5} {'a/m':>5} {'arma/min':>8} {'batida/min':>10} {'acerto%':>7} {'km/min':>6} {'seg ate cair':>12}")
 for (grupo, quem), s in sorted(soma.items()):
     m = s["tempo_vivo"] / 60.0
     arma = s["dano_causado"] - s["dano_batida"]
     print(f"{grupo:8} {quem:14} {int(s['n']):3} {s['abates']/s['n']:5.1f} {s['mortes']/s['n']:5.1f} {s['abates']/max(s['mortes'],1):5.2f} "
-          f"{arma/m:8.0f} {s['dano_batida']/m:10.0f} {100*s['acertos']/max(s['disparos'],1):7.1f} {s['distancia']/1000/m:6.2f}")
+          f"{arma/m:8.0f} {s['dano_batida']/m:10.0f} {100*s['acertos']/max(s['disparos'],1):7.1f} {s['distancia']/1000/m:6.2f} {statistics.median(quedas[(grupo, quem)] or [0]):12.1f}")
