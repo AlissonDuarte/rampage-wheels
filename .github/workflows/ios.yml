@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     env:
       GODOT_VERSION: '4.6.1'
-      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || '__BUNDLE_ID_PADRAO__' }}
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.rampagewheels.app' }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
