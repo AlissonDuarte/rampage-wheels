@@ -175,3 +175,9 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 - Cor pela saúde que resta: verde (mais de 65%), amarelo (cerca de 50%), vermelho (menos de 25%), com transição. De perto, arco mais grosso e comprido.
 - Borda de fogo só com dano muito alto em pouco tempo (perto de 1/8 da vida) ou contínuo; puxa para o laranja no lança-chamas.
 - `jogo/scripts/dano_tela.gd` e `jogo/shaders/dano.gdshader` (números a aprovar).
+
+## Alarme de pane (dono)
+
+- Apanhando com menos de 30% de vida, o carro do jogador soa um alarme; só ele ouve.
+- Buggy: cigarra elétrica; Tank: sirene grave de máquina; Phantom: sinos de cabine de avião; Razor: radar travando.
+- Continua por 2,5 s depois do último dano (números a aprovar). `jogo/scripts/alarme.gd` e `arte/sons_alarme.py`.

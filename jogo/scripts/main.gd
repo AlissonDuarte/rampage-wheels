@@ -11,6 +11,7 @@ const Mira := preload("res://scripts/mira.gd")
 const Perfil := preload("res://scripts/perfil.gd")
 const Pausa := preload("res://scripts/pausa.gd")
 const DanoTela := preload("res://scripts/dano_tela.gd")
+const Alarme := preload("res://scripts/alarme.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -84,6 +85,11 @@ func _interface() -> void:
 	dano.camera = camera
 	combate.atingido.connect(dano.atingido)
 	tela.add_child(dano)
+	var alarme := Alarme.new()
+	alarme.name = "Alarme"
+	alarme.carro = carro
+	combate.atingido.connect(alarme.atingido)
+	add_child(alarme)
 	var painel := Painel.new()
 	painel.name = "Painel"
 	painel.carro = carro
