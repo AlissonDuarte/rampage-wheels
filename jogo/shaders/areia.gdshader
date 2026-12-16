@@ -7,7 +7,6 @@ uniform sampler2D cascalho : AMOSTRA;
 uniform sampler2D cascalho_n : AMOSTRA;
 uniform sampler2D rocha_t : AMOSTRA;
 uniform sampler2D rocha_n : AMOSTRA;
-uniform sampler2D rachado : AMOSTRA;
 uniform sampler2D grama : AMOSTRA;
 uniform sampler2D capim : AMOSTRA;
 
@@ -37,8 +36,8 @@ void fragment() {
 
 	// regioes: vegetacao, sal rachado e lama
 	vec3 verde = mix(texture(capim, p / 6.0).rgb * 1.15, texture(grama, p / 4.0).rgb * vec3(1.15, 1.1, 0.8), smoothstep(0.35, 0.7, ruido(p * 0.09)));
-	areia = mix(areia, verde, COLOR.b * smoothstep(0.15, 0.55, ruido(p * 0.6) * 0.5 + COLOR.b * 0.5));
-	areia = mix(areia, vec3(0.90, 0.85, 0.78) * clamp(mix(1.0, grao(rachado, p / 9.0), 1.1), 0.4, 1.15), COLOR.r);
+	verde *= mix(vec3(0.72, 0.92, 0.55), vec3(0.92, 1.05, 0.6), ruido(p * 0.13));
+	areia = mix(areia, verde, COLOR.b * smoothstep(0.02, 0.4, ruido(p * 0.6) * 0.3 + COLOR.b * 0.6));
 	vec3 lama = mix(vec3(0.29, 0.17, 0.10), vec3(0.46, 0.29, 0.17), ruido(p * 0.3)) * grao(cascalho, p / 3.0);
 	areia = mix(areia, lama, COLOR.g);
 
@@ -56,6 +55,13 @@ void fragment() {
 	vec3 rel_parede = vec3(rz.x, rx.y + rz.y, rx.x) * 0.9;
 
 	vec3 cor = mix(areia, rocha, inclinacao);
+	// neve: sombras azuladas, rajadas de vento e pontos que faiscam
+	vec3 branco = mix(vec3(0.70, 0.78, 0.90), vec3(0.89, 0.91, 0.95), smoothstep(0.2, 0.8, ruido(p * 0.11) * 0.6 + ruido(p * 0.45) * 0.4));
+	branco *= 1.0 + sin(dot(p, dir) * 1.7 + ruido(p * 0.14) * 8.0) * 0.035;
+	branco += step(0.985, hash(floor(p * 7.0))) * 0.14;
+	float nevado = COLOR.r * (1.0 - inclinacao * 0.7);
+	cor = mix(cor, branco, nevado);
+	rel = mix(rel, relevo_de(cascalho_n, p / 11.0) * 0.12, nevado);
 	// areia molhada na beira da agua
 	float molhado = smoothstep(-0.15, -0.55, pos_mundo.y);
 	cor *= mix(1.0, 0.62, molhado);

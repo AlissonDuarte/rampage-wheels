@@ -203,6 +203,7 @@ func receber(dano: float) -> void:
 		morto = true
 		_calar_recargas()
 		renasce = combate.RENASCE
+		combate.destrocos.soltar(_visual)
 		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4)
 		_visual.visible = false
 		turbo = 0.0

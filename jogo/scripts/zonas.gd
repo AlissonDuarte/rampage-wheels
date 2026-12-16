@@ -84,32 +84,6 @@ static func patio(a: Node3D) -> void:
 	for k in 12:
 		a.quebravel(Relevo.PATIO + Vector2(-22.5 + (k % 4) * 15.0, a._rng.randf_range(-28, 30)), k % 2 == 0)
 
-static func floresta(a: Node3D) -> void:
-	var postos: Array[Vector2] = []
-	while postos.size() < 80:
-		var p: Vector2 = Relevo.OASIS + Vector2.from_angle(a._rng.randf() * TAU) * sqrt(a._rng.randf()) * 52.0
-		if Relevo.estrada(p) < 4.0 or Relevo.rio(p) < 9.0:
-			continue
-		var livre := true
-		for q in postos:
-			if p.distance_to(q) < 7.0:
-				livre = false
-				break
-		if livre:
-			postos.append(p)
-	var verde := [Formas.mat(Color("2e8f55")), Formas.mat(Color("4aa84f"))]
-	for i in postos.size():
-		var p := postos[i]
-		var y := Relevo.altura(p.x, p.y)
-		a._palmeira(Vector3(p.x, y - 0.2, p.y), a._rng.randf_range(6.0, 10.0))
-		a.marca(p, 2.5, Color("3f8a4c"))
-		if i % 2 == 0:
-			# moita alta, sem colisao: da para se esconder atras ou dentro
-			for k in 3:
-				var q := p + Vector2(a._rng.randf_range(-2.5, 2.5), a._rng.randf_range(-2.5, 2.5))
-				Formas.esfera(a, a._rng.randf_range(1.0, 1.8), verde[k % 2], Vector3(q.x, y + 0.7, q.y), Vector3(1, 0.85, 1), 8)
-	a._capim(postos, 4.5, 10, 2.6, Color("6da04a"))
-
 static func tunel(a: Node3D) -> void:
 	var c := Relevo.TUNEL
 	for lado in [-1.0, 1.0]:
@@ -154,12 +128,12 @@ static func campo_aberto(a: Node3D) -> void:
 		if a.livre(p, 3.0):
 			cactos += 1
 			a._cacto(Vector3(p.x, Relevo.altura(p.x, p.y) - 0.1, p.y), a._rng.randf_range(0.9, 1.7))
-	var tufos := []
-	while tufos.size() < 420:
+	var tufos := 0
+	while tufos < 900:
 		var p: Vector2 = Vector2.from_angle(a._rng.randf() * TAU) * sqrt(a._rng.randf()) * 275.0
-		if p.length() > 24.0 and Relevo.estrada(p) > 3.0 and p.distance_to(Relevo.SAL) > 62.0 and p.distance_to(Relevo.LAMA) > 36.0:
-			tufos.append(p)
-	a._capim(tufos, 0.7, 9, 0.8, Color("8d9a4a"))
+		if p.length() > 24.0 and Relevo.estrada(p) > 3.0 and p.distance_to(Relevo.NEVE) > 82.0 and p.distance_to(Relevo.LAMA) > 36.0 and not Tuneis.AREA.has_point(p):
+			tufos += 1
+			a._veg.plantar("capim_seco", Vector3(p.x, a.altura(p.x, p.y) - 0.05, p.y), a._rng.randf_range(0.6, 1.1))
 	# caixotes e tambores na beira das pistas
 	for k in 24:
 		var ang := TAU * k / 24.0 + 0.13

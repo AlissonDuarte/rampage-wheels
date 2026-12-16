@@ -9,7 +9,7 @@ const ESTRADA_2 := 165.0
 const ALTURA_MESA := 9.0
 const LAGOA := Vector2(-38, 33)
 const DUNAS := Vector2(150, 150)
-const SAL := Vector2(215, 0)
+const NEVE := Vector2(215, 0)
 const LAMA := Vector2(0, 218)
 const OASIS := Vector2(-142, 156)
 const PLANALTO := Vector2(82, -218)
@@ -53,6 +53,11 @@ static func altura(x: float, z: float) -> float:
 	var n := ruido(x, z)
 	var h := n * 0.5
 
+	# chao liso em volta das bocas do subterraneo
+	var fora_x := maxf(maxf(Tuneis.AREA.position.x - x, x - Tuneis.AREA.end.x), 0.0)
+	var fora_z := maxf(maxf(Tuneis.AREA.position.y - z, z - Tuneis.AREA.end.y), 0.0)
+	h = lerpf(h, 0.0, smoothstep(8.0, 0.0, Vector2(fora_x, fora_z).length()))
+
 	var peso := smoothstep(92.0, 55.0, p.distance_to(DUNAS))
 	if peso > 0.0:
 		h += peso * (sin((x * 0.6 + z * 0.8) * 0.2 + n * 3.0) * 2.4 + 1.6)
@@ -60,7 +65,9 @@ static func altura(x: float, z: float) -> float:
 	h -= 1.5 * smoothstep(17.0, 6.0, p.distance_to(LAGOA) + ruido(z * 3.0, x * 3.0) * 4.0)
 	h -= 1.6 * smoothstep(12.0, 5.0, rio(p) + ruido(z * 2.0, x * 2.0) * 3.0)
 	h = lerpf(h, -0.25, smoothstep(40.0, 28.0, p.distance_to(LAMA)))
-	h = lerpf(h, 0.0, smoothstep(68.0, 50.0, p.distance_to(SAL)))
+	# neve: montes fofos, lisos em volta do lago congelado
+	var montes := maxf(ruido(x * 2.2, z * 2.2) + 0.1, 0.0) * 2.6 * smoothstep(17.0, 27.0, p.distance_to(Vector2(232, 24)))
+	h = lerpf(h, montes, smoothstep(86.0, 68.0, p.distance_to(NEVE)))
 	for plano in [[CIDADE, 55.0], [PATIO, 50.0], [CANION, 68.0]]:
 		h = lerpf(h, 0.0, smoothstep(plano[1], plano[1] - 14.0, p.distance_to(plano[0])))
 
@@ -98,13 +105,17 @@ static func altura(x: float, z: float) -> float:
 	muro += smoothstep(RAIO_PAREDAO + 8.0, RAIO_PAREDAO + 13.0, rb) * 8.0
 	return _erguer(h, muro)
 
-## Marcas do terreno para o desenho do chao: r = sal, g = lama, b = vegetacao.
+## 0..1: quanto o ponto e area verde (oasis grande, margens do rio e da lagoa).
+static func verde(p: Vector2) -> float:
+	var n := ruido(p.x * 3.0, p.y * 3.0)
+	var v := smoothstep(106.0, 82.0, p.distance_to(OASIS) + n * 18.0)
+	v = maxf(v, smoothstep(36.0, 24.0, rio(p) + n * 9.0))
+	return maxf(v, smoothstep(34.0, 24.0, p.distance_to(LAGOA) + n * 7.0))
+
+## Marcas do terreno para o desenho do chao: r = neve, g = lama, b = vegetacao.
 static func zona(x: float, z: float) -> Color:
 	var p := Vector2(x, z)
 	var n := ruido(x * 3.0, z * 3.0)
-	var sal := smoothstep(62.0, 52.0, p.distance_to(SAL) + n * 9.0)
+	var neve := smoothstep(82.0, 68.0, p.distance_to(NEVE) + n * 11.0)
 	var lama := smoothstep(36.0, 29.0, p.distance_to(LAMA) + n * 9.0)
-	var verde := smoothstep(62.0, 36.0, p.distance_to(OASIS) + n * 16.0)
-	verde = maxf(verde, smoothstep(20.0, 12.0, rio(p) + n * 7.0))
-	verde = maxf(verde, smoothstep(22.0, 15.0, p.distance_to(LAGOA) + n * 6.0))
-	return Color(sal, lama, verde, 1.0)
+	return Color(neve, lama, verde(p), 1.0)

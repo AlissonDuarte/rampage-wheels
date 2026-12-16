@@ -39,6 +39,7 @@ func receber(dano: float) -> void:
 		vida = 0.0
 		morto = true
 		_volta = combate.RENASCE
+		combate.destrocos.soltar(_visual)
 		combate.explodir(global_position, 1.3)
 		_visual.visible = false
 		_colisao.set_deferred("disabled", true)

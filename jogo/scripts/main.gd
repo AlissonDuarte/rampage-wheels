@@ -91,7 +91,7 @@ func _seguir(delta: float, imediato: bool) -> void:
 	var bate := get_world_3d().direct_space_state.intersect_ray(consulta)
 	if bate:
 		alvo = bate.position.lerp(olhar, 0.08)
-	camera.global_position = alvo if imediato else camera.global_position.lerp(alvo, 1.0 - exp(-7.0 * delta))
+	camera.global_position = alvo if imediato or (bate and carro.global_position.y < -2.0) else camera.global_position.lerp(alvo, 1.0 - exp(-7.0 * delta))
 	camera.look_at(olhar + frente * 6.0)
 	# no turbo a lente abre, o que aumenta a sensacao de velocidade
 	camera.fov = lerpf(camera.fov, 86.0 if carro.acelerado() else 68.0, 1.0 - exp(-6.0 * delta))

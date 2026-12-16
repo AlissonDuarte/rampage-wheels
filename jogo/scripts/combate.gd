@@ -4,6 +4,7 @@ extends Node3D
 const EXPLOSAO := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/ground/vfx_ground_explosion_01.tscn")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
+const Destrocos := preload("res://scripts/destrocos.gd")
 const RENASCE := 5.0 # segundos (GDD)
 const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 
@@ -11,12 +12,14 @@ var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
 var som := Som.new()
+var destrocos := Destrocos.new()
 var _tiros: Array = [] # {no, vel, dano, autor, alvo, resta}
 var _mats := {}
 var _batida := 0.0 # descanso entre duas batidas
 
 func _ready() -> void:
 	add_child(som)
+	add_child(destrocos)
 
 ## Carros de treino a frente da base: parados, giram a torre e atiram de volta.
 func criar_alvos() -> void:
@@ -33,6 +36,14 @@ func criar_alvos() -> void:
 		alvo.transform = Transform3D(base.basis.rotated(Vector3.UP, PI + d[1] * 0.02), p)
 		add_child(alvo)
 		inimigos.append(alvo)
+	# um de tocaia na camara do subterraneo
+	var tocaia := Inimigo.new()
+	tocaia.combate = self
+	tocaia.tipo = 1
+	tocaia.position = Vector3(Tuneis.CAMARA.x, Tuneis.FUNDO, Tuneis.CAMARA.y)
+	tocaia.rotation.y = PI * 0.5
+	add_child(tocaia)
+	inimigos.append(tocaia)
 
 func remover_alvos() -> void:
 	for a in inimigos:

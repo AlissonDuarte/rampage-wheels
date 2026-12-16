@@ -9,6 +9,8 @@ const ALTURA_MESA := Relevo.ALTURA_MESA
 const LAGOA := Relevo.LAGOA
 const Zonas := preload("res://scripts/zonas.gd")
 const Efeitos := preload("res://scripts/efeitos.gd")
+const Vegetacao := preload("res://scripts/vegetacao.gd")
+const Neve := preload("res://scripts/neve.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
@@ -18,6 +20,7 @@ var _turbos: Array = [] # [posicao, direcao]
 var _mat_setas: Array[StandardMaterial3D] = []
 var _molas: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
+var _veg: Vegetacao
 var _rochas: Array[ArrayMesh] = []
 var _formas_rocha: Array[Shape3D] = []
 var _mat_rocha := ShaderMaterial.new()
@@ -41,6 +44,7 @@ func _ready() -> void:
 		var m := Formas.rocha(100 + i)
 		_rochas.append(m)
 		_formas_rocha.append(m.create_convex_shape())
+	_veg = Vegetacao.new(self)
 	_ambiente()
 	_terreno()
 	_estrada()
@@ -53,24 +57,26 @@ func _ready() -> void:
 	Zonas.canion(self)
 	Zonas.cidade(self)
 	Zonas.patio(self)
-	Zonas.floresta(self)
 	Zonas.tunel(self)
+	Tuneis.construir(self)
+	Neve.construir(self, _veg)
 	Zonas.dinamica(self)
 	Zonas.campo_aberto(self)
 	_parque()
 	_horizonte()
 	_bases()
 	_baloes_magicos()
-	_juntar_malhas()
+	_veg.fechar()
+	_juntar_malhas(self, 75.0)
 
 ## Une as pecas paradas com o mesmo material, em blocos de 75 m (menos desenhos no celular).
-func _juntar_malhas() -> void:
+func _juntar_malhas(pai: Node, bloco: float) -> void:
 	var grupos := {}
-	for f in get_children():
+	for f in pai.get_children():
 		var mi := f as MeshInstance3D
 		if mi == null or mi.material_override == null or mi.mesh.get_surface_count() != 1:
 			continue
-		var chave := [mi.material_override, floori(mi.position.x / 75.0), floori(mi.position.z / 75.0)]
+		var chave := [mi.material_override, floori(mi.position.x / bloco), floori(mi.position.z / bloco)]
 		if not grupos.has(chave):
 			grupos[chave] = []
 		grupos[chave].append(mi)
@@ -81,9 +87,9 @@ func _juntar_malhas() -> void:
 		var st := SurfaceTool.new()
 		for mi in lista:
 			st.append_from(mi.mesh, 0, mi.transform)
-		Formas.no(self, st.commit(), chave[0])
+		Formas.no(pai, st.commit(), chave[0])
 		for mi in lista:
-			remove_child(mi)
+			pai.remove_child(mi)
 			mi.queue_free()
 
 func _process(delta: float) -> void:
@@ -110,7 +116,7 @@ func _terreno() -> void:
 		for i in n:
 			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
 	var mat := _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal", "rocha_t": "rocha_cor",
-		"rocha_n": "rocha_normal", "rachado": "rachado_cor", "grama": "grama_cor", "capim": "capim_seco_cor"})
+		"rocha_n": "rocha_normal", "grama": "grama_cor", "capim": "capim_seco_cor"})
 	for bj in range(0, n - 1, BLOCO):
 		for bi in range(0, n - 1, BLOCO):
 			var larg := mini(BLOCO, n - 1 - bi) + 1
@@ -129,6 +135,8 @@ func _terreno() -> void:
 			for j in comp - 1:
 				for i in larg - 1:
 					var a := j * larg + i
+					if Tuneis.abertura(Vector2(verts[a].x, verts[a].z) + Vector2.ONE * CELULA * 0.5):
+						continue # boca do subterraneo
 					indices.append_array(PackedInt32Array([a, a + 1, a + larg + 1, a, a + larg + 1, a + larg]))
 			var dados := []
 			dados.resize(Mesh.ARRAY_MAX)
@@ -313,30 +321,6 @@ func salto(p: Vector2, graus: float) -> void:
 
 # ---------------------------------------------------------------- vegetacao
 
-func _palmeira(pos: Vector3, alt: float) -> void:
-	var tronco := Formas.mat(Color("a8683c"), 0.9, 0.0, "casca")
-	var folha := Formas.mat(Color("2e9e5b"))
-	var curva := Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
-	var anterior := pos
-	for i in 6:
-		var t := (i + 1) / 6.0
-		var atual := pos + Vector3(0, alt * t, 0) + curva * t * t
-		Formas.barra(self, anterior, atual, 0.38 - t * 0.14, tronco)
-		anterior = atual
-	for i in 7:
-		var ang := TAU * i / 7.0 + _rng.randf() * 0.4
-		var dir := Vector3(cos(ang), 0, sin(ang))
-		var meio := anterior + dir * 1.7 + Vector3(0, 0.45, 0)
-		var ponta := anterior + dir * 3.3 + Vector3(0, -0.6, 0)
-		for par in [[anterior, meio, 0.55], [meio, ponta, 0.38]]:
-			var mi := Formas.barra(self, par[0], par[1], par[2], folha)
-			mi.scale = Vector3(1.0, 1.05, 0.2)
-			var eixo: Vector3 = (par[1] - par[0]).normalized()
-			var lado := eixo.cross(Vector3.UP).normalized()
-			mi.basis = Basis(lado * 1.0, eixo * 1.05, lado.cross(eixo) * 0.2)
-	Formas.esfera(self, 0.45, Formas.mat(Color("8a4b2a")), anterior + Vector3(0, -0.3, 0))
-	Formas.corpo(self, Formas.forma_cilindro(0.4, alt), pos + Vector3(0, alt * 0.5, 0))
-
 func _cacto(pos: Vector3, s: float) -> void:
 	var verde := Formas.mat(Color("3f9d5a"))
 	Formas.cilindro(self, 0.35 * s, 0.4 * s, 2.6 * s, verde, pos + Vector3(0, 1.3 * s, 0), Vector3.ZERO, 8)
@@ -348,42 +332,68 @@ func _cacto(pos: Vector3, s: float) -> void:
 		Formas.barra(self, cot, cot + Vector3(0, 0.9 * s, 0), 0.22 * s, verde)
 		Formas.esfera(self, 0.22 * s, verde, cot + Vector3(0, 0.9 * s, 0), Vector3.ONE, 8)
 
-## Tufos de capim num MultiMesh: centenas de folhas com um so desenho.
-func _capim(centros: Array, raio: float, por_centro: int, alt: float, cor: Color) -> void:
-	var folha := CylinderMesh.new()
-	folha.top_radius = 0.0
-	folha.bottom_radius = 0.07
-	folha.height = alt
-	folha.radial_segments = 4
-	folha.rings = 0
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = folha
-	mm.instance_count = centros.size() * por_centro
-	var i := 0
-	for c in centros:
-		for k in por_centro:
-			var p: Vector2 = c + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf() * raio
-			var b := Basis(Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)).normalized(), _rng.randf() * 0.45)
-			b = b.scaled(Vector3.ONE * _rng.randf_range(0.6, 1.2))
-			mm.set_instance_transform(i, Transform3D(b, Vector3(p.x, altura(p.x, p.y) + alt * 0.4, p.y)))
-			i += 1
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = Formas.mat(cor)
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+## Areas verdes densas: capim por todo lado, moitas, samambaias, palmeiras e arvores.
+func _verde() -> void:
+	var movel := OS.has_feature("mobile")
+	var passo := 2.6 if movel else 1.75
+	var x := -285.0
+	while x < 40.0:
+		var z := -20.0
+		while z < 285.0:
+			var p := Vector2(x + _rng.randf_range(-0.8, 0.8), z + _rng.randf_range(-0.8, 0.8))
+			z += passo
+			var v := Relevo.verde(p)
+			if v < 0.25 or p.length() > 280.0 or Relevo.estrada(p) < 1.2 or _rng.randf() > v + 0.25:
+				continue
+			var y := altura(p.x, p.y)
+			if y < -0.9:
+				continue # fundo da agua
+			if y < -0.15:
+				if _rng.randf() < 0.45:
+					_veg.plantar("junco", Vector3(p.x, y - 0.1, p.y), _rng.randf_range(0.7, 1.15))
+				continue
+			var sorte := _rng.randf()
+			var nome := "capim"
+			if sorte < 0.035:
+				nome = "moita"
+			elif sorte < 0.085:
+				nome = "samambaia"
+			elif sorte < 0.14:
+				nome = "flor"
+			_veg.plantar(nome, Vector3(p.x, y - 0.05, p.y), _rng.randf_range(0.75, 1.35))
+		x += passo
+	var postos: Array[Vector2] = []
+	for tentativa in 2600:
+		if postos.size() >= 170:
+			break
+		var p := Vector2(_rng.randf_range(-270.0, 0.0), _rng.randf_range(0.0, 275.0))
+		if Relevo.verde(p) < 0.6 or p.length() > 275.0 or Relevo.estrada(p) < 5.0 or Relevo.rio(p) < 10.0 or p.distance_to(LAGOA) < 17.0:
+			continue
+		var livre_aqui := true
+		for q in postos:
+			if p.distance_to(q) < 7.5:
+				livre_aqui = false
+				break
+		if not livre_aqui:
+			continue
+		postos.append(p)
+		var y := altura(p.x, p.y)
+		var s := _rng.randf_range(0.85, 1.2)
+		_veg.plantar("arvore" if postos.size() % 3 == 0 else "palmeira", Vector3(p.x, y, p.y), s)
+		Formas.corpo(self, Formas.forma_cilindro(0.4 * s, 6.0), Vector3(p.x, y + 3.0, p.y))
+		marca(p, 2.5, Color("3f8a4c"))
 
 func _vegetacao() -> void:
+	_verde()
 	for d in [[Vector2(-50, 26), 9.0], [Vector2(-38, 17), 7.5], [Vector2(-27, 45), 8.0], [Vector2(-43, 45), 6.5], [Vector2(94, 36), 10.0], [Vector2(-92, -36), 9.0], [Vector2(36, 92), 8.5], [Vector2(-62, 80), 10.0], [Vector2(80, -62), 9.0]]:
 		var p: Vector2 = d[0]
-		_palmeira(Vector3(p.x, altura(p.x, p.y) - 0.2, p.y), d[1])
-	for p in [Vector2(52, -36), Vector2(-36, -54), Vector2(88, -28), Vector2(-78, 44), Vector2(18, 90), Vector2(-90, -8), Vector2(58, 52), Vector2(-48, -76), Vector2(94, 6)]:
+		_veg.plantar("palmeira", Vector3(p.x, altura(p.x, p.y) - 0.1, p.y), d[1] / 8.0)
+		Formas.corpo(self, Formas.forma_cilindro(0.4, 6.0), Vector3(p.x, altura(p.x, p.y) + 3.0, p.y))
+	for p in [Vector2(52, -36), Vector2(-36, -54), Vector2(98, -24), Vector2(-78, 44), Vector2(18, 90), Vector2(-90, -8), Vector2(58, 52), Vector2(-48, -76), Vector2(94, 6)]:
 		_cacto(Vector3(p.x, altura(p.x, p.y) - 0.1, p.y), _rng.randf_range(0.9, 1.5))
-	var juncos := []
-	for i in 18:
-		juncos.append(LAGOA + Vector2.from_angle(TAU * i / 18.0) * _rng.randf_range(10.5, 13.5))
-	_capim(juncos, 1.2, 14, 2.2, Color("5c8f45"))
+	for i in 70:
+		var q := LAGOA + Vector2.from_angle(TAU * i / 70.0) * _rng.randf_range(12.0, 15.5)
+		_veg.plantar("junco", Vector3(q.x, altura(q.x, q.y) - 0.1, q.y), _rng.randf_range(0.7, 1.2))
 
 # ---------------------------------------------------------------- identidade: parque e baloes
 
@@ -573,7 +583,7 @@ func _baloes_magicos() -> void:
 	var i := 0
 	for p in [Vector2(62, 27), Vector2(-27, 62), Vector2(-62, -27), Vector2(27, -62), Vector2(34, 22), Vector2(-25, -31),
 			Relevo.CANION + Vector2(-20, -18), Relevo.CANION + Vector2(14, 34), Relevo.CIDADE, Relevo.PATIO + Vector2(7, 3),
-			Relevo.OASIS, Relevo.TUNEL, Relevo.PLANALTO, Relevo.LAMA, Relevo.SAL, Relevo.DUNAS,
+			Relevo.OASIS, Relevo.TUNEL, Relevo.PLANALTO, Relevo.LAMA, Relevo.NEVE, Relevo.DUNAS,
 			Vector2(165, 4), Vector2(4, 165), Vector2(-165, 4), Vector2(200, -70), Vector2(-200, 100), Vector2(70, 130), Vector2(-60, -200), Vector2(120, 30)]:
 		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), cores[i % 4], 0.9)
 		i += 1
@@ -589,9 +599,11 @@ func marca(p: Vector2, raio: float, cor: Color) -> void:
 func livre(p: Vector2, folga: float) -> bool:
 	if Relevo.estrada(p) < folga or Relevo.rio(p) < 12.0 + folga:
 		return false
-	for d in [[Relevo.CANION, 66.0], [Relevo.CIDADE, 52.0], [Relevo.PATIO, 50.0], [Relevo.OASIS, 52.0], [Relevo.TUNEL, 30.0], [Relevo.SAL, 45.0], [Relevo.LAMA, 30.0], [Relevo.PLANALTO, 62.0], [LAGOA, 18.0], [Vector2.ZERO, 80.0]]:
+	for d in [[Relevo.CANION, 66.0], [Relevo.CIDADE, 52.0], [Relevo.PATIO, 50.0], [Relevo.OASIS, 52.0], [Relevo.TUNEL, 30.0], [Relevo.NEVE, 82.0], [Relevo.LAMA, 30.0], [Relevo.PLANALTO, 62.0], [LAGOA, 18.0], [Vector2.ZERO, 80.0]]:
 		if p.distance_to(d[0]) < d[1]:
 			return false
+	if Relevo.verde(p) > 0.3 or Tuneis.AREA.grow(folga).has_point(p):
+		return false
 	# rampa do mirante desimpedida
 	if p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(0, -94), Vector2(52, -94))) < 14.0:
 		return false
@@ -669,6 +681,8 @@ func _estilhacar(pos: Vector3) -> void:
 ## Como o chao muda a direcao: x = fator de velocidade, y = aderencia.
 func terreno_em(pos: Vector3) -> Vector2:
 	var p := Vector2(pos.x, pos.z)
+	if pos.y < -0.4 and Tuneis.em(p):
+		return Vector2(1.0, 9.0) # piso do subterraneo
 	if pos.y < -0.4:
 		return Vector2(0.62, 6.0) # agua
 	if pos.y < 1.5 and Relevo.estrada(p) < 0.0:
@@ -677,7 +691,7 @@ func terreno_em(pos: Vector3) -> Vector2:
 	if z.g > 0.5:
 		return Vector2(0.55, 3.5) # lama
 	if z.r > 0.5:
-		return Vector2(1.12, 2.2) # sal: rapido e escorregadio
+		return Vector2(1.0, 3.0) # neve e gelo: escorrega
 	if p.distance_to(Relevo.DUNAS) < 80.0:
 		return Vector2(0.88, 6.0)
 	return Vector2(1.0, 9.0)

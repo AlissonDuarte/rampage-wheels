@@ -86,3 +86,10 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Ajuda leve: puxa o tiro para o alvo sob a mira. Foguete trava após 0,8 s.
 - Motorista: mira automática, como antes. No PC, Tab troca de lugar; no teste, WASD dirige também no lugar do atirador.
 - Falta: robô motorista, troca no celular, pedido/confirmação da troca e rede.
+
+## Arena 1: vegetação, neve, subterrâneo e destroços
+
+- Área verde: oásis ampliado (raio ~95 m) e margens do rio e da lagoa, com capim, moitas, samambaias, flores, palmeiras e árvores.
+- Região de neve (leste, no lugar do salar): pinheiros, pedras e montes nevados, lago congelado, cristais, bonecos, iglu e neve caindo. O chão escorrega.
+- Subterrâneo (quadrante nordeste): câmara com colunas, 4 rampas de acesso e um corredor em laço, pouca luz. Há um carro-alvo de tocaia.
+- Ao explodir, o carro se desfaz em peças que voam, quicam e somem em 2 s depois de tocar o chão.
