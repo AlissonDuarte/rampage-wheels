@@ -102,7 +102,16 @@ s = trecho("RPG.mp3", 0.22, 1.4, 0.35)
 salva("foguete_tiro", com_eco(s, 2.0), fim=0.3)
 salva("foguete_longe", eco(s, 1.8, 1100), 0.75, 0.2)
 s = trecho("RPG.mp3", 1.68, 2.3, 0.5)
-salva("foguete_explode", s, 0.95)
+# estouro mais forte: estalo seco, pancada grave e os estilhacos tilintando depois
+sorte = np.random.default_rng(23)
+def branco(dur): return sorte.uniform(-1, 1, int(dur * SR))
+estalo = filtro(branco(0.2), 1800, "high") * np.exp(-t(0.2) * 28)
+partes = [(0, s, 1.0), (0, norm(estalo), 0.9), (0.0, pancada(1.4, 100, 26, 3.0), 1.1)]
+for _ in range(38):
+    f0 = sorte.uniform(1400, 6500)
+    ping = np.sin(2 * np.pi * f0 * t(0.12)) * np.exp(-t(0.12) * sorte.uniform(30, 70))
+    partes.append((0.12 + 1.5 * sorte.random() ** 1.6, ping, sorte.uniform(0.08, 0.3)))
+salva("foguete_explode", np.tanh(norm(soma(2.3, *partes)) * 2.4), 0.98, 0.3)
 salva("foguete_explode_longe", eco(s, 3.0, 600), 0.85, 0.4)
 
 voo = filtro(ruido(1.2), [500, 2600], "band") * (1 + 0.25 * np.sin(2 * np.pi * 30 * t(1.2)))
@@ -172,3 +181,21 @@ salva("pronta", soma(0.25, (0, carrega2, 1.0), (0.08, bala, 0.6)), 0.6)
 seco = soma(0.12, (0, filtro(ruido(0.01), 2000, "high") * np.exp(-t(0.01) * 400), 1.0),
             (0.035, filtro(ruido(0.012), 900, "high") * np.exp(-t(0.012) * 300), 0.6))
 salva("vazio", seco, 0.6)
+
+# batida entre carros (gravacao do dono)
+salva("batida_carro", trecho("car_shock.mp3", 0.0, 1.45, 0.4), 0.95)
+# ouvido zumbindo depois de levar um foguete
+tt = t(2.4)
+salva("zumbido", (np.sin(2 * np.pi * 3350 * tt) + 0.6 * np.sin(2 * np.pi * 3383 * tt)) * np.minimum(tt * 40, 1) * np.exp(-tt * 1.5), 0.6, 0.3)
+# freio (sintetizado): pneu arrastando e um guincho tremido, com o fim emendado no comeco
+sorte = np.random.default_rng(31)
+tt = t(1.45)
+chao = filtro(sorte.uniform(-1, 1, len(tt)), [900, 4200], "band")
+guincho = sum(np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.012 * np.sin(2 * np.pi * v * tt))) / SR) * g
+              for f0, v, g in ((1870, 7, 1.0), (2240, 11, 0.6), (3720, 9, 0.25)))
+x = norm(chao) * 0.8 + norm(guincho) * (0.35 + 0.15 * np.sin(2 * np.pi * 5 * tt))
+m = int(0.25 * SR)
+n = len(x) - m
+k = np.linspace(0, np.pi / 2, m)
+x[:m] = x[:m] * np.sin(k) + x[n:] * np.cos(k)
+salva("freio", x[:n], 0.7, 0.0)

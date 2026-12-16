@@ -10,7 +10,7 @@ const SONS := {
 	"metralha": [4, -4.0, 12.0, 160.0], "metralha_cauda": [1, -4.0, 12.0, 160.0],
 	"metralha_longe": [1, -4.0, 28.0, 190.0],
 	"foguete_tiro": [1, 1.0, 14.0, 180.0], "foguete_longe": [1, 1.0, 30.0, 200.0],
-	"foguete_explode": [1, 5.0, 22.0, 220.0], "foguete_explode_longe": [1, 5.0, 45.0, 260.0],
+	"foguete_explode": [1, 8.0, 26.0, 240.0], "batida_carro": [1, 3.0, 14.0, 130.0], "foguete_explode_longe": [1, 5.0, 45.0, 260.0],
 	"explosao": [1, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
 	"passa": [4, 0.0, 6.0, 25.0], "ricochete": [3, -6.0, 8.0, 60.0],
 	"impacto_metal": [3, -3.0, 8.0, 70.0], "impacto_areia": [3, -5.0, 7.0, 55.0],
@@ -29,9 +29,16 @@ var _rajadas := {} # quem atira -> [espera sem tiro, posicao da boca]
 func _ready() -> void:
 	# "Atras" abafa o que vem de tras da camera; o limitador evita estouro
 	if AudioServer.get_bus_index("Atras") < 0:
+		# "Mundo" junta os sons do jogo, para abafa-los quando um foguete atordoa
+		AudioServer.add_bus()
+		var m := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(m, "Mundo")
+		AudioServer.add_bus_effect(m, AudioEffectLowPassFilter.new())
+		AudioServer.set_bus_effect_enabled(m, 0, false)
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, "Atras")
+		AudioServer.set_bus_send(i, "Mundo")
 		var abafa := AudioEffectLowPassFilter.new()
 		abafa.cutoff_hz = 3200.0
 		AudioServer.add_bus_effect(i, abafa)
@@ -58,9 +65,9 @@ func _camera() -> Camera3D:
 func _barramento(pos: Vector3) -> StringName:
 	var c := _camera()
 	if c == null:
-		return &"Master"
+		return &"Mundo"
 	var d := pos - c.global_position
-	return &"Atras" if d.length() > 6.0 and d.normalized().dot(-c.global_basis.z) < -0.2 else &"Master"
+	return &"Atras" if d.length() > 6.0 and d.normalized().dot(-c.global_basis.z) < -0.2 else &"Mundo"
 
 ## Prepara um tocador com o som pedido (usado tambem para recargas e foguetes).
 func ajustar(v: AudioStreamPlayer3D, nome: String) -> void:
@@ -70,6 +77,7 @@ func ajustar(v: AudioStreamPlayer3D, nome: String) -> void:
 	v.unit_size = dados[2]
 	v.max_distance = dados[3]
 	v.max_db = 6.0
+	v.bus = &"Mundo"
 	v.attenuation_filter_cutoff_hz = 6000.0
 	v.pitch_scale = randf_range(0.95, 1.05)
 

@@ -108,3 +108,6 @@ Tiros terminam com um eco discreto: escopeta e foguete ja trazem o eco na gravac
 
 ## Som de motor
 Cada carro usa a propria gravacao (`tank_mov`, `sedan_mov`, `buggy_mov`): o tom sobe a cada marcha e o volume com o acelerador (`jogo/scripts/motor.gd`).
+
+## Foguete, batida e freio
+Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em cheio cega, zumbe e abafa o som (`susto.gd`; tecla J simula na versao de teste, remover antes de publicar). Batida entre carros toca `car_shock`. Freio e derrapagem tem chiado sintetizado.

@@ -15,6 +15,8 @@ const VOLUME_FORTE := -7.0
 var carro: CharacterBody3D
 var _lento := AudioStreamPlayer3D.new()
 var _forte := AudioStreamPlayer3D.new()
+var _freio := AudioStreamPlayer3D.new()
+var _chiado := 0.0 # 0..1
 var _atual := ""
 var _marcha := 1
 var _carga := 0.0 # 0 = marcha lenta, 1 = pe no fundo
@@ -22,7 +24,9 @@ var _tom := 1.0
 
 func _ready() -> void:
 	carro = get_parent()
-	for v in [_lento, _forte]:
+	_freio.stream = _em_laco("freio")
+	for v in [_lento, _forte, _freio]:
+		v.bus = &"Mundo"
 		v.unit_size = 14.0
 		v.max_distance = 120.0
 		v.attenuation_filter_cutoff_hz = 8000.0
@@ -43,7 +47,9 @@ func _physics_process(delta: float) -> void:
 	if carro.morto:
 		_lento.stop()
 		_forte.stop()
+		_freio.stop()
 		_carga = 0.0
+		_chiado = 0.0
 		return
 	var dados: Dictionary = carro.MODELOS[carro.modelo]
 	if dados.arma != _atual:
@@ -81,3 +87,21 @@ func _physics_process(delta: float) -> void:
 	# mistura de potencia constante entre as duas gravacoes
 	_forte.volume_db = VOLUME_FORTE + linear_to_db(maxf(sin(_carga * PI * 0.5), 0.001))
 	_lento.volume_db = VOLUME_LENTO + linear_to_db(maxf(cos(_carga * PI * 0.5), 0.001))
+
+	_frear(delta, kmh, dados)
+
+## Chiado dos pneus (ou das esteiras): freando embalado, nos dois sentidos, ou derrapando.
+func _frear(delta: float, kmh: float, dados: Dictionary) -> void:
+	var freando: bool = carro.is_on_floor() and (
+		(Input.is_action_pressed("frear") and carro.velocidade > 4.0)
+		or (Input.is_action_pressed("acelerar") and carro.velocidade < -4.0)
+		or (Input.is_action_pressed("derrapar") and absf(carro.velocidade) > 8.0))
+	var alvo := clampf(kmh / 70.0, 0.25, 1.0) if freando else 0.0
+	_chiado = move_toward(_chiado, alvo, delta * (8.0 if alvo > _chiado else 4.0))
+	if _chiado <= 0.0:
+		_freio.stop()
+		return
+	_freio.volume_db = -8.0 + linear_to_db(_chiado)
+	_freio.pitch_scale = (0.55 if dados.esteira else 0.85) + 0.25 * _chiado
+	if not _freio.playing:
+		_freio.play()

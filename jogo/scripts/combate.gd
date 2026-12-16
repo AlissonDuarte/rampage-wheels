@@ -14,6 +14,9 @@ var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
 var som := Som.new()
+const ImpactoFoguete := preload("res://scripts/impacto_foguete.gd")
+const Susto := preload("res://scripts/susto.gd")
+var susto := Susto.new()
 var destrocos := Destrocos.new()
 var vfx := EfeitosTiro.new()
 var _tiros: Array = [] # {pos, vel, tipo, rastro, dano, autor, alvo, resta, passou}
@@ -21,6 +24,8 @@ var _consulta := PhysicsRayQueryParameters3D.new()
 var _batida := 0.0 # descanso entre duas batidas
 
 func _ready() -> void:
+	susto.combate = self
+	add_child(susto)
 	add_child(som)
 	add_child(destrocos)
 	vfx.jogador = carro
@@ -89,9 +94,12 @@ func causar(alvo: Node3D, dano: float, autor: Node3D) -> void:
 
 ## Encontrao: os dois se machucam, mais quem leva a pancada.
 func batida(alvo: Node3D, velocidade: float) -> void:
-	if _batida > 0.0 or velocidade < 8.0 or alvo.morto:
+	if _batida > 0.0 or velocidade < 4.0 or alvo.morto:
 		return
 	_batida = 0.8
+	som.tocar("batida_carro", (carro.centro() + alvo.centro()) * 0.5)
+	if velocidade < 8.0: # encostao: faz barulho mas nao machuca
+		return
 	causar(alvo, velocidade * 1.4, carro)
 	causar(carro, velocidade * 0.5, alvo)
 
@@ -138,7 +146,7 @@ func _physics_process(delta: float) -> void:
 
 func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
 	if dano >= 10.0: # foguete explode onde bate
-		som.distante("foguete_explode", bate.position)
+		foguete_acertou(bate.position, bate.collider == carro)
 		return
 	if veiculo:
 		som.tocar("impacto_metal", bate.position, 0.05)
@@ -146,6 +154,16 @@ func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
 		som.tocar("impacto_areia" if bate.normal.y > 0.8 else "impacto_rocha", bate.position, 0.05)
 	if bate.normal.y <= 0.8 and randf() < 0.25:
 		som.tocar("ricochete", bate.position, 0.2)
+
+func foguete_acertou(pos: Vector3, no_jogador: bool) -> void:
+	som.distante("foguete_explode", pos)
+	var e := ImpactoFoguete.new()
+	e.position = pos
+	add_child(e)
+	if no_jogador:
+		susto.atordoar()
+	else:
+		susto.tremer(clampf(1.0 - carro.centro().distance_to(pos) / 30.0, 0.0, 1.0) * 0.7)
 
 ## Zunido quando uma bala inimiga cruza perto do carro do jogador sem acertar.
 func _som_passando(t: Dictionary, de: Vector3, ate: Vector3) -> void:
