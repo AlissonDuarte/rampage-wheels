@@ -150,7 +150,7 @@ func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, po
 		return false
 	# 1 = pegou em cheio na lateral do alvo; 0 = na frente ou na traseira
 	var lateral := smoothstep(0.35, 0.8, absf((alvo.global_basis.inverse() * n.normalized()).x))
-	var forca := clampf(velocidade / 25.0, 0.45, 1.4)
+	var forca := clampf(velocidade / 16.0, 0.45, 1.4) # calibrado para a aceleracao atual
 	var braco: Vector3 = ponto - alvo.global_position
 	var torque := braco.cross(rumo).y # bateu perto da ponta: roda para o lado certo
 	var sentido := signf(torque) if absf(torque) > 0.15 else (1.0 if randf() < 0.5 else -1.0)

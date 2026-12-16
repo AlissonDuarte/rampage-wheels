@@ -138,3 +138,15 @@ Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
 - Derrapagem do alvo: na lateral roda cerca de uma volta e escorrega ~8 m; na frente ou na traseira, ~40° e 2 m. Enquanto derrapa, o carro-alvo não atira; o jogador atingido fica sem tração.
 - Motor: gravação de um Nissan GT-R R35 (CC BY 3.0, exige crédito; ver `jogo/sons/CREDITOS.md`).
 - Arquivos: `arte/razor.py`, `arte/sons_razor.py`, `arte/textura_chama.py`, `jogo/scripts/lanca_chamas.gd`, teste em `jogo/testes/razor.gd`.
+
+## Atributos por carro e mira (números a aprovar)
+
+| Carro | Máx. sem bônus | 0 a 70 km/h | Curva a 43 km/h (raio) | Dunas / lama | Perda por obstáculo | Proposta |
+|---|---|---|---|---|---|---|
+| Buggy | 125 km/h | 3,0 s | 12,2 m | 111 / 103 km/h | 26% | terreno irregular |
+| Mini Tanque | 111 km/h | 2,5 s | 10,2 m | 91 / 76 km/h | 8% | passa por cima |
+| Sedã | 121 km/h | 3,8 s | 13,2 m | 96 / 65 km/h | 35% | tiro preciso e estável |
+| Razor | 131 km/h | 2,8 s | 11,6 m | 100 / 61 km/h | 39% | curva fechada e drift |
+
+- Os valores ficam em `FISICA` (`jogo/scripts/carro.gd`) e `DISPERSAO` (`jogo/scripts/mira.gd`).
+- Mira: botão direito trava (zoom); a dispersão diminui, mas não zera.

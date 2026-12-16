@@ -759,6 +759,7 @@ func interagir(carro: CharacterBody3D) -> void:
 				q[0].visible = false
 				q[2] = agora + 20.0
 				_estilhacar(q[0].position)
+				carro.tropecar()
 		elif agora > q[2] and p.distance_to(q[1]) > 15.0:
 			q[0].visible = true
 	if carro.is_on_floor():
