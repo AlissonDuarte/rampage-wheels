@@ -2,6 +2,7 @@
 extends Node3D
 
 const OURO := Color("ffc02a")
+const Carro := preload("res://scripts/carro.gd")
 
 var mats := {}
 var _suporte := Node3D.new()
@@ -296,7 +297,15 @@ func _carro(pai: Node, c: Dictionary, giro: float, escala := 1.0) -> Node3D:
 	n.scale = Vector3.ONE * c.esc * escala
 	pai.add_child(n)
 	var elo: Node = n.find_child("elo", true, false)
-	if elo:
+	if elo: # monta a esteira parada em volta das rodas
+		var volta: float = Carro.volta_da_esteira()
+		var quantos := roundi(volta / Carro.PASSO)
+		for x in [-Carro.BITOLA, Carro.BITOLA]:
+			for k in quantos:
+				var copia := MeshInstance3D.new()
+				copia.mesh = elo.mesh
+				copia.transform = Carro.pose_do_elo(volta * k / quantos, x)
+				n.add_child(copia)
 		elo.visible = false
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():

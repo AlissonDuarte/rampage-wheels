@@ -50,12 +50,12 @@ const MODELOS := [
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.98, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
 		"vida": 180.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 42.0, "intervalo": 0.45, "recarga": 3.2, "tiro_vel": 55.0, "alcance_tiro": 70.0,
 		"pentes": 2, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
-	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
-		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
+	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.36, "raio_corpo": 1.6, "comprimento": 5.6,
+		"fogo": [Vector3(-1.0, 2.95, 2.22), Vector3(0.86, 3.03, 2.04)], "largura_fogo": 0.24, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.9, "acel": 0.55, "giro": 0.95, "alcance": 3.4,
 		"vida": 300.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 4.5, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
-		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
+		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.15, 1.1, -1.83), Vector3(1.49, 1.08, -1.24)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.04, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
@@ -68,9 +68,32 @@ const MODELOS := [
 		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 13.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.27, 0.40, -1.14), Vector3(0.27, 0.40, -1.14)]},
 ]
-# caminho da esteira em (frente, altura); igual ao de arte/tanque.py
-const BITOLA := 1.55
+# caminho da esteira em (frente, altura); sai de arte/tanque.py
+const BITOLA := 1.52
 const PASSO := 0.255
+const ESTEIRA := [Vector2(-1.44, 0.066), Vector2(1.32, 0.066), Vector2(1.8, 0.132), Vector2(2.22, 0.306), Vector2(2.46, 0.516),
+	Vector2(2.562, 0.792), Vector2(2.532, 1.092), Vector2(2.34, 1.302), Vector2(2.04, 1.362), Vector2(-2.16, 1.362), Vector2(-2.46, 1.302),
+	Vector2(-2.646, 1.032), Vector2(-2.646, 0.744), Vector2(-2.46, 0.462), Vector2(-2.16, 0.258), Vector2(-1.8, 0.12)]
+
+static func volta_da_esteira() -> float:
+	var total := 0.0
+	for i in ESTEIRA.size():
+		total += ESTEIRA[i].distance_to(ESTEIRA[(i + 1) % ESTEIRA.size()])
+	return total
+
+## Onde fica o elo que esta a d metros do comeco do caminho, no lado x.
+static func pose_do_elo(d: float, x: float) -> Transform3D:
+	d = fposmod(d, volta_da_esteira())
+	var i := 0
+	while d > ESTEIRA[i].distance_to(ESTEIRA[(i + 1) % ESTEIRA.size()]):
+		d -= ESTEIRA[i].distance_to(ESTEIRA[(i + 1) % ESTEIRA.size()])
+		i += 1
+	var a: Vector2 = ESTEIRA[i]
+	var t: Vector2 = (ESTEIRA[(i + 1) % ESTEIRA.size()] - a).normalized()
+	var p: Vector2 = a + t * d
+	var frente := Vector3(0, t.y, -t.x)
+	var para_fora := Vector3(0, -t.x, -t.y)
+	return Transform3D(Basis((-para_fora).cross(-frente), -para_fora, -frente), Vector3(x, p.y, -p.x))
 
 var velocidade := 0.0
 var vida := 0.0
@@ -105,7 +128,6 @@ var _giro_roda := 0.0
 var _esterco := 0.0
 var _elos: Array[MultiMesh] = [] # esquerda, direita
 var _andado := [0.0, 0.0]
-var _caminho: Array[Vector2] = []
 var _comprimento := 0.0
 var _chamas: Array[MeshInstance3D] = []
 var partida := Transform3D()
@@ -341,14 +363,7 @@ func _municiar() -> void:
 
 ## Os elos sao um so modelo repetido ao longo do caminho, para poderem correr.
 func _montar_esteiras(elo: MeshInstance3D) -> void:
-	_caminho.assign([Vector2(-1.62, 0.10), Vector2(1.62, 0.10)])
-	for d in [[2.12, -52.0, 90.0], [-2.12, 90.0, 232.0]]:
-		for i in 9:
-			var a := deg_to_rad(lerpf(d[1], d[2], i / 8.0))
-			_caminho.append(Vector2(d[0] + cos(a) * 0.52, 0.86 + sin(a) * 0.52))
-	_comprimento = 0.0
-	for i in _caminho.size():
-		_comprimento += _caminho[i].distance_to(_caminho[(i + 1) % _caminho.size()])
+	_comprimento = volta_da_esteira()
 	for lado in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -365,18 +380,7 @@ func _posicionar_elos(lado: int) -> void:
 	var mm := _elos[lado]
 	var x := -BITOLA if lado == 0 else BITOLA
 	for k in mm.instance_count:
-		var d := fposmod(_comprimento * k / mm.instance_count + _andado[lado], _comprimento)
-		var i := 0
-		while d > _caminho[i].distance_to(_caminho[(i + 1) % _caminho.size()]):
-			d -= _caminho[i].distance_to(_caminho[(i + 1) % _caminho.size()])
-			i += 1
-		var a := _caminho[i]
-		var t := (_caminho[(i + 1) % _caminho.size()] - a).normalized()
-		var p := a + t * d
-		var frente := Vector3(0, t.y, -t.x)
-		var para_fora := Vector3(0, -t.x, -t.y)
-		var base := Basis((-para_fora).cross(-frente), -para_fora, -frente)
-		mm.set_instance_transform(k, Transform3D(base, Vector3(x, p.y, -p.x)))
+		mm.set_instance_transform(k, pose_do_elo(_comprimento * k / mm.instance_count + _andado[lado], x))
 
 func trocar_modelo() -> void:
 	modelo = (modelo + 1) % MODELOS.size()
