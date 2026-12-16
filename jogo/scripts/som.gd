@@ -7,10 +7,11 @@ const VOZES := 40
 # nome: [quantas variacoes, volume em dB, tamanho (m ate comecar a cair), alcance maximo]
 const SONS := {
 	"escopeta": [3, 2.0, 14.0, 180.0], "escopeta_longe": [1, 2.0, 30.0, 200.0],
-	"metralha": [4, -4.0, 12.0, 160.0], "metralha_longe": [1, -4.0, 28.0, 190.0],
+	"metralha": [4, -4.0, 12.0, 160.0], "metralha_cauda": [1, -4.0, 12.0, 160.0],
+	"metralha_longe": [1, -4.0, 28.0, 190.0],
 	"foguete_tiro": [1, 1.0, 14.0, 180.0], "foguete_longe": [1, 1.0, 30.0, 200.0],
 	"foguete_explode": [1, 5.0, 22.0, 220.0], "foguete_explode_longe": [1, 5.0, 45.0, 260.0],
-	"explosao": [2, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
+	"explosao": [1, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
 	"passa": [4, 0.0, 6.0, 25.0], "ricochete": [3, -6.0, 8.0, 60.0],
 	"impacto_metal": [3, -3.0, 8.0, 70.0], "impacto_areia": [3, -5.0, 7.0, 55.0],
 	"impacto_rocha": [3, -5.0, 7.0, 55.0],
@@ -23,6 +24,7 @@ var _arquivos := {}
 var _vozes: Array[AudioStreamPlayer3D] = []
 var _proxima := 0
 var _ultimo := {} # nome -> instante, para nao empilhar impactos iguais
+var _rajadas := {} # quem atira -> [espera sem tiro, posicao da boca]
 
 func _ready() -> void:
 	# "Atras" abafa o que vem de tras da camera; o limitador evita estouro
@@ -85,6 +87,21 @@ func tocar(nome: String, pos: Vector3, espera_minima := 0.0, atraso := 0.0) -> v
 	v.global_position = pos
 	v.bus = _barramento(pos)
 	v.play()
+
+## Cada tiro de metralha passa aqui; quando a arma para, o eco fecha a rajada.
+func rajada(autor: Object, pos: Vector3) -> void:
+	distante("metralha", pos)
+	_rajadas[autor.get_instance_id()] = [0.11, pos]
+
+func _physics_process(delta: float) -> void:
+	for quem in _rajadas.keys():
+		var r: Array = _rajadas[quem]
+		r[0] -= delta
+		if r[0] <= 0.0:
+			_rajadas.erase(quem)
+			var c := _camera()
+			if c == null or c.global_position.distance_to(r[1]) <= LONGE: # a versao distante ja tem eco
+				tocar("metralha_cauda", r[1])
 
 ## Disparos e explosoes: troca para a versao distante e atrasa como o som de verdade.
 func distante(nome: String, pos: Vector3) -> void:

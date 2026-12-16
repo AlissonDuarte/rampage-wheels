@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://d1oipvd7mmsd8"
-path="res://.godot/imported/explosao_1.wav-028d57729738acb32d36d1b36e2b1a2d.sample"
+uid="uid://c7k6e73sein"
+path="res://.godot/imported/explosao.wav-5143b7891828febaa6df5ad6460c4cd0.sample"
 
 [deps]
 
-source_file="res://sons/explosao_1.wav"
-dest_files=["res://.godot/imported/explosao_1.wav-028d57729738acb32d36d1b36e2b1a2d.sample"]
+source_file="res://sons/explosao.wav"
+dest_files=["res://.godot/imported/explosao.wav-5143b7891828febaa6df5ad6460c4cd0.sample"]
 
 [params]
 

@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		_espera = 0.9
 		var boca := centro() + Vector3(0, 0.7, 0) + d.normalized() * 2.4
 		var erro := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1))
-		combate.som.distante("metralha", boca)
+		combate.som.rajada(self, boca)
 		var direcao: Vector3 = (jogador.centro() + erro - boca).normalized()
 		combate.vfx.disparo("metralha", boca, direcao, self, 1, _torre)
 		combate.disparar(self, boca, direcao, "metralha", 90.0, 5.0)

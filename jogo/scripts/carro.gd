@@ -275,8 +275,10 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	match dados.arma:
 		"missil":
 			combate.som.distante("foguete_tiro", boca)
+		"espingarda":
+			combate.som.distante("escopeta", boca)
 		_:
-			combate.som.distante("escopeta" if dados.arma == "espingarda" else "metralha", boca)
+			combate.som.rajada(self, boca)
 	match dados.arma:
 		"espingarda": # 8 bagos espalhados
 			for i in 8:

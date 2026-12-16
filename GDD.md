@@ -102,3 +102,6 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 
 ## Efeitos de tiro
 Clarão, rastro, cápsulas, impacto por superfície e fumaça própria de cada arma (`jogo/scripts/efeitos_tiro.gd`; direção em `proposta_vfx/ARTE.md`). Impactos usam muzzlux_fx, de gennai, licença MIT (`jogo/addons/muzzlux_fx/LICENSE.txt`). Testado só no PC.
+
+## Eco e som de carro destruido
+Tiros terminam com um eco discreto: escopeta e foguete ja trazem o eco na gravacao; a metralhadora toca `metralha_cauda` quando a rajada para. Carro destruido usa `car_crash` cortado em 4 s.

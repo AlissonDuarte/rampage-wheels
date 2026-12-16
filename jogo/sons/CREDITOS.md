@@ -5,6 +5,6 @@ Gravações CC0 (domínio público), do OpenGameArt:
 - Gun reload sound effects: https://opengameart.org/content/gun-reload-sound-effects
 - Gun reload sounds (SpringySpringo): https://opengameart.org/content/gun-reload-sounds
 
-Balas passando, ricochetes, impactos, foguete, explosões e cliques: sintetizados em `arte/sons.py`.
+Balas passando, ricochetes, impactos, foguete e cliques: sintetizados em `arte/sons.py`.
 
-Disparos e explosão do foguete (`escopeta_*`, `metralha_*`, `foguete_tiro/longe/explode*`): gravações entregues pelo dono do projeto, pasta `godot-skills-assets/sounds` (origem e licença não informadas).
+Disparos, explosão do foguete e do carro (`escopeta_*`, `metralha_*`, `foguete_tiro/longe/explode*`, `explosao*`): gravações entregues pelo dono do projeto, pasta `godot-skills-assets/sounds` (origem e licença não informadas).

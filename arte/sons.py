@@ -72,19 +72,34 @@ def trecho(f, ini, dur, cauda=0.12):
     x[-n:] *= np.linspace(1, 0, n)
     return norm(x)
 
+def rebote(x, dur):
+    """So o eco que sobra depois do tiro: poucas rebatidas e uma cauda curta, sem agudos."""
+    sorte = np.random.default_rng(11) # proprio, para nao mudar os outros sons
+    ir = sorte.uniform(-1, 1, int(0.9 * SR)) * np.exp(-t(0.9) * 5.5) * 0.03
+    ir[:int(0.04 * SR)] = 0.0
+    for atraso, g in ((0.09, 0.5), (0.19, 0.32), (0.33, 0.2), (0.5, 0.12)):
+        ir[int(atraso * SR)] += g
+    y = signal.fftconvolve(x, ir)
+    y = filtro(np.pad(y, (0, max(int(dur * SR) - len(y), 0)))[:int(dur * SR)], 2200)
+    return norm(y)
+
+def com_eco(x, dur):
+    return norm(soma(dur, (0, x, 1.0), (0, rebote(x, dur), 0.22)))
+
 s = trecho("SHOTGUN.mp3", 0.19, 1.5, 0.3)  # tanque
 for i in (1, 2, 3):
-    salva(f"escopeta_{i}", s)
+    salva(f"escopeta_{i}", com_eco(s, 2.1), fim=0.3)
 salva("escopeta_longe", eco(s, 2.0, 900), 0.8, 0.2)
 # sedan: a rajada e cortada em tiros soltos, um para cada bala do jogo
 for i, ini in enumerate((0.045, 0.145, 0.265, 0.395), 1):
     s = trecho("machine_gun_sound_v2.mp3", ini, 0.24, 0.1)
     salva(f"metralha_{i}", s, 0.85)
 salva("metralha_longe", eco(s, 1.1, 1300), 0.7, 0.2)
+salva("metralha_cauda", rebote(s, 1.1), 0.26, 0.3)  # toca uma vez, quando a rajada para
 
 # buggy: o mesmo arquivo traz o disparo (comeco) e a explosao do foguete (depois de 1,7 s)
 s = trecho("RPG.mp3", 0.22, 1.4, 0.35)
-salva("foguete_tiro", s)
+salva("foguete_tiro", com_eco(s, 2.0), fim=0.3)
 salva("foguete_longe", eco(s, 1.8, 1100), 0.75, 0.2)
 s = trecho("RPG.mp3", 1.68, 2.3, 0.5)
 salva("foguete_explode", s, 0.95)
@@ -94,14 +109,12 @@ voo = filtro(ruido(1.2), [500, 2600], "band") * (1 + 0.25 * np.sin(2 * np.pi * 3
 n = int(0.2 * SR)  # emenda o fim no comeco para repetir sem estalo
 voo[:n] = voo[:n] * np.linspace(0, 1, n) + voo[-n:] * np.linspace(1, 0, n)
 salva("foguete_voo", voo[:-n], 0.6, 0.0)
-for i in (1, 2):
-    tt = t(2.2)
-    corpo = filtro(ruido(2.2), 1400) * np.exp(-tt * 2.6)
-    estalo = filtro(ruido(0.25), 1200, "high") * np.exp(-t(0.25) * 22)
-    destroco = ruido(2.2) * (rng.random(len(tt)) > 0.996) * np.exp(-np.abs(tt - 0.5) * 3)
-    s = soma(2.2, (0, norm(corpo), 1.0), (0, pancada(1.2, 110, 32, 3.5), 1.0), (0, norm(estalo), 0.7), (0, filtro(destroco, 900, "high"), 0.5))
-    salva(f"explosao_{i}", np.tanh(s * 1.8), 0.95, 0.3)
-salva("explosao_longe", eco(s, 3.0, 500), 0.85, 0.4)
+rng.random(2 * (3 * int(2.2 * SR) + int(0.25 * SR)))  # mantem os ruidos abaixo como eram
+
+# carro destruido: os 5 s da gravacao sao cortados em 4 (o resto e quase silencio)
+s = trecho("car_crash.mp3", 0.0, 4.0, 1.0)
+salva("explosao", s, 0.95)
+salva("explosao_longe", eco(s, 4.2, 700), 0.85, 0.6)
 
 # balas passando perto, ricochetes e impactos
 for i in range(1, 5):
