@@ -1,0 +1,92 @@
+name: iOS - build e TestFlight
+
+# So roda a mao (Actions > Run workflow) ou em tag v*.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: '4.6.1'
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || '__BUNDLE_ID_PADRAO__' }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+      FASTLANE_DISABLE_COLORS: '1'
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+      BUNDLE_FROZEN: 'false'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos
+        run: |
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 MATCH_GIT_URL MATCH_PASSWORD MATCH_GIT_BASIC_AUTHORIZATION; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v ausente."; exit 1; }
+          done
+
+      - name: Selecionar Xcode 26+
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-ios
+
+      - name: Baixar Godot e o template de iOS
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          BASE="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable"
+          curl -fsSL -o godot.zip "$BASE/Godot_v$GODOT_VERSION-stable_macos.universal.zip"
+          unzip -q godot.zip && rm godot.zip
+          curl -fsSL -o templates.tpz "$BASE/Godot_v$GODOT_VERSION-stable_export_templates.tpz"
+          unzip -q -j templates.tpz templates/ios.zip templates/version.txt -d templates && rm templates.tpz
+
+      - name: Instalar template
+        run: |
+          DIR="$HOME/Library/Application Support/Godot/export_templates/$GODOT_VERSION.stable"
+          mkdir -p "$DIR" && cp ~/godot/templates/* "$DIR/"
+
+      - name: Gerar o projeto Xcode
+        run: |
+          G="$HOME/godot/Godot.app/Contents/MacOS/Godot"
+          sed -i '' -e "s/__TEAM_ID__/$APPLE_TEAM_ID/g" -e "s/__BUNDLE_ID__/$IOS_BUNDLE_ID/g" \
+            -e "s/__BUILD__/$GITHUB_RUN_NUMBER/g" jogo/export_presets.cfg
+          mkdir -p build/ios
+          "$G" --headless --path jogo --import
+          "$G" --headless --path jogo --export-release iOS "$PWD/build/ios/RampageWheels.xcodeproj"
+          test -d build/ios/RampageWheels.xcodeproj || { echo "::error::Godot nao gerou o projeto Xcode."; exit 1; }
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Assinar, compilar e enviar ao TestFlight
+        run: bundle exec fastlane ios beta
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rampage-wheels-ipa
+          path: build/*.ipa
+          if-no-files-found: ignore
+          retention-days: 7

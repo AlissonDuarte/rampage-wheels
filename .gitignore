@@ -3,3 +3,5 @@ jogo/.godot/
 capturas/
 
 arte/audio_fonte/
+build/
+vendor/

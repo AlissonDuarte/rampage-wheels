@@ -1,0 +1,5 @@
+# Repo PRIVADO de certificados (o mesmo do feith/lexa).
+git_url(ENV['MATCH_GIT_URL'])
+storage_mode('git')
+type('appstore')
+app_identifier([ENV['IOS_BUNDLE_ID']])

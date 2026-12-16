@@ -2,7 +2,8 @@ config_version=5
 
 [application]
 
-config/name="Clash of Cars"
+config/name="Rampage Wheels"
+config/icon="res://icone.png"
 run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 
