@@ -3,6 +3,7 @@ extends Node3D
 
 const Carro := preload("res://scripts/carro.gd")
 const Painel := preload("res://scripts/painel.gd")
+const Minimapa := preload("res://scripts/minimapa.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Combate := preload("res://scripts/combate.gd")
 const Mira := preload("res://scripts/mira.gd")
@@ -66,6 +67,11 @@ func _interface() -> void:
 	painel.carro = carro
 	painel.mira = mira
 	tela.add_child(painel)
+	var minimapa := Minimapa.new()
+	minimapa.name = "Minimapa"
+	minimapa.carro = carro
+	minimapa.combate = combate
+	tela.add_child(minimapa)
 	var controles := Controles.new()
 	controles.name = "Controles"
 	controles.mira = mira
