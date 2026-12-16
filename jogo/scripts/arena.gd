@@ -8,6 +8,7 @@ const BLOCO := 30 # celulas por pedaco de terreno (descarta o que esta fora da t
 const ALTURA_MESA := Relevo.ALTURA_MESA
 const LAGOA := Relevo.LAGOA
 const Zonas := preload("res://scripts/zonas.gd")
+const Efeitos := preload("res://scripts/efeitos.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
@@ -551,8 +552,7 @@ func _bases() -> void:
 	for t in pontos_de_partida():
 		var cor: Color = CORES_EQUIPE[i]
 		var chao := t.origin - Vector3(0, 0.9, 0)
-		Formas.cilindro(self, 5.0, 5.2, 0.16, Formas.mat(Color("4a4654")), chao, Vector3.ZERO, 32)
-		Formas.anel(self, 4.2, 4.8, Formas.mat(cor, 0.5, 0.6), chao + Vector3(0, 0.1, 0))
+		Efeitos.circulo(self, chao, 4.8, cor)
 		var lado := t.basis.x
 		for s in [-1.0, 1.0]:
 			var p: Vector3 = chao + lado * 6.0 * s
@@ -564,13 +564,7 @@ func _balao_poder(pos: Vector3, cor: Color, raio: float) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	add_child(n)
-	Formas.esfera(n, raio, Formas.mat(cor, 0.2, 0.9), Vector3.ZERO, Vector3(1, 1.18, 1), 20)
-	Formas.esfera(n, raio * 1.35, Formas.mat(Color(cor, 0.18), 0.1, 1.2), Vector3.ZERO, Vector3(1, 1.14, 1), 20)
-	Formas.cilindro(n, 0.02, raio * 0.3, raio * 0.35, Formas.mat(cor.darkened(0.2)), Vector3(0, -raio * 1.3, 0))
-	var orbita := Node3D.new()
-	n.add_child(orbita)
-	Formas.anel(orbita, raio * 1.55, raio * 1.66, Formas.mat(cor.lightened(0.4), 0.3, 2.0), Vector3.ZERO, Vector3(0.5, 0, 0.25))
-	_girantes.append([orbita, Vector3.UP, 1.8])
+	Efeitos.esfera(n, raio, cor)
 	_flutuantes.append([n, pos.y, pos.x * 0.3 + pos.z * 0.17])
 
 func _baloes_magicos() -> void:
@@ -584,7 +578,7 @@ func _baloes_magicos() -> void:
 		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), cores[i % 4], 0.9)
 		i += 1
 	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Color("ffc21f"), 1.5)
-	Formas.anel(self, 3.2, 4.0, Formas.mat(Color("ffc21f"), 0.5, 0.8), Vector3(0, ALTURA_MESA + 0.12, 0))
+	Efeitos.circulo(self, Vector3(0, ALTURA_MESA, 0), 4.0, Color("ffc21f"))
 
 # ---------------------------------------------------------------- interacao
 
@@ -636,8 +630,7 @@ func turbo(p: Vector2, ang: float) -> void:
 
 func mola(p: Vector2) -> void:
 	var y := altura(p.x, p.y)
-	Formas.cilindro(self, 3.0, 3.4, 0.3, Formas.mat(Color("3b4252")), Vector3(p.x, y + 0.1, p.y), Vector3.ZERO, 24)
-	Formas.anel(self, 1.9, 2.6, Formas.mat(Color("ff4fb0"), 0.4, 1.6), Vector3(p.x, y + 0.28, p.y))
+	Efeitos.circulo(self, Vector3(p.x, y, p.y), 3.0, Color("ff4fb0"))
 	_molas.append(p)
 	marca(p, 3.0, Color("ff4fb0"))
 
