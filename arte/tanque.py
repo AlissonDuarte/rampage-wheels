@@ -47,9 +47,11 @@ def classe(c):
                 return "roda_%s%d" % (lado, 4 + i)
         if dist_caminho(x, z) < 0.019 and (z < -0.192 or (abs(x) > 0.34 and ay < 0.322)):
             return "fora"  # a esteira fixa: no lugar dela entram os elos
-    if z > 0.098 and ay > 0.163 and x > -0.2:
+    # o cano esquerdo avanca mais para dentro que o direito: a metade de dentro dos aneis tambem e da arma
+    if (z > 0.098 and ay > 0.163 and x > -0.2) or (z > 0.19 and y > 0.135 and x > 0.075):
         return "arma_" + lado
-    if z > 0.0535 and math.hypot(x - CX, y) < 0.178:
+    # rente ao conves e longe do eixo sao pontas do proprio conves: girando junto, viravam farpas
+    if z > 0.0535 and math.hypot(x - CX, y) < (0.152 if z < 0.072 else 0.178):
         return "torre"
     return "chassi"
 
