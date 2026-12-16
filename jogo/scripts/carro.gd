@@ -45,35 +45,35 @@ const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const Superficies := preload("res://scripts/superficies.gd")
 # fogo = bocas de escape; raio_roda gira a roda na velocidade certa; vel/acel/giro = peso do veiculo
 const MODELOS := [
-	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.65, "raio_corpo": 0.95, "comprimento": 3.6,
-		"fogo": [Vector3(-0.85, 2.16, 2.22), Vector3(0.85, 2.16, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
+	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.53, "raio_corpo": 0.95, "comprimento": 3.6,
+		"fogo": [Vector3(-0.7, 1.78, 1.83), Vector3(0.7, 1.78, 1.83)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.98, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
 		"vida": 180.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 42.0, "intervalo": 0.45, "recarga": 3.2, "tiro_vel": 55.0, "alcance_tiro": 70.0,
-		"pentes": 2, "bocas": [Vector3(-0.45, 0.5, -0.86), Vector3(0.45, 0.5, -0.86)]},
-	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.36, "raio_corpo": 1.6, "comprimento": 5.6,
-		"fogo": [Vector3(-1.0, 2.95, 2.22), Vector3(0.86, 3.03, 2.04)], "largura_fogo": 0.24, "camera": Vector2(13.0, 6.2),
+		"pentes": 2, "bocas": [Vector3(-0.37, 0.41, -0.71), Vector3(0.37, 0.41, -0.71)]},
+	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.4, "raio_corpo": 1.75, "comprimento": 6.2,
+		"fogo": [Vector3(-1.1, 3.25, 2.44), Vector3(0.94, 3.34, 2.24)], "largura_fogo": 0.24, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.9, "acel": 0.55, "giro": 0.95, "alcance": 3.4,
 		"vida": 300.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 4.5, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
-		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.15, 1.1, -1.83), Vector3(1.49, 1.08, -1.24)]},
+		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.28, 1.22, -2.01), Vector3(1.6, 1.2, -1.37)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.51, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.25, 0.56, 2.45), Vector3(0.25, 0.56, 2.45)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.04, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
 		"vida": 250.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.55, -1.34)]},
 	# dentes = o bico crava no alvo e o faz derrapar (combate.gd, dentada); municao = decimos de segundo de fogo
-	{"nome": "Razor", "cena": preload("res://modelos/razor.glb"), "raio_roda": 0.53, "raio_corpo": 1.1, "comprimento": 5.4,
-		"fogo": [Vector3(-0.42, 0.52, 2.72), Vector3(0.42, 0.52, 2.72)], "largura_fogo": 0.2, "camera": Vector2(9.6, 3.6),
+	{"nome": "Razor", "cena": preload("res://modelos/razor.glb"), "raio_roda": 0.54, "raio_corpo": 1.1, "comprimento": 5.4,
+		"fogo": [Vector3(-1.04, 2.01, 1.54), Vector3(1.04, 2.01, 1.54)], "largura_fogo": 0.2, "camera": Vector2(9.6, 3.6),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
 		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 13.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
-		"pentes": 1, "bocas": [Vector3(-0.27, 0.40, -1.14), Vector3(0.27, 0.40, -1.14)]},
+		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py
-const BITOLA := 1.52
-const PASSO := 0.255
-const ESTEIRA := [Vector2(-1.44, 0.066), Vector2(1.32, 0.066), Vector2(1.8, 0.132), Vector2(2.22, 0.306), Vector2(2.46, 0.516),
-	Vector2(2.562, 0.792), Vector2(2.532, 1.092), Vector2(2.34, 1.302), Vector2(2.04, 1.362), Vector2(-2.16, 1.362), Vector2(-2.46, 1.302),
-	Vector2(-2.646, 1.032), Vector2(-2.646, 0.744), Vector2(-2.46, 0.462), Vector2(-2.16, 0.258), Vector2(-1.8, 0.12)]
+const BITOLA := 1.672
+const PASSO := 0.2805
+const ESTEIRA := [Vector2(-1.584, 0.073), Vector2(1.452, 0.073), Vector2(1.98, 0.145), Vector2(2.442, 0.337), Vector2(2.706, 0.568),
+	Vector2(2.818, 0.871), Vector2(2.785, 1.201), Vector2(2.574, 1.432), Vector2(2.244, 1.498), Vector2(-2.376, 1.498), Vector2(-2.706, 1.432),
+	Vector2(-2.911, 1.135), Vector2(-2.911, 0.818), Vector2(-2.706, 0.508), Vector2(-2.376, 0.284), Vector2(-1.98, 0.132)]
 
 static func volta_da_esteira() -> float:
 	var total := 0.0

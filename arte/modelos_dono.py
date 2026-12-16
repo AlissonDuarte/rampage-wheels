@@ -1,5 +1,5 @@
-# Converte o Buggy e o Phantom do dono (arte/buggy_3d.glb e phantom_3d.glb) para o jogo: separa rodas,
-# torre e armas (o modelo ja vem em pecas soltas) e exporta jogo/modelos/carro.glb e interceptador.glb.
+# Converte o Buggy, o Phantom e o Razor do dono (arte/buggy_3d.glb, phantom_3d.glb e razor_3d.glb) para o jogo:
+# separa rodas, torre e armas (o modelo ja vem em pecas soltas) e exporta carro, interceptador e razor.glb.
 # Uso: blender --background --disable-autoexec --python arte/modelos_dono.py
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
@@ -128,9 +128,36 @@ def phantom(mn, mx, face):
     return "chassi"
 
 
-b = montar("buggy_3d.glb", "buggy", "carro.glb", 4.5, buggy,
+def razor(mn, mx, face):
+    c = (mn + mx) / 2
+    if max(abs(mn.x), abs(mx.x)) > 0.29 and mx.z < 0.22:
+        return roda(c)
+    if mn.z >= 0.335 and mx.y < 0.3:  # os dois lanca-chamas no teto
+        if mx.z <= 0.4:
+            return "torre"
+        return "arma_e" if face.x > 0 else "arma_d"
+    return "chassi"
+
+
+b = montar("buggy_3d.glb", "buggy", "carro.glb", 3.7, buggy,
     {"torre": (0, 0.051, 0.513), "arma_e": (0.1, 0.06, 0.625), "arma_d": (-0.1, 0.06, 0.625)},
     [("arma_e", "torre"), ("arma_d", "torre")])
 p = montar("phantom_3d.glb", "phantom", "interceptador.glb", 5.4, phantom,
     {"torre": (-0.0055, 0.124, 0.373), "arma_d": (-0.0055, 0.124, 0.4735), "canos": (-0.006, -0.03, 0.4735)},
     [("arma_d", "torre"), ("canos", "arma_d")])
+r = montar("razor_3d.glb", "razor", "razor.glb", 5.4, razor,
+    {"torre": (-0.003, 0.15, 0.34), "arma_e": (0.052, 0.12, 0.41), "arma_d": (-0.052, 0.12, 0.41)},
+    [("arma_e", "torre"), ("arma_d", "torre")])
+for n in ("arma_e", "arma_d"):
+    vs = [r[n].matrix_world @ v.co for v in r[n].data.vertices]
+    frente = max(v.y for v in vs)
+    ponta = [v for v in vs if v.y > frente - 0.04]
+    c = sum(ponta, Vector()) / len(ponta)
+    print("BOCA", n, g(Vector((c.x, frente, c.z)) - r["torre"].matrix_world.translation))
+vs = [r["chassi"].matrix_world @ v.co for v in r["chassi"].data.vertices]
+for s in (-1, 1):  # canos de escape laterais: a ponta mais alta de tras
+    cano = [v for v in vs if 0.9 < v.x * s < 1.3 and v.z > 1.8 and -2.0 < v.y < 0.0]
+    if cano:
+        tras = min(v.y for v in cano)
+        p = [v for v in cano if v.y < tras + 0.08]
+        print("ESCAPE", g(sum(p, Vector()) / len(p)))

@@ -73,7 +73,7 @@ var _quadro := QuadMesh.new()
 var _material := ShaderMaterial.new()
 
 func _ready() -> void:
-	position.y = 4.8 if get_parent().get("modelo") == 1 else ALTURA # a torre do tanque e alta
+	position.y = 5.2 if get_parent().get("modelo") == 1 else ALTURA # a torre do tanque e alta
 	if _sombreado == null:
 		_sombreado = Shader.new()
 		_sombreado.code = SOMBREADO

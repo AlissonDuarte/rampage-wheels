@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhaghkmn16avf"
-path="res://.godot/imported/razor_razor_acabamento.png-550e32db1b5cb4d5c88e2479aca95fdb.ctex"
+uid="uid://cdv0d2efbdpia"
+path="res://.godot/imported/razor_razor_cor.png-04e7067fd6e3d12ae356a5cde0a9a4b5.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "af2845935b315f9206f5f8e596186b66"
+"md5": "2577abd0831bff00fd3633c680963098"
 }
 
 [deps]
 
-source_file="res://modelos/razor_razor_acabamento.png"
-dest_files=["res://.godot/imported/razor_razor_acabamento.png-550e32db1b5cb4d5c88e2479aca95fdb.ctex"]
+source_file="res://modelos/razor_razor_cor.png"
+dest_files=["res://.godot/imported/razor_razor_cor.png-04e7067fd6e3d12ae356a5cde0a9a4b5.ctex"]
 
 [params]
 

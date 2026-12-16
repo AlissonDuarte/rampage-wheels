@@ -5,7 +5,7 @@ import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-S = 6.0            # unidades do modelo -> metros
+S = 6.6            # unidades do modelo -> metros
 CHAO = 0.322       # fundo da esteira no modelo
 bpy.ops.wm.open_mainfile(filepath=os.path.join(AQUI, "tank_d3.blend"), use_scripts=False)
 corpo = [o for o in bpy.data.objects if o.type == "MESH"][0]

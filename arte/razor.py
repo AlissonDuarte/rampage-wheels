@@ -383,5 +383,5 @@ for nome, (pecas, c) in ARMAS.items():
     arma.matrix_parent_inverse = torre.matrix_world.inverted()
 unir(list(COLECOES["Greebles"].objects), "detalhes", (0, 0, 0))
 
-destino = os.path.join(AQUI, "..", "jogo", "modelos", "razor.glb")
+destino = os.path.join(AQUI, "renders", "razor_antigo.glb")
 assar_e_exportar("razor_acabamento", destino, z_poeira_max=0.64, z_topo=2.15)
