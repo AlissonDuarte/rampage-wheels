@@ -18,7 +18,7 @@ func _de(no: Object) -> Dictionary:
 		var nome := "Você" if no == combate.carro else ("Bot %d" % (combate.inimigos.find(no) + 1) if bot else "Alvo de treino")
 		var modelo: Variant = no.get("modelo")
 		dados[id] = {"nome": nome, "nivel": bot.nivel if bot else ("jogador" if no == combate.carro else "alvo"),
-			"carro": no.MODELOS[modelo].nome if modelo != null else "-", "abates": 0, "mortes": 0, "dano_causado": 0.0, "dano_recebido": 0.0,
+			"carro": no.MODELOS[modelo].nome if modelo != null else "-", "abates": 0, "mortes": 0, "dano_causado": 0.0, "dano_batida": 0.0, "dano_recebido": 0.0,
 			"disparos": 0, "acertos": 0, "tempo_vivo": 0.0, "distancia": 0.0, "nitro_gasto": 0.0, "setas": 0,
 			"_pos": no.global_position, "_nitro": 0.0, "_turbo": 0.0}
 	return dados[id]
@@ -28,6 +28,10 @@ func tiro(autor: Object) -> void:
 
 func acerto(autor: Object) -> void:
 	_de(autor).acertos += 1
+
+## Parte do dano causado que veio de batida ou dentada (o resto e da arma).
+func batida(autor: Object, valor: float) -> void:
+	_de(autor).dano_batida += valor
 
 func dano(autor: Object, alvo: Object, valor: float) -> void:
 	_de(autor).dano_causado += valor
@@ -74,7 +78,7 @@ func salvar() -> String:
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var caminho := "%s/partida_%s.csv" % [PASTA, Time.get_datetime_string_from_system().replace(":", "-")]
 	var f := FileAccess.open(caminho, FileAccess.WRITE)
-	var campos := ["nome", "nivel", "carro", "abates", "mortes", "dano_causado", "dano_recebido", "disparos", "acertos", "tempo_vivo", "distancia", "nitro_gasto", "setas"]
+	var campos := ["nome", "nivel", "carro", "abates", "mortes", "dano_causado", "dano_batida", "dano_recebido", "disparos", "acertos", "tempo_vivo", "distancia", "nitro_gasto", "setas"]
 	f.store_csv_line(PackedStringArray(campos + ["duracao_s"]))
 	for d in linhas():
 		var linha := PackedStringArray()

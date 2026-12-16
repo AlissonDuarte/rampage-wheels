@@ -61,9 +61,9 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 ## Combate (teste atual; números são sugestão a aprovar)
 | Veículo | Vida | Arma | Pente / reserva (dono) | Dano | Recarga |
 |---|---|---|---|---|---|
-| Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 28 | 4,5 s |
-| Tanque | 220 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 6 | 3,2 s |
-| Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 | 3 s |
+| Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 42 | 3,2 s |
+| Tanque | 220 | 2 espingardas pesadas de pente | 4 por arma / 80 (40 por arma) | 8 bagos de 4,5 | 3,2 s |
+| Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 (20 tiros/s) | 3 s |
 | Razor (nome só de referência) | 95 | 2 lança-chamas no teto | 3 s de fogo / 18 s | 130 por segundo até 5 m, 40% a 10 m | 2,6 s |
 
 - A reserva volta cheia quando o carro renasce.

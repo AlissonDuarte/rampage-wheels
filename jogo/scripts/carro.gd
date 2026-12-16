@@ -40,13 +40,13 @@ const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
-		"vida": 90.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "alcance_tiro": 70.0,
+		"vida": 90.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 42.0, "intervalo": 0.45, "recarga": 3.2, "tiro_vel": 55.0, "alcance_tiro": 70.0,
 		"pentes": 2, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.9, "acel": 0.55, "giro": 0.95, "alcance": 3.4,
-		"vida": 220.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
+		"vida": 220.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 4.5, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
 		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
@@ -454,7 +454,7 @@ func _armas(delta: float) -> void:
 		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
 	_animar_armas(delta)
 
-	if _segura("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
+	if _segura("atirar") and _cadencia <= 0.001 and _pente[_ativa] > 0:
 		if dados.arma == "chama":
 			_soprar(dados, alvo)
 		else:

@@ -135,15 +135,16 @@ func dano_a(tipo: String, dano: float, distancia: float) -> float:
 	var b: Array = BALISTICA[tipo]
 	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
 
-func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> void:
+func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> float:
 	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
-		return # sem fogo amigo entre os carros de treino
+		return 0.0 # sem fogo amigo entre os carros de treino
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
 	metricas.dano(autor, alvo, real)
 	for c in [autor, alvo]: # nitro enche para quem bate e para quem apanha
 		if not c is Inimigo:
 			c.nitro = minf(c.nitro + real * nitro, 100.0)
+	return real
 
 ## Encontrao: os dois se machucam, mais quem leva a pancada. velocidade = a de aproximacao entre os
 ## dois; lado = quanto o lado atingido do carro que bateu agrava o dano dele.
@@ -162,11 +163,11 @@ func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Ve
 		var quem: Node3D = par_mordida[0]
 		var vitima: Node3D = par_mordida[1]
 		if quem.get("modelo") != null and quem.MODELOS[quem.modelo].get("dentes", false) and dentada(quem, vitima, velocidade, par_mordida[2], ponto):
-			causar(vitima, velocidade * DENTES_DANO, quem)
-			causar(quem, velocidade * DENTES_TROCO * (lado if quem == autor else 1.0), vitima)
+			metricas.batida(quem, causar(vitima, velocidade * DENTES_DANO, quem))
+			metricas.batida(vitima, causar(quem, velocidade * DENTES_TROCO * (lado if quem == autor else 1.0), vitima))
 			return
-	causar(alvo, velocidade * 1.4, autor)
-	causar(autor, velocidade * 0.5 * lado, alvo)
+	metricas.batida(autor, causar(alvo, velocidade * 1.4, autor))
+	metricas.batida(alvo, causar(autor, velocidade * 0.5 * lado, alvo))
 
 ## Bico com dentes: crava e faz o alvo derrapar. De lado ele roda e escorrega muito; de frente ou
 ## por tras, pouco. Devolve false se a pancada nao foi com o bico de quem bateu.

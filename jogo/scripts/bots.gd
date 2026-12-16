@@ -12,6 +12,7 @@ var combate: Node3D
 var modo := "treino"
 var quantos := 4
 var carro_unico := -1 # 0..3 poe todos no mesmo carro (para comparar niveis)
+var rodizio := 0 # gira a distribuicao dos carros entre os lugares (para testes)
 var _aviso := Label.new()
 var _quadro := Label.new()
 var _rotulo_t := 0.0
@@ -66,7 +67,7 @@ func mudar(novo: String) -> void:
 			var b := Bot.new()
 			c.arena = combate.arena
 			c.combate = combate
-			c.modelo = carro_unico if carro_unico >= 0 else i % Carro.MODELOS.size()
+			c.modelo = carro_unico if carro_unico >= 0 else (i + rodizio) % Carro.MODELOS.size()
 			c.piloto = b
 			c.mira = b
 			b.carro = c
