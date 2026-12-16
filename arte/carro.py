@@ -1,69 +1,126 @@
 # Modela o buggy de arena no Blender e exporta para o jogo.
 # Uso: blender --background --python arte/carro.py
 # Blender: Z para cima, frente do carro em +Y (vira -Z no Godot).
-import bpy, math, os, random
-from mathutils import Vector, Matrix
+# Estrutura, nos, pivos e pecas 100% originais; acabamento PBR (secao 3.1), normais ponderadas e textura assada (AO + quinas + poeira).
+import bpy, math, os
+from mathutils import Vector
 
-random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def mat(nome, cor, metal=0.0, rug=0.6, brilho=0.0):
+def srgb_lin(c):
+    x = c / 255.0
+    return x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
+
+
+MATS_INFO = {}
+
+
+def mat(nome, cor, metal=0.0, rug=0.5, brilho=0.0, coat=None, spec=0.5, k_quina=0.13, k_poeira=0.10):
     m = bpy.data.materials.new(nome)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    lin = [(c / 255.0) ** 2.2 for c in cor]
-    b.inputs["Base Color"].default_value = (*lin, 1)
+    lin = tuple(srgb_lin(c) for c in cor)
+    b.inputs["Base Color"].default_value = (*lin, 1.0)
     b.inputs["Metallic"].default_value = metal
     b.inputs["Roughness"].default_value = rug
+    if "Specular IOR Level" in b.inputs:
+        b.inputs["Specular IOR Level"].default_value = spec
+    if coat and "Coat Weight" in b.inputs:
+        b.inputs["Coat Weight"].default_value = coat[0]
+        b.inputs["Coat Roughness"].default_value = coat[1]
     if brilho:
-        b.inputs["Emission Color"].default_value = (*lin, 1)
+        b.inputs["Emission Color"].default_value = (*lin, 1.0)
         b.inputs["Emission Strength"].default_value = brilho
-    # poeira pintada nos vertices
-    attr = m.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Col"
-    mix = m.node_tree.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.blend_type = "MULTIPLY"
-    mix.inputs[0].default_value = 1.0
-    mix.inputs[6].default_value = (*lin, 1)
-    m.node_tree.links.new(attr.outputs["Color"], mix.inputs[7])
-    m.node_tree.links.new(mix.outputs[2], b.inputs["Base Color"])
+    MATS_INFO[nome] = {
+        "mat": m,
+        "srgb": cor,
+        "lin": lin,
+        "emissivo": brilho > 0.0,
+        "k_quina": k_quina,
+        "k_poeira": k_poeira,
+    }
     return m
 
 
-PINTURA = mat("pintura", (30, 92, 214), 0.55, 0.28)
-PINTURA2 = mat("pintura_escura", (20, 52, 128), 0.55, 0.35)
-ESCURO = mat("chassi", (38, 40, 48), 0.6, 0.5)
-BORRACHA = mat("borracha", (30, 29, 32), 0.0, 0.92)
-ACO = mat("aco", (168, 172, 180), 0.9, 0.32)
-FERRUGEM = mat("bronze", (150, 108, 70), 0.75, 0.42)
-LARANJA = mat("laranja", (244, 142, 30), 0.3, 0.4)
-VIDRO = mat("visor", (110, 214, 255), 0.6, 0.08)
-FAROL = mat("farol", (255, 240, 180), 0.0, 0.3, 3.0)
-LANTERNA = mat("lanterna", (255, 60, 40), 0.0, 0.3, 2.5)
+PINTURA = mat("pintura", (30, 92, 214), metal=0.12, rug=0.40, coat=(0.65, 0.16), k_quina=0.16, k_poeira=0.09)
+PINTURA2 = mat("pintura_escura", (24, 62, 148), metal=0.12, rug=0.44, coat=(0.45, 0.20), k_quina=0.17, k_poeira=0.09)
+ESCURO = mat("chassi", (62, 70, 84), metal=0.86, rug=0.38, k_quina=0.14, k_poeira=0.08)
+BORRACHA = mat("borracha", (29, 31, 36), metal=0.00, rug=0.90, spec=0.35, k_quina=0.08, k_poeira=0.13)
+ACO = mat("aco", (180, 188, 198), metal=0.90, rug=0.28, k_quina=0.11, k_poeira=0.05)
+FERRUGEM = mat("bronze", (172, 110, 64), metal=0.85, rug=0.35, k_quina=0.12, k_poeira=0.06)
+LARANJA = mat("laranja", (244, 142, 30), metal=0.10, rug=0.38, coat=(0.62, 0.16), k_quina=0.13, k_poeira=0.07)
+VIDRO = mat("visor", (102, 212, 255), metal=0.00, rug=0.10, coat=(0.70, 0.08), k_quina=0.09, k_poeira=0.02)
+FAROL = mat("farol", (255, 236, 176), metal=0.00, rug=0.20, brilho=3.0)
+LANTERNA = mat("lanterna", (255, 52, 36), metal=0.00, rug=0.20, brilho=2.4)
 
 
-def _fim(o, material, liso=35):
+def _marcar_quinas(me, planos_orig, seg_usado):
+    att = me.attributes.get("quina") or me.attributes.new(name="quina", type="FLOAT", domain="CORNER")
+    if not planos_orig:
+        for i in range(len(me.loops)):
+            att.data[i].value = 0.0
+        return
+    eh_orig = [False] * len(me.polygons)
+    v_toca_orig = [False] * len(me.vertices)
+    for pi, p in enumerate(me.polygons):
+        pn = p.normal
+        pc = p.center
+        for n0, d0 in planos_orig:
+            if pn.dot(n0) > 0.9992 and abs(n0.dot(pc) - d0) < 1.5e-4:
+                eh_orig[pi] = True
+                for vi in p.vertices:
+                    v_toca_orig[vi] = True
+                break
+    for pi, p in enumerate(me.polygons):
+        if eh_orig[pi]:
+            for li in p.loop_indices:
+                att.data[li].value = 0.0
+        elif seg_usado >= 2:
+            for li in p.loop_indices:
+                vi = me.loops[li].vertex_index
+                att.data[li].value = 0.0 if v_toca_orig[vi] else 1.0
+        else:
+            for li in p.loop_indices:
+                att.data[li].value = 0.55
+
+
+def _fim(o, material, liso=52, pesar=False):
     o.data.materials.clear()
     o.data.materials.append(material)
+    if not o.data.attributes.get("quina"):
+        _marcar_quinas(o.data, None, 0)
     for p in o.data.polygons:
         p.use_smooth = True
     o.data.set_sharp_from_angle(angle=math.radians(liso))
+    if pesar:
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
+        wn.mode = "FACE_AREA"
+        wn.weight = 100
+        wn.keep_sharp = True
+        bpy.ops.object.modifier_apply(modifier="wn")
     return o
 
 
-def _aplicar(o, bevel=0.0, seg=2):
+def _aplicar(o, bevel=0.0, seg=2, micro_um_seg=False):
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     if bevel:
+        me = o.data
+        planos = [(p.normal.copy(), p.normal.dot(p.center)) for p in me.polygons]
+        s_ef = 1 if (micro_um_seg and max(o.dimensions) < 0.32) else seg
         md = o.modifiers.new("b", "BEVEL")
         md.width = bevel
-        md.segments = 1 if max(o.dimensions) < 0.5 else seg
+        md.segments = s_ef
         md.limit_method = "ANGLE"
+        md.angle_limit = math.radians(30)
         bpy.ops.object.modifier_apply(modifier="b")
+        _marcar_quinas(o.data, planos, s_ef)
     return o
 
 
@@ -77,8 +134,8 @@ def caixa(tam, pos, material, rot=(0, 0, 0), bevel=0.05, afunila=None):
                 v.co.z *= afunila[1]
     o.scale = tam
     o.rotation_euler = rot
-    _aplicar(o, bevel, 2)
-    return _fim(o, material)
+    _aplicar(o, bevel, 2, micro_um_seg=(material == BORRACHA))
+    return _fim(o, material, 52, pesar=True)
 
 
 def cil(r, comp, pos, material, eixo="Z", r2=None, lados=20, bevel=0.02, rot=None):
@@ -86,7 +143,7 @@ def cil(r, comp, pos, material, eixo="Z", r2=None, lados=20, bevel=0.02, rot=Non
     o = bpy.context.object
     o.rotation_euler = rot if rot else {"Z": (0, 0, 0), "X": (0, math.pi / 2, 0), "Y": (-math.pi / 2, 0, 0)}[eixo]
     _aplicar(o, bevel, 2)
-    return _fim(o, material)
+    return _fim(o, material, 52, pesar=True)
 
 
 def anel(R, r, pos, material, eixo="Y"):
@@ -94,7 +151,7 @@ def anel(R, r, pos, material, eixo="Y"):
     o = bpy.context.object
     o.rotation_euler = {"Z": (0, 0, 0), "X": (0, math.pi / 2, 0), "Y": (math.pi / 2, 0, 0)}[eixo]
     _aplicar(o)
-    return _fim(o, material, 60)
+    return _fim(o, material, 68)
 
 
 def bola(r, pos, material, escala=(1, 1, 1)):
@@ -105,7 +162,7 @@ def bola(r, pos, material, escala=(1, 1, 1)):
     o = bpy.context.object
     o.scale = escala
     _aplicar(o)
-    return _fim(o, material, 60)
+    return _fim(o, material, 68)
 
 
 def tubo(pontos, r, material):
@@ -127,7 +184,7 @@ def tubo(pontos, r, material):
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.convert(target="MESH")
-    return _fim(bpy.context.object, material, 60)
+    return _fim(bpy.context.object, material, 68)
 
 
 def juntar(objs, nome, origem=(0, 0, 0)):
@@ -310,7 +367,7 @@ def roda(nome, centro, R, largura, lado):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.normals_make_consistent(inside=False)
     bpy.ops.object.mode_set(mode="OBJECT")
-    _fim(o, BORRACHA, 40)
+    _fim(o, BORRACHA, 48)
     # cravos em V
     for i in range(18):
         a = math.tau * i / 18
@@ -335,26 +392,191 @@ roda("roda_fd", (1.24, 1.12, 0.62), 0.62, 0.52, 1)
 roda("roda_te", (-1.32, -1.12, 0.74), 0.74, 0.62, -1)
 roda("roda_td", (1.32, -1.12, 0.74), 0.74, 0.62, 1)
 
-# ------------------------------------------------------------------ poeira e sombra nas partes baixas
-for o in bpy.context.scene.objects:
-    if o.type != "MESH":
-        continue
-    me = o.data
-    camada = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
-    mw = o.matrix_world
-    for poli in me.polygons:
-        for li in poli.loop_indices:
-            p = mw @ me.vertices[me.loops[li].vertex_index].co
-            t = min(max((p.z - 0.2) / 0.95, 0.0), 1.0)
-            r = 0.9 + 0.1 * random.random()
-            # embaixo puxa para o tom de areia e escurece um pouco
-            cor = [(0.82 + 0.18 * t) * r, (0.68 + 0.32 * t) * r, (0.52 + 0.48 * t) * r]
-            camada.data[li].color_srgb = (min(cor[0], 1), min(cor[1], 1), min(cor[2], 1), 1)
-    me.color_attributes.active_color = camada
+# ------------------------------------------------------------------ textura assada (AO nas frestas + realce sutil nas quinas + poeira)
+RES = 2048
+malhas = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+for o in malhas:
+    if not o.data.uv_layers:
+        o.data.uv_layers.new(name="UVMap")
+
+bpy.ops.object.select_all(action="DESELECT")
+for o in malhas:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = malhas[0]
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_mode(type="FACE")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.uv.smart_project(angle_limit=math.radians(76), island_margin=0.0015, scale_to_bounds=False)
+bpy.ops.object.mode_set(mode="OBJECT")
+
+atlas = bpy.data.images.new("carro_acabamento", width=RES, height=RES, alpha=False)
+atlas.colorspace_settings.name = "sRGB"
+atlas.generated_color = (0.12, 0.20, 0.42, 1.0)
+
+QUENTE = tuple(srgb_lin(c) for c in (255, 232, 207))  # #FFE8CF
+AREIA = tuple(srgb_lin(c) for c in (216, 168, 115))   # #D8A873
+
+NAO_EMISSIVOS = ("pintura", "pintura_escura", "borracha", "aco", "chassi", "laranja", "bronze", "visor")
+orig_links = {}
+for m_nome in NAO_EMISSIVOS:
+    info = MATS_INFO[m_nome]
+    m = info["mat"]
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    out = nt.nodes["Material Output"]
+
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep_p = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep_p.inputs["Vector"])
+    nt.links.new(geo.outputs["Normal"], sep_n.inputs["Vector"])
+
+    ao_ext = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao_ext.samples = 48
+    ao_ext.inside = False
+    ao_ext.only_local = False
+    ao_ext.inputs["Distance"].default_value = 0.38
+    ao_map = nt.nodes.new("ShaderNodeMapRange")
+    ao_map.clamp = True
+    ao_map.inputs["From Min"].default_value = 0.05
+    ao_map.inputs["From Max"].default_value = 0.96
+    ao_map.inputs["To Min"].default_value = 0.54
+    ao_map.inputs["To Max"].default_value = 1.00
+    nt.links.new(ao_ext.outputs["AO"], ao_map.inputs["Value"])
+
+    gz_map = nt.nodes.new("ShaderNodeMapRange")
+    gz_map.clamp = True
+    gz_map.inputs["From Min"].default_value = 0.22
+    gz_map.inputs["From Max"].default_value = 1.75
+    gz_map.inputs["To Min"].default_value = 0.90
+    gz_map.inputs["To Max"].default_value = 1.05
+    nt.links.new(sep_p.outputs["Z"], gz_map.inputs["Value"])
+
+    mul_ag = nt.nodes.new("ShaderNodeMath")
+    mul_ag.operation = "MULTIPLY"
+    nt.links.new(ao_map.outputs["Result"], mul_ag.inputs[0])
+    nt.links.new(gz_map.outputs["Result"], mul_ag.inputs[1])
+
+    cor_ao = nt.nodes.new("ShaderNodeMix")
+    cor_ao.data_type = "RGBA"
+    cor_ao.blend_type = "MULTIPLY"
+    cor_ao.inputs["Factor"].default_value = 1.0
+    cor_ao.inputs[6].default_value = (*info["lin"], 1.0)
+    comb_ag = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(mul_ag.outputs["Value"], comb_ag.inputs["X"])
+    nt.links.new(mul_ag.outputs["Value"], comb_ag.inputs["Y"])
+    nt.links.new(mul_ag.outputs["Value"], comb_ag.inputs["Z"])
+    nt.links.new(comb_ag.outputs["Vector"], cor_ao.inputs[7])
+
+    att_q = nt.nodes.new("ShaderNodeAttribute")
+    att_q.attribute_name = "quina"
+
+    q_scale = nt.nodes.new("ShaderNodeMath")
+    q_scale.operation = "MULTIPLY"
+    q_scale.inputs[1].default_value = info["k_quina"]
+    nt.links.new(att_q.outputs["Fac"], q_scale.inputs[0])
+
+    q_gate = nt.nodes.new("ShaderNodeMapRange")
+    q_gate.clamp = True
+    q_gate.inputs["From Min"].default_value = 0.55
+    q_gate.inputs["From Max"].default_value = 0.92
+    q_gate.inputs["To Min"].default_value = 0.0
+    q_gate.inputs["To Max"].default_value = 1.0
+    nt.links.new(ao_ext.outputs["AO"], q_gate.inputs["Value"])
+
+    nz_bias = nt.nodes.new("ShaderNodeMapRange")
+    nz_bias.clamp = True
+    nz_bias.inputs["From Min"].default_value = -0.3
+    nz_bias.inputs["From Max"].default_value = 1.0
+    nz_bias.inputs["To Min"].default_value = 0.55
+    nz_bias.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep_n.outputs["Z"], nz_bias.inputs["Value"])
+
+    q_m1 = nt.nodes.new("ShaderNodeMath")
+    q_m1.operation = "MULTIPLY"
+    nt.links.new(q_scale.outputs["Value"], q_m1.inputs[0])
+    nt.links.new(q_gate.outputs["Result"], q_m1.inputs[1])
+
+    q_m2 = nt.nodes.new("ShaderNodeMath")
+    q_m2.operation = "MULTIPLY"
+    nt.links.new(q_m1.outputs["Value"], q_m2.inputs[0])
+    nt.links.new(nz_bias.outputs["Result"], q_m2.inputs[1])
+
+    cor_quina = nt.nodes.new("ShaderNodeMix")
+    cor_quina.data_type = "RGBA"
+    cor_quina.blend_type = "MIX"
+    cor_quina.inputs[7].default_value = (*QUENTE, 1.0)
+    nt.links.new(q_m2.outputs["Value"], cor_quina.inputs["Factor"])
+    nt.links.new(cor_ao.outputs[2], cor_quina.inputs[6])
+
+    p_map = nt.nodes.new("ShaderNodeMapRange")
+    p_map.clamp = True
+    p_map.inputs["From Min"].default_value = 0.16
+    p_map.inputs["From Max"].default_value = 0.62
+    p_map.inputs["To Min"].default_value = info["k_poeira"]
+    p_map.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep_p.outputs["Z"], p_map.inputs["Value"])
+
+    cor_fim = nt.nodes.new("ShaderNodeMix")
+    cor_fim.data_type = "RGBA"
+    cor_fim.blend_type = "MIX"
+    cor_fim.inputs[7].default_value = (*AREIA, 1.0)
+    nt.links.new(p_map.outputs["Result"], cor_fim.inputs["Factor"])
+    nt.links.new(cor_quina.outputs[2], cor_fim.inputs[6])
+
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(cor_fim.outputs[2], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = atlas
+    nt.nodes.active = ti
+    orig_links[m_nome] = (nt, bsdf, out, ti)
+
+dummy_img = bpy.data.images.new("dummy", 16, 16)
+dummy_nodes = []
+for m_nome in ("farol", "lanterna"):
+    nt = MATS_INFO[m_nome]["mat"].node_tree
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = dummy_img
+    nt.nodes.active = ti
+    dummy_nodes.append((nt, ti))
+
+scn = bpy.context.scene
+scn.render.engine = "CYCLES"
+scn.cycles.device = "CPU"
+scn.cycles.samples = 1
+scn.render.bake.use_clear = False
+scn.render.bake.margin = 3
+scn.render.bake.margin_type = "EXTEND"
+
+bpy.ops.object.select_all(action="DESELECT")
+for o in malhas:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = malhas[0]
+bpy.ops.object.bake(type="EMIT")
+
+for nt, ti in dummy_nodes:
+    nt.nodes.remove(ti)
+bpy.data.images.remove(dummy_img)
+
+for o in malhas:
+    att = o.data.attributes.get("quina")
+    if att:
+        o.data.attributes.remove(att)
+
+for m_nome, (nt, bsdf, out, ti) in orig_links.items():
+    for nd in list(nt.nodes):
+        if nd not in (bsdf, out, ti):
+            nt.nodes.remove(nd)
+    nt.links.new(ti.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+atlas.pack()
 
 aqui = os.path.dirname(os.path.abspath(__file__))
 destino = os.path.join(aqui, "..", "jogo", "modelos", "carro.glb")
 os.makedirs(os.path.dirname(destino), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=destino, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE")
-tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH")
+bpy.ops.export_scene.gltf(filepath=destino, export_format="GLB", export_yup=True, export_apply=True)
+tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in malhas)
 print("triangulos:", tris)
