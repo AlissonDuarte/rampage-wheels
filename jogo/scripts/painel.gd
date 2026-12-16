@@ -1,4 +1,4 @@
-## Painel da dupla: velocimetro, conta-giros, marcha, barra de vida e barra de nitro.
+## Painel da dupla: velocimetro, conta-giros, marcha, barras de vida, pente e nitro.
 extends Control
 
 # km/h em que cada marcha comeca
@@ -51,7 +51,7 @@ func _draw() -> void:
 	var raio := 96.0
 	# embaixo no centro, entre o volante e os pedais
 	var escala := 0.74 # menor, para nao cobrir o carro
-	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - 8)
+	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - 38) # sobra o rodape para o nitro
 	draw_set_transform(c * (1.0 - escala), 0.0, Vector2.ONE * escala)
 	var ini := deg_to_rad(135.0)
 	var fim := deg_to_rad(405.0)
@@ -79,7 +79,7 @@ func _draw() -> void:
 		_texto(fonte, c + Vector2(0, -44), "TURBO", 17, Color("35e0ff"))
 	_estado(fonte)
 
-## Vida a esquerda, nitro a direita e o aviso de destruido.
+## Vida a esquerda, pente a direita, nitro deitado embaixo e o aviso de destruido.
 func _estado(fonte: Font) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var dados: Dictionary = carro.MODELOS[carro.modelo]
@@ -87,18 +87,33 @@ func _estado(fonte: Font) -> void:
 	var vida: float = carro.vida / dados.vida
 	var cor := Color("3ee07a") if vida > 0.5 else (Color("ffc21f") if vida > 0.25 else Color("ff4a3d"))
 	_barra(fonte, meio - 110.0, vida, cor, "VIDA", str(ceili(carro.vida)))
-	_barra(fonte, meio + 92.0, carro.nitro / 100.0, Color("35e0ff"), "NITRO", str(floori(carro.nitro)))
+	# pente: tiros carregados (embaixo, a reserva); enquanto troca, um preenchimento fraco sobe
+	var cheio: int = dados.municao * dados.pentes
+	var x := meio + 92.0
+	_barra(fonte, x, float(carro.municao) / cheio, Color.WHITE, str(carro.reserva_total()), str(carro.municao), cheio if cheio <= 16 else 5)
+	var feita: float = carro.recarga_feita()
+	if feita > 0.0:
+		var alto := 122.0 * feita
+		draw_rect(Rect2(x, size.y - 54.0 - alto, 18.0, alto), Color(1, 1, 1, 0.28))
+	_nitro(fonte, meio)
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
 		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)
 
-func _barra(fonte: Font, x: float, fracao: float, cor: Color, rotulo: String, valor: String) -> void:
-	var r := Rect2(x, size.y - 146.0, 18.0, 122.0)
+func _nitro(fonte: Font, meio: float) -> void:
+	var r := Rect2(meio - 110.0, size.y - 23.0, 220.0, 14.0)
+	draw_rect(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
+	draw_rect(Rect2(r.position, Vector2(r.size.x * carro.nitro / 100.0, r.size.y)), Color("35e0ff"))
+	draw_rect(r.grow(3.0), Color(1, 1, 1, 0.3), false, 2.0)
+	_texto(fonte, r.get_center(), "NITRO %d" % floori(carro.nitro), 12, Color.WHITE if carro.nitro < 45.0 else Color(0.05, 0.1, 0.15))
+
+func _barra(fonte: Font, x: float, fracao: float, cor: Color, rotulo: String, valor: String, partes := 5) -> void:
+	var r := Rect2(x, size.y - 176.0, 18.0, 122.0)
 	draw_rect(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
 	var alto := r.size.y * clampf(fracao, 0.0, 1.0)
 	draw_rect(Rect2(r.position.x, r.end.y - alto, r.size.x, alto), cor)
-	for i in range(1, 5):
-		var y := r.position.y + r.size.y * i / 5.0
+	for i in range(1, partes):
+		var y := r.position.y + r.size.y * i / float(partes)
 		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0, 0, 0, 0.45), 2.0)
 	draw_rect(r.grow(3.0), Color(1, 1, 1, 0.3), false, 2.0)
 	_texto(fonte, Vector2(r.get_center().x, r.position.y - 13.0), valor, 14, Color.WHITE)

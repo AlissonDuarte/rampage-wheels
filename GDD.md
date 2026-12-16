@@ -59,14 +59,15 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Nome definitivo (muito parecido com "Crash of Cars", da Not Doppler).
 
 ## Combate (teste atual; números são sugestão a aprovar)
-| Veículo | Vida | Arma | Munição | Dano | Recarga |
+| Veículo | Vida | Arma | Pente / reserva (dono) | Dano | Recarga |
 |---|---|---|---|---|---|
-| Buggy | 90 | 2 lança-foguetes (dono), teleguiados | 4 | 28 | 4,5 s |
-| Tanque | 220 | 2 espingardas pesadas de pente (dono) | 5 em cada | 8 bagos de 6 | 3,2 s |
-| Interceptador (sedã) | 140 | metralhadora giratória no teto (dono) | 120 | 2,5 | 3 s |
+| Buggy | 90 | 2 lança-foguetes, teleguiados | 1 por arma / 10 (5 por arma) | 28 | 4,5 s |
+| Tanque | 220 | 2 espingardas pesadas de pente | 8 por arma / 80 (40 por arma) | 8 bagos de 6 | 3,2 s |
+| Interceptador (sedã) | 140 | metralhadora giratória no teto | 50 / 300 | 2,5 | 3 s |
 
+- A reserva volta cheia quando o carro renasce.
 - Tanque: segurar o gatilho atira em sequência; esvaziou uma, passa para a outra enquanto a primeira recarrega.
-- Painel visível para os dois: velocímetro, vida, munição e nitro.
+- Painel: velocímetro, vida (esquerda), pente em barra branca (direita, com a reserva embaixo) e nitro deitado no rodapé.
 - Nitro (dono): enche ao causar ou levar dano (hoje 0,7 por ponto de dano); gasta 30 por segundo.
 - Explosão com ExplosionFXFree (dono); volta à base em 5 s.
 - Batida forte machuca os dois, mais quem é atingido.

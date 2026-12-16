@@ -10,18 +10,18 @@ const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
-		"vida": 90.0, "arma": "missil", "municao": 4, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "alcance_tiro": 70.0,
-		"pentes": 1, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
+		"vida": 90.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "alcance_tiro": 70.0,
+		"pentes": 2, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4,
-		"vida": 220.0, "arma": "espingarda", "municao": 5, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
+		"vida": 220.0, "arma": "espingarda", "municao": 8, "reserva": 40, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
 		"pentes": 2, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8,
-		"vida": 140.0, "arma": "metralha", "municao": 120, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
+		"vida": 140.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.42, -1.25)]},
 ]
 # caminho da esteira em (frente, altura); igual ao de arte/tanque.py
@@ -35,6 +35,7 @@ var nitro := 0.0 # 0..100, enche causando ou levando dano
 var usando_nitro := false
 var _pente: Array[int] = [] # cartuchos em cada arma independente
 var _recarga: Array[float] = [] # segundos que faltam, por arma
+var _reserva: Array[int] = [] # cartuchos guardados de cada arma
 var _ativa := 0 # arma em uso (o tanque leva duas espingardas)
 var _armas_nos: Array[Node3D] = [] # pecas que recuam e abaixam ao recarregar
 var _repouso: Array[Vector3] = []
@@ -44,7 +45,6 @@ var morto := false
 var renasce := 0.0
 var combate: Node3D
 var _cadencia := 0.0
-var _cano := 0
 var _torre: Node3D
 var modelo := 0
 var _colisao := CollisionShape3D.new()
@@ -106,15 +106,30 @@ func _montar() -> void:
 			_repouso.append(arma.position)
 	_municiar()
 
+func reserva_total() -> int:
+	var total := 0
+	for n in _reserva:
+		total += n
+	return total
+
+## 0..1 do pente que esta sendo trocado (o mais adiantado).
+func recarga_feita() -> float:
+	var feita := 0.0
+	for t in _recarga:
+		if t > 0.0:
+			feita = maxf(feita, 1.0 - t / MODELOS[modelo].recarga)
+	return feita
+
 func _municiar() -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	_pente.clear()
 	_recarga.clear()
+	_reserva.clear()
 	for i in dados.pentes:
 		_pente.append(dados.municao)
 		_recarga.append(0.0)
+		_reserva.append(dados.reserva)
 	_ativa = 0
-	_cano = 0
 	_recuo = [0.0, 0.0]
 	municao = dados.municao * dados.pentes
 
@@ -205,7 +220,9 @@ func _armas(delta: float) -> void:
 		if _recarga[i] > 0.0:
 			_recarga[i] -= delta
 			if _recarga[i] <= 0.0:
-				_pente[i] = dados.municao
+				var poe := mini(dados.municao - _pente[i], _reserva[i])
+				_pente[i] += poe
+				_reserva[i] -= poe
 	# arma em uso vazia: passa para a outra, se ela estiver carregada
 	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
 		_ativa = 1 - _ativa
@@ -227,13 +244,7 @@ func _armas(delta: float) -> void:
 func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_cadencia = dados.intervalo
 	_pente[_ativa] -= 1
-	# lancadores alternam os lados; as espingardas usam a que esta em uso
-	var lado := 0
-	if dados.arma == "missil":
-		lado = _cano
-		_cano = 1 - _cano
-	elif dados.arma == "espingarda":
-		lado = _ativa
+	var lado := _ativa # com duas armas, cada uma dispara do seu lado
 	var boca: Vector3 = _torre.global_transform * dados.bocas[lado]
 	var mira := -_torre.global_basis.z
 	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else mira
@@ -249,7 +260,7 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 			combate.disparar(self, boca, (direcao + espalha).normalized(), "metralha", dados.tiro_vel, dados.dano)
 		_:
 			combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
-	if _pente[_ativa] <= 0:
+	if _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
 		_recarga[_ativa] = dados.recarga
 
 ## Recuo a cada tiro, arma abaixada enquanto recarrega e canos girando.
