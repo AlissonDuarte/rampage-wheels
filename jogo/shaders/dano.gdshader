@@ -1,5 +1,5 @@
 // Dano na tela: arcos curvos apontando para quem atirou e, no dano pesado ou continuo,
-// uma borda que parece labareda. Tudo calculado por pixel: sem textura e sem aresta.
+// uma borda de espinhos de fogo. Tudo calculado por pixel: sem textura e sem aresta.
 shader_type canvas_item;
 render_mode unshaded;
 
@@ -10,6 +10,8 @@ uniform float borda = 0.0; // 0..1
 uniform float rumo = 0.0; // lado de onde vem o dano pesado
 uniform vec3 cor_borda : source_color = vec3(0.85, 0.08, 0.02);
 uniform float relogio = 0.0;
+
+const float ESPINHOS = 60.0; // maior = espinhos mais finos
 
 // ruido de gradiente: sem os quadrados do ruido simples
 vec2 sorte(vec2 p) {
@@ -59,8 +61,10 @@ void fragment() {
 	if (borda > 0.001) {
 		vec2 q = abs(UV - 0.5) * 2.0;
 		float r = pow(pow(q.x, 3.0) + pow(q.y, 3.0), 1.0 / 3.0); // cantos redondos
-		// fumaca de fogo que se retorce e avanca da beirada para dentro
-		vec2 m = p * 3.2 + volta * relogio * -0.35;
+		// espinhos de fogo: o ruido e lido longe, em volta do centro, e vira riscos que apontam para dentro.
+		// O vaivem anima sem mudar o desenho com o tempo de partida.
+		float vaivem = abs(mod(relogio * 1.4, 16.0) - 8.0);
+		vec2 m = p * 3.2 - volta * (ESPINHOS + vaivem);
 		vec2 torce = vec2(nuvem(m + vec2(0.0, relogio * 0.45)), nuvem(m + vec2(5.2, 1.3 - relogio * 0.4))) - 0.5;
 		float lingua = nuvem(m + torce * 2.2);
 		float fino = nuvem(m * 2.3 - torce * 1.8 + vec2(9.0, relogio * 0.7));

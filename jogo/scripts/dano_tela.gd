@@ -8,7 +8,8 @@ const DURA := 1.1 # segundos que o arco fica depois do ultimo acerto
 const SOME := 0.45 # e o tempo que leva apagando
 const ENTRE_PULSOS := 0.3 # rajada nao pisca a cada bala
 const JUNTA := 0.6 # rad: arcos mais proximos que isso viram um so
-const PESADO := 0.12 # fracao da vida, em pouco tempo, que acende a borda
+const PESADO := 0.12 # fracao da referencia, em pouco tempo, que acende a borda
+const VIDA_REFERENCIA := 180.0 # a do Buggy: o mesmo dano acende a borda em qualquer carro
 const ESFRIA := 0.07 # quanto dessa conta se apaga por segundo
 const VERDE := Color(0.2, 1.0, 0.35)
 const AMARELO := Color(1.0, 0.78, 0.08)
@@ -53,7 +54,7 @@ func atingido(autor: Node3D, dano: float) -> void:
 		g.pulso = clampf(0.45 + fracao * 4.0, 0.0, 1.0)
 		g.desde_pulso = 0.0
 	golpes[id] = g
-	calor = minf(calor + fracao, 0.6)
+	calor = minf(calor + dano / VIDA_REFERENCIA, 0.6)
 	var chama: bool = autor.get("modelo") != null and autor.MODELOS[autor.modelo].arma == "chama"
 	_fogo = lerpf(_fogo, 1.0 if chama else 0.0, clampf(fracao * 8.0, 0.0, 1.0))
 
