@@ -19,8 +19,8 @@ const TORQUE_MARCHA := [1.0, 0.93, 0.82, 0.72, 0.64, 0.57]
 # vmax m/s; arranque m/s2; mu do pneu; traseira = parte da tracao atras; eixos = entre-eixos;
 # bitola; cg = altura do centro de massa; frente = posicao do centro de massa (0 = no eixo da frente)
 const FISICA := {
-	"Buggy": {"mola": 2.0, "amort": 0.38, "vmax": 34.0, "arranque": 8.4, "mu": 1.10, "traseira": 0.62, "eixos": 2.4, "bitola": 1.7, "cg": 0.60, "frente": 0.52},
-	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 23.0, "arranque": 8.6, "mu": 1.20, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50},
+	"Buggy": {"mola": 2.3, "amort": 0.50, "estab": 11.0, "vmax": 34.0, "arranque": 8.4, "mu": 1.55, "traseira": 0.55, "eixos": 2.4, "bitola": 1.9, "cg": 0.38, "frente": 0.50},
+	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 28.0, "arranque": 10.5, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50},
 	"Interceptador": {"mola": 1.8, "amort": 0.55, "estab": 9.0, "vmax": 33.0, "arranque": 7.8, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48},
 	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 38.0, "arranque": 10.4, "mu": 1.30, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50},
 }
@@ -37,7 +37,7 @@ const MODELOS := [
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
-		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4,
+		"esteira": true, "vel": 0.9, "acel": 0.55, "giro": 0.95, "alcance": 3.4,
 		"vida": 220.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
 		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
@@ -623,6 +623,8 @@ func _physics_process(delta: float) -> void:
 		taxa_volante = 18.0
 	elif absf(giro_bruto) < 0.95:
 		taxa_volante = 14.0 # alavanca ou toque: acompanha o dedo
+	if dados.esteira:
+		taxa_volante *= 1.6 # o tanque responde na hora
 	_volante = move_toward(_volante, giro_bruto, taxa_volante * delta)
 
 	var normal_chao := get_floor_normal() if chao else Vector3.UP
@@ -802,7 +804,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			# lagartas: giro pela diferenca entre os lados, quase sem escorregar de lado
 			var giro_max := minf(2.1 * float(dados.giro), mu * ADERENCIA_CURVA * G / maxf(absf(u), 1.0)) # rapido, abre a curva
 			var alvo_giro: float = _volante * giro_max * (1.0 if u > -2.0 else -1.0)
-			_guinada = move_toward(_guinada, alvo_giro, 11.0 * h)
+			_guinada = move_toward(_guinada, alvo_giro, 18.0 * h)
 			var acel_t := motor - freio * mu * G * sentido - subindo * G * 0.25
 			if absf(gas) < 0.05:
 				acel_t -= sentido * minf(4.0, rapidez / h)
