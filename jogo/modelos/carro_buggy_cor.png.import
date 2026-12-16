@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cywan6g1mvrrp"
-path="res://.godot/imported/interceptador_interceptador_acabamento.png-55e63c47e1e75c14c040a3a284952885.ctex"
+uid="uid://ctp140ruu6su"
+path="res://.godot/imported/carro_buggy_cor.png-7c51b7e6e5f9c8e7b2160ac145f4646d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c8dac6a1bb8ddc695e8de2a1f56c7ae0"
+"md5": "c43b358c6622e489250302163d6e7f6d"
 }
 
 [deps]
 
-source_file="res://modelos/interceptador_interceptador_acabamento.png"
-dest_files=["res://.godot/imported/interceptador_interceptador_acabamento.png-55e63c47e1e75c14c040a3a284952885.ctex"]
+source_file="res://modelos/carro_buggy_cor.png"
+dest_files=["res://.godot/imported/carro_buggy_cor.png-7c51b7e6e5f9c8e7b2160ac145f4646d.ctex"]
 
 [params]
 

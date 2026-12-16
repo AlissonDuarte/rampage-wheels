@@ -5,7 +5,7 @@ import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-_fonte = open(os.path.join(AQUI, "tanque.py"), encoding="utf-8").read()
+_fonte = open(os.path.join(AQUI, "base_carros.py"), encoding="utf-8").read()
 exec(_fonte[:_fonte.index("# ------------------------------------------------------------------ esteiras e rodas")])
 
 # Cores originais mantidas (sem grafite novo); PBR ajustado (secao 3.1) para eliminar espelho/preto na sombra

@@ -575,7 +575,7 @@ for m_nome, (nt, bsdf, out, ti) in orig_links.items():
 atlas.pack()
 
 aqui = os.path.dirname(os.path.abspath(__file__))
-destino = os.path.join(aqui, "..", "jogo", "modelos", "carro.glb")
+destino = os.path.join(aqui, "renders", "buggy_antigo.glb")
 os.makedirs(os.path.dirname(destino), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=destino, export_format="GLB", export_yup=True, export_apply=True)
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in malhas)

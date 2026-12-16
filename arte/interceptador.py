@@ -5,7 +5,7 @@ import bpy, math, os
 from mathutils import Vector, Matrix
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-_fonte = open(os.path.join(AQUI, "tanque.py"), encoding="utf-8").read()
+_fonte = open(os.path.join(AQUI, "base_carros.py"), encoding="utf-8").read()
 exec(_fonte[:_fonte.index("# ------------------------------------------------------------------ esteiras e rodas")])
 
 LARANJA = material("Mat_Armor_Orange", "C9461C", 0.12, 0.42, coat=(0.65, 0.16), k_quina=0.16, k_poeira=0.09)
@@ -242,5 +242,5 @@ for filho, pai in ((arma, torre), (canos, arma)):
     filho.matrix_parent_inverse = pai.matrix_world.inverted()
 unir([o for o in COLECOES["Greebles"].objects if o not in (torre, arma, canos)], "detalhes", (0, 0, 0))
 
-destino = os.path.join(AQUI, "..", "jogo", "modelos", "interceptador.glb")
+destino = os.path.join(AQUI, "renders", "interceptador_antigo.glb")
 assar_e_exportar("interceptador_acabamento", destino, z_poeira_max=0.68, z_topo=2.4)

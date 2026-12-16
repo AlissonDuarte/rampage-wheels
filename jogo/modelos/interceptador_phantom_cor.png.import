@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1tqko30h1fl3"
-path="res://.godot/imported/carro_carro_acabamento.png-32927235c38840ed44e6d7d58de5f065.ctex"
+uid="uid://dysg1hgpyk5rj"
+path="res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "0a84993af40a84a9526f9590354e99fe"
+"md5": "73e2bb2fe5ced9e9a2a34e50c45600c8"
 }
 
 [deps]
 
-source_file="res://modelos/carro_carro_acabamento.png"
-dest_files=["res://.godot/imported/carro_carro_acabamento.png-32927235c38840ed44e6d7d58de5f065.ctex"]
+source_file="res://modelos/interceptador_phantom_cor.png"
+dest_files=["res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.ctex"]
 
 [params]
 
