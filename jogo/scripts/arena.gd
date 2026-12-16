@@ -5,6 +5,9 @@ extends Node3D
 const METADE := 360.0 # meio lado do terreno
 const CELULA := 3.0
 const BLOCO := 30 # celulas por pedaco de terreno (descarta o que esta fora da tela)
+# limite de visao: o mapa aparece por partes em volta de quem joga e some na poeira antes disso
+const VISAO := 230.0
+const VISAO_MOVEL := 170.0
 const ALTURA_MESA := Relevo.ALTURA_MESA
 const LAGOA := Relevo.LAGOA
 const Zonas := preload("res://scripts/zonas.gd")
@@ -72,6 +75,27 @@ func _ready() -> void:
 	_baloes_magicos()
 	_veg.fechar()
 	_juntar_malhas(self, 75.0)
+	_limitar_visao(self)
+
+static func visao() -> float:
+	return VISAO_MOVEL if OS.has_feature("mobile") else VISAO
+
+## Cada pedaco so e desenhado perto o bastante para aparecer; a troca acontece escondida na neblina.
+## Pecas pequenas somem antes, e o que e enorme (terreno, pistas) fica por conta da camera.
+func _limitar_visao(pai: Node) -> void:
+	for f in pai.get_children():
+		_limitar_visao(f)
+		var g := f as GeometryInstance3D
+		if g == null or g is GPUParticles3D:
+			continue
+		var raio := g.get_aabb().size.length() * 0.5
+		if raio > 140.0:
+			continue
+		var fim := visao() + raio
+		if raio < 4.0:
+			fim = visao() * 0.6
+		if g.visibility_range_end <= 0.0 or g.visibility_range_end > fim:
+			g.visibility_range_end = fim
 
 ## Une as pecas paradas com o mesmo material, em blocos de 75 m (menos desenhos no celular).
 func _juntar_malhas(pai: Node, bloco: float) -> void:
@@ -854,13 +878,16 @@ func _ambiente() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.8
 	env.tonemap_white = 6.0
-	env.ssao_enabled = not movel # sombra de contato; fica fora do celular
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
+	env.ssao_enabled = false # custava um quarto dos quadros; as sombras do sol bastam
 	# sem bloom: pontos de luz distantes viravam claroes brancos
 	env.fog_enabled = true
 	env.fog_light_color = Color("dfae8c")
-	env.fog_density = 0.0015
+	# neblina por distancia: limpa de perto, fecha no limite de visao
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = visao() * 0.35
+	env.fog_depth_end = visao()
+	env.fog_depth_curve = 1.6
+	env.fog_density = 1.0
 	env.fog_aerial_perspective = 0.35
 	env.fog_sun_scatter = 0.18
 	env.fog_sky_affect = 0.08
@@ -876,8 +903,8 @@ func _ambiente() -> void:
 	sol.light_energy = 1.65
 	sol.shadow_enabled = true
 	sol.shadow_blur = 1.3
-	sol.directional_shadow_max_distance = 170.0
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = 110.0
 	if movel:
-		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sol.directional_shadow_max_distance = 100.0
+		sol.directional_shadow_max_distance = 70.0
 	add_child(sol)

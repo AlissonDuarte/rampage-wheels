@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(combate)
 	add_child(carro)
 	camera.fov = 68.0
-	camera.far = 1100.0
+	camera.far = arena.visao() + 80.0 # alem disso a neblina ja cobriu tudo
 	add_child(camera)
 	camera.current = true
 	mira.carro = carro
@@ -117,6 +117,7 @@ func _capturar() -> void:
 	for nome in vistas:
 		var v: Array = vistas[nome]
 		camera.fov = v[2]
+		camera.far = 1100.0 if nome == "01_geral" else arena.visao() + 80.0
 		if nome == "05_jogador":
 			_seguir(1.0, true)
 		else:
