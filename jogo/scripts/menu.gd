@@ -1,0 +1,290 @@
+## Menu do jogo: tela inicial, garagem e janelas. A partida continua em main.tscn.
+## O que ainda nao existe (online, loja, passe, skins, pilotos) avisa "em breve".
+extends "res://scripts/pecas.gd"
+
+const Perfil := preload("res://scripts/perfil.gd")
+const Garagem := preload("res://scripts/garagem.gd")
+
+# "b" = vida, velocidade, aceleracao e curva, de 1 a 5
+const CARROS := [
+	{"nome": "BUGGY", "arq": "carro", "arma": "Lança-foguetes", "b": [2, 4, 4, 4], "esc": 1.0},
+	{"nome": "TANK", "arq": "tanque", "arma": "Escopetas duplas", "b": [5, 2, 5, 5], "esc": 0.72},
+	{"nome": "PHANTOM", "arq": "interceptador", "arma": "Metralhadora", "b": [4, 3, 2, 2], "esc": 0.82},
+	{"nome": "RAZOR", "arq": "razor", "arma": "Lança-chamas", "b": [2, 5, 4, 4], "esc": 0.8},
+]
+
+var tela := "inicio" # "inicio" ou "garagem"
+var vendo := 0 # carro mostrado na garagem
+var janela := "" # "salas", "controles" ou nada
+var _ui: Control
+var _garagem: Node3D
+var _aviso: Control
+var _arrastando := false
+
+func _ready() -> void:
+	# ferramentas de linha de comando (capturas, bots) vao direto para a partida
+	var args := OS.get_cmdline_user_args()
+	if Array(args).any(func(a: String): return a == "--captura" or a.begins_with("--bots") or a.begins_with("--carro") or a.begins_with("--qtd")):
+		get_tree().change_scene_to_file.call_deferred("res://main.tscn")
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	Perfil.carregar()
+	vendo = Perfil.escolhido
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	resized.connect(montar)
+	montar()
+
+## Refaz a tela atual (troca de tela ou de tamanho da janela).
+func montar() -> void:
+	if _ui:
+		remove_child(_ui)
+		_ui.queue_free()
+	_ui = Control.new()
+	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ui)
+	_aviso = null
+	if tela == "inicio":
+		if _garagem:
+			_garagem.queue_free()
+			_garagem = null
+		_inicio()
+	else:
+		if not _garagem:
+			_garagem = Garagem.new()
+			add_child(_garagem)
+			move_child(_garagem, 0)
+			_garagem.mostrar(CARROS[vendo])
+		_tela_garagem()
+	if janela == "salas":
+		_janela_salas()
+	elif janela == "controles":
+		_janela_controles()
+
+func abrir(nova: String) -> void:
+	tela = nova
+	janela = ""
+	vendo = Perfil.escolhido
+	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
+
+func abrir_janela(qual: String) -> void:
+	janela = qual
+	montar.call_deferred()
+
+func ver_carro(i: int) -> void:
+	vendo = i
+	_garagem.mostrar(CARROS[i])
+	montar.call_deferred()
+
+func equipar() -> void:
+	Perfil.escolhido = vendo
+	Perfil.salvar()
+	montar.call_deferred()
+
+func jogar() -> void:
+	Perfil.do_menu = true
+	var veu := ColorRect.new()
+	veu.color = Color(0.02, 0.03, 0.07, 0.94)
+	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(veu)
+	_texto(_ui, "CARREGANDO A ARENA…", Rect2(0, size.y * 0.5 - 40, size.x, 80), 44, OURO)
+	for i in 3:
+		await get_tree().process_frame
+	get_tree().change_scene_to_file("res://main.tscn")
+
+func em_breve(oque: String) -> void:
+	if _aviso:
+		_aviso.queue_free()
+	_aviso = Control.new()
+	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_aviso)
+	var r := Rect2(size.x * 0.5 - 260, size.y * 0.5 - 40, 520, 80)
+	_chapa(_aviso, r, "ouro", 22)
+	_texto(_aviso, oque + ": em breve", r, 30)
+	var some := _aviso.create_tween()
+	some.tween_interval(1.3)
+	some.tween_property(_aviso, "modulate:a", 0.0, 0.35)
+
+## Area de toque sobre uma peca desenhada; afunda ao apertar.
+func _toque(r: Rect2, acao: Callable, pecas: Array = []) -> void:
+	var b := Button.new()
+	b.position = r.position
+	b.size = r.size
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for estado in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
+	b.pressed.connect(acao)
+	b.button_down.connect(func(): _ui.modulate = Color(0.93, 0.93, 0.93))
+	b.button_up.connect(func(): _ui.modulate = Color.WHITE)
+	_ui.add_child(b)
+
+func _botao(r: Rect2, estilo: String, texto: String, tam: int, acao: Callable, corte := 24.0) -> void:
+	_chapa(_ui, r, estilo, corte, true)
+	_texto(_ui, texto, Rect2(r.position, r.size - Vector2(0, 2)), tam)
+	_toque(r, acao)
+
+func _icone(nome: String) -> Texture2D:
+	return load("res://menu/%s.png" % nome)
+
+func _margem() -> float:
+	return 48.0 if size.x / size.y > 1.95 else 18.0 # celular deitado: margem segura
+
+# ---------------------------------------------------------------- tela inicial
+func _inicio() -> void:
+	var W := size.x
+	var H := size.y
+	var m := _margem()
+	var fundo := TextureRect.new()
+	fundo.texture = load("res://menu/fundo.jpg")
+	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(fundo)
+	_desenho(_ui, Rect2(0, 0, W, 720), _pinta_veu.bind(W))
+	_foto(_ui, _icone("logo"), Rect2(W * 0.5 - 200, 14, 400, 190))
+
+	# perfil
+	_chapa(_ui, Rect2(m + 20, 18, 250, 72), "vidro", 26, true)
+	_chapa(_ui, Rect2(m, 10, 88, 88), "ciano", 18)
+	_foto(_ui, _icone("capacete"), Rect2(m + 10, 20, 68, 68))
+	_texto(_ui, "Piloto", Rect2(m + 102, 22, 160, 34), 25, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_texto(_ui, "Nv 1", Rect2(m + 102, 54, 50, 24), 17, CIANO, HORIZONTAL_ALIGNMENT_LEFT, false)
+	for k in 8:
+		_barra(_ui, Rect2(m + 152 + k * 13, 59, 16, 14), false, Color("43e56b"))
+	# trofeus, moedas e controles
+	var aj := Rect2(W - m - 84, 12, 84, 84)
+	_chapa(_ui, aj, "ciano", 20)
+	_desenho(_ui, Rect2(aj.position + Vector2(16, 16), Vector2(52, 52)), _pinta_engrenagem)
+	_toque(aj, abrir_janela.bind("controles"))
+	var x := aj.position.x - 344
+	_chapa(_ui, Rect2(x, 18, 130, 70), "vidro", 20)
+	_foto(_ui, _icone("trofeu"), Rect2(x + 8, 24, 54, 56))
+	_texto(_ui, "0", Rect2(x + 62, 18, 62, 68), 27)
+	_chapa(_ui, Rect2(x + 142, 18, 188, 70), "vidro", 20)
+	_foto(_ui, _icone("moeda"), Rect2(x + 150, 26, 52, 54))
+	_texto(_ui, "0", Rect2(x + 204, 18, 66, 68), 27)
+	_chapa(_ui, Rect2(x + 270, 24, 58, 58), "verde", 14)
+	_texto(_ui, "+", Rect2(x + 270, 20, 58, 62), 40)
+	_toque(Rect2(x + 142, 12, 196, 84), em_breve.bind("Moedas"))
+
+	# passe
+	var py := H - 354.0
+	_chapa(_ui, Rect2(m, py, 312, 212), "vidro", 26, true)
+	_foto(_ui, _icone("estrela"), Rect2(m + 18, py + 18, 68, 68))
+	_texto(_ui, "PASSE DO DESERTO", Rect2(m + 94, py + 20, 206, 30), 21, OURO, HORIZONTAL_ALIGNMENT_LEFT)
+	_texto(_ui, "nível 0 de 30", Rect2(m + 94, py + 52, 200, 26), 18, APAGADO, HORIZONTAL_ALIGNMENT_LEFT, false)
+	for k in 10:
+		_barra(_ui, Rect2(m + 22 + k * 27, py + 96, 33, 17), false, CIANO)
+	_botao(Rect2(m + 20, py + 122, 272, 76), "ouro_cheio", "COMPRAR PASSE", 27, em_breve.bind("Passe"), 18)
+
+	# garagem e loja
+	for i in 2:
+		var r := Rect2(m + i * 162, H - 130, 150, 116)
+		_chapa(_ui, r, "ciano", 22)
+		_foto(_ui, _icone(CARROS[Perfil.escolhido].arq if i == 0 else "moedas"), Rect2(r.position + Vector2(16, 8), Vector2(118, 72)))
+		_texto(_ui, "GARAGEM" if i == 0 else "LOJA", Rect2(r.position + Vector2(0, 78), Vector2(150, 30)), 23)
+		_toque(r, abrir.bind("garagem") if i == 0 else em_breve.bind("Loja"))
+
+	# jogar e salas
+	var bx := W - m - 340
+	_botao(Rect2(bx + 20, H - 358, 320, 90), "ciano", "CRIAR SALA", 32, em_breve.bind("Criar sala"))
+	_botao(Rect2(bx + 20, H - 256, 320, 90), "ciano", "ENTRAR EM SALA", 32, abrir_janela.bind("salas"))
+	var jr := Rect2(bx, H - 152, 340, 138)
+	_chapa(_ui, jr, "verde", 34, true)
+	_texto(_ui, "JOGAR", Rect2(bx, jr.position.y, 340, 102), 64)
+	_texto(_ui, "partida rápida · contra bots", Rect2(bx, jr.position.y + 92, 340, 30), 19, CREME, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_toque(jr, jogar)
+
+# ---------------------------------------------------------------- janelas
+func _moldura(titulo: String, tam: Vector2) -> Vector2:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.01, 0.02, 0.05, 0.75)
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(fundo) # tambem segura os toques nos botoes de tras
+	var o := ((size - tam) * 0.5).floor()
+	_chapa(_ui, Rect2(o, tam), "vidro", 34, true)
+	_texto(_ui, titulo, Rect2(o + Vector2(0, 18), Vector2(tam.x, 56)), 36, OURO)
+	_botao(Rect2(o + Vector2(tam.x - 98, 14), Vector2(82, 82)), "ciano", "X", 40, abrir_janela.bind(""), 18)
+	return o
+
+func _janela_salas() -> void:
+	var o := _moldura("ENTRAR EM UMA SALA", Vector2(760, 420))
+	var campo := Rect2(o + Vector2(40, 122), Vector2(440, 86))
+	_chapa(_ui, campo, "vidro", 18)
+	_texto(_ui, "Código da sala", campo, 27, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_botao(Rect2(o + Vector2(500, 122), Vector2(220, 86)), "vidro", "ENTRAR", 32, em_breve.bind("Salas online"), 20)
+	_texto(_ui, "O modo online ainda não chegou.", Rect2(o + Vector2(0, 250), Vector2(760, 40)), 27)
+	_texto(_ui, "Por enquanto, use JOGAR para uma partida contra bots.", Rect2(o + Vector2(0, 296), Vector2(760, 36)), 21, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+
+func _janela_controles() -> void:
+	var o := _moldura("CONTROLES", Vector2(760, 600))
+	var linhas := [["W A S D", "dirigir"], ["Espaço", "derrapar"], ["Shift", "nitro"], ["F ou Ctrl", "atirar"], ["Tab", "trocar entre motorista e atirador"],
+		["Botão direito", "travar a mira (atirador)"], ["R", "voltar à base"], ["B  /  M", "nível dos bots / métricas"], ["Esc", "soltar o mouse e pausar"]]
+	for i in linhas.size():
+		var y := o.y + 110 + i * 50
+		_texto(_ui, linhas[i][0], Rect2(o.x + 50, y, 230, 40), 24, CIANO, HORIZONTAL_ALIGNMENT_LEFT, false)
+		_texto(_ui, linhas[i][1], Rect2(o.x + 300, y, 420, 40), 23, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
+
+# ---------------------------------------------------------------- garagem
+func _tela_garagem() -> void:
+	var W := size.x
+	var H := size.y
+	var m := _margem()
+	var c: Dictionary = CARROS[vendo]
+	_desenho(_ui, Rect2(0, 0, W, 720), _pinta_veu.bind(W))
+	_texto(_ui, "GARAGEM", Rect2(m + 4, 16, 260, 70), 36, CREME, HORIZONTAL_ALIGNMENT_LEFT)
+	var casa := Rect2(W - m - 84, 12, 84, 84)
+	_chapa(_ui, casa, "ciano", 20)
+	_desenho(_ui, Rect2(casa.position + Vector2(20, 20), Vector2(44, 40)), _pinta_casa)
+	_toque(casa, abrir.bind("inicio"))
+
+	_chapa(_ui, Rect2(m - 8, 102, 134, 420), "vidro", 26, true)
+	var cats := [[CARROS[Perfil.escolhido].arq, "CARROS"], ["capacete", "PILOTOS"], ["spray", "SKINS"]]
+	for i in 3:
+		var y := 112.0 + i * 136
+		_desenho(_ui, Rect2(m + 7, y, 104, 96), _pinta_hex.bind(i == 0))
+		_foto(_ui, _icone(cats[i][0]), Rect2(m + 13, y + 12, 92, 70))
+		_texto(_ui, cats[i][1], Rect2(m - 8, y + 96, 134, 30), 21, OURO if i == 0 else CREME)
+		if i > 0:
+			_toque(Rect2(m - 8, y, 134, 128), em_breve.bind(cats[i][1].capitalize()))
+
+	var px := W - m - 300
+	_chapa(_ui, Rect2(px, 112, 300, 322), "vidro", 26, true)
+	_texto(_ui, c.nome, Rect2(px, 124, 300, 46), 38, OURO)
+	_texto(_ui, c.arma, Rect2(px, 168, 300, 26), 20, CIANO, HORIZONTAL_ALIGNMENT_CENTER, false)
+	var rotulos := ["VIDA", "VELOCIDADE", "ACELERAÇÃO", "CURVA"]
+	for i in 4:
+		var y := 204.0 + i * 54
+		_texto(_ui, rotulos[i], Rect2(px + 26, y, 250, 24), 18, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
+		for k in 5:
+			_barra(_ui, Rect2(px + 24 + k * 49.5, y + 26, 54, 17), k < c.b[i], Color("ffa01f"))
+	_texto(_ui, "‹  arraste para girar  ›", Rect2(px, H - 274, 300, 30), 18, APAGADO)
+
+	var esq := m + 134
+	var livre := W - m - 314 - esq
+	var larg := minf(196.0, (livre - 3 * 14) / 4.0)
+	var x0 := esq + (livre - (4 * larg + 3 * 14)) * 0.5
+	for i in 4:
+		var sel := i == vendo
+		var r := Rect2(x0 + i * (larg + 14), H - (164 if sel else 148), larg, 150 if sel else 134)
+		_chapa(_ui, r, "ouro" if sel else "vidro", 20)
+		_foto(_ui, _icone(CARROS[i].arq), Rect2(r.position + Vector2(10, 8), Vector2(larg - 20, r.size.y - 46)))
+		_texto(_ui, CARROS[i].nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(larg, 30)), 21)
+		_toque(r, ver_carro.bind(i))
+
+	var ja := vendo == Perfil.escolhido
+	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)
+
+## Arrastar fora dos botoes gira o carro.
+func _unhandled_input(evento: InputEvent) -> void:
+	if tela != "garagem" or janela != "" or not _garagem:
+		return
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
+		_arrastando = evento.pressed
+	elif evento is InputEventMouseMotion and _arrastando:
+		_garagem.girar(evento.relative.x)

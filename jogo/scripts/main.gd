@@ -8,6 +8,8 @@ const Bots := preload("res://scripts/bots.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Combate := preload("res://scripts/combate.gd")
 const Mira := preload("res://scripts/mira.gd")
+const Perfil := preload("res://scripts/perfil.gd")
+const Pausa := preload("res://scripts/pausa.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -24,6 +26,8 @@ func _ready() -> void:
 	combate.carro = carro
 	combate.arena = arena
 	carro.combate = combate
+	if Perfil.do_menu:
+		carro.modelo = Perfil.escolhido
 	add_child(combate)
 	add_child(carro)
 	camera.fov = 68.0
@@ -45,6 +49,12 @@ func _ready() -> void:
 		bots.name = "Bots"
 		bots.combate = combate
 		add_child(bots)
+		if Perfil.do_menu: # partida rapida do menu ja comeca com adversarios
+			bots.mudar.call_deferred("medio")
+			var pausa := Pausa.new()
+			pausa.name = "Pausa"
+			pausa.controles = find_child("Controles", true, false)
+			add_child(pausa)
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
