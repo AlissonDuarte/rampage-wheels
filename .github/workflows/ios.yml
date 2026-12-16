@@ -69,6 +69,9 @@ jobs:
           # repassa os valores limpos para o fastlane
           { echo "MATCH_AUTH_LIMPO=$AUTH"; echo "MATCH_URL_LIMPA=$URL"; } >> "$GITHUB_ENV"
 
+      - name: Conferir chave da Apple
+        run: python3 fastlane/conferir_apple.py
+
       - name: Selecionar Xcode 26+
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
@@ -113,7 +116,7 @@ jobs:
 
       - name: Assinar, compilar e enviar ao TestFlight
         run: |
-          MATCH_GIT_BASIC_AUTHORIZATION="$MATCH_AUTH_LIMPO" MATCH_GIT_URL="$MATCH_URL_LIMPA" bundle exec fastlane ios beta
+          MATCH_GIT_BASIC_AUTHORIZATION="$MATCH_AUTH_LIMPO" MATCH_GIT_URL="$MATCH_URL_LIMPA" ASC_KEY_P8="$ASC_KEY_P8_LIMPA" bundle exec fastlane ios beta
 
       - uses: actions/upload-artifact@v4
         if: always()
