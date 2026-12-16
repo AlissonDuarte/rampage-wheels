@@ -322,15 +322,7 @@ func salto(p: Vector2, graus: float) -> void:
 # ---------------------------------------------------------------- vegetacao
 
 func _cacto(pos: Vector3, s: float) -> void:
-	var verde := Formas.mat(Color("3f9d5a"))
-	Formas.cilindro(self, 0.35 * s, 0.4 * s, 2.6 * s, verde, pos + Vector3(0, 1.3 * s, 0), Vector3.ZERO, 8)
-	Formas.esfera(self, 0.35 * s, verde, pos + Vector3(0, 2.6 * s, 0), Vector3.ONE, 8)
-	for lado in [-1.0, 1.0]:
-		var y := _rng.randf_range(1.0, 1.7) * s
-		var cot := pos + Vector3(lado * 0.9 * s, y, 0)
-		Formas.barra(self, pos + Vector3(0, y, 0), cot, 0.22 * s, verde)
-		Formas.barra(self, cot, cot + Vector3(0, 0.9 * s, 0), 0.22 * s, verde)
-		Formas.esfera(self, 0.22 * s, verde, cot + Vector3(0, 0.9 * s, 0), Vector3.ONE, 8)
+	_veg.plantar("saguaro", pos, s * 0.95)
 
 ## Areas verdes densas: capim por todo lado, moitas, samambaias, palmeiras e arvores.
 func _verde() -> void:
@@ -429,7 +421,7 @@ func _ponto_de_deserto(p: Vector2) -> bool:
 func _deserto() -> void:
 	var movel := OS.has_feature("mobile")
 	var grupos: Array[Vector2] = []
-	var meta := 260 if movel else 470
+	var meta := 230 if movel else 430
 	for tentativa in 6000:
 		if grupos.size() >= meta:
 			break
@@ -437,13 +429,18 @@ func _deserto() -> void:
 		if not _ponto_de_deserto(p):
 			continue
 		grupos.append(p)
-		_veg.plantar("cacto_g", Vector3(p.x, altura(p.x, p.y) - 0.04, p.y), _rng.randf_range(1.2, 2.2))
+		# uma planta grande por moita, cercada de menores
+		var sorte := _rng.randf()
+		var grande := "saguaro" if sorte < 0.22 else ("iuca" if sorte < 0.36 else ("ocotillo" if sorte < 0.5 else ("agave" if sorte < 0.72 else ("palma" if sorte < 0.9 else "barril"))))
+		_veg.plantar(grande, Vector3(p.x, altura(p.x, p.y) - 0.04, p.y), _rng.randf_range(0.95, 1.45))
 		for i in _rng.randi_range(3, 7):
-			var q := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.2, 5.0)
+			var q := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.6, 5.5)
 			if not _ponto_de_deserto(q):
 				continue
-			var seco := _rng.randf() < 0.45
-			_veg.plantar("mato_seco" if seco else "cacto_p", Vector3(q.x, altura(q.x, q.y) - 0.03, q.y), _rng.randf_range(0.8, 1.4) if seco else _rng.randf_range(1.2, 2.3))
+			var qual := _rng.randf()
+			var nome := "mato_seco" if qual < 0.4 else ("galhada" if qual < 0.55 else ("florzinha" if qual < 0.74 else ("barril" if qual < 0.84 else ("agave" if qual < 0.93 else "palma"))))
+			var escala := _rng.randf_range(0.8, 1.4) if qual < 0.55 else (_rng.randf_range(0.9, 1.5) if qual < 0.74 else _rng.randf_range(0.55, 0.9))
+			_veg.plantar(nome, Vector3(q.x, altura(q.x, q.y) - 0.03, q.y), escala)
 	for i in (900 if movel else 2200):
 		var p := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 272.0
 		if _ponto_de_deserto(p):
