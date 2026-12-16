@@ -3,15 +3,20 @@ extends Node3D
 
 const EXPLOSAO := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/ground/vfx_ground_explosion_01.tscn")
 const Inimigo := preload("res://scripts/inimigo.gd")
+const Som := preload("res://scripts/som.gd")
 const RENASCE := 5.0 # segundos (GDD)
 const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 
 var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
+var som := Som.new()
 var _tiros: Array = [] # {no, vel, dano, autor, alvo, resta}
 var _mats := {}
 var _batida := 0.0 # descanso entre duas batidas
+
+func _ready() -> void:
+	add_child(som)
 
 ## Carros de treino a frente da base: parados, giram a torre e atiram de volta.
 func criar_alvos() -> void:
@@ -59,6 +64,10 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 		"missil":
 			no = Formas.esfera(self, 0.2, _brilho(Color("ff5a3d")), de, Vector3.ONE, 8)
 			comprido = 4.0
+			var voo := AudioStreamPlayer3D.new() # o chiado acompanha o foguete
+			som.ajustar(voo, "foguete_voo")
+			voo.autoplay = true
+			no.add_child(voo)
 		"chumbo":
 			no = Formas.esfera(self, 0.07, _brilho(Color("ffd27a")), de, Vector3.ONE, 6)
 			comprido = 5.0
@@ -66,7 +75,7 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 			no = Formas.esfera(self, 0.08, _brilho(Color("ffe27a") if meu else Color("ff6a4d")), de, Vector3.ONE, 6)
 	no.look_at_from_position(de, de + direcao, Vector3.UP)
 	no.scale = Vector3(1, 1, comprido)
-	_tiros.append({"no": no, "vel": direcao * velocidade, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao})
+	_tiros.append({"no": no, "vel": direcao * velocidade, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false})
 	if tipo != "chumbo":
 		clarao(de, 0.3 if tipo == "metralha" else 0.8, 0.05)
 
@@ -87,6 +96,7 @@ func batida(alvo: Node3D, velocidade: float) -> void:
 	causar(carro, velocidade * 0.5, alvo)
 
 func explodir(pos: Vector3, tamanho: float) -> void:
+	som.distante("explosao", pos)
 	var e: Node3D = EXPLOSAO.instantiate()
 	e.one_shot = true
 	e.position = pos
@@ -116,11 +126,35 @@ func _physics_process(delta: float) -> void:
 			if (quem == carro or inimigos.has(quem)) and is_instance_valid(t.autor):
 				causar(quem, t.dano, t.autor)
 			clarao(bate.position, 0.45 if t.dano < 10.0 else 1.8, 0.12)
+			_som_batida(bate, quem == carro or inimigos.has(quem), t.dano)
+		elif t.autor != carro and not t.passou:
+			_som_passando(t, de, ate)
 		if bate or t.resta <= 0.0:
 			no.queue_free()
 			_tiros.remove_at(i)
 		else:
 			no.global_position = ate
+
+func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
+	if dano >= 10.0: # foguete explode onde bate
+		som.distante("explosao", bate.position)
+		return
+	if veiculo:
+		som.tocar("impacto_metal", bate.position, 0.05)
+	else:
+		som.tocar("impacto_areia" if bate.normal.y > 0.8 else "impacto_rocha", bate.position, 0.05)
+	if bate.normal.y <= 0.8 and randf() < 0.25:
+		som.tocar("ricochete", bate.position, 0.2)
+
+## Zunido quando uma bala inimiga cruza perto do carro do jogador sem acertar.
+func _som_passando(t: Dictionary, de: Vector3, ate: Vector3) -> void:
+	var centro: Vector3 = carro.centro()
+	var perto := Geometry3D.get_closest_point_to_segment(centro, de, ate)
+	if carro.morto or perto.distance_to(centro) > 7.0 or perto.is_equal_approx(ate):
+		return
+	t.passou = true
+	if not perto.is_equal_approx(de):
+		som.tocar("passa", perto, 0.06)
 
 func _brilho(cor: Color) -> StandardMaterial3D:
 	if not _mats.has(cor):

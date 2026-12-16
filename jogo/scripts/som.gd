@@ -1,0 +1,95 @@
+## Sons de tiro. Cada som sai de um ponto do mapa (esquerda/direita pelo estereo,
+## distancia pelo volume, pela versao "longe" e pelo atraso; atras soa abafado).
+extends Node3D
+
+const LONGE := 35.0 # a partir daqui toca a gravacao distante
+const VOZES := 40
+# nome: [quantas variacoes, volume em dB, tamanho (m ate comecar a cair), alcance maximo]
+const SONS := {
+	"escopeta": [3, 2.0, 14.0, 180.0], "escopeta_longe": [1, 2.0, 30.0, 200.0],
+	"metralha": [4, -4.0, 12.0, 160.0], "metralha_longe": [1, -4.0, 28.0, 190.0],
+	"foguete_tiro": [1, 1.0, 14.0, 180.0], "foguete_longe": [1, 1.0, 30.0, 200.0],
+	"explosao": [2, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
+	"passa": [4, 0.0, 6.0, 25.0], "ricochete": [3, -6.0, 8.0, 60.0],
+	"impacto_metal": [3, -3.0, 8.0, 70.0], "impacto_areia": [3, -5.0, 7.0, 55.0],
+	"impacto_rocha": [3, -5.0, 7.0, 55.0],
+	"recarga_escopeta": [1, 0.0, 10.0, 40.0], "recarga_metralha": [1, 0.0, 10.0, 40.0],
+	"recarga_foguete": [1, 0.0, 10.0, 40.0], "pronta": [1, -2.0, 10.0, 30.0],
+	"vazio": [1, -2.0, 10.0, 25.0], "foguete_voo": [1, -5.0, 8.0, 90.0],
+}
+
+var _arquivos := {}
+var _vozes: Array[AudioStreamPlayer3D] = []
+var _proxima := 0
+var _ultimo := {} # nome -> instante, para nao empilhar impactos iguais
+
+func _ready() -> void:
+	# "Atras" abafa o que vem de tras da camera; o limitador evita estouro
+	if AudioServer.get_bus_index("Atras") < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "Atras")
+		var abafa := AudioEffectLowPassFilter.new()
+		abafa.cutoff_hz = 3200.0
+		AudioServer.add_bus_effect(i, abafa)
+		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
+	for nome in SONS:
+		var lista: Array[AudioStream] = []
+		for n in range(1, SONS[nome][0] + 1):
+			var arquivo: String = nome if SONS[nome][0] == 1 else "%s_%d" % [nome, n]
+			var s: AudioStreamWAV = load("res://sons/%s.wav" % arquivo)
+			if nome == "foguete_voo":
+				s = s.duplicate()
+				s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				s.loop_end = int(s.get_length() * s.mix_rate)
+			lista.append(s)
+		_arquivos[nome] = lista
+	for i in VOZES:
+		var v := AudioStreamPlayer3D.new()
+		add_child(v)
+		_vozes.append(v)
+
+func _camera() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+func _barramento(pos: Vector3) -> StringName:
+	var c := _camera()
+	if c == null:
+		return &"Master"
+	var d := pos - c.global_position
+	return &"Atras" if d.length() > 6.0 and d.normalized().dot(-c.global_basis.z) < -0.2 else &"Master"
+
+## Prepara um tocador com o som pedido (usado tambem para recargas e foguetes).
+func ajustar(v: AudioStreamPlayer3D, nome: String) -> void:
+	var dados: Array = SONS[nome]
+	v.stream = _arquivos[nome].pick_random()
+	v.volume_db = dados[1]
+	v.unit_size = dados[2]
+	v.max_distance = dados[3]
+	v.max_db = 6.0
+	v.attenuation_filter_cutoff_hz = 6000.0
+	v.pitch_scale = randf_range(0.95, 1.05)
+
+func tocar(nome: String, pos: Vector3, espera_minima := 0.0, atraso := 0.0) -> void:
+	var agora := Time.get_ticks_msec() * 0.001
+	if espera_minima > 0.0 and agora - _ultimo.get(nome, -9.0) < espera_minima:
+		return
+	_ultimo[nome] = agora
+	if atraso > 0.02:
+		await get_tree().create_timer(atraso).timeout
+	var v := _vozes[_proxima]
+	_proxima = (_proxima + 1) % VOZES
+	v.stop()
+	ajustar(v, nome)
+	v.global_position = pos
+	v.bus = _barramento(pos)
+	v.play()
+
+## Disparos e explosoes: troca para a versao distante e atrasa como o som de verdade.
+func distante(nome: String, pos: Vector3) -> void:
+	var c := _camera()
+	var d := 0.0 if c == null else c.global_position.distance_to(pos)
+	var usa := nome
+	if d > LONGE:
+		usa = "foguete_longe" if nome == "foguete_tiro" else nome + "_longe"
+	tocar(usa, pos, 0.0, maxf(d - LONGE, 0.0) / 340.0)

@@ -41,6 +41,8 @@ var _armas_nos: Array[Node3D] = [] # pecas que recuam e abaixam ao recarregar
 var _repouso: Array[Vector3] = []
 var _recuo: Array[float] = [0.0, 0.0]
 var _canos: Node3D
+var _sons_recarga: Array[AudioStreamPlayer3D] = [] # acompanham o carro, um por arma
+var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha"}
 var morto := false
 var renasce := 0.0
 var combate: Node3D
@@ -121,6 +123,7 @@ func recarga_feita() -> float:
 	return feita
 
 func _municiar() -> void:
+	_calar_recargas()
 	var dados: Dictionary = MODELOS[modelo]
 	_pente.clear()
 	_recarga.clear()
@@ -197,6 +200,7 @@ func receber(dano: float) -> void:
 	if vida <= 0.0:
 		vida = 0.0
 		morto = true
+		_calar_recargas()
 		renasce = combate.RENASCE
 		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4)
 		_visual.visible = false
@@ -223,6 +227,7 @@ func _armas(delta: float) -> void:
 				var poe := mini(dados.municao - _pente[i], _reserva[i])
 				_pente[i] += poe
 				_reserva[i] -= poe
+				combate.som.tocar("pronta", _torre.global_position)
 	# arma em uso vazia: passa para a outra, se ela estiver carregada
 	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
 		_ativa = 1 - _ativa
@@ -237,6 +242,8 @@ func _armas(delta: float) -> void:
 
 	if Input.is_action_pressed("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
 		_atirar(dados, alvo)
+	elif Input.is_action_just_pressed("atirar") and _pente[_ativa] <= 0:
+		combate.som.tocar("vazio", _torre.global_position)
 	municao = 0
 	for n in _pente:
 		municao += n
@@ -250,6 +257,11 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else mira
 	_recuo[lado] = 0.05 if dados.arma == "metralha" else 0.22
 	match dados.arma:
+		"missil":
+			combate.som.distante("foguete_tiro", boca)
+		_:
+			combate.som.distante("escopeta" if dados.arma == "espingarda" else "metralha", boca)
+	match dados.arma:
 		"espingarda": # 8 bagos espalhados
 			for i in 8:
 				var espalha := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.045
@@ -262,6 +274,22 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 			combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
 	if _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
 		_recarga[_ativa] = dados.recarga
+		_som_recarga(lado, dados)
+
+func _som_recarga(lado: int, dados: Dictionary) -> void:
+	while _sons_recarga.size() <= lado:
+		var v := AudioStreamPlayer3D.new()
+		add_child(v)
+		_sons_recarga.append(v)
+	var s := _sons_recarga[lado]
+	combate.som.ajustar(s, _nome_recarga[dados.arma])
+	s.pitch_scale = 1.0 # o tempo tem de bater com a recarga
+	s.position = Vector3(dados.bocas[lado].x, 1.5, 0)
+	s.play()
+
+func _calar_recargas() -> void:
+	for s in _sons_recarga:
+		s.stop()
 
 ## Recuo a cada tiro, arma abaixada enquanto recarrega e canos girando.
 func _animar_armas(delta: float) -> void:

@@ -72,3 +72,10 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Explosão com ExplosionFXFree (dono); volta à base em 5 s.
 - Batida forte machuca os dois, mais quem é atingido.
 - Os carros-alvo ficam parados: servem só para testar o combate.
+
+## Som de tiro
+
+- Cada som sai do ponto do mapa: esquerda/direita pelo estéreo, distância pelo volume; atrás soa abafado.
+- Acima de 35 m toca a versão distante (sem agudos, com eco), com o atraso real do som.
+- Cobertura: disparo de cada arma, recarga, recarga pronta, gatilho vazio, foguete em voo, explosão, bala passando, impacto em metal, areia e rocha, ricochete.
+- Origem e licenças em `jogo/sons/CREDITOS.md`; geração em `arte/sons.py`.
