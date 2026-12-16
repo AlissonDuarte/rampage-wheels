@@ -51,7 +51,13 @@ jobs:
           DECOD=$(printf %s "$AUTH" | base64 -d 2>/dev/null | tr -d '\r\n') || true
           case "$DECOD" in
             *:*) ;;
-            *) echo "::error::MATCH_GIT_BASIC_AUTHORIZATION nao e o base64 de usuario:token"; exit 1 ;;
+            *) # aceita tambem o token puro ou usuario:token, sem base64
+              case "$AUTH" in
+                github_pat_*|ghp_*) DECOD="x-access-token:$AUTH" ;;
+                *:*) DECOD="$AUTH" ;;
+                *) echo "::error::MATCH_GIT_BASIC_AUTHORIZATION nao e um token do GitHub, nem usuario:token, nem o base64 disso"; exit 1 ;;
+              esac
+              echo "::warning::MATCH_GIT_BASIC_AUTHORIZATION nao estava em base64; convertido aqui." ;;
           esac
           AUTH=$(printf %s "$DECOD" | base64 | tr -d '\n')
           echo "::add-mask::$AUTH"
