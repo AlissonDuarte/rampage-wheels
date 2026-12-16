@@ -21,20 +21,8 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	var plano := Vector2(carro.velocity.x, carro.velocity.z)
 	kmh = plano.length() * 3.6
-	var re: bool = carro.velocidade < -0.5
-	# sobe na hora, reduz com folga para a marcha nao ficar piscando
-	while marcha < 6 and kmh >= MARCHAS[marcha]:
-		marcha += 1
-	while marcha > 1 and kmh < MARCHAS[marcha - 1] - 4.0:
-		marcha -= 1
-	var fracao := clampf((kmh - MARCHAS[marcha - 1]) / (MARCHAS[marcha] - MARCHAS[marcha - 1]), 0.0, 1.0)
-	var alvo := lerpf(900.0 if marcha == 1 else 3200.0, 7400.0, fracao)
-	if re:
-		alvo = lerpf(900.0, 5000.0, clampf(kmh / 33.0, 0.0, 1.0))
-	# no ar o motor gira solto
-	if not carro.is_on_floor() and Input.is_action_pressed("acelerar"):
-		alvo = 7600.0
-	rpm = lerpf(rpm, alvo, 1.0 - exp(-14.0 * delta))
+	marcha = carro.marcha
+	rpm = carro.rpm
 	_turbo = move_toward(_turbo, 1.0 if carro.acelerado() else 0.0, delta * (6.0 if carro.acelerado() else 2.0))
 	queue_redraw()
 

@@ -1,107 +1,248 @@
-## Som do motor do carro do jogador: mistura a gravacao "lenta" com a de aceleracao
-## e sobe o tom a cada marcha, como o conta-giros do painel.
+## Som dinamico do veiculo (inspirado no VitaVehicle / G-RCP2):
+## - mistura marcha lenta e carga conforme borboleta, subida, patinada e freio-motor (vacuo);
+## - filtro de admissao/escape abre sob carga e fecha na desaceleracao sem gas;
+## - troca de marcha, limitador de giro, turbina + valvula de alivio, pipoco no escape e cambio;
+## - som de pneu separado para asfalto (cantada) e fora de estrada (areia, lama, grama, neve) + pouso.
 extends Node3D
 
-const Painel := preload("res://scripts/painel.gd")
+const Superficies := preload("res://scripts/superficies.gd")
 # por arma do modelo: [lento, acelerando, tom do lento]
 const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
 	"metralha": ["motor_sedan_lento", "motor_sedan", 0.65],
 }
-const VOLUME_LENTO := -13.0
-const VOLUME_FORTE := -7.0
+const VOLUME_LENTO := -12.5
+const VOLUME_FORTE := -6.5
 
 var carro: CharacterBody3D
 var _lento := AudioStreamPlayer3D.new()
 var _forte := AudioStreamPlayer3D.new()
-var _freio := AudioStreamPlayer3D.new()
-var _chiado := 0.0 # 0..1
+var _transmissao := AudioStreamPlayer3D.new()
+var _turbina := AudioStreamPlayer3D.new()
+var _alivio := AudioStreamPlayer3D.new()
+var _estouro := AudioStreamPlayer3D.new()
+var _pneu_asfalto := AudioStreamPlayer3D.new()
+var _pneu_terra := AudioStreamPlayer3D.new()
+var _pouso := AudioStreamPlayer3D.new()
+
+var _filtro_motor: AudioEffectLowPassFilter
 var _atual := ""
-var _marcha := 1
-var _carga := 0.0 # 0 = marcha lenta, 1 = pe no fundo
 var _tom := 1.0
+var _mistura := 0.0
+var _nivel_asfalto := 0.0
+var _nivel_terra := 0.0
+var _psi_pico := 0.0
+var _espera_alivio := 0.0
+var _chirp_pouso := 0.0
 
 func _ready() -> void:
 	carro = get_parent()
-	_freio.stream = _em_laco("freio")
-	for v in [_lento, _forte, _freio]:
-		v.bus = &"Mundo"
-		v.unit_size = 14.0
-		v.max_distance = 120.0
-		v.attenuation_filter_cutoff_hz = 8000.0
-		add_child(v)
+	_preparar_barramento()
+	_transmissao.stream = _em_laco("transmissao")
+	_turbina.stream = _em_laco("turbo_enchendo")
+	_pneu_asfalto.stream = _em_laco("pneu_asfalto")
+	_pneu_terra.stream = _em_laco("pneu_terra")
+	_alivio.stream = load("res://sons/turbo_alivio.wav")
+	_estouro.stream = load("res://sons/escape_estouro.wav")
+	_pouso.stream = load("res://sons/pouso_carro.wav")
+
+	for v in [_lento, _forte]:
+		_configurar_3d(v, &"MotorCarro", 15.0, 130.0)
+	for v in [_transmissao, _turbina, _alivio, _estouro, _pneu_asfalto, _pneu_terra, _pouso]:
+		_configurar_3d(v, &"Mundo", 13.0, 110.0)
+
+func _preparar_barramento() -> void:
+	var idx := AudioServer.get_bus_index("MotorCarro")
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, "MotorCarro")
+		var destino := "Mundo" if AudioServer.get_bus_index("Mundo") >= 0 else "Master"
+		AudioServer.set_bus_send(idx, destino)
+		var f := AudioEffectLowPassFilter.new()
+		f.cutoff_hz = 9500.0
+		f.resonance = 0.55
+		AudioServer.add_bus_effect(idx, f)
+	_filtro_motor = AudioServer.get_bus_effect(idx, 0) as AudioEffectLowPassFilter
+
+func _configurar_3d(v: AudioStreamPlayer3D, barramento: StringName, tamanho: float, alcance: float) -> void:
+	v.bus = barramento if AudioServer.get_bus_index(barramento) >= 0 else &"Master"
+	v.unit_size = tamanho
+	v.max_distance = alcance
+	v.attenuation_filter_cutoff_hz = 8500.0
+	add_child(v)
 
 static func _em_laco(nome: String) -> AudioStreamWAV:
-	var s: AudioStreamWAV = load("res://sons/%s.wav" % nome).duplicate()
+	var arq := "res://sons/%s.wav" % nome
+	if not ResourceLoader.exists(arq):
+		arq = "res://sons/freio.wav"
+	var s: AudioStreamWAV = load(arq).duplicate()
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
 	return s
 
 func _trocar(arma: String) -> void:
 	_atual = arma
-	_lento.stream = _em_laco(MOTORES[arma][0])
-	_forte.stream = _em_laco(MOTORES[arma][1])
+	var cfg: Array = MOTORES.get(arma, MOTORES["metralha"])
+	_lento.stream = _em_laco(cfg[0])
+	_forte.stream = _em_laco(cfg[1])
+
+func _calar_continuos() -> void:
+	for v in [_lento, _forte, _transmissao, _turbina, _pneu_asfalto, _pneu_terra]:
+		v.stop()
+	_mistura = 0.0
+	_nivel_asfalto = 0.0
+	_nivel_terra = 0.0
+	_psi_pico = 0.0
 
 func _physics_process(delta: float) -> void:
 	if carro.morto:
-		_lento.stop()
-		_forte.stop()
-		_freio.stop()
-		_carga = 0.0
-		_chiado = 0.0
+		_calar_continuos()
 		return
 	var dados: Dictionary = carro.MODELOS[carro.modelo]
 	if dados.arma != _atual:
 		_trocar(dados.arma)
-		_lento.stop()
-		_forte.stop()
+		_calar_continuos()
 	if not _lento.playing:
 		_lento.play()
 		_forte.play()
 
-	var kmh := Vector2(carro.velocity.x, carro.velocity.z).length() * 3.6
-	while _marcha < 6 and kmh >= Painel.MARCHAS[_marcha]:
-		_marcha += 1
-	while _marcha > 1 and kmh < Painel.MARCHAS[_marcha - 1] - 4.0:
-		_marcha -= 1
-	var fracao := clampf((kmh - Painel.MARCHAS[_marcha - 1]) / (Painel.MARCHAS[_marcha] - Painel.MARCHAS[_marcha - 1]), 0.0, 1.0)
+	_espera_alivio = maxf(_espera_alivio - delta, 0.0)
+	_chirp_pouso = maxf(_chirp_pouso - delta * 4.5, 0.0)
 
-	var gas := absf(Input.get_action_strength("acelerar") - Input.get_action_strength("frear"))
-	if dados.esteira: # o tanque acelera para girar parado
-		gas = maxf(gas, absf(Input.get_axis("esquerda", "direita")) * 0.6)
+	var cfg: Array = MOTORES.get(_atual, MOTORES["metralha"])
+	var kmh: float = Vector2(carro.velocity.x, carro.velocity.z).length() * 3.6
+	var rpm_carro: float = float(carro.rpm)
+	var marcha_carro: int = int(carro.marcha)
+	var corte_carro: float = float(carro.corte_troca)
+	var limitador_carro: bool = bool(carro.no_limitador)
+	var f_rpm: float = clampf((rpm_carro - 850.0) / 7000.0, 0.0, 1.0)
+	var carga: float = float(carro.carga_motor)
+	var vacuo: float = float(carro.freio_motor)
+
+	# mistura entre lenta e aceleracao: abre com o acelerador/subida e mantem corpo moderado no freio-motor
+	var alvo_mistura: float = clampf(maxf(carga, vacuo * 0.48 + f_rpm * 0.22), 0.0, 1.0)
+	_mistura = move_toward(_mistura, alvo_mistura, delta * (7.5 if alvo_mistura > _mistura else 3.2))
+
+	# tom acompanha o RPM fisico, com degrau sutil por marcha, queda na embreagem e corte no limitador
+	var tom_alvo: float = 0.72 + 0.62 * f_rpm + 0.025 * float(marcha_carro)
+	if dados.esteira:
+		tom_alvo = 0.66 + 0.48 * f_rpm + 0.02 * float(marcha_carro)
 	if carro.acelerado():
-		gas = 1.0
-	# solto o pedal, o motor ainda ronca um pouco enquanto o carro embala
-	var carga := maxf(gas, clampf(kmh / 90.0, 0.0, 0.45))
-	_carga = move_toward(_carga, carga, delta * (5.0 if carga > _carga else 2.0))
+		tom_alvo += 0.12
+	if corte_carro > 0.0:
+		tom_alvo *= 0.91
+	_tom = lerpf(_tom, tom_alvo, 1.0 - exp(-13.0 * delta))
 
-	var tom := 0.8 + 0.35 * fracao + 0.04 * _marcha
-	if carro.acelerado():
-		tom += 0.15
-	if not carro.is_on_floor() and gas > 0.0: # no ar gira solto
-		tom = 1.45
-	_tom = lerpf(_tom, tom, 1.0 - exp(-10.0 * delta))
-	_forte.pitch_scale = _tom
-	_lento.pitch_scale = MOTORES[_atual][2] * (1.0 + 0.25 * _carga)
-	# mistura de potencia constante entre as duas gravacoes
-	_forte.volume_db = VOLUME_FORTE + linear_to_db(maxf(sin(_carga * PI * 0.5), 0.001))
-	_lento.volume_db = VOLUME_LENTO + linear_to_db(maxf(cos(_carga * PI * 0.5), 0.001))
+	var corte_lim: float = -2.8 if (limitador_carro and fmod(Time.get_ticks_msec() * 0.001, 0.09) < 0.042) else 0.0
+	var alivio_troca: float = -3.5 if corte_carro > 0.0 else 0.0
+	var ganho_vacuo: float = -2.2 * vacuo * (1.0 - carga)
+	_forte.pitch_scale = clampf(_tom, 0.4, 2.2)
+	_lento.pitch_scale = float(cfg[2]) * (0.95 + 0.35 * f_rpm)
+	_forte.volume_db = VOLUME_FORTE + linear_to_db(maxf(sin(_mistura * PI * 0.5), 0.001)) + corte_lim + alivio_troca + ganho_vacuo
+	_lento.volume_db = VOLUME_LENTO + linear_to_db(maxf(cos(_mistura * PI * 0.5), 0.001))
 
-	_frear(delta, kmh, dados)
+	# filtro de admissao/escape: aberto e brilhante sob carga; fechado e encorpado na desaceleracao (vacuo)
+	if _filtro_motor:
+		var corte_alvo := lerpf(3800.0, 14500.0, clampf(carga * 0.88 + f_rpm * 0.25, 0.0, 1.0))
+		if vacuo > 0.12 and carga < 0.32:
+			corte_alvo = lerpf(corte_alvo, 2200.0, clampf(vacuo * 1.25, 0.0, 0.92))
+		_filtro_motor.cutoff_hz = lerpf(_filtro_motor.cutoff_hz, corte_alvo, 1.0 - exp(-14.0 * delta))
 
-## Chiado dos pneus (ou das esteiras): freando embalado, nos dois sentidos, ou derrapando.
-func _frear(delta: float, kmh: float, dados: Dictionary) -> void:
-	var freando: bool = carro.is_on_floor() and (
-		(Input.is_action_pressed("frear") and carro.velocidade > 4.0)
-		or (Input.is_action_pressed("acelerar") and carro.velocidade < -4.0)
-		or (Input.is_action_pressed("derrapar") and absf(carro.velocidade) > 8.0))
-	var alvo := clampf(kmh / 70.0, 0.25, 1.0) if freando else 0.0
-	_chiado = move_toward(_chiado, alvo, delta * (8.0 if alvo > _chiado else 4.0))
-	if _chiado <= 0.0:
-		_freio.stop()
-		return
-	_freio.volume_db = -8.0 + linear_to_db(_chiado)
-	_freio.pitch_scale = (0.55 if dados.esteira else 0.85) + 0.25 * _chiado
-	if not _freio.playing:
-		_freio.play()
+	_atualizar_mecanica(delta, kmh, f_rpm, dados)
+	_atualizar_pneus_e_pouso(delta, kmh, dados)
+
+## Cambio, turbina, espirro da valvula de alivio e pipoco no escapamento.
+func _atualizar_mecanica(_delta: float, kmh: float, f_rpm: float, dados: Dictionary) -> void:
+	# zunido da transmissao sob esforco (subidas, arrancadas e reducoes)
+	var cambio: float = carro.esforco_cambio
+	if cambio > 0.06 and kmh > 4.0:
+		_transmissao.volume_db = -21.0 + linear_to_db(cambio) + (2.0 if dados.esteira else 0.0)
+		_transmissao.pitch_scale = clampf((0.55 if dados.esteira else 0.75) + kmh / 115.0 + 0.18 * f_rpm, 0.45, 2.2)
+		if not _transmissao.playing:
+			_transmissao.play()
+	elif _transmissao.playing:
+		_transmissao.stop()
+
+	# turbina enchendo em carga alta / nitro e espirro (blow-off) ao aliviar o pedal ou trocar marcha
+	var psi: float = carro.pressao_turbo
+	_psi_pico = maxf(_psi_pico, psi)
+	if not dados.esteira and psi > 0.14:
+		_turbina.volume_db = -17.5 + linear_to_db(psi) + (2.5 if carro.acelerado() else 0.0)
+		_turbina.pitch_scale = 0.78 + 0.68 * psi + 0.22 * f_rpm
+		if not _turbina.playing:
+			_turbina.play()
+	elif _turbina.playing:
+		_turbina.stop()
+
+	var na_troca: bool = float(carro.corte_troca) > 0.07 and _psi_pico > 0.55
+	var tirou_pe: bool = _psi_pico > 0.38 and psi < _psi_pico - 0.14 and float(carro.carga_motor) < 0.25
+	if not dados.esteira and (na_troca or tirou_pe) and _espera_alivio <= 0.0:
+		_alivio.volume_db = -11.0 + linear_to_db(clampf(_psi_pico, 0.4, 1.0))
+		_alivio.pitch_scale = randf_range(0.92, 1.12)
+		_alivio.play()
+		_psi_pico = psi * (0.78 if na_troca else 0.2)
+		_espera_alivio = 0.28
+	elif psi < 0.18:
+		_psi_pico = move_toward(_psi_pico, psi, 0.05)
+
+	if carro.estouro_escape:
+		_estouro.volume_db = randf_range(-8.5, -5.5)
+		_estouro.pitch_scale = randf_range(1.05, 1.34)
+		_estouro.position = Vector3(0, 0.8, 2.2)
+		_estouro.play()
+
+## Pneus cantando no asfalto, cascalho/areia fora de estrada e batida da suspensao no pouso.
+func _atualizar_pneus_e_pouso(delta: float, kmh: float, dados: Dictionary) -> void:
+	var imp_pouso: float = float(carro.impacto_pouso)
+	if imp_pouso > 0.0:
+		_pouso.volume_db = -7.0 + linear_to_db(clampf(imp_pouso, 0.2, 1.0))
+		_pouso.pitch_scale = randf_range(0.82, 1.04) if not dados.esteira else randf_range(0.65, 0.80)
+		_pouso.play()
+		if kmh > 28.0:
+			_chirp_pouso = imp_pouso * 0.75
+
+	var no_chao: bool = carro.is_on_floor()
+	var mat: StringName = Superficies.terreno(carro.global_position, carro.get_floor_normal()) if no_chao else &"asfalto"
+	var fora_estrada: bool = mat in [&"areia", &"grama", &"lama", &"neve", &"agua"]
+	var pat_carro: float = float(carro.patinando)
+	var der_carro: float = float(carro.derrapando)
+	var escorrega: float = maxf(der_carro, pat_carro * 0.88)
+
+	var alvo_asfalto := 0.0
+	var alvo_terra := 0.0
+	if no_chao:
+		if fora_estrada:
+			var rolagem := clampf((kmh - 12.0) / 85.0, 0.0, 0.52)
+			alvo_terra = clampf(maxf(rolagem, escorrega * 0.95), 0.0, 1.0)
+		else:
+			var pat_asfalto := escorrega if escorrega > 0.22 else 0.0
+			alvo_asfalto = clampf(maxf(pat_asfalto, _chirp_pouso), 0.0, 1.0)
+
+	_nivel_asfalto = move_toward(_nivel_asfalto, alvo_asfalto, delta * (9.0 if alvo_asfalto > _nivel_asfalto else 5.0))
+	_nivel_terra = move_toward(_nivel_terra, alvo_terra, delta * (7.5 if alvo_terra > _nivel_terra else 4.5))
+
+	if _nivel_asfalto > 0.03:
+		_pneu_asfalto.volume_db = -9.0 + linear_to_db(_nivel_asfalto)
+		_pneu_asfalto.pitch_scale = (0.56 if dados.esteira else 0.90) + 0.24 * _nivel_asfalto
+		if not _pneu_asfalto.playing:
+			_pneu_asfalto.play()
+	elif _pneu_asfalto.playing:
+		_pneu_asfalto.stop()
+
+	if _nivel_terra > 0.03:
+		var tom_piso := 1.02
+		match mat:
+			&"lama": tom_piso = 0.74
+			&"neve": tom_piso = 0.88
+			&"grama": tom_piso = 0.92
+			&"agua": tom_piso = 0.80
+		if dados.esteira:
+			tom_piso *= 0.78
+		_pneu_terra.volume_db = -10.5 + linear_to_db(_nivel_terra)
+		_pneu_terra.pitch_scale = tom_piso + 0.22 * clampf(kmh / 95.0, 0.0, 1.0) + 0.12 * pat_carro
+		if not _pneu_terra.playing:
+			_pneu_terra.play()
+	elif _pneu_terra.playing:
+		_pneu_terra.stop()

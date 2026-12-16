@@ -187,7 +187,7 @@ salva("batida_carro", trecho("car_shock.mp3", 0.0, 1.45, 0.4), 0.95)
 # ouvido zumbindo depois de levar um foguete
 tt = t(2.4)
 salva("zumbido", (np.sin(2 * np.pi * 3350 * tt) + 0.6 * np.sin(2 * np.pi * 3383 * tt)) * np.minimum(tt * 40, 1) * np.exp(-tt * 1.5), 0.6, 0.3)
-# freio (sintetizado): pneu arrastando e um guincho tremido, com o fim emendado no comeco
+# freio (sintetizado, mantido como reserva) e sons mecanicos/pneus do pacote VitaVehicle / G-RCP2
 sorte = np.random.default_rng(31)
 tt = t(1.45)
 chao = filtro(sorte.uniform(-1, 1, len(tt)), [900, 4200], "band")
@@ -199,3 +199,45 @@ n = len(x) - m
 k = np.linspace(0, np.pi / 2, m)
 x[:m] = x[:m] * np.sin(k) + x[n:] * np.cos(k)
 salva("freio", x[:n], 0.7, 0.0)
+
+def laco_sinal(sinal, ini, dur, emenda=0.22):
+    x = sinal[int(ini * SR): int((ini + dur + emenda) * SR)].copy()
+    n2, m2 = len(x) - int(emenda * SR), int(emenda * SR)
+    k2 = np.linspace(0, np.pi / 2, m2)
+    x[:m2] = x[:m2] * np.sin(k2) + x[n2:] * np.cos(k2)
+    return norm(x[:n2])
+
+grcp = os.path.join(FONTE, "grcp2")
+if os.path.isdir(grcp):
+    # pipoco real de escapamento ao aliviar o acelerador em giro alto
+    bf = norm(le(os.path.join("grcp2", "mech", "backfire.ogg")))
+    salva("escape_estouro", bf[:int(0.46 * SR)], 0.88, 0.08)
+
+    # assobio da turbina enchendo sob carga / nitro
+    sp = le(os.path.join("grcp2", "mech", "spool.ogg"))
+    salva("turbo_enchendo", laco_sinal(sp, 0.02, 0.82, 0.16), 0.65, 0.0)
+
+    # valvula de alivio (blow-off) curta ao trocar marcha sob pressao ou soltar o gas
+    bl = norm(le(os.path.join("grcp2", "mech", "blow.ogg"))[int(0.4 * SR): int(0.82 * SR)])
+    wl = norm(le(os.path.join("grcp2", "mech", "whine_low.ogg"))[:len(bl)])
+    tb = np.arange(len(bl)) / SR
+    env_b = np.minimum(tb / 0.014, 1.0) * np.exp(-tb * 9.0)
+    salva("turbo_alivio", norm((bl * 0.82 + wl * 0.28) * env_b), 0.78, 0.08)
+
+    # zunido mecanico da transmissao / diferencial sob torque
+    wl_l = laco_sinal(le(os.path.join("grcp2", "mech", "whine_low.ogg")), 0.2, 2.2, 0.25)
+    wh_l = laco_sinal(le(os.path.join("grcp2", "mech", "whine_high.ogg")), 0.2, 2.2, 0.25)
+    salva("transmissao", norm(wl_l * 0.7 + wh_l * 0.45), 0.6, 0.0)
+
+    # cantada real de pneu no asfalto e atrito em terra/areia/neve
+    p_asf = laco_sinal(le(os.path.join("grcp2", "tyre", "peel1.ogg")), 0.4, 2.2, 0.25)
+    r_asf = laco_sinal(le(os.path.join("grcp2", "tyre", "roll1.ogg")), 0.4, 2.2, 0.25)
+    salva("pneu_asfalto", norm(p_asf * 0.72 + r_asf * 0.42), 0.78, 0.0)
+    p_ter = laco_sinal(le(os.path.join("grcp2", "tyre", "offroad.ogg")), 0.4, 2.4, 0.25)
+    salva("pneu_terra", p_ter, 0.75, 0.0)
+
+# batida amortecida da suspensao e pneus ao pousar de salto
+sorte_p = np.random.default_rng(43)
+tp = t(0.32)
+mola = pancada(0.32, 125, 38, 13.0) * 0.9 + filtro(sorte_p.uniform(-1, 1, len(tp)), [180, 1400], "band") * np.exp(-tp * 22.0) * 0.55
+salva("pouso_carro", norm(mola), 0.85, 0.06)
