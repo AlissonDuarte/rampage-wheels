@@ -97,22 +97,15 @@ for i, ini in enumerate((0.045, 0.145, 0.265, 0.395), 1):
 salva("metralha_longe", eco(s, 1.1, 1300), 0.7, 0.2)
 salva("metralha_cauda", rebote(s, 1.1), 0.26, 0.3)  # toca uma vez, quando a rajada para
 
-# buggy: o mesmo arquivo traz o disparo (comeco) e a explosao do foguete (depois de 1,7 s)
+# buggy: o disparo do foguete
 s = trecho("RPG.mp3", 0.22, 1.4, 0.35)
 salva("foguete_tiro", com_eco(s, 2.0), fim=0.3)
 salva("foguete_longe", eco(s, 1.8, 1100), 0.75, 0.2)
-s = trecho("RPG.mp3", 1.68, 2.3, 0.5)
-# estouro mais forte: estalo seco, pancada grave e os estilhacos tilintando depois
-sorte = np.random.default_rng(23)
-def branco(dur): return sorte.uniform(-1, 1, int(dur * SR))
-estalo = filtro(branco(0.2), 1800, "high") * np.exp(-t(0.2) * 28)
-partes = [(0, s, 1.0), (0, norm(estalo), 0.9), (0.0, pancada(1.4, 100, 26, 3.0), 1.1)]
-for _ in range(38):
-    f0 = sorte.uniform(1400, 6500)
-    ping = np.sin(2 * np.pi * f0 * t(0.12)) * np.exp(-t(0.12) * sorte.uniform(30, 70))
-    partes.append((0.12 + 1.5 * sorte.random() ** 1.6, ping, sorte.uniform(0.08, 0.3)))
-salva("foguete_explode", np.tanh(norm(soma(2.3, *partes)) * 2.4), 0.98, 0.3)
-salva("foguete_explode_longe", eco(s, 3.0, 600), 0.85, 0.4)
+# a explosao do foguete e uma gravacao de explosao de verdade
+s = trecho("explosion.mp3", 0.0, 3.4, 1.2)
+s = s[max(np.argmax(np.abs(s) > 0.08) - 200, 0):]  # sem silencio antes do estouro
+salva("foguete_explode", s, 0.98, 0.3)
+salva("foguete_explode_longe", eco(s, 3.8, 600), 0.85, 0.4)
 
 voo = filtro(ruido(1.2), [500, 2600], "band") * (1 + 0.25 * np.sin(2 * np.pi * 30 * t(1.2)))
 n = int(0.2 * SR)  # emenda o fim no comeco para repetir sem estalo
