@@ -16,6 +16,7 @@ class Combate extends Node3D:
 var carro: CharacterBody3D
 var pista := Pista.new()
 var falhas := 0
+var dados_carros := {}
 
 func _initialize() -> void:
 	_rodar.call_deferred()
@@ -65,6 +66,7 @@ func _rodar() -> void:
 		await _medir()
 		carro.trocar_modelo()
 		await passos(3)
+	_comparar()
 	print("falhas: ", falhas)
 	quit(1 if falhas else 0)
 
@@ -132,6 +134,37 @@ func _medir() -> void:
 		n += 1
 	var gelo := de.distance_to(carro.global_position)
 	Input.action_release("frear")
+	# chao irregular (dunas), curva fechada e obstaculo
+	var d := {"topo": topo, "gelo": gelo}
+	pista.piso = Vector2(1.0, 11.0)
+	await por(12.0)
+	Input.action_press("direita")
+	var antes_v := carro.velocity
+	Input.action_press("acelerar")
+	await passos(40)
+	antes_v = carro.velocity
+	await passos(30)
+	var g := absf(Vector2(antes_v.x, antes_v.z).angle_to(Vector2(carro.velocity.x, carro.velocity.z))) / 0.5
+	d["raio"] = rapidez() / maxf(g, 0.001)
+	d["graus"] = rad_to_deg(g)
+	pista.piso = Vector2(0.88, 6.0)
+	await por()
+	Input.action_press("acelerar")
+	await passos(900)
+	d["dunas"] = rapidez()
+	pista.piso = Vector2(0.55, 3.5)
+	await por()
+	Input.action_press("acelerar")
+	await passos(900)
+	d["lama"] = rapidez()
+	await por(20.0)
+	carro.tropecar()
+	d["obstaculo"] = 1.0 - rapidez() / 20.0
+	await passos(2)
+	d["arranque"] = t80
+	dados_carros[nome] = d
+	print("%s: dunas %.0f km/h, lama %.0f km/h, curva a 43 km/h: raio %.1f m, obstaculo tira %.0f%%" % [
+		nome, d.dunas * 3.6, d.lama * 3.6, d.raio, d.obstaculo * 100.0])
 	print("%s: 0-70 %.1f s, topo %.0f km/h, freio %.0f->0 em %.1f m (gelo %.1f m), curva %.0f graus/s %.1f m/s2 deriva %.0f, freio de mao %.0f graus e sobra %.0f, re %.1f" % [
 		nome, t80, topo * 3.6, v0 * 3.6, frenagem, gelo, lado, lateral, deriva, maior, sobra, re])
 	ver(t80 > 2.0 and t80 < 7.0, nome + " arranca entre 2 e 7 s")
@@ -141,3 +174,15 @@ func _medir() -> void:
 	ver(lado > 10.0, nome + " vira para a direita")
 	ver(sobra < 8.0, nome + " recupera depois do freio de mao")
 	ver(parado < 0.05, nome + " fica parado")
+
+## Cada carro tem de ser o melhor no que promete.
+func _comparar() -> void:
+	var b: Dictionary = dados_carros["Buggy"]
+	var t: Dictionary = dados_carros["Mini Tanque"]
+	var s: Dictionary = dados_carros["Interceptador"]
+	var r: Dictionary = dados_carros["Razor"]
+	ver(t.obstaculo < minf(b.obstaculo, minf(s.obstaculo, r.obstaculo)) * 0.5, "tanque e o que menos perde em obstaculo")
+	ver(b.dunas > maxf(t.dunas, maxf(s.dunas, r.dunas)), "buggy e o mais rapido nas dunas")
+	ver(b.lama > maxf(t.lama, maxf(s.lama, r.lama)), "buggy e o mais rapido na lama")
+	ver(r.raio < minf(b.raio, s.raio), "razor faz a curva mais fechada que buggy e sedan")
+	ver(r.topo > maxf(b.topo, maxf(s.topo, t.topo)), "razor tem a maior velocidade")

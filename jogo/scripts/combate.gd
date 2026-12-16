@@ -99,6 +99,8 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
 	var b: Array = BALISTICA[tipo]
+	if autor == carro and alvo == null and carro.mira: # o foguete travado nao espalha
+		direcao = carro.mira.espalhar(direcao)
 	var queda := _gravidade_da_queda(de, direcao, velocidade, b[0], b[1])
 	duracao = minf(duracao, b[1] * 1.15 / velocidade) # alcance maximo
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(b[0], queda))
@@ -151,7 +153,7 @@ func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, po
 		return false
 	# 1 = pegou em cheio na lateral do alvo; 0 = na frente ou na traseira
 	var lateral := smoothstep(0.35, 0.8, absf((alvo.global_basis.inverse() * n.normalized()).x))
-	var forca := clampf(velocidade / 25.0, 0.45, 1.4)
+	var forca := clampf(velocidade / 16.0, 0.45, 1.4) # calibrado para a aceleracao atual
 	var braco: Vector3 = ponto - alvo.global_position
 	var torque := braco.cross(rumo).y # bateu perto da ponta: roda para o lado certo
 	var sentido := signf(torque) if absf(torque) > 0.15 else (1.0 if randf() < 0.5 else -1.0)

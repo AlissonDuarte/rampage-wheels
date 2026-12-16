@@ -16,13 +16,21 @@ const PISOS := {
 }
 # forca do motor por marcha, em fracao da forca de arrancada
 const TORQUE_MARCHA := [1.0, 0.93, 0.82, 0.72, 0.64, 0.57]
-# vmax m/s; arranque m/s2; mu do pneu; traseira = parte da tracao atras; eixos = entre-eixos;
-# bitola; cg = altura do centro de massa; frente = posicao do centro de massa (0 = no eixo da frente)
+# Atributos de cada carro.
+# vmax m/s sem bonus (setas e nitro vao alem); arranque m/s2; mu do pneu; traseira = parte da tracao atras;
+# eixos = entre-eixos; bitola; cg = altura do centro de massa; frente = posicao do centro de massa (0 = no
+# eixo da frente); curso = quanto o volante esterca; estab = controle contra rodopio; inercia = preguica para
+# girar; drift = facilidade de derrapar de traseira (0..1); terreno = quanto o chao ruim atrapalha;
+# obstaculo = quanto perde ao passar por cima de coisas
 const FISICA := {
-	"Buggy": {"mola": 2.3, "amort": 0.50, "estab": 11.0, "vmax": 34.0, "arranque": 8.4, "mu": 1.55, "traseira": 0.55, "eixos": 2.4, "bitola": 1.9, "cg": 0.38, "frente": 0.50},
-	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 28.0, "arranque": 10.5, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50},
-	"Interceptador": {"mola": 1.8, "amort": 0.55, "estab": 9.0, "vmax": 33.0, "arranque": 7.8, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48},
-	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 38.0, "arranque": 10.4, "mu": 1.30, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50},
+	"Buggy": {"mola": 2.3, "amort": 0.50, "vmax": 34.0, "arranque": 8.4, "mu": 1.55, "traseira": 0.55, "eixos": 2.4, "bitola": 1.9, "cg": 0.38, "frente": 0.50,
+		"curso": 1.0, "estab": 11.0, "inercia": 1.0, "drift": 0.4, "terreno": 0.25, "obstaculo": 0.75},
+	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 28.0, "arranque": 10.5, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50,
+		"curso": 1.0, "estab": 7.0, "inercia": 1.0, "drift": 0.1, "terreno": 0.55, "obstaculo": 0.2},
+	"Interceptador": {"mola": 1.8, "amort": 0.55, "vmax": 34.0, "arranque": 7.0, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48,
+		"curso": 1.0, "estab": 9.0, "inercia": 1.0, "drift": 0.2, "terreno": 1.0, "obstaculo": 1.0},
+	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 36.0, "arranque": 9.0, "mu": 1.75, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50,
+		"curso": 1.45, "estab": 6.0, "inercia": 0.85, "drift": 1.0, "terreno": 1.15, "obstaculo": 1.1},
 }
 const GRAVIDADE := 26.0
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
@@ -211,6 +219,16 @@ func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
 	_rodopio = giro
 	_rodando = segundos
 	_poeira.emitting = true
+
+## Passou por cima de um obstaculo (caixote, tambor): perde embalo conforme o carro.
+func tropecar() -> void:
+	var f: Dictionary = FISICA[MODELOS[modelo].nome]
+	var sobra := 1.0 - 0.35 * float(f.obstaculo)
+	velocity.x *= sobra
+	velocity.z *= sobra
+	velocidade *= sobra
+	turbo *= sobra
+	_vel_mola -= 1.2 * float(f.obstaculo)
 
 func sem_controle() -> bool:
 	return _rodando > 0.0
@@ -741,8 +759,12 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 		velocidade = Vector3(velocity.x, 0.0, velocity.z).dot(-global_transform.basis.z)
 		return -_guinada
 
-	var mu: float = f.mu * _atrito_piso(piso)
+	# chao ruim pesa conforme o carro: o buggy quase nao sente
+	var ruim: float = f.terreno
+	var mu: float = f.mu * (1.0 - (1.0 - _atrito_piso(piso)) * lerpf(1.0, ruim, 0.5))
 	var teto: float = f.vmax * lerpf(1.0, piso.x, 0.7)
+	if piso.x < 1.0:
+		teto = f.vmax * (1.0 - minf((1.0 - piso.x) * 1.4, 0.45) * ruim)
 	var teto_re: float = VEL_RE * piso.x
 
 	# motor e freio: aceleracao pedida no sentido do carro
@@ -765,7 +787,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	# volante: menos curso em alta velocidade; peso na frente (freando) da mais resposta, como no rvce-fun
 	var curso := ANGULO_VOLANTE * pow(1.0 / (1.0 + absf(u) / V_VOLANTE), 2.0)
 	var peso_frente: float = clampf(G * dist_t / eixos - _ax * float(f.cg) / eixos, G * 0.15, G * 0.85) / (G * dist_t / eixos)
-	curso = minf(curso * clampf(1.0 + 0.6 * (peso_frente - 1.0), 0.85, 1.3), 0.60)
+	curso = minf(curso * clampf(1.0 + 0.6 * (peso_frente - 1.0), 0.85, 1.3), 0.60) * float(f.curso)
+	var drift: float = f.drift
 	var comando := _volante * curso
 
 	# o que cada roda pisa: apoio por eixo (roda no ar segura menos), arrasto e puxao para o lado mais pesado
@@ -775,7 +798,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	var puxada := 0.0
 	for i in 4:
 		var piso_i: Array = PISOS.get(_piso_roda[i], PISOS[&"asfalto"])
-		var contato: float = float(piso_i[0]) * clampf(1.0 + _chao_roda[i] * 1.6, 0.55, 1.1)
+		var contato: float = float(piso_i[0]) * clampf(1.0 + _chao_roda[i] * 1.6 * ruim, 0.55, 1.1)
 		if i < 2:
 			apoio.x += contato * 0.5
 		else:
@@ -784,6 +807,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 		arrasto_piso += float(piso_i[1]) * 0.25
 		puxada += float(piso_i[1]) * (-0.25 if i % 2 == 0 else 0.25)
 	apoio /= maxf(medio, 0.1) # a aderencia geral do terreno ja vem em mu
+	arrasto_piso *= ruim
+	puxada *= ruim
 
 	var h := delta / SUBPASSOS
 	var giro_total := 0.0
@@ -792,8 +817,9 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 		var sentido := signf(u) if absf(u) > 0.05 else signf(motor)
 		# assistencia de contra-esterco: as rodas ajudam a apontar para onde o carro vai
 		var escape := atan2(v, maxf(absf(u), 3.0)) if u > 3.0 else 0.0
+		var trava := 0.60 * maxf(float(f.curso), 1.0)
 		var sobra := signf(escape) * maxf(absf(escape) - 0.12, 0.0) # so ajuda quando a traseira sai de verdade
-		var delta_rodas := clampf(comando + (0.0 if mao else clampf(sobra * 0.7, -0.35, 0.35)), -0.60, 0.60)
+		var delta_rodas := clampf(comando + (0.0 if mao else clampf(sobra * lerpf(0.7, 0.9, drift), -0.35, 0.35)), -trava, trava)
 		_esterco_real = delta_rodas
 
 		if dados.esteira:
@@ -827,7 +853,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			var base_long := maxf(absf(u), 2.5)
 			var deriva_t := atan2(v - dist_t * _guinada, base_long)
 			if not mao: # controle de tracao: traseira saindo, o motor alivia
-				fx_t *= 1.0 - clampf((absf(deriva_t) - 0.12) / 0.25, 0.0, 0.7)
+				fx_t *= 1.0 - clampf((absf(deriva_t) - 0.12) / 0.25, 0.0, 0.7) * (1.0 - 0.6 * drift)
 			# pneu pedido alem do limite: patina (ou o ABS segura)
 			if absf(fx_t) > ader_t * 0.82:
 				if freio <= 0.0:
@@ -837,8 +863,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 
 			var lat_t := sqrt(maxf(ader_t * ader_t - fx_t * fx_t, ader_t * ader_t * 0.20))
 			if mao and not acelerado(): # freio de mao: trava atras e solta a traseira
-				fx_t = -sentido * ader_t * 0.45
-				lat_t = ader_t * 0.34
+				fx_t = -sentido * ader_t * lerpf(0.55, 0.15, drift) # carro de drift nao perde o embalo
+				lat_t = ader_t * lerpf(0.42, 0.30, drift)
 			var lat_f := sqrt(maxf(ader_f * ader_f - fx_f * fx_f, ader_f * ader_f * 0.30))
 
 			lat_f *= ADERENCIA_CURVA
@@ -860,13 +886,13 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			u += (forca_x + v * _guinada) * h
 			v += (forca_lado - u * _guinada) * h
 			# inercia de giro (raio de giracao ao quadrado)
-			_guinada += (dist_f * forca_y - dist_t * fy_t) / (dist_f * dist_t) * h
+			_guinada += (dist_f * forca_y - dist_t * fy_t) / (dist_f * dist_t * float(f.inercia)) * h
 			_guinada += puxada * clampf(u / 15.0, -1.0, 1.0) * h # um lado na lama puxa o carro
 			# controle de estabilidade: segura o rodopio que o volante nao pediu
 			if not mao and rapidez > 4.0:
 				var limite := mu * ADERENCIA_CURVA * G / maxf(absf(u), 3.0)
 				var pedido := _volante * minf(absf(u) * tan(curso) / eixos, limite) * signf(u)
-				_guinada = lerpf(_guinada, pedido, minf(float(f.get("estab", 7.0)) * h, 1.0))
+				_guinada = lerpf(_guinada, pedido, minf(float(f.estab) * h, 1.0))
 			# manobra lenta: segue a geometria das rodas, sem deriva
 			var lento := 1.0 - clampf((rapidez - 1.5) / 3.5, 0.0, 1.0)
 			if lento > 0.0:
