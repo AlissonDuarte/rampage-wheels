@@ -178,6 +178,6 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 
 ## Alarme de pane (dono)
 
-- Apanhando com menos de 30% de vida, o carro do jogador soa um alarme; só ele ouve.
+- Apanhando com 50% de vida ou menos, o carro do jogador soa um alarme; só ele ouve. Com 25% ou menos, fica 3 dB mais alto.
 - Um som por carro, das gravações do dono (`bug`, `tank`, `sedan` e `razor_alarm`), no mesmo volume.
 - Continua por 2,5 s depois do último dano (números a aprovar). `jogo/scripts/alarme.gd` e `arte/sons_alarme.py`.

@@ -31,6 +31,11 @@ func _rodar() -> void:
 
 	bater.call(0.6)
 	ver(not alarme.playing, "com vida boa, nao apita")
+	bater.call(0.5)
+	ver(alarme.playing and is_equal_approx(alarme.volume_db, alarme.VOLUME), "apita a partir de 50%, no volume normal")
+	bater.call(0.25)
+	await passar(0.05)
+	ver(is_equal_approx(alarme.volume_db, alarme.VOLUME + alarme.REFORCO), "com 25% fica mais alto")
 	var usados := {}
 	for m in carro.MODELOS.size():
 		var nome: String = carro.MODELOS[m].nome
