@@ -105,3 +105,6 @@ Clarão, rastro, cápsulas, impacto por superfície e fumaça própria de cada a
 
 ## Eco e som de carro destruido
 Tiros terminam com um eco discreto: escopeta e foguete ja trazem o eco na gravacao; a metralhadora toca `metralha_cauda` quando a rajada para. Carro destruido usa `car_crash` cortado em 4 s.
+
+## Som de motor
+Cada carro usa a propria gravacao (`tank_mov`, `sedan_mov`, `buggy_mov`): o tom sobe a cada marcha e o volume com o acelerador (`jogo/scripts/motor.gd`).

@@ -116,6 +116,21 @@ s = trecho("car_crash.mp3", 0.0, 4.0, 1.0)
 salva("explosao", s, 0.95)
 salva("explosao_longe", eco(s, 4.2, 700), 0.85, 0.6)
 
+# motores (tambem gravacoes do dono): um trecho estavel, com o fim emendado no comeco para repetir
+def laco(f, ini, dur, emenda=0.25):
+    x = le(os.path.join("dono", f))[int(ini * SR): int((ini + dur + emenda) * SR)].copy()
+    n, m = len(x) - int(emenda * SR), int(emenda * SR)
+    k = np.linspace(0, np.pi / 2, m)
+    x[:m] = x[:m] * np.sin(k) + x[n:] * np.cos(k)
+    return x[:n]
+
+for nome, f, ini, dur, pico in (("motor_tanque", "tank_mov.mp3", 1.0, 8.0, 0.8),
+                                ("motor_sedan", "sedan_mov.mp3", 3.75, 1.75, 0.8),
+                                ("motor_sedan_lento", "sedan_mov.mp3", 7.0, 1.3, 0.7),
+                                ("motor_buggy", "buggy_mov.mp3", 5.0, 2.7, 0.8),
+                                ("motor_buggy_lento", "buggy_mov.mp3", 23.0, 2.5, 0.7)):
+    salva(nome, laco(f, ini, dur), pico, 0.0)
+
 # balas passando perto, ricochetes e impactos
 for i in range(1, 5):
     dur = 0.26 + 0.03 * i

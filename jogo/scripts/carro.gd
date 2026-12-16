@@ -42,6 +42,7 @@ var _repouso: Array[Vector3] = []
 var _recuo: Array[float] = [0.0, 0.0]
 var _canos: Node3D
 var _sons_recarga: Array[AudioStreamPlayer3D] = [] # acompanham o carro, um por arma
+const Motor := preload("res://scripts/motor.gd")
 var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha"}
 var morto := false
 var renasce := 0.0
@@ -68,6 +69,7 @@ var _no_chao := false
 var _subida := 0.0
 
 func _ready() -> void:
+	add_child(Motor.new())
 	_colisao.rotation.x = PI * 0.5
 	add_child(_colisao)
 	floor_max_angle = deg_to_rad(50)
