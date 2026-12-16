@@ -134,11 +134,16 @@ def laco(f, ini, dur, emenda=0.25):
     return x[:n]
 
 for nome, f, ini, dur, pico in (("motor_tanque", "tank_mov.mp3", 1.0, 8.0, 0.8),
-                                ("motor_sedan", "sedan_mov.mp3", 1.75, 1.9, 0.8),
-                                ("motor_sedan_lento", "sedan_mov.mp3", 4.0, 0.95, 0.7),
                                 ("motor_buggy", "buggy_mov.mp3", 5.0, 2.7, 0.8),
                                 ("motor_buggy_lento", "buggy_mov.mp3", 23.0, 2.5, 0.7)):
     salva(nome, laco(f, ini, dur), pico, 0.0)
+
+# sedan: V8 calmo e encorpado (pacote VitaVehicle / G-RCP2, muscle_v8), sem agudos e com folga no volume
+for nome, f, corte, pico in (("motor_sedan_lento", "1.ogg", 1100, 0.55), ("motor_sedan", "2.ogg", 1700, 0.62)):
+    x = laco(os.path.join("..", "grcp2", "muscle_v8", f), 0.5, 6.0, 0.5)
+    volta = np.tile(x, 3)  # filtra com vizinhos para a emenda continuar sem estalo
+    volta = filtro(filtro(volta, 35, "high"), corte)
+    salva(nome, volta[len(x): 2 * len(x)], pico, 0.0)
 
 # balas passando perto, ricochetes e impactos
 for i in range(1, 5):

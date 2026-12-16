@@ -47,7 +47,7 @@ func registrar_roda(idx: int, contato: Vector3, normal: Vector3, eixo_lado: Vect
 
 	var cor := Color(0.08, 0.08, 0.09, clampf(intensidade * 0.58, 0.12, 0.55))
 	match superficie:
-		&"areia": cor = Color(0.52, 0.39, 0.24, clampf(intensidade * 0.42, 0.10, 0.40))
+		&"areia": cor = Color(0.38, 0.26, 0.15, clampf(intensidade * 0.55, 0.14, 0.50))
 		&"lama": cor = Color(0.22, 0.15, 0.09, clampf(intensidade * 0.55, 0.14, 0.52))
 		&"grama": cor = Color(0.28, 0.23, 0.14, clampf(intensidade * 0.42, 0.10, 0.40))
 		&"neve": cor = Color(0.68, 0.75, 0.84, clampf(intensidade * 0.45, 0.10, 0.44))
@@ -84,9 +84,9 @@ func _process(_delta: float) -> void:
 				_malha.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 				desenhou = true
 			# desaparece gradualmente nas pontas mais antigas do buffer
-			var fade := clampf(float(k) / 28.0, 0.0, 1.0)
+			var fade := clampf(float(k + MAX_FATIAS - n) / 28.0, 0.0, 1.0)
 			var ca := Color(a[2].r, a[2].g, a[2].b, a[2].a * fade)
-			var cb := Color(b[2].r, b[2].g, b[2].b, b[2].a * clampf(float(k + 1) / 28.0, 0.0, 1.0))
+			var cb := Color(b[2].r, b[2].g, b[2].b, b[2].a * clampf(float(k + 1 + MAX_FATIAS - n) / 28.0, 0.0, 1.0))
 			_malha.surface_set_color(ca)
 			_malha.surface_add_vertex(a[0])
 			_malha.surface_set_color(ca)

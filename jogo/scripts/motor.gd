@@ -10,7 +10,7 @@ const Superficies := preload("res://scripts/superficies.gd")
 const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
-	"metralha": ["motor_sedan_lento", "motor_sedan", 0.65],
+	"metralha": ["motor_sedan_lento", "motor_sedan", 1.0],
 	"chama": ["motor_razor_lento", "motor_razor", 1.0],
 }
 const VOLUME_LENTO := -12.5
@@ -127,28 +127,37 @@ func _physics_process(delta: float) -> void:
 	_mistura = move_toward(_mistura, alvo_mistura, delta * (7.5 if alvo_mistura > _mistura else 3.2))
 
 	# tom acompanha o RPM fisico, com degrau sutil por marcha, queda na embreagem e corte no limitador
+	var calmo: bool = dados.get("calmo", false) # ronco de carro grande: pouca variacao e nada estridente
 	var tom_alvo: float = 0.72 + 0.62 * f_rpm + 0.025 * float(marcha_carro)
+	if calmo:
+		tom_alvo = 0.82 + 0.46 * f_rpm + 0.008 * float(marcha_carro)
 	if dados.esteira:
 		tom_alvo = 0.66 + 0.48 * f_rpm + 0.02 * float(marcha_carro)
 	if carro.acelerado():
 		tom_alvo += 0.12
 	if corte_carro > 0.0:
-		tom_alvo *= 0.91
-	_tom = lerpf(_tom, tom_alvo, 1.0 - exp(-13.0 * delta))
+		tom_alvo *= 0.96 if calmo else 0.91
+	_tom = lerpf(_tom, tom_alvo, 1.0 - exp(-(7.0 if calmo else 13.0) * delta))
 
 	var corte_lim: float = -2.8 if (limitador_carro and fmod(Time.get_ticks_msec() * 0.001, 0.09) < 0.042) else 0.0
 	var alivio_troca: float = -3.5 if corte_carro > 0.0 else 0.0
 	var ganho_vacuo: float = -2.2 * vacuo * (1.0 - carga)
+	if calmo: # sem picotar no limitador nem afundar na troca
+		corte_lim = 0.0
+		alivio_troca *= 0.3
+	var folga := -3.0 if calmo else 0.0
 	_forte.pitch_scale = clampf(_tom, 0.4, 2.2)
 	_lento.pitch_scale = float(cfg[2]) * (0.95 + 0.35 * f_rpm)
-	_forte.volume_db = VOLUME_FORTE + linear_to_db(maxf(sin(_mistura * PI * 0.5), 0.001)) + corte_lim + alivio_troca + ganho_vacuo
-	_lento.volume_db = VOLUME_LENTO + linear_to_db(maxf(cos(_mistura * PI * 0.5), 0.001))
+	_forte.volume_db = VOLUME_FORTE + folga + linear_to_db(maxf(sin(_mistura * PI * 0.5), 0.001)) + corte_lim + alivio_troca + ganho_vacuo
+	_lento.volume_db = VOLUME_LENTO + folga * 0.5 + linear_to_db(maxf(cos(_mistura * PI * 0.5), 0.001))
 
 	# filtro de admissao/escape: aberto e brilhante sob carga; fechado e encorpado na desaceleracao (vacuo)
 	if _filtro_motor:
 		var corte_alvo := lerpf(3800.0, 14500.0, clampf(carga * 0.88 + f_rpm * 0.25, 0.0, 1.0))
 		if vacuo > 0.12 and carga < 0.32:
 			corte_alvo = lerpf(corte_alvo, 2200.0, clampf(vacuo * 1.25, 0.0, 0.92))
+		if calmo:
+			corte_alvo = minf(corte_alvo * 0.32, 3200.0)
 		_filtro_motor.cutoff_hz = lerpf(_filtro_motor.cutoff_hz, corte_alvo, 1.0 - exp(-14.0 * delta))
 
 	_atualizar_mecanica(delta, kmh, f_rpm, dados)
@@ -157,7 +166,7 @@ func _physics_process(delta: float) -> void:
 ## Cambio, turbina, espirro da valvula de alivio e pipoco no escapamento.
 func _atualizar_mecanica(_delta: float, kmh: float, f_rpm: float, dados: Dictionary) -> void:
 	# zunido da transmissao sob esforco (subidas, arrancadas e reducoes)
-	var cambio: float = carro.esforco_cambio
+	var cambio: float = 0.0 if dados.get("calmo", false) else float(carro.esforco_cambio)
 	if cambio > 0.06 and kmh > 4.0:
 		_transmissao.volume_db = -21.0 + linear_to_db(cambio) + (2.0 if dados.esteira else 0.0)
 		_transmissao.pitch_scale = clampf((0.55 if dados.esteira else 0.75) + kmh / 115.0 + 0.18 * f_rpm, 0.45, 2.2)
@@ -167,7 +176,7 @@ func _atualizar_mecanica(_delta: float, kmh: float, f_rpm: float, dados: Diction
 		_transmissao.stop()
 
 	# turbina enchendo em carga alta / nitro e espirro (blow-off) ao aliviar o pedal ou trocar marcha
-	var psi: float = carro.pressao_turbo
+	var psi: float = 0.0 if dados.get("calmo", false) else float(carro.pressao_turbo) # sem turbina nem espirro
 	_psi_pico = maxf(_psi_pico, psi)
 	if not dados.esteira and psi > 0.14:
 		_turbina.volume_db = -17.5 + linear_to_db(psi) + (2.5 if carro.acelerado() else 0.0)

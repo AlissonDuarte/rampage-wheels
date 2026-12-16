@@ -8,7 +8,7 @@ Gravações CC0 (domínio público), do OpenGameArt:
 
 Balas passando, ricochetes, impactos em areia/rocha, foguete, pouso da suspensão e cliques: sintetizados em `arte/sons.py`.
 
-Disparos, explosão do foguete e do carro (`escopeta_*`, `metralha_*`, `foguete_tiro/longe/explode*`, `explosao*`) motores (`motor_*`) e batida entre carros (`batida_carro`): gravações entregues pelo dono do projeto, pasta `godot-skills-assets/sounds` (origem e licença não informadas).
+Disparos, explosão do foguete e do carro (`escopeta_*`, `metralha_*`, `foguete_tiro/longe/explode*`, `explosao*`) motores (`motor_*`) e batida entre carros (`batida_carro`): gravações entregues pelo dono do projeto (exceto o motor do sedan, `motor_sedan*`, que vem do `muscle_v8` do pacote VitaVehicle / G-RCP2 citado abaixo), pasta `godot-skills-assets/sounds` (origem e licença não informadas).
 
 Sons mecânicos e de pneus (`escape_estouro`, `turbo_enchendo`, `turbo_alivio`, `transmissao`, `pneu_asfalto`, `pneu_terra`): pacote VitaVehicle / G-RCP2 (`godot-skills-assets/car-control/g-rcp2`, de Jreo / colaboradores devHrytsan e shotman_16; uso permitido mediante crédito aos autores).
 
