@@ -49,7 +49,7 @@ static func _pela_forma(corpo: Node3D) -> StringName:
 	if forma is BoxShape3D:
 		if na_neve:
 			return &"neve" # iglu
-		if p.distance_to(Relevo.PATIO) < 52.0:
+		if p.distance_to(Relevo.PATIO) < 64.0:
 			return &"metal" # contentores
 		if pos.y < -1.0 and maxf(forma.size.x, forma.size.y) < 2.0:
 			return &"madeira" # caixotes do subterraneo

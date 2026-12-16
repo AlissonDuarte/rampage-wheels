@@ -107,10 +107,10 @@ func _capturar() -> void:
 	var vistas := {
 		"01_geral": [Vector3(0, 430, 330), Vector3(0, 0, 20), 62.0],
 		"02_canion": [Vector3(-84, 34, -66), Vector3(-142, 0, -145), 70.0],
-		"03_cidade": [Vector3(100, 30, -96), Vector3(162, 2, -156), 70.0],
+		"03_cidade": [Vector3(92, 46, -74), Vector3(178, 2, -146), 70.0],
 		"04_oasis": [Vector3(-80, 24, 214), Vector3(-148, 0, 148), 70.0],
 		"05_jogador": [Vector3.ZERO, Vector3.ZERO, 68.0],
-		"06_patio": [Vector3(-170, 28, 44), Vector3(-218, 0, -8), 70.0],
+		"06_patio": [Vector3(-158, 38, 46), Vector3(-224, 0, -16), 70.0],
 		"07_tunel": [Vector3(52, 7, -158), Vector3(0, 4, -165), 70.0],
 		"08_lama_dunas": [Vector3(-10, 30, 150), Vector3(100, 0, 190), 75.0],
 	}

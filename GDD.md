@@ -120,3 +120,6 @@ Foguete explode com estilhacos, fogo, poeira e fumaca; perto treme a camera, em 
 | Foguete | 70 m | 120 m | sempre | 100% |
 
 Foguete teleguiado (com alvo travado) nao cai.
+
+## Vila, patio, rampas e bandeiras
+Vila com cerca do dobro da area: casas com telhado, janelas e varandas, dois celeiros atravessaveis e praca com poco. Patio maior com conteineres detalhados e portico de carga. Rampas curvas de 4,4 m (antes 2,6 m). Bandeiras de pano que ondulam (`construcoes.gd`).

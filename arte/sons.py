@@ -134,8 +134,8 @@ def laco(f, ini, dur, emenda=0.25):
     return x[:n]
 
 for nome, f, ini, dur, pico in (("motor_tanque", "tank_mov.mp3", 1.0, 8.0, 0.8),
-                                ("motor_sedan", "sedan_mov.mp3", 3.75, 1.75, 0.8),
-                                ("motor_sedan_lento", "sedan_mov.mp3", 7.0, 1.3, 0.7),
+                                ("motor_sedan", "sedan_mov.mp3", 1.75, 1.9, 0.8),
+                                ("motor_sedan_lento", "sedan_mov.mp3", 4.0, 0.95, 0.7),
                                 ("motor_buggy", "buggy_mov.mp3", 5.0, 2.7, 0.8),
                                 ("motor_buggy_lento", "buggy_mov.mp3", 23.0, 2.5, 0.7)):
     salva(nome, laco(f, ini, dur), pico, 0.0)
