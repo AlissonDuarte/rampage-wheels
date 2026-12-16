@@ -141,14 +141,16 @@ Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
 
 ## Atributos por carro e mira (números a aprovar)
 
-| Carro | Máx. sem bônus | 0 a 70 km/h | Curva a 43 km/h (raio) | Dunas / lama | Perda por obstáculo | Proposta |
-|---|---|---|---|---|---|---|
-| Buggy | 125 km/h | 3,0 s | 12,2 m | 111 / 103 km/h | 26% | terreno irregular |
-| Mini Tanque | 111 km/h | 2,5 s | 10,2 m | 91 / 76 km/h | 8% | passa por cima |
-| Sedã | 121 km/h | 3,8 s | 13,2 m | 96 / 65 km/h | 35% | tiro preciso e estável |
-| Razor | 131 km/h | 2,8 s | 11,6 m | 100 / 61 km/h | 39% | curva fechada e drift |
+Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas situações); medido no asfalto plano:
 
-- Curvas (dono): Buggy e Mini Tanque são os que melhor viram, para encurralar Sedã e Razor, mais rápidos na reta.
+| Carro | Máxima | 0 a 70 km/h | Curva a 72 km/h |
+|---|---|---|---|
+| Razor | 131 km/h | 2,6 s | 86°/s |
+| Sedã | 127 km/h | 2,9 s | 74°/s |
+| Buggy | 122 km/h | 3,3 s | 79°/s |
+| Mini Tanque | 117 km/h | 3,1 s | 66°/s |
+
+- Terreno irregular e lama: o Buggy continua o mais rápido.
 - Água (dono): Sedã, Razor e Buggy ficam lentos (55%, 55% e 65% da máxima); o Tanque não sente.
 - Gelo e neve (dono): Sedã e Razor derrapam de traseira e ficam lentos (65% da máxima); Buggy e Tanque andam normal.
 - Os valores ficam em `FISICA` (`jogo/scripts/carro.gd`) e `DISPERSAO` (`jogo/scripts/mira.gd`).

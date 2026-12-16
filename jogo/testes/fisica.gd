@@ -187,5 +187,8 @@ func _comparar() -> void:
 	ver(t.obstaculo < minf(b.obstaculo, minf(s.obstaculo, r.obstaculo)) * 0.5, "tanque e o que menos perde em obstaculo")
 	ver(b.dunas > maxf(t.dunas, maxf(s.dunas, r.dunas)), "buggy e o mais rapido nas dunas")
 	ver(b.lama > maxf(t.lama, maxf(s.lama, r.lama)), "buggy e o mais rapido na lama")
-	ver(maxf(b.raio, t.raio) < minf(r.raio, s.raio), "buggy e tanque fazem curva mais fechada que razor e sedan")
-	ver(r.topo > maxf(b.topo, maxf(s.topo, t.topo)), "razor tem a maior velocidade")
+	# ordem pedida pelo dono, com diferencas pequenas
+	ver(r.raio < b.raio and b.raio < s.raio and s.raio < t.raio, "curva: razor, buggy, seda, tanque")
+	ver(r.topo > s.topo and s.topo > b.topo and b.topo > t.topo, "velocidade: razor, seda, buggy, tanque")
+	ver(r.arranque < s.arranque and s.arranque < t.arranque and t.arranque < b.arranque, "aceleracao: razor, seda, tanque, buggy")
+	ver(r.topo < t.topo * 1.2 and b.arranque < r.arranque * 1.4 and t.raio < r.raio * 1.35, "nenhum carro fica muito atras")

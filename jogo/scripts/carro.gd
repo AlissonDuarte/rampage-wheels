@@ -27,18 +27,18 @@ const TORQUE_MARCHA := [1.0, 0.93, 0.82, 0.72, 0.64, 0.57]
 # obstaculo = quanto perde ao passar por cima de coisas; curva = ganho de aderencia nas curvas;
 # agua e gelo = fracao da velocidade maxima ali (1 = nao e afetado); quem e afetado no gelo tambem derrapa
 const FISICA := {
-	"Buggy": {"mola": 2.3, "amort": 0.50, "vmax": 34.0, "arranque": 8.4, "mu": 1.55, "traseira": 0.55, "eixos": 2.4, "bitola": 1.9, "cg": 0.38, "frente": 0.50,
-		"curso": 1.2, "estab": 11.0, "inercia": 1.0, "drift": 0.4, "terreno": 0.25, "obstaculo": 0.75,
-		"curva": 1.35, "agua": 0.65, "gelo": 1.0},
-	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 28.0, "arranque": 10.5, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50,
+	"Buggy": {"mola": 2.3, "amort": 0.50, "vmax": 33.49, "arranque": 7.52, "mu": 1.55, "traseira": 0.55, "eixos": 2.4, "bitola": 1.9, "cg": 0.38, "frente": 0.50,
+		"curso": 1.00, "estab": 11.0, "inercia": 1.0, "drift": 0.4, "terreno": 0.25, "obstaculo": 0.75,
+		"curva": 1.16, "curva_agua": 1.35, "agua": 0.65, "gelo": 1.0},
+	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 29.41, "arranque": 8.08, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50,
 		"curso": 1.0, "estab": 7.0, "inercia": 1.0, "drift": 0.1, "terreno": 0.55, "obstaculo": 0.2,
-		"curva": 1.35, "agua": 1.0, "gelo": 1.0},
-	"Interceptador": {"mola": 1.8, "amort": 0.55, "vmax": 34.0, "arranque": 7.0, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48,
-		"curso": 1.0, "estab": 9.0, "inercia": 1.0, "drift": 0.2, "terreno": 1.0, "obstaculo": 1.0,
-		"curva": 1.0, "agua": 0.55, "gelo": 0.65},
-	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 36.0, "arranque": 9.0, "mu": 1.75, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50,
-		"curso": 1.45, "estab": 6.0, "inercia": 0.85, "drift": 1.0, "terreno": 1.15, "obstaculo": 1.1,
-		"curva": 1.0, "agua": 0.55, "gelo": 0.65},
+		"curva": 0.94, "agua": 1.0, "gelo": 1.0},
+	"Interceptador": {"mola": 1.8, "amort": 0.55, "vmax": 34.52, "arranque": 9.29, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48,
+		"curso": 1.14, "estab": 9.0, "inercia": 1.0, "drift": 0.2, "terreno": 1.0, "obstaculo": 1.0,
+		"curva": 1.45, "curva_agua": 1.0, "agua": 0.55, "gelo": 0.65},
+	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 35.71, "arranque": 9.60, "mu": 1.75, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50,
+		"curso": 1.49, "estab": 6.0, "inercia": 0.85, "drift": 1.0, "terreno": 1.15, "obstaculo": 1.1,
+		"curva": 1.33, "curva_agua": 1.0, "agua": 0.55, "gelo": 0.65},
 }
 const GRAVIDADE := 26.0
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
@@ -47,7 +47,7 @@ const Superficies := preload("res://scripts/superficies.gd")
 const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
-		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.98, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
 		"vida": 180.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 42.0, "intervalo": 0.45, "recarga": 3.2, "tiro_vel": 55.0, "alcance_tiro": 70.0,
 		"pentes": 2, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
@@ -58,7 +58,7 @@ const MODELOS := [
 		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
-		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.04, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
 		"vida": 250.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.42, -1.25)]},
 	# dentes = o bico crava no alvo e o faz derrapar (combate.gd, dentada); municao = decimos de segundo de fogo
@@ -792,7 +792,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	var imune := (na_agua or no_gelo) and lento_ali >= 1.0
 	if imune:
 		piso = Vector2(1.0, 9.0)
-	var ader_curva: float = 1.0 if escorrega else ADERENCIA_CURVA * float(f.curva)
+	var ader_curva: float = 1.0 if escorrega else ADERENCIA_CURVA * float(f.get("curva_agua", f.curva) if na_agua else f.curva)
 	var estab: float = float(f.estab) * (lerpf(1.0, 0.35, absf(_volante)) if escorrega else 1.0)
 
 	# chao ruim pesa conforme o carro: o buggy quase nao sente
@@ -862,7 +862,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 
 		if dados.esteira:
 			# lagartas: giro pela diferenca entre os lados, quase sem escorregar de lado
-			var giro_max := minf(2.8 * float(dados.giro), mu * ader_curva * G / maxf(absf(u), 1.0)) # rapido, abre a curva
+			var giro_max := minf(1.5 * float(dados.giro), mu * ader_curva * G / maxf(absf(u), 1.0)) # rapido, abre a curva
 			var alvo_giro: float = _volante * giro_max * (1.0 if u > -2.0 else -1.0)
 			_guinada = move_toward(_guinada, alvo_giro, 18.0 * h)
 			var acel_t := motor - freio * mu * G * sentido - subindo * G * 0.25
@@ -1206,6 +1206,12 @@ func _bater(delta: float, antes: Vector3) -> void:
 			continue
 		parede = Vector3(parede.x, 0.0, parede.z).normalized()
 		desliza -= parede * minf(desliza.dot(parede), 0.0)
+		encostou = true
+	# as vezes o motor para o carro num raspao sem listar a parede: ela so aparece aqui
+	if is_on_wall():
+		var encosto := get_wall_normal()
+		encosto = Vector3(encosto.x, 0.0, encosto.z).normalized()
+		desliza -= encosto * minf(desliza.dot(encosto), 0.0)
 		encostou = true
 	if encostou:
 		velocity.x = desliza.x * 0.99
