@@ -1,7 +1,7 @@
 ## Tiros, dano, explosoes e os carros-alvo de treino.
 extends Node3D
 
-const EXPLOSAO := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/ground/vfx_ground_explosion_01.tscn")
+const Explosao := preload("res://scripts/explosao.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
 const Destrocos := preload("res://scripts/destrocos.gd")
@@ -108,12 +108,10 @@ func batida(alvo: Node3D, velocidade: float) -> void:
 
 func explodir(pos: Vector3, tamanho: float) -> void:
 	som.distante("explosao", pos)
-	var e: Node3D = EXPLOSAO.instantiate()
-	e.one_shot = true
+	var e := Explosao.new()
+	e.tamanho = tamanho
 	e.position = pos
-	e.scale = Vector3.ONE * tamanho
 	add_child(e)
-	get_tree().create_timer(4.0).timeout.connect(e.queue_free)
 
 func _physics_process(delta: float) -> void:
 	_batida = maxf(_batida - delta, 0.0)
