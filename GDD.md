@@ -168,3 +168,10 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 - Início: Jogar (partida contra 4 bots médios com o carro equipado), Garagem, controles; na partida, Esc ou "II MENU" volta ao menu.
 - Garagem: escolher e equipar o carro (salvo no aparelho), arrastar para girar.
 - Ainda mostram "em breve": criar e entrar em sala (falta o online), loja, passe, moedas, pilotos e skins. Tela de preparação da sala não foi feita.
+
+## Aviso de dano na tela (dono)
+
+- Arco curvo na direção de quem atingiu; no máximo 3, e rajada do mesmo inimigo não pisca a cada bala.
+- Cor pela saúde que resta: verde (mais de 65%), amarelo (cerca de 50%), vermelho (menos de 25%), com transição. De perto, arco mais grosso e comprido.
+- Borda de fogo só com dano muito alto em pouco tempo (perto de 1/8 da vida) ou contínuo; puxa para o laranja no lança-chamas.
+- `jogo/scripts/dano_tela.gd` e `jogo/shaders/dano.gdshader` (números a aprovar).

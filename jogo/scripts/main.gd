@@ -10,6 +10,7 @@ const Combate := preload("res://scripts/combate.gd")
 const Mira := preload("res://scripts/mira.gd")
 const Perfil := preload("res://scripts/perfil.gd")
 const Pausa := preload("res://scripts/pausa.gd")
+const DanoTela := preload("res://scripts/dano_tela.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -77,6 +78,12 @@ func _acoes() -> void:
 func _interface() -> void:
 	var tela := CanvasLayer.new()
 	add_child(tela)
+	var dano := DanoTela.new() # primeiro: o painel e o minimapa ficam por cima
+	dano.name = "Dano"
+	dano.carro = carro
+	dano.camera = camera
+	combate.atingido.connect(dano.atingido)
+	tela.add_child(dano)
 	var painel := Painel.new()
 	painel.name = "Painel"
 	painel.carro = carro

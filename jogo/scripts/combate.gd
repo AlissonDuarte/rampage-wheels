@@ -1,6 +1,7 @@
 ## Tiros, dano, explosoes e os carros-alvo de treino.
 extends Node3D
 
+signal atingido(autor: Node3D, dano: float) # o carro do jogador levou dano de alguem
 const Explosao := preload("res://scripts/explosao.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
@@ -141,6 +142,8 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
 	metricas.dano(autor, alvo, real)
+	if alvo == carro and real > 0.0:
+		atingido.emit(autor, real)
 	for c in [autor, alvo]: # nitro enche para quem bate e para quem apanha
 		if not c is Inimigo:
 			c.nitro = minf(c.nitro + real * nitro, 100.0)
