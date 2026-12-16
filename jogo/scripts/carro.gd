@@ -57,7 +57,7 @@ const MODELOS := [
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.9, "acel": 0.55, "giro": 0.95, "alcance": 3.4,
 		"vida": 300.0, "arma": "espingarda", "municao": 4, "reserva": 40, "dano": 4.5, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
-		"pentes": 2, "alterna": true, "bocas": [Vector3(-1.28, 1.22, -2.01), Vector3(1.6, 1.2, -1.37)]},
+		"pentes": 2, "alterna": true, "contra_fogo": 0.75, "bocas": [Vector3(-1.28, 1.22, -2.01), Vector3(1.6, 1.2, -1.37)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.51, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.25, 0.56, 2.45), Vector3(0.25, 0.56, 2.45)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.04, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
@@ -67,7 +67,7 @@ const MODELOS := [
 	{"nome": "Razor", "cena": preload("res://modelos/razor.glb"), "raio_roda": 0.54, "raio_corpo": 1.1, "comprimento": 5.4,
 		"fogo": [Vector3(-1.04, 2.01, 1.54), Vector3(1.04, 2.01, 1.54)], "largura_fogo": 0.2, "camera": Vector2(9.6, 3.6),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
-		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 13.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
+		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 9.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py

@@ -83,7 +83,7 @@ func _rodar() -> void:
 		Input.action_release("atirar")
 		print("fogo a %4.1f m do centro: %.0f de dano em 1 s" % [d, antes - alvo.vida])
 		if d == 4.0:
-			ver(antes - alvo.vida > 110, "queima muito de perto")
+			ver(antes - alvo.vida > 75 and antes - alvo.vida < 110, "queima forte de perto, sem derreter o alvo")
 		if d == 14.0:
 			ver(antes == alvo.vida, "nao alcanca de longe")
 		await passos(20)

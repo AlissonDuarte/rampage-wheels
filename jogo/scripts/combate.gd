@@ -229,7 +229,8 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 		var bate := get_world_3d().direct_space_state.intersect_ray(_consulta)
 		if bate and bate.collider != alvo and not inimigos.has(bate.collider):
 			continue
-		causar(alvo, dano_a("chama", dano, perto), autor, NITRO_POR_FOGO)
+		var blindagem: float = alvo.MODELOS[alvo.modelo].get("contra_fogo", 1.0) if alvo.get("modelo") != null else 1.0
+		causar(alvo, dano_a("chama", dano, perto) * blindagem, autor, NITRO_POR_FOGO)
 		_arder(alvo)
 		acertou = true
 	if acertou:
