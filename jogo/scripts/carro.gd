@@ -9,20 +9,34 @@ const GRAVIDADE := 26.0
 const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
-		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4},
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
+		"vida": 90.0, "arma": "missil", "municao": 4, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "mira": 180.0},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
-		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4},
+		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4,
+		"vida": 220.0, "arma": "canhao", "municao": 6, "dano": 45.0, "intervalo": 1.3, "recarga": 4.5, "tiro_vel": 95.0, "mira": 180.0},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
-		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8},
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8,
+		"vida": 140.0, "arma": "metralha", "municao": 60, "dano": 4.0, "intervalo": 0.09, "recarga": 2.8, "tiro_vel": 160.0, "mira": 30.0},
 ]
 # caminho da esteira em (frente, altura); igual ao de arte/tanque.py
 const BITOLA := 1.55
 const PASSO := 0.255
 
 var velocidade := 0.0
+var vida := 0.0
+var municao := 0
+var nitro := 0.0 # 0..100, enche causando ou levando dano
+var usando_nitro := false
+var recarregando := 0.0 # segundos que faltam
+var morto := false
+var renasce := 0.0
+var combate: Node3D
+var _cadencia := 0.0
+var _cano := 0
+var _torre: Node3D
 var modelo := 0
 var _colisao := CollisionShape3D.new()
 var arena: Node3D
@@ -70,6 +84,16 @@ func _montar() -> void:
 	forma.height = dados.comprimento
 	_colisao.shape = forma
 	_colisao.position.y = dados.raio_corpo
+	_torre = no.find_child("torre", true, false)
+	vida = dados.vida
+	municao = dados.municao
+	recarregando = 0.0
+	nitro = 0.0
+	# o cupe nao traz armas no modelo: duas metralhadoras no capo
+	if dados.arma == "metralha":
+		for x in [-0.5, 0.5]:
+			Formas.cilindro(_visual, 0.09, 0.09, 1.0, Formas.mat(Color("2b2e33"), 0.5), Vector3(x, 1.6, -1.55), Vector3(PI * 0.5, 0, 0), 8)
+			Formas.caixa(_visual, Vector3(0.24, 0.2, 0.5), Formas.mat(Color("4a4e54"), 0.5), Vector3(x, 1.54, -1.1))
 	# fogo dos escapamentos, so aparece no turbo
 	for boca in dados.fogo:
 		for d in [[Color("ff8a1f"), 1.0, 1.5], [Color("fff2b0"), 0.5, 0.85]]:
@@ -130,6 +154,68 @@ func acelerar_turbo() -> void:
 		velocity.z = frente.z * velocidade
 	turbo = 2.0
 
+func centro() -> Vector3:
+	return global_position + Vector3(0, MODELOS[modelo].raio_corpo, 0)
+
+## Turbo da pista ou nitro da barra.
+func acelerado() -> bool:
+	return turbo > 0.0 or usando_nitro
+
+func receber(dano: float) -> void:
+	vida -= dano
+	if vida <= 0.0:
+		vida = 0.0
+		morto = true
+		renasce = combate.RENASCE
+		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4)
+		_visual.visible = false
+		turbo = 0.0
+
+func _renascer() -> void:
+	morto = false
+	_visual.visible = true
+	vida = MODELOS[modelo].vida
+	municao = MODELOS[modelo].municao
+	recarregando = 0.0
+	nitro = 0.0
+	global_transform = partida
+	velocity = Vector3.ZERO
+	velocidade = 0.0
+
+## Atirador: a torre segue o alvo mais proximo; sem torre, so vale o que esta na frente.
+func _armas(delta: float) -> void:
+	var dados: Dictionary = MODELOS[modelo]
+	_cadencia = maxf(_cadencia - delta, 0.0)
+	if recarregando > 0.0:
+		recarregando -= delta
+		if recarregando <= 0.0:
+			municao = dados.municao
+	var frente := -global_transform.basis.z
+	var alvo: Node3D = combate.alvo_para(centro(), frente, 70.0, dados.mira)
+	var gira: bool = _torre != null and dados.mira > 90.0
+	if gira:
+		var angulo := 0.0
+		if alvo:
+			var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
+			angulo = atan2(-local.x, -local.z)
+		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
+	if not Input.is_action_pressed("atirar") or _cadencia > 0.0 or recarregando > 0.0 or municao <= 0:
+		return
+	_cadencia = dados.intervalo
+	municao -= 1
+	var mira := frente
+	var boca: Vector3
+	if gira:
+		mira = -(_visual.global_basis * Basis(Vector3.UP, _torre.rotation.y)).z
+		boca = _torre.global_position + mira * (2.7 if dados.arma == "canhao" else 1.2) + Vector3(0, 0.35, 0)
+	else:
+		_cano = 1 - _cano
+		boca = _visual.global_transform * Vector3(-0.5 if _cano == 0 else 0.5, 1.6, -2.15)
+	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else mira
+	combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
+	if municao <= 0:
+		recarregando = dados.recarga
+
 ## Plataforma de mola.
 func lancar(forca: float) -> void:
 	_lancamento = forca
@@ -141,6 +227,17 @@ func _physics_process(delta: float) -> void:
 	var chao := is_on_floor()
 	var frente := -global_transform.basis.z
 	var dados: Dictionary = MODELOS[modelo]
+	if morto:
+		renasce -= delta
+		velocity = Vector3.ZERO
+		velocidade = 0.0
+		usando_nitro = false
+		if renasce <= 0.0:
+			_renascer()
+		return
+	usando_nitro = Input.is_action_pressed("nitro") and nitro > 0.0 and chao
+	if usando_nitro:
+		nitro = maxf(nitro - 30.0 * delta, 0.0)
 
 	var piso: Vector2 = arena.terreno_em(global_position)
 	turbo = maxf(turbo - delta, 0.0)
@@ -152,6 +249,9 @@ func _physics_process(delta: float) -> void:
 		if turbo > 0.0:
 			alvo = 42.0 * dados.vel
 			taxa = 60.0
+		if usando_nitro:
+			alvo = 44.0 * dados.vel
+			taxa = 45.0
 		velocidade = move_toward(velocidade, alvo, taxa * dados.acel * delta)
 	var fator := clampf(velocidade / 7.0, -1.0, 1.0)
 	if dados.esteira and velocidade > -2.0:
@@ -171,8 +271,14 @@ func _physics_process(delta: float) -> void:
 		_no_chao = false
 	elif velocity.y <= 0.0:
 		floor_snap_length = 0.45
+	var impacto := absf(velocidade)
 	move_and_slide()
 	arena.interagir(self)
+	for i in get_slide_collision_count():
+		var quem := get_slide_collision(i).get_collider()
+		if combate.inimigos.has(quem):
+			combate.batida(quem, impacto)
+	_armas(delta)
 
 	if is_on_wall():
 		velocidade = move_toward(velocidade, get_real_velocity().dot(frente), 60.0 * delta)
@@ -187,7 +293,7 @@ func _physics_process(delta: float) -> void:
 	var alvo_base := Basis(lado, cima, lado.cross(cima))
 	_visual.global_basis = _visual.global_basis.orthonormalized().slerp(alvo_base.orthonormalized(), 1.0 - exp(-10.0 * delta))
 	for chama in _chamas:
-		chama.visible = turbo > 0.0
+		chama.visible = acelerado()
 		chama.scale = Vector3(1.0, randf_range(0.75, 1.35), 1.0)
 	_giro_roda = fposmod(_giro_roda - velocidade * delta / float(MODELOS[modelo].raio_roda), TAU)
 	_esterco = lerpf(_esterco, -giro * 0.45, 1.0 - exp(-10.0 * delta))

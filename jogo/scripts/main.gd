@@ -4,9 +4,11 @@ extends Node3D
 const Carro := preload("res://scripts/carro.gd")
 const Painel := preload("res://scripts/painel.gd")
 const Controles := preload("res://scripts/controles.gd")
+const Combate := preload("res://scripts/combate.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
+var combate := Combate.new()
 var camera := Camera3D.new()
 var _camera_livre := false
 var _ponto := Polygon2D.new()
@@ -17,6 +19,10 @@ func _ready() -> void:
 	carro = Carro.new()
 	carro.arena = arena
 	carro.transform = arena.pontos_de_partida()[0]
+	combate.carro = carro
+	combate.arena = arena
+	carro.combate = combate
+	add_child(combate)
 	add_child(carro)
 	camera.fov = 68.0
 	camera.far = 1100.0
@@ -24,6 +30,9 @@ func _ready() -> void:
 	camera.current = true
 	_seguir(1.0, true)
 	_interface()
+	# os testes de direcao rodam sem alvos no caminho
+	if not "--captura" in OS.get_cmdline_user_args():
+		combate.criar_alvos()
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
@@ -33,6 +42,7 @@ func _acoes() -> void:
 		"acelerar": [KEY_W, KEY_UP], "frear": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
 		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R], "trocar": [KEY_C],
+		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT],
 	}
 	for nome in mapa:
 		if not InputMap.has_action(nome):
@@ -48,6 +58,8 @@ func _interface() -> void:
 	var painel := Painel.new()
 	painel.name = "Painel"
 	painel.carro = carro
+	painel.combate = combate
+	painel.camera = camera
 	tela.add_child(painel)
 	_mapa.texture = ImageTexture.create_from_image(arena.imagem_mapa())
 	_mapa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -89,7 +101,7 @@ func _seguir(delta: float, imediato: bool) -> void:
 	camera.global_position = alvo if imediato else camera.global_position.lerp(alvo, 1.0 - exp(-7.0 * delta))
 	camera.look_at(olhar + frente * 6.0)
 	# no turbo a lente abre, o que aumenta a sensacao de velocidade
-	camera.fov = lerpf(camera.fov, 86.0 if carro.turbo > 0.0 else 68.0, 1.0 - exp(-6.0 * delta))
+	camera.fov = lerpf(camera.fov, 86.0 if carro.acelerado() else 68.0, 1.0 - exp(-6.0 * delta))
 
 ## Fotos de conferencia + teste rapido de direcao. Uso: godot --path . -- --captura
 func _capturar() -> void:
@@ -252,7 +264,57 @@ func _capturar() -> void:
 	for i in 240:
 		await get_tree().process_frame
 	print("fps=", Engine.get_frames_per_second(), " desenhos=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangulos=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	await _testar_combate(pasta)
 	get_tree().quit()
+
+## Atira com os tres carros, confere dano, nitro, explosoes e renascimento.
+func _testar_combate(pasta: String) -> void:
+	var foto := func(nome: String) -> void:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+	for vez in 3:
+		combate.remover_alvos()
+		carro.global_transform = arena.pontos_de_partida()[0]
+		carro.velocity = Vector3.ZERO
+		carro.velocidade = 0.0
+		carro._renascer()
+		combate.criar_alvos()
+		_seguir(1.0, true)
+		var alvo: Node3D = combate.inimigos[0]
+		for i in 30:
+			await get_tree().physics_frame
+		Input.action_press("atirar")
+		var fotos := 0
+		for i in 900:
+			await get_tree().physics_frame
+			if i == 40:
+				await foto.call("21_combate_%d" % vez)
+			if alvo.morto and fotos == 0:
+				fotos = 1
+				for k in 18:
+					await get_tree().physics_frame
+				await foto.call("22_explosao_%d" % vez)
+				break
+		Input.action_release("atirar")
+		print("combate ", carro.MODELOS[carro.modelo].nome, ": alvo destruido=", alvo.morto, " vida=", carro.vida, " municao=", carro.municao, " nitro=%.0f" % carro.nitro)
+		if vez == 0:
+			var antes: float = carro.nitro
+			Input.action_press("nitro")
+			Input.action_press("acelerar")
+			for i in 60:
+				await get_tree().physics_frame
+			Input.action_release("nitro")
+			Input.action_release("acelerar")
+			print("nitro usado: de %.0f para %.0f, vel=%.1f" % [antes, carro.nitro, carro.velocidade])
+		if vez == 2:
+			carro.receber(9999.0)
+			for i in 18:
+				await get_tree().physics_frame
+			await foto.call("23_jogador_destruido")
+			for i in 330:
+				await get_tree().physics_frame
+			print("renasceu=", not carro.morto, " vida=", carro.vida, " alvo renasceu=", not alvo.morto)
+		carro.trocar_modelo()
 
 func _trajeto(nome: String, pos: Vector3, giro: float, segundos: float) -> void:
 	carro.global_transform = Transform3D(Basis(Vector3.UP, giro), pos)

@@ -5,11 +5,13 @@ extends Control
 const CURSO_DIRECAO := 90.0 # pixels de deslize para virar tudo
 # nome da acao, deslocamento do centro da tela, altura a partir de baixo, raio, cor, rotulo
 const BOTOES := [
-	["derrapar", -214.0, 50.0, 32.0, Color("ffc21f"), "DRIFT"],
-	["frear", -130.0, 68.0, 42.0, Color("ff5a4d"), "FREIO/RÉ"],
-	["acelerar", 134.0, 72.0, 48.0, Color("3ee07a"), "ACELERA"],
-	["reiniciar", 222.0, 50.0, 32.0, Color("9fc8ff"), "BASE"],
-	["trocar", 296.0, 50.0, 32.0, Color("c9a2ff"), "CARRO"],
+	["derrapar", -240.0, 50.0, 32.0, Color("ffc21f"), "DRIFT"],
+	["frear", -156.0, 68.0, 42.0, Color("ff5a4d"), "FREIO/RÉ"],
+	["acelerar", 162.0, 72.0, 48.0, Color("3ee07a"), "ACELERA"],
+	["reiniciar", 250.0, 50.0, 32.0, Color("9fc8ff"), "BASE"],
+	["trocar", 324.0, 50.0, 32.0, Color("c9a2ff"), "CARRO"],
+	["nitro", -184.0, 166.0, 38.0, Color("35e0ff"), "NITRO"],
+	["atirar", 196.0, 176.0, 46.0, Color("ff8a1f"), "ATIRAR"],
 ]
 
 var _dedos := {} # id do toque -> nome da acao, ou "direcao"
@@ -115,6 +117,12 @@ func _icone(nome: String, c: Vector2, t: float, cor: Color) -> void:
 				var sentido: float = d[1]
 				draw_line(c + Vector2(-t, y), c + Vector2(t, y), cor, w, true)
 				draw_polyline(PackedVector2Array([c + Vector2(sentido * t * 0.4, y - t * 0.45), c + Vector2(sentido * t, y), c + Vector2(sentido * t * 0.4, y + t * 0.45)]), cor, w, true)
+		"atirar": # mira
+			draw_arc(c, t * 0.8, 0, TAU, 24, cor, w * 0.8, true)
+			for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
+				draw_line(c + d * t * 0.45, c + d * t * 1.2, cor, w * 0.8, true)
+		"nitro": # raio
+			draw_colored_polygon(PackedVector2Array([c + Vector2(t * 0.2, -t), c + Vector2(-t * 0.6, t * 0.15), c + Vector2(-t * 0.05, t * 0.15), c + Vector2(-t * 0.2, t), c + Vector2(t * 0.6, -t * 0.15), c + Vector2(t * 0.05, -t * 0.15)]), cor)
 		"reiniciar": # casa
 			draw_polyline(PackedVector2Array([c + Vector2(-t, 0), c + Vector2(0, -t), c + Vector2(t, 0)]), cor, w, true)
 			draw_rect(Rect2(c + Vector2(-t * 0.6, 0), Vector2(t * 1.2, t * 0.8)), cor, false, w)
