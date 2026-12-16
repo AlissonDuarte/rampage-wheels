@@ -38,6 +38,31 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Secret $v ausente."; exit 1; }
           done
 
+      # Falha em 1 min, e sem mostrar valor nenhum, se o repo de certificados nao abrir.
+      - name: Conferir repositorio de certificados
+        run: |
+          case "$MATCH_GIT_URL" in
+            https://*) ;;
+            *) echo "::error::MATCH_GIT_URL precisa comecar com https://"; exit 1 ;;
+          esac
+          AUTH=$(printf %s "$MATCH_GIT_BASIC_AUTHORIZATION" | tr -d '[:space:]')
+          echo "::add-mask::$AUTH"
+          [ "$AUTH" = "$MATCH_GIT_BASIC_AUTHORIZATION" ] || echo "::warning::MATCH_GIT_BASIC_AUTHORIZATION tinha espaco ou quebra de linha; removido."
+          DECOD=$(printf %s "$AUTH" | base64 -d 2>/dev/null | tr -d '\r\n') || true
+          case "$DECOD" in
+            *:*) ;;
+            *) echo "::error::MATCH_GIT_BASIC_AUTHORIZATION nao e o base64 de usuario:token"; exit 1 ;;
+          esac
+          AUTH=$(printf %s "$DECOD" | base64 | tr -d '\n')
+          echo "::add-mask::$AUTH"
+          URL=$(printf %s "$MATCH_GIT_URL" | tr -d '[:space:]')
+          echo "::add-mask::$URL"
+          cd "$RUNNER_TEMP"
+          GIT_TERMINAL_PROMPT=0 git -c "http.extraheader=Authorization: Basic $AUTH" ls-remote "$URL" >/dev/null \
+            || { echo "::error::Sem acesso ao repositorio de certificados: confira o endereco, o token (validade e permissao Contents) e o usuario."; exit 1; }
+          # repassa os valores limpos para o fastlane
+          { echo "MATCH_AUTH_LIMPO=$AUTH"; echo "MATCH_URL_LIMPA=$URL"; } >> "$GITHUB_ENV"
+
       - name: Selecionar Xcode 26+
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
@@ -81,7 +106,8 @@ jobs:
           bundler-cache: true
 
       - name: Assinar, compilar e enviar ao TestFlight
-        run: bundle exec fastlane ios beta
+        run: |
+          MATCH_GIT_BASIC_AUTHORIZATION="$MATCH_AUTH_LIMPO" MATCH_GIT_URL="$MATCH_URL_LIMPA" bundle exec fastlane ios beta
 
       - uses: actions/upload-artifact@v4
         if: always()
