@@ -57,3 +57,16 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 ## Em aberto
 - Testar em celular real (exportação Android ainda não configurada).
 - Nome definitivo (muito parecido com "Crash of Cars", da Not Doppler).
+
+## Combate (teste atual; números são sugestão a aprovar)
+| Veículo | Vida | Arma | Munição | Dano | Recarga |
+|---|---|---|---|---|---|
+| Buggy | 90 | mísseis teleguiados | 4 | 28 | 4,5 s |
+| Tanque | 220 | canhão | 6 | 45 | 4,5 s |
+| Interceptador | 140 | metralhadoras no capô | 60 | 4 | 2,8 s |
+
+- Painel visível para os dois: velocímetro, vida, munição e nitro.
+- Nitro (dono): enche ao causar ou levar dano (hoje 0,7 por ponto de dano); gasta 30 por segundo.
+- Explosão com ExplosionFXFree (dono); volta à base em 5 s.
+- Batida forte machuca os dois, mais quem é atingido.
+- Os carros-alvo ficam parados: servem só para testar o combate.
