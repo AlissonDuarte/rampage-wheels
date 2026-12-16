@@ -93,3 +93,8 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Região de neve (leste, no lugar do salar): pinheiros, pedras e montes nevados, lago congelado, cristais, bonecos, iglu e neve caindo. O chão escorrega.
 - Subterrâneo (quadrante nordeste): câmara com colunas, 4 rampas de acesso e um corredor em laço, pouca luz. Há um carro-alvo de tocaia.
 - Ao explodir, o carro se desfaz em peças que voam, quicam e somem em 2 s depois de tocar o chão.
+
+## Plantas e sons de pacotes
+
+- Selva: samambaias, ervas, capins, trevos, flores, sumagre e cipós do `psx-plants_v1.0` (DanglingBat). Deserto: `free-desert-plant-3d-low-poly-models` (CraftPix). Os arquivos não podem ser redistribuídos soltos (ex.: repositório público).
+- Armas: sedã usa `machine_gun_sound_v2`, tanque `SHOTGUN`, buggy `RPG` (lançamento e explosão do foguete).

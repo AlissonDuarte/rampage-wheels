@@ -65,23 +65,31 @@ def eco(x, dur, corte):
 
 os.makedirs(SAIDA, exist_ok=True)
 
-# espingarda pesada do tanque
-for i, (f, q) in enumerate([("Mossberg/N_30P.wav", 1.7), ("Nova/O_21P.wav", 0.43), ("Model 12/K_22P.wav", 0.84)], 1):
-    s = soma(0.9, (0, disparo(f, q, 0.9, 1.18), 1.0), (0, pancada(0.35, 150, 45, 13), 0.8))
-    salva(f"escopeta_{i}", np.tanh(s * 1.6))
-salva("escopeta_longe", eco(s, 1.8, 900), 0.8, 0.2)
-# metralhadora do sedan: tiros curtos para aguentar 20 por segundo
-for i, (f, q) in enumerate([("PPSh/P_30P.wav", 0.97), ("PPSh/P_30P.wav", 4.39), ("AR-15/D_32P.wav", 0.7), ("PPSh/P_32P.wav", 0.8)], 1):
-    s = soma(0.28, (0, disparo(f, q, 0.28), 1.0), (0, pancada(0.12, 220, 90, 30), 0.35))
-    salva(f"metralha_{i}", np.tanh(s * 1.4), 0.85)
+# Armas: gravacoes entregues pelo dono do projeto (audio_fonte/dono/)
+def trecho(f, ini, dur, cauda=0.12):
+    x = le(os.path.join("dono", f))[int(ini * SR): int((ini + dur) * SR)].copy()
+    n = min(int(cauda * SR), len(x))
+    x[-n:] *= np.linspace(1, 0, n)
+    return norm(x)
+
+s = trecho("SHOTGUN.mp3", 0.19, 1.5, 0.3)  # tanque
+for i in (1, 2, 3):
+    salva(f"escopeta_{i}", s)
+salva("escopeta_longe", eco(s, 2.0, 900), 0.8, 0.2)
+# sedan: a rajada e cortada em tiros soltos, um para cada bala do jogo
+for i, ini in enumerate((0.045, 0.145, 0.265, 0.395), 1):
+    s = trecho("machine_gun_sound_v2.mp3", ini, 0.24, 0.1)
+    salva(f"metralha_{i}", s, 0.85)
 salva("metralha_longe", eco(s, 1.1, 1300), 0.7, 0.2)
 
-# lanca-foguetes, voo e explosoes
-tt = t(1.1)
-sopro = filtro(ruido(1.1), [250, 3500], "band") * np.minimum(tt / 0.02, 1) * np.exp(-tt * 3.2)
-s = soma(1.1, (0, norm(sopro), 0.9), (0, pancada(0.5, 180, 50, 9), 0.8), (0, filtro(ruido(0.05), 2000, "high"), 0.3))
-salva("foguete_tiro", np.tanh(s * 1.5))
+# buggy: o mesmo arquivo traz o disparo (comeco) e a explosao do foguete (depois de 1,7 s)
+s = trecho("RPG.mp3", 0.22, 1.4, 0.35)
+salva("foguete_tiro", s)
 salva("foguete_longe", eco(s, 1.8, 1100), 0.75, 0.2)
+s = trecho("RPG.mp3", 1.68, 2.3, 0.5)
+salva("foguete_explode", s, 0.95)
+salva("foguete_explode_longe", eco(s, 3.0, 600), 0.85, 0.4)
+
 voo = filtro(ruido(1.2), [500, 2600], "band") * (1 + 0.25 * np.sin(2 * np.pi * 30 * t(1.2)))
 n = int(0.2 * SR)  # emenda o fim no comeco para repetir sem estalo
 voo[:n] = voo[:n] * np.linspace(0, 1, n) + voo[-n:] * np.linspace(1, 0, n)

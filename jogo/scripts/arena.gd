@@ -335,7 +335,7 @@ func _cacto(pos: Vector3, s: float) -> void:
 ## Areas verdes densas: capim por todo lado, moitas, samambaias, palmeiras e arvores.
 func _verde() -> void:
 	var movel := OS.has_feature("mobile")
-	var passo := 2.6 if movel else 1.75
+	var passo := 2.7 if movel else 1.85
 	var x := -285.0
 	while x < 40.0:
 		var z := -20.0
@@ -362,16 +362,17 @@ func _verde() -> void:
 				nome = "flor"
 			_veg.plantar(nome, Vector3(p.x, y - 0.05, p.y), _rng.randf_range(0.75, 1.35))
 		x += passo
+	_sub_bosque(movel)
 	var postos: Array[Vector2] = []
 	for tentativa in 2600:
-		if postos.size() >= 170:
+		if postos.size() >= 210:
 			break
 		var p := Vector2(_rng.randf_range(-270.0, 0.0), _rng.randf_range(0.0, 275.0))
 		if Relevo.verde(p) < 0.6 or p.length() > 275.0 or Relevo.estrada(p) < 5.0 or Relevo.rio(p) < 10.0 or p.distance_to(LAGOA) < 17.0:
 			continue
 		var livre_aqui := true
 		for q in postos:
-			if p.distance_to(q) < 7.5:
+			if p.distance_to(q) < 7.0:
 				livre_aqui = false
 				break
 		if not livre_aqui:
@@ -382,9 +383,75 @@ func _verde() -> void:
 		_veg.plantar("arvore" if postos.size() % 3 == 0 else "palmeira", Vector3(p.x, y, p.y), s)
 		Formas.corpo(self, Formas.forma_cilindro(0.4 * s, 6.0), Vector3(p.x, y + 3.0, p.y))
 		marca(p, 2.5, Color("3f8a4c"))
+		if postos.size() % 4 == 1: # cipo pendurado na copa ou subindo o tronco
+			var giro := _rng.randf() * TAU
+			var fora := Vector3(sin(giro), 0, cos(giro)) * (0.45 * s)
+			_veg.plantar("cipo", Vector3(p.x, y + _rng.randf_range(2.6, 4.2) * s, p.y) + fora, s * 0.9, giro)
+
+## Camada de baixo da selva com as plantas do pacote: samambaias, ervas, flores e trevos.
+func _sub_bosque(movel: bool) -> void:
+	# [nome, chance, escala minima, escala maxima]
+	var especies := [["mato", 0.26, 1.2, 1.9], ["mato_alto", 0.16, 1.1, 1.7], ["samambaia_g", 0.2, 1.0, 2.0],
+		["erva", 0.11, 1.2, 2.2], ["trevo", 0.1, 0.9, 1.4], ["aster", 0.07, 1.0, 1.7],
+		["vara_ouro", 0.06, 1.1, 1.7], ["sumagre", 0.04, 1.8, 3.2]]
+	var passo := 4.0 if movel else 2.6
+	var x := -285.0
+	while x < 40.0:
+		var z := -20.0
+		while z < 285.0:
+			var p := Vector2(x + _rng.randf_range(-1.2, 1.2), z + _rng.randf_range(-1.2, 1.2))
+			z += passo
+			if Relevo.verde(p) < 0.45 or p.length() > 280.0 or Relevo.estrada(p) < 1.5:
+				continue
+			var y := altura(p.x, p.y)
+			if y < -0.2:
+				continue
+			var sorte := _rng.randf()
+			for e in especies:
+				sorte -= e[1]
+				if sorte <= 0.0:
+					_veg.plantar(e[0], Vector3(p.x, y - 0.03, p.y), _rng.randf_range(e[2], e[3]))
+					break
+		x += passo
+
+func _ponto_de_deserto(p: Vector2) -> bool:
+	if p.length() > 272.0 or p.length() < 22.0 or Relevo.estrada(p) < 3.0 or Relevo.rio(p) < 14.0 or Relevo.verde(p) > 0.15:
+		return false
+	for d in [[Relevo.NEVE, 86.0], [Relevo.LAMA, 36.0], [Relevo.CIDADE, 40.0], [Relevo.PATIO, 42.0], [LAGOA, 20.0]]:
+		if p.distance_to(d[0]) < d[1]:
+			return false
+	for q in Relevo.PARTIDAS:
+		if p.distance_to(q) < 14.0:
+			return false
+	return not Tuneis.AREA.has_point(p) and altura(p.x, p.y) < 3.0
+
+## Deserto: moitas de plantas secas (uma grande cercada de miudas) e capim dourado solto.
+func _deserto() -> void:
+	var movel := OS.has_feature("mobile")
+	var grupos: Array[Vector2] = []
+	var meta := 260 if movel else 470
+	for tentativa in 6000:
+		if grupos.size() >= meta:
+			break
+		var p := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 272.0
+		if not _ponto_de_deserto(p):
+			continue
+		grupos.append(p)
+		_veg.plantar("cacto_g", Vector3(p.x, altura(p.x, p.y) - 0.04, p.y), _rng.randf_range(1.2, 2.2))
+		for i in _rng.randi_range(3, 7):
+			var q := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.2, 5.0)
+			if not _ponto_de_deserto(q):
+				continue
+			var seco := _rng.randf() < 0.45
+			_veg.plantar("mato_seco" if seco else "cacto_p", Vector3(q.x, altura(q.x, q.y) - 0.03, q.y), _rng.randf_range(0.8, 1.4) if seco else _rng.randf_range(1.2, 2.3))
+	for i in (900 if movel else 2200):
+		var p := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 272.0
+		if _ponto_de_deserto(p):
+			_veg.plantar("mato_seco", Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), _rng.randf_range(0.5, 1.0))
 
 func _vegetacao() -> void:
 	_verde()
+	_deserto()
 	for d in [[Vector2(-50, 26), 9.0], [Vector2(-38, 17), 7.5], [Vector2(-27, 45), 8.0], [Vector2(-43, 45), 6.5], [Vector2(94, 36), 10.0], [Vector2(-92, -36), 9.0], [Vector2(36, 92), 8.5], [Vector2(-62, 80), 10.0], [Vector2(80, -62), 9.0]]:
 		var p: Vector2 = d[0]
 		_veg.plantar("palmeira", Vector3(p.x, altura(p.x, p.y) - 0.1, p.y), d[1] / 8.0)

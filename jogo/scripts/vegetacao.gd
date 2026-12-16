@@ -1,7 +1,7 @@
 ## Plantas modeladas por codigo (folha por folha) e plantadas em MultiMesh, por blocos.
 extends RefCounted
 
-const BLOCO := 48.0
+const BLOCO := 64.0
 
 var _pai: Node3D
 var _rng := RandomNumberGenerator.new()
@@ -9,6 +9,7 @@ var _modelos := {} # nome -> Array[ArrayMesh]
 var _lotes := {} # [malha, bloco] -> Array[Transform3D]
 var _alcance := {} # malha -> distancia maxima de desenho (0 = sempre)
 var _mat := ShaderMaterial.new()
+var _proprios := {} # malha de pacote -> material dela
 
 func _init(pai: Node3D) -> void:
 	_pai = pai
@@ -24,6 +25,7 @@ func _init(pai: Node3D) -> void:
 		_add("capim_seco", _capim(Color("7a6a34"), Color("d9c47a"), 0.7), 90.0)
 		_add("junco", _capim(Color("3b5e2c"), Color("8fae4e"), 2.2), 110.0)
 	_add("flor", _flores(), 70.0)
+	_pacotes()
 
 func _add(nome: String, malha: ArrayMesh, alcance: float) -> void:
 	if not _modelos.has(nome):
@@ -33,9 +35,11 @@ func _add(nome: String, malha: ArrayMesh, alcance: float) -> void:
 
 func plantar(nome: String, pos: Vector3, escala := 1.0, giro := -1.0) -> void:
 	var lista: Array = _modelos[nome]
-	var malha: ArrayMesh = lista[_rng.randi() % lista.size()]
+	# poucas variacoes por bloco: menos desenhos, sem parecer repetido no mapa
+	var b := Vector2i(floori(pos.x / BLOCO), floori(pos.z / BLOCO))
+	var malha: ArrayMesh = lista[posmod(b.x * 7 + b.y * 13 + _rng.randi() % 3, lista.size())]
 	var g := _rng.randf() * TAU if giro < 0.0 else giro
-	var chave := [malha, floori(pos.x / BLOCO), floori(pos.z / BLOCO)]
+	var chave := [malha, b.x, b.y]
 	if not _lotes.has(chave):
 		_lotes[chave] = []
 	_lotes[chave].append(Transform3D(Basis(Vector3.UP, g).scaled(Vector3.ONE * escala), pos))
@@ -53,13 +57,23 @@ func fechar() -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = chave[0]
 		mm.instance_count = lista.size()
+		# de uma vez so: instancia por instancia, o Godot espera a placa de video a cada bloco
+		var dados := PackedFloat32Array()
+		dados.resize(lista.size() * 12)
 		for i in lista.size():
 			var t: Transform3D = lista[i]
-			t.origin -= centro
-			mm.set_instance_transform(i, t)
+			var o := t.origin - centro
+			var bx := t.basis.x
+			var by := t.basis.y
+			var bz := t.basis.z
+			var k := 0
+			for v in [bx.x, by.x, bz.x, o.x, bx.y, by.y, bz.y, o.y, bx.z, by.z, bz.z, o.z]:
+				dados[i * 12 + k] = v
+				k += 1
+		mm.buffer = dados
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.material_override = _mat
+		mmi.material_override = _proprios.get(chave[0], _mat)
 		mmi.position = centro
 		var alcance: float = _alcance[chave[0]]
 		if alcance > 0.0:
@@ -67,6 +81,59 @@ func fechar() -> void:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_pai.add_child(mmi)
 	_lotes.clear()
+
+# ------------------------------------------------------------ pacotes do dono
+
+const PSX := "res://assets/plantas/psx/%s.glb"
+const DESERTO := "res://assets/plantas/deserto/Desert_plant_%03d.fbx"
+
+func _pacotes() -> void:
+	# [nome, arquivos, altura de desenho, tom, vento]
+	for d in [
+		["samambaia_g", ["bracken_01", "bracken_02", "bracken_03"], 100.0, Color(1.05, 1.15, 0.9), 0.12],
+		["erva", ["dogbane_01", "dogbane_02"], 100.0, Color(1.1, 1.15, 0.95), 0.16],
+		["mato", ["grass_01_large", "grass_01_medium", "grass_01_small"], 85.0, Color(1.15, 1.25, 0.95), 0.2],
+		["mato_alto", ["tall_grass_01_large", "tall_grass_01_medium", "tall_grass_01_small"], 100.0, Color(1.2, 1.25, 1.0), 0.26],
+		["mato_seco", ["tall_grass_01_large", "tall_grass_01_medium", "tall_grass_01_small"], 100.0, Color(2.1, 1.55, 0.8), 0.24],
+		["vara_ouro", ["old-field_goldenrod_01", "old-field_goldenrod_02", "old-field_goldenrod_03"], 95.0, Color(1.15, 1.15, 1.0), 0.2],
+		["sumagre", ["rhus_typhina_small_01", "rhus_typhina_small_02", "rhus_typhina_small_03"], 110.0, Color(1.1, 1.15, 0.95), 0.14],
+		["aster", ["savory-leaf_aster_01", "savory-leaf_aster_02", "savory-leaf_aster_03", "savory-leaf_aster_04", "savory-leaf_aster_05"], 80.0, Color(1.15, 1.15, 1.05), 0.14],
+		["trevo", ["white_clover_medium", "white_clover_large"], 65.0, Color(1.1, 1.2, 0.95), 0.04],
+		["cipo", ["virginia_creeper_small", "virginia_creeper_medium", "virginia_creeper_large"], 140.0, Color(1.1, 1.15, 0.95), 0.0],
+	]:
+		for arquivo in d[1]:
+			_carregar(d[0], PSX % arquivo, d[2], d[3], d[4], null)
+	var cores: Texture2D = load("res://assets/plantas/deserto/T_Desert_plants.png")
+	# os maiores (cactos, agaves, arbustos secos) e os miudos, separados
+	for i in [1, 6, 7, 8, 11]:
+		_carregar("cacto_g", DESERTO % i, 190.0, Color(0.95, 1.0, 0.85), 0.03, cores)
+	for i in [2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20]:
+		_carregar("cacto_p", DESERTO % i, 110.0, Color(1.0, 1.0, 0.85), 0.03, cores)
+
+## Junta as partes do arquivo numa malha so, ja na posicao certa, para o MultiMesh.
+func _carregar(nome: String, caminho: String, alcance: float, tom: Color, vento: float, textura: Texture2D) -> void:
+	var cena: Node = load(caminho).instantiate()
+	var st := SurfaceTool.new()
+	for n in cena.find_children("*", "MeshInstance3D", true, false):
+		var t: Transform3D = n.transform
+		var p: Node = n.get_parent()
+		while p != null:
+			if p is Node3D:
+				t = p.transform * t
+			p = p.get_parent()
+		for s in n.mesh.get_surface_count():
+			st.append_from(n.mesh, s, t)
+			if textura == null:
+				textura = (n.mesh.surface_get_material(s) as BaseMaterial3D).albedo_texture
+	cena.free()
+	var malha := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/planta_tex.gdshader")
+	mat.set_shader_parameter("albedo", textura)
+	mat.set_shader_parameter("tom", tom)
+	mat.set_shader_parameter("vento", vento)
+	_proprios[malha] = mat
+	_add(nome, malha, alcance)
 
 # ------------------------------------------------------------ pecas
 

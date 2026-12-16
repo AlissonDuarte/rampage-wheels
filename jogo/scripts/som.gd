@@ -9,6 +9,7 @@ const SONS := {
 	"escopeta": [3, 2.0, 14.0, 180.0], "escopeta_longe": [1, 2.0, 30.0, 200.0],
 	"metralha": [4, -4.0, 12.0, 160.0], "metralha_longe": [1, -4.0, 28.0, 190.0],
 	"foguete_tiro": [1, 1.0, 14.0, 180.0], "foguete_longe": [1, 1.0, 30.0, 200.0],
+	"foguete_explode": [1, 5.0, 22.0, 220.0], "foguete_explode_longe": [1, 5.0, 45.0, 260.0],
 	"explosao": [2, 6.0, 22.0, 220.0], "explosao_longe": [1, 6.0, 45.0, 260.0],
 	"passa": [4, 0.0, 6.0, 25.0], "ricochete": [3, -6.0, 8.0, 60.0],
 	"impacto_metal": [3, -3.0, 8.0, 70.0], "impacto_areia": [3, -5.0, 7.0, 55.0],

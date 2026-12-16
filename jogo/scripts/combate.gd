@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 
 func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
 	if dano >= 10.0: # foguete explode onde bate
-		som.distante("explosao", bate.position)
+		som.distante("foguete_explode", bate.position)
 		return
 	if veiculo:
 		som.tocar("impacto_metal", bate.position, 0.05)
