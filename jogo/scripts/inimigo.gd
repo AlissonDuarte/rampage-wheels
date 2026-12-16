@@ -49,6 +49,10 @@ func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
 	_rodando = segundos
 	_poeira.emitting = true
 
+## Para a conta da velocidade relativa nas batidas.
+func deslocamento() -> Vector3:
+	return _arrasto if _rodando > 0.0 else Vector3.ZERO
+
 func sem_controle() -> bool:
 	return _rodando > 0.0
 

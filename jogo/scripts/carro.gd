@@ -129,6 +129,7 @@ var _piso_roda: Array[StringName] = [&"asfalto", &"asfalto", &"asfalto", &"asfal
 var _vel_arremesso := 0.0
 var _vel_adern := 0.0
 var _espera_batida := 0.0
+var _espera_raspa := 0.0
 const MarcasPneu := preload("res://scripts/marcas_pneu.gd")
 var _marcas := MarcasPneu.new()
 var _pausa_re := 0.0
@@ -645,15 +646,10 @@ func _physics_process(delta: float) -> void:
 	elif velocity.y <= 0.0:
 		floor_snap_length = 0.45
 	_vel_y_ant = velocity.y
-	var impacto := absf(velocidade)
 	var antes_batida := velocity
 	move_and_slide()
 	_bater(delta, antes_batida)
 	arena.interagir(self)
-	for i in get_slide_collision_count():
-		var quem := get_slide_collision(i).get_collider()
-		if combate.inimigos.has(quem):
-			combate.batida(quem, impacto, get_slide_collision(i).get_normal(), get_slide_collision(i).get_position())
 	_armas(delta)
 
 	if is_on_wall(): # encostado, o giro morre
@@ -1127,9 +1123,24 @@ func _sentir_rodas(dados: Dictionary, f: Dictionary, cima: Vector3, rapidez: flo
 		alto += sin(_tempo_fis * (15.0 + rapidez * 0.9) + i * 1.9) * ondula * clampf(rapidez / 18.0, 0.0, 1.0)
 		_chao_roda[i] = clampf(alto, -0.22, 0.22)
 
-## Batida: quica, gira conforme o ponto do impacto, sacode a suspensao e empurra o outro carro.
+## Batidas e raspadas. A forca vem da velocidade relativa: dois carros lado a lado no mesmo embalo
+## nao se machucam. Forte quica, gira pelo ponto do impacto, sacode, solta faiscas e tira vida.
 func _bater(delta: float, antes: Vector3) -> void:
 	_espera_batida = maxf(_espera_batida - delta, 0.0)
+	_espera_raspa = maxf(_espera_raspa - delta, 0.0)
+	# o motor de fisica zera o embalo num raspao: aqui o carro segue deslizando ao longo do obstaculo
+	var desliza := Vector3(antes.x, 0.0, antes.z)
+	var encostou := false
+	for i in get_slide_collision_count():
+		var parede := get_slide_collision(i).get_normal()
+		if parede.y > 0.5:
+			continue
+		parede = Vector3(parede.x, 0.0, parede.z).normalized()
+		desliza -= parede * minf(desliza.dot(parede), 0.0)
+		encostou = true
+	if encostou:
+		velocity.x = desliza.x * 0.99
+		velocity.z = desliza.z * 0.99
 	for i in get_slide_collision_count():
 		var bate := get_slide_collision(i)
 		var n := bate.get_normal()
@@ -1137,8 +1148,19 @@ func _bater(delta: float, antes: Vector3) -> void:
 			continue # chao e rampas
 		n.y = 0.0
 		n = n.normalized()
-		var forca := -antes.dot(n) # velocidade contra o obstaculo
-		if forca < 3.0 or _espera_batida > 0.0:
+		var quem: Object = bate.get_collider()
+		var carro_alvo: bool = combate.inimigos.has(quem)
+		var relativa: Vector3 = antes - (quem.deslocamento() if carro_alvo else Vector3.ZERO)
+		relativa.y = 0.0
+		var forca: float = -relativa.dot(n) # velocidade contra o obstaculo
+		var faiscas: Variant = combate.get("faiscas")
+		if forca < 3.0:
+			var deslizando: float = (relativa + n * forca).length()
+			if faiscas and deslizando > 6.0 and _espera_raspa <= 0.0:
+				_espera_raspa = 0.11
+				faiscas.raspar(bate.get_position(), relativa.normalized(), deslizando / 30.0)
+			continue
+		if _espera_batida > 0.0:
 			continue
 		_espera_batida = 0.25
 		var frente := -global_transform.basis.z
@@ -1149,12 +1171,20 @@ func _bater(delta: float, antes: Vector3) -> void:
 		_guinada = clampf(_guinada + torque * forca * 0.03, -1.8, 1.8)
 		_vel_arremesso += n.dot(frente) * forca * 0.05
 		_vel_adern -= n.dot(direita) * forca * 0.05
+		var intensidade := clampf((forca - 3.0) / 25.0, 0.0, 1.0)
 		var susto: Variant = combate.get("susto")
 		if susto:
-			susto.tremer(clampf(forca / 30.0, 0.0, 0.7))
-		var quem: Object = bate.get_collider()
-		if combate.inimigos.has(quem):
-			if forca > 9.0 and not quem.sem_controle():
+			susto.tremer(intensidade * 0.75)
+		if faiscas:
+			faiscas.batida(bate.get_position(), n, intensidade)
+		# o para-choque da frente aguenta mais; de lado doi mais
+		var de_frente := -n.dot(frente)
+		var lado := 0.7 if de_frente > 0.7 else (1.0 if de_frente < -0.7 else 1.3)
+		if carro_alvo:
+			combate.batida(quem, forca, n, bate.get_position(), lado)
+			if forca > 9.0 and not quem.morto and not quem.sem_controle():
 				quem.derrapar(-n * forca * 0.45, clampf(-torque * 0.8, -3.0, 3.0), 0.5)
-		elif forca > 7.0 and combate.get("som"):
-			combate.som.tocar("batida_carro", bate.get_position())
+		elif forca > 16.0:
+			receber((forca - 16.0) * 0.7 * lado)
+			if morto:
+				return

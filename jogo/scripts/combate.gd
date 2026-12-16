@@ -23,6 +23,8 @@ const BALISTICA := {
 }
 const ImpactoFoguete := preload("res://scripts/impacto_foguete.gd")
 const Susto := preload("res://scripts/susto.gd")
+const Faiscas := preload("res://scripts/faiscas.gd")
+var faiscas := Faiscas.new()
 var susto := Susto.new()
 var destrocos := Destrocos.new()
 var vfx := EfeitosTiro.new()
@@ -39,6 +41,7 @@ var _batida := 0.0 # descanso entre duas batidas
 func _ready() -> void:
 	susto.combate = self
 	add_child(susto)
+	add_child(faiscas)
 	add_child(som)
 	add_child(destrocos)
 	vfx.jogador = carro
@@ -123,20 +126,20 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -
 	if autor == carro or alvo == carro:
 		carro.nitro = minf(carro.nitro + real * nitro, 100.0)
 
-## Encontrao: os dois se machucam, mais quem leva a pancada.
-func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO) -> void:
+## Encontrao: os dois se machucam, mais quem leva a pancada. velocidade = a de aproximacao entre os
+## dois; lado = quanto o lado atingido do proprio carro agrava o dano.
+func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO, lado := 1.0) -> void:
 	if _batida > 0.0 or velocidade < 4.0 or alvo.morto:
 		return
 	_batida = 0.8
-	som.tocar("batida_carro", (carro.centro() + alvo.centro()) * 0.5)
 	if velocidade < 8.0: # encostao: faz barulho mas nao machuca
 		return
 	if carro.MODELOS[carro.modelo].get("dentes", false) and dentada(carro, alvo, velocidade, normal, ponto):
 		causar(alvo, velocidade * DENTES_DANO, carro)
-		causar(carro, velocidade * DENTES_TROCO, alvo)
+		causar(carro, velocidade * DENTES_TROCO * lado, alvo)
 		return
 	causar(alvo, velocidade * 1.4, carro)
-	causar(carro, velocidade * 0.5, alvo)
+	causar(carro, velocidade * 0.5 * lado, alvo)
 
 ## Bico com dentes: crava e faz o alvo derrapar. De lado ele roda e escorrega muito; de frente ou
 ## por tras, pouco. Devolve false se a pancada nao foi com o bico de quem bateu.

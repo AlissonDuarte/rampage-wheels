@@ -8,6 +8,8 @@ var _cega := 0.0 # 1 = acabou de levar o foguete
 var _surdo := 0.0
 var _tela := ColorRect.new()
 var _zumbido := AudioStreamPlayer.new()
+var _ruido := FastNoiseLite.new()
+var _tempo := 0.0
 
 func _ready() -> void:
 	_tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -41,8 +43,9 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		var f := _tremor * _tremor * 0.7
-		camera.h_offset = randf_range(-f, f)
-		camera.v_offset = randf_range(-f, f)
+		_tempo += delta * 28.0
+		camera.h_offset = f * 1.6 * _ruido.get_noise_1d(_tempo * 8.0)
+		camera.v_offset = f * 1.6 * _ruido.get_noise_1d(_tempo * 8.0 + 500.0)
 	_tremor = maxf(_tremor - delta * 1.1, 0.0)
 	_tela.visible = _cega > 0.0
 	if _cega > 0.0:
