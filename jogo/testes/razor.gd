@@ -104,6 +104,7 @@ func _rodar() -> void:
 		onde.y = main.arena.altura(onde.x, onde.z)
 		alvo.global_transform = Transform3D(base.basis.rotated(Vector3.UP, caso[1]), onde)
 		alvo._rodando = 0.0
+		alvo._imune = 0.0
 		por(base.origin + frente * 8.0, base.basis.get_euler().y)
 		carro.vida = 190.0
 		combate._batida.clear()
@@ -128,7 +129,8 @@ func _rodar() -> void:
 		medidas[caso[0]] = [rad_to_deg(rot), alvo.global_position.distance_to(onde), v0 - alvo.vida, 190.0 - carro.vida]
 		print("dentada na %s: rodou %.0f graus, escorregou %.1f m, dano %.0f, custou %.0f de vida" % ([caso[0]] + medidas[caso[0]]))
 	ver(medidas.lateral[0] > medidas.frente[0] * 2.0 and medidas.lateral[0] > medidas.traseira[0] * 2.0, "na lateral roda bem mais")
-	ver(medidas.lateral[1] > medidas.frente[1] * 1.4 and medidas.lateral[1] > medidas.traseira[1] * 1.4, "na lateral escorrega mais longe")
+	ver(medidas.lateral[0] >= 450.0 and medidas.lateral[0] <= 750.0, "na lateral da de uma volta e meia a duas")
+	ver(medidas.lateral[1] < 4.0, "na lateral quase nao sai do lugar (fica ao alcance do fogo)")
 	ver(medidas.frente[0] > 5.0 and medidas.traseira[0] > 5.0, "na frente e atras tambem derrapa, pouco")
 	# ---------- o jogador tambem derrapa quando leva
 	por(base.origin + frente * 6.0, base.basis.get_euler().y)
@@ -139,6 +141,31 @@ func _rodar() -> void:
 	ver(carro.global_position.distance_to(p0) > 4.0, "jogador atingido escorrega %.1f m" % carro.global_position.distance_to(p0))
 	await passos(30)
 	ver(not carro.sem_controle(), "e volta a ter controle")
+	# ---------- mordida no jogador: protecao, contra-esterco e arrasto da mira
+	var duracao := {}
+	for tecla in ["", "direita"]:
+		por(base.origin + frente * 6.0, base.basis.get_euler().y)
+		carro._imune = 0.0
+		await passos(10)
+		main.mira.sentar(true)
+		var yaw0: float = main.mira.yaw
+		carro.mordida(Vector3.ZERO, 14.0, 1.6, 0.2, true)
+		ver(not carro.mordida(Vector3.ZERO, 14.0, 1.6, 0.2, true), "logo apos rodar fica protegido")
+		if tecla:
+			Input.action_press(tecla) # giro positivo = para a esquerda: segura a direita
+		var n := 0
+		while carro.sem_controle() and n < 200:
+			await physics_frame
+			n += 1
+		if tecla:
+			Input.action_release(tecla)
+		duracao[tecla] = n / 60.0
+		var desvio := rad_to_deg(absf(wrapf(main.mira.yaw - yaw0, -PI, PI)))
+		if not tecla:
+			ver(desvio > 60.0, "a mira do atirador e arrastada: %.0f graus fora" % desvio)
+		main.mira.sentar(false)
+	ver(duracao.direita < duracao[""] * 0.72, "contra-esterco encurta o rodopio: %.2f s contra %.2f s" % [duracao.direita, duracao[""]])
+	carro._imune = 0.0
 	# ---------- destruir e renascer
 	alvo.vida = 10.0
 	alvo.global_transform = Transform3D(base.basis, carro.global_position - carro.global_basis.z * 5.0)

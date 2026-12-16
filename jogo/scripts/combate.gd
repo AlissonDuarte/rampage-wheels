@@ -172,8 +172,9 @@ func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Ve
 	metricas.batida(autor, causar(alvo, velocidade * 1.4, autor))
 	metricas.batida(alvo, causar(autor, velocidade * 0.5 * lado, alvo))
 
-## Bico com dentes: crava e faz o alvo derrapar. De lado ele roda e escorrega muito; de frente ou
-## por tras, pouco. Devolve false se a pancada nao foi com o bico de quem bateu.
+## Bico com dentes: crava e faz o alvo rodopiar. De lado ele da de uma volta e meia a duas no proprio
+## eixo, quase sem sair do lugar (senao fugiria do fogo, que e curto); de frente ou por tras, so rebola.
+## Devolve false se a pancada nao foi com o bico de quem bateu.
 func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, ponto: Vector3) -> bool:
 	var rumo := -autor.global_basis.z
 	rumo = Vector3(rumo.x, 0, rumo.z).normalized()
@@ -186,8 +187,11 @@ func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, po
 	var braco: Vector3 = ponto - alvo.global_position
 	var torque := braco.cross(rumo).y # bateu perto da ponta: roda para o lado certo
 	var sentido := signf(torque) if absf(torque) > 0.15 else (1.0 if randf() < 0.5 else -1.0)
-	if alvo.has_method("derrapar"):
-		alvo.derrapar(rumo * lerpf(6.0, 13.0, lateral) * forca, sentido * lerpf(1.3, 6.5, lateral) * forca, lerpf(0.55, 1.7, lateral))
+	if alvo.has_method("mordida"):
+		var embalo := clampf((forca - 0.45) / 0.95, 0.0, 1.0)
+		var giro := lerpf(1.3 * forca, lerpf(12.5, 16.5, embalo), lateral)
+		alvo.mordida(rumo * lerpf(3.0, 4.0, lateral) * minf(forca, 1.2), sentido * giro,
+			lerpf(0.55, 1.6, lateral), lerpf(0.75, 0.15, lateral), lateral > 0.5)
 	som.tocar("dentes", ponto)
 	som.tocar("freio", alvo.centro())
 	vfx.impacto("metralha", -1, ponto, normal, &"metal", alvo, autor)

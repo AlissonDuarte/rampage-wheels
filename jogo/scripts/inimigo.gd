@@ -23,6 +23,7 @@ var _poeira := Poeira.new()
 var _lugar := Transform3D() # onde renasce
 var _arrasto := Vector3.ZERO
 var _rodopio := 0.0
+var _imune := 0.0
 var _rodando := 0.0
 
 func _ready() -> void:
@@ -55,6 +56,15 @@ func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
 	_rodopio = giro
 	_rodando = segundos
 	_poeira.emitting = true
+
+## Mordida do Razor (mesma regra dos carros): rodopia e fica um tempo protegido.
+func mordida(impulso: Vector3, giro: float, segundos: float, _sobra: float, rodopia: bool) -> bool:
+	if _imune > 0.0:
+		return false
+	derrapar(impulso, giro, segundos)
+	if rodopia:
+		_imune = segundos + 3.0
+	return true
 
 ## Para a conta da velocidade relativa nas batidas.
 func deslocamento() -> Vector3:

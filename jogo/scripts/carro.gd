@@ -141,6 +141,14 @@ var _chama: Node3D # jato do lanca-chamas (so no carro que tem)
 var _soprando := 0.0 # segundos ate o jato apagar
 var _rodando := 0.0 # segundos derrapando sem controle
 var _rodopio := 0.0 # rad/s enquanto derrapa
+var _rodou := 0.0 # segundos desde o comeco da derrapagem
+var _imune := 0.0 # segundos sem poder levar outra mordida de rodopiar
+var _arrasto_mira := 0.0 # quanto o rodopio ainda pode arrastar a mira (rad)
+# mordida do Razor: virar contra o giro encurta o rodopio (ate ~40%), depois do tranco inicial
+const TRANCO := 0.35
+const ARRASTO_MIRA := 1.0 # quanto do giro a camera do atirador acompanha (0 desliga)
+const ARRASTO_MAX := PI * 1.5 # menos que uma volta: a mira nunca volta sozinha ao lugar
+const GUARDA := 3.0 # protecao depois de rodar
 var _poeira := Poeira.new()
 # telemetria fisica (inspirada no VitaVehicle / G-RCP2) lida pelo motor e pelo painel
 var rpm := 900.0
@@ -255,7 +263,29 @@ func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
 	velocity.z += impulso.z
 	_rodopio = giro
 	_rodando = segundos
+	_rodou = 0.0
+	_arrasto_mira = 0.0
 	_poeira.emitting = true
+
+## Mordida do Razor: quase nao sai do lugar ("sobra" e o embalo que fica) e rodopia no proprio eixo,
+## arrastando a camera do atirador junto. Devolve false se ainda esta protegido do ultimo rodopio.
+func mordida(impulso: Vector3, giro: float, segundos: float, sobra: float, rodopia: bool) -> bool:
+	if _imune > 0.0:
+		return false
+	velocity.x *= sobra
+	velocity.z *= sobra
+	derrapar(impulso, giro, segundos)
+	if rodopia:
+		_imune = segundos + GUARDA
+		_arrasto_mira = ARRASTO_MAX
+	return true
+
+## Para que lado esta rodando (+1 = esquerda), 0 se nao esta.
+func rodopio() -> float:
+	return signf(_rodopio) if _rodando > 0.0 else 0.0
+
+func tempo_rodando() -> float:
+	return _rodou if _rodando > 0.0 else 0.0
 
 ## Passou por cima de um obstaculo (caixote, tambor): perde embalo conforme o carro.
 func tropecar() -> void:
@@ -409,6 +439,7 @@ func receber(dano: float) -> void:
 		morto = true
 		_calar_recargas()
 		_rodando = 0.0
+		_imune = 0.0
 		_poeira.emitting = false
 		if _chama:
 			_chama.parar()
@@ -439,6 +470,7 @@ func _renascer() -> void:
 func _armas(delta: float) -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
+	_imune = maxf(_imune - delta, 0.0)
 	for i in _pente.size():
 		if _recarga[i] > 0.0:
 			_recarga[i] -= delta
@@ -462,7 +494,7 @@ func _armas(delta: float) -> void:
 		var falta := wrapf(atan2(-para.x, -para.z) - _torre.rotation.y, -PI, PI)
 		var passo: float = mira.GIRO_ARMA[dados.arma] * delta
 		_torre.rotation.y += clampf(falta, -passo, passo)
-	else:
+	elif not sem_controle(): # rodopiando, a torre automatica gira junto com o carro
 		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
 	_animar_armas(delta)
 
@@ -765,10 +797,17 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	_desliza.fill(0.0)
 
 	if _rodando > 0.0: # levou uma dentada: sem tracao nem pneu, so roda e perde embalo
-		_rodando -= delta
-		_rodopio *= exp(-1.1 * delta)
+		_rodou += delta
+		# volante positivo = direita: segura um rodopio para a esquerda (positivo), e vice-versa
+		var contra := clampf(_volante * signf(_rodopio), 0.0, 1.0) if _rodou > TRANCO else 0.0
+		_rodando -= delta * (1.0 + contra)
+		_rodopio *= exp(-(1.1 + 1.4 * contra) * delta)
 		var giro := _rodopio - _volante * 0.4
 		rotate_y(giro * delta)
+		if mira and mira.ativa and _arrasto_mira > 0.0:
+			var puxa := clampf(giro * delta * ARRASTO_MIRA, -_arrasto_mira, _arrasto_mira)
+			_arrasto_mira -= absf(puxa)
+			mira.arrastar(puxa)
 		var solto := Vector3(velocity.x, 0.0, velocity.z)
 		solto = solto.move_toward(Vector3.ZERO, 9.0 * delta)
 		velocity.x = solto.x

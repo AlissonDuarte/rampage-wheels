@@ -135,7 +135,8 @@ Prateado, rápido, ágil e frágil. Nomes que aparecem no jogo (dono): Buggy, Ta
 
 - Fogo: queima todos no cone, não atravessa paredes e enche o nitro pela metade (0,35 por ponto de dano).
 - Dentes: só contam batendo com o bico a mais de 29 km/h. Dano 1,9 por m/s (batida comum 1,4) e quase não machuca quem morde.
-- Derrapagem do alvo: na lateral roda cerca de uma volta e escorrega ~8 m; na frente ou na traseira, ~40° e 2 m. Enquanto derrapa, o carro-alvo não atira; o jogador atingido fica sem tração.
+- Mordida de lado (dono): o alvo rodopia no próprio eixo (1,5 a 2 voltas) quase sem sair do lugar; a câmera do atirador é arrastada (até 270°); virar o volante contra o giro encurta o rodopio em até 40%; depois fica 3 s protegido de outro rodopio (o dano continua). Os bots sofrem o mesmo.
+- Enquanto rodopia, o carro-alvo fica sem tração; de frente ou por trás a mordida só faz rebolar. Alvos parados de treino não atiram enquanto rodam.
 - Motor: gravação de um Nissan GT-R R35 (CC BY 3.0, exige crédito; ver `jogo/sons/CREDITOS.md`).
 - Arquivos: `arte/razor.py`, `arte/sons_razor.py`, `arte/textura_chama.py`, `jogo/scripts/lanca_chamas.gd`, teste em `jogo/testes/razor.gd`.
 

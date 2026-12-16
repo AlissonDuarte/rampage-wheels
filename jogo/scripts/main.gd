@@ -114,8 +114,25 @@ func _process(delta: float) -> void:
 		else:
 			_seguir(delta, false)
 
+var _rumo_cam := 0.0 # para onde a camera do motorista olha (rad)
+var _cam_voltando := false
+
 func _seguir(delta: float, imediato: bool) -> void:
+	# rodopiando, a camera do motorista fica firme: ele ve para que lado o carro roda e contra-esterca
+	var rumo_carro := carro.global_rotation.y
+	if imediato or carro.morto:
+		_rumo_cam = rumo_carro
+		_cam_voltando = false
+	elif carro.sem_controle():
+		_cam_voltando = true
+	elif _cam_voltando:
+		_rumo_cam = lerp_angle(_rumo_cam, rumo_carro, 1.0 - exp(-8.0 * delta))
+		_cam_voltando = absf(angle_difference(_rumo_cam, rumo_carro)) > 0.03
+	else:
+		_rumo_cam = rumo_carro
 	var frente := -carro.global_transform.basis.z
+	if _cam_voltando:
+		frente = Vector3(-sin(_rumo_cam), 0.0, -cos(_rumo_cam))
 	var olhar := carro.global_position + Vector3(0, 2.0, 0)
 	var recuo: Vector2 = carro.MODELOS[carro.modelo].camera # carros maiores pedem camera mais longe
 	var alvo := olhar - frente * recuo.x + Vector3(0, recuo.y, 0)

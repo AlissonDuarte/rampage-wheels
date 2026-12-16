@@ -61,6 +61,11 @@ func travada() -> bool:
 func destino() -> Vector3:
 	return _ponto
 
+## Rodopio: o ponto para onde o bot olha gira junto, e ele o traz de volta no ritmo do nivel.
+func arrastar(angulo: float) -> void:
+	super(angulo)
+	_ponto = carro.centro() + (_ponto - carro.centro()).rotated(Vector3.UP, angulo)
+
 # ---------- decisao
 func _physics_process(delta: float) -> void:
 	super(delta)
@@ -282,5 +287,8 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		_botoes["acelerar"] = gas
 		if n.nitro and carro.nitro > 25.0 and absf(ang) < 0.25 and meio >= alcance and (foge or dist > 35.0):
 			_botoes["nitro"] = 1.0
+	# mordido: passado o susto, vira contra o rodopio (o facil nao sabe)
+	if nivel != "facil" and carro.tempo_rodando() > n.reacao:
+		giro = carro.rodopio()
 	_botoes["direita"] = maxf(giro, 0.0)
 	_botoes["esquerda"] = maxf(-giro, 0.0)

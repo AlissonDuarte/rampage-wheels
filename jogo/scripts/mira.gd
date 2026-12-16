@@ -91,6 +91,10 @@ func mover(pixels: Vector2, sens := SENS_MOUSE) -> void:
 	yaw = wrapf(yaw - pixels.x * sens, -PI, PI)
 	pitch = clampf(pitch - pixels.y * sens, -0.45, 0.4)
 
+## O carro rodopiou: a mira vai junto e o atirador tem de puxar de volta.
+func arrastar(angulo: float) -> void:
+	yaw = wrapf(yaw + angulo, -PI, PI)
+
 ## Posiciona a camera do atirador e descobre para onde a mira aponta.
 func atualizar(delta: float) -> void:
 	aviso = maxf(aviso - delta, 0.0)
