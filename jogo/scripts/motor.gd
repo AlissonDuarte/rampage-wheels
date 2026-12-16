@@ -158,7 +158,8 @@ func _physics_process(delta: float) -> void:
 			corte_alvo = lerpf(corte_alvo, 2200.0, clampf(vacuo * 1.25, 0.0, 0.92))
 		if calmo:
 			corte_alvo = minf(corte_alvo * 0.32, 3200.0)
-		_filtro_motor.cutoff_hz = lerpf(_filtro_motor.cutoff_hz, corte_alvo, 1.0 - exp(-14.0 * delta))
+		if carro.piloto == null: # o filtro e um so: quem manda e o carro do jogador
+			_filtro_motor.cutoff_hz = lerpf(_filtro_motor.cutoff_hz, corte_alvo, 1.0 - exp(-14.0 * delta))
 
 	_atualizar_mecanica(delta, kmh, f_rpm, dados)
 	_atualizar_pneus_e_pouso(delta, kmh, dados)

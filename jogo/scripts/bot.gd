@@ -1,0 +1,286 @@
+## Um bot: dirige e atira pelo mesmo caminho do jogador (mesmos botoes, mira, dispersao, recarga, nitro,
+## setas, rampas e minimapa). O nivel muda so a qualidade da execucao, nunca a vida, o dano ou o carro.
+extends "res://scripts/mira.gd"
+
+# reacao s; erro de mira em graus; giro = quao rapido o olho acompanha; gas; visao m; folga = angulo para
+# apertar o gatilho (graus); rajada = [atirando, parado] s; trava = distancia a partir da qual trava a mira
+# (-1 nunca); antecipa = quanto compensa o movimento do alvo; foge = vida em que recua; esquiva = zigue-zague
+const NIVEIS := {
+	"facil": {"nome": "Fácil", "cor": Color("7ee081"), "reacao": 0.75, "erro": 7.0, "giro": 2.0, "gas": 0.65, "visao": 55.0, "folga": 14.0,
+		"rajada": [0.7, 1.0], "trava": -1.0, "antecipa": 0.0, "nitro": false, "mao": false, "setas": false, "minimapa": false, "foge": 0.0, "esquiva": 0.0},
+	"medio": {"nome": "Médio", "cor": Color("ffd23f"), "reacao": 0.42, "erro": 3.5, "giro": 4.0, "gas": 0.85, "visao": 75.0, "folga": 9.0,
+		"rajada": [1.3, 0.55], "trava": 25.0, "antecipa": 0.5, "nitro": true, "mao": false, "setas": false, "minimapa": true, "foge": 0.2, "esquiva": 0.0},
+	"dificil": {"nome": "Difícil", "cor": Color("ff8a3d"), "reacao": 0.22, "erro": 1.5, "giro": 8.0, "gas": 1.0, "visao": 95.0, "folga": 6.0,
+		"rajada": [2.2, 0.25], "trava": 14.0, "antecipa": 0.85, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.28, "esquiva": 0.35},
+	"ultra": {"nome": "Ultra", "cor": Color("ff3b6b"), "reacao": 0.08, "erro": 0.4, "giro": 16.0, "gas": 1.0, "visao": 130.0, "folga": 4.0,
+		"rajada": [99.0, 0.0], "trava": 8.0, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7},
+}
+# distancia de luta que cada arma prefere (m)
+const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 30.0}
+
+var nivel := "medio"
+var alvo: Node3D
+var _botoes := {}
+var _ponto := Vector3.ZERO
+var _presa := false
+var _pensar := 0.0
+var _visto := Vector3.ZERO # onde o bot acha que o alvo esta (atrasado pela reacao)
+var _rumo := Vector3.ZERO # velocidade do alvo na ultima olhada
+var _ve := false
+var _erro := Vector3.ZERO
+var _destino := Vector3.ZERO
+var _ciclo := 0.0
+var _parado := 0.0
+var _re := 0.0
+var _encalhes := 0
+var _desvio := Vector3.ZERO # ponto de contorno depois de encalhar
+var _desvio_t := 0.0
+var _marco := Vector3.ZERO # onde estava ha alguns segundos, para saber se saiu do lugar
+var _marco_t := 0.0
+var _travando := 0.0
+var _relogio := 0.0
+var _vida_antes := 0.0
+var _apanhando := 0.0
+var _lado := 1.0
+
+func _ready() -> void:
+	super()
+	ativa = true
+	process_physics_priority = -1 # decide antes de o carro andar
+	_lado = 1.0 if randf() < 0.5 else -1.0
+	_relogio = randf() * 10.0
+	_vagar()
+
+# ---------- o que o carro pergunta
+func forca(acao: String) -> float:
+	return _botoes.get(acao, 0.0)
+
+func travada() -> bool:
+	return _presa and not carro.morto
+
+func destino() -> Vector3:
+	return _ponto
+
+# ---------- decisao
+func _physics_process(delta: float) -> void:
+	super(delta)
+	_botoes.clear()
+	_relogio += delta
+	if carro.morto:
+		alvo = null
+		travado = null
+		_presa = false
+		_vida_antes = 0.0
+		return
+	var n: Dictionary = NIVEIS[nivel]
+	var arma: String = carro.MODELOS[carro.modelo].arma
+	if carro.vida < _vida_antes:
+		_apanhando = 1.5
+	_vida_antes = carro.vida
+	_apanhando = maxf(_apanhando - delta, 0.0)
+	_pensar -= delta
+	if _pensar <= 0.0:
+		_pensar = n.reacao * randf_range(0.8, 1.2)
+		_olhar(n)
+	if alvo and (not is_instance_valid(alvo) or alvo.morto):
+		alvo = null
+		travado = null
+	_atirar(delta, n, arma)
+	_dirigir_bot(delta, n, arma)
+
+func _ve_alguem(a: Node3D) -> bool:
+	var raio := PhysicsRayQueryParameters3D.create(carro.centro() + Vector3.UP, a.centro() + Vector3.UP * 0.3)
+	raio.exclude = [carro.get_rid()]
+	var bate := carro.get_world_3d().direct_space_state.intersect_ray(raio)
+	return not bate or bate.collider == a
+
+## Escolhe o alvo so com o que um jogador saberia: o que esta a vista e quem o minimapa expoe.
+func _olhar(n: Dictionary) -> void:
+	var melhor: Node3D = null
+	var nota := INF
+	var visivel := false
+	for a in combate.todos():
+		if a == carro or a.morto:
+			continue
+		var d: float = carro.centro().distance_to(a.centro())
+		var ve: bool = d < n.visao and _ve_alguem(a)
+		var exposto: bool = n.minimapa and a.vida > a.vida_max * 0.8
+		if not ve and not exposto:
+			continue
+		var valor: float = d + (0.0 if ve else 60.0)
+		if nivel == "dificil" or nivel == "ultra": # prefere quem esta para cair
+			valor -= (1.0 - a.vida / a.vida_max) * (45.0 if nivel == "ultra" else 25.0)
+		if a == alvo:
+			valor -= 12.0 # nao fica trocando
+		if valor < nota:
+			nota = valor
+			melhor = a
+			visivel = ve
+	if melhor != alvo:
+		_travando = 0.0
+		travado = null
+	alvo = melhor
+	_ve = visivel
+	if alvo:
+		_visto = alvo.centro()
+		var v: Variant = alvo.get("velocity")
+		_rumo = v if v != null else Vector3.ZERO
+		var fora: float = carro.centro().distance_to(_visto) * tan(deg_to_rad(n.erro))
+		_erro = Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)) * fora
+
+func _atirar(delta: float, n: Dictionary, arma: String) -> void:
+	_presa = false
+	if alvo == null:
+		_ponto = _ponto.lerp(carro.centro() - carro.global_basis.z * 20.0, 1.0 - exp(-3.0 * delta))
+		return
+	var dados: Dictionary = carro.MODELOS[carro.modelo]
+	var dist: float = carro.centro().distance_to(alvo.centro())
+	# leva em conta o tempo do projetil e o atraso de quem esta olhando
+	var voo: float = dist / dados.tiro_vel
+	var quer: Vector3 = _visto + _rumo * (voo + n.reacao * 0.5) * n.antecipa + _erro
+	_ponto = _ponto.lerp(quer, 1.0 - exp(-n.giro * delta))
+	_presa = n.trava >= 0.0 and dist > n.trava and _ve
+	if not _ve or dist > dados.alcance_tiro * (0.9 if arma == "chama" else 1.0):
+		_travando = 0.0
+		travado = null
+		return
+	var cano: Vector3 = -carro._torre.global_basis.z
+	var para: Vector3 = _ponto - carro.centro()
+	var erro_cano := rad_to_deg(Vector2(cano.x, cano.z).angle_to(Vector2(para.x, para.z)))
+	# foguete: a mesma trava por tempo do jogador
+	if arma == "missil" and absf(erro_cano) < 3.5:
+		_travando += delta
+		if _travando >= TEMPO_TRAVA and n.trava >= 0.0:
+			travado = alvo
+	elif arma == "missil":
+		_travando = 0.0
+		travado = null
+	_ciclo = fposmod(_ciclo + delta, n.rajada[0] + n.rajada[1])
+	var folga: float = n.folga * (2.5 if arma == "chama" or arma == "espingarda" else 1.0)
+	if _ciclo < n.rajada[0] and absf(erro_cano) < folga:
+		_botoes["atirar"] = 1.0
+
+func _vagar() -> void:
+	var raio: float = [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0].pick_random()
+	var ang := randf() * TAU
+	_destino = Vector3(cos(ang) * raio, 0, sin(ang) * raio)
+
+## Quanto da para andar nesta direcao (graus, positivo = direita): um raio por lado do carro.
+func _livre(graus: float, alcance: float) -> float:
+	var dir := -carro.global_basis.z
+	dir.y = 0.0
+	dir = dir.normalized().rotated(Vector3.UP, -deg_to_rad(graus))
+	var lado := dir.cross(Vector3.UP)
+	var meia: float = carro.MODELOS[carro.modelo].raio_corpo
+	var fora: Array[RID] = []
+	for a in combate.todos():
+		fora.append(a.get_rid())
+	var livre := alcance
+	for s in [-meia, meia]:
+		var de: Vector3 = carro.global_position + Vector3(0, 0.7, 0) + lado * s
+		var raio := PhysicsRayQueryParameters3D.create(de, de + dir * alcance)
+		raio.exclude = fora
+		var bate := carro.get_world_3d().direct_space_state.intersect_ray(raio)
+		if bate and bate.normal.y < 0.6: # rampa nao e parede
+			livre = minf(livre, de.distance_to(bate.position))
+	return livre
+
+func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
+	var pos := carro.global_position
+	var vel := Vector2(carro.velocity.x, carro.velocity.z).length()
+	var meta := _destino
+	var foge: bool = alvo != null and carro.vida < carro.vida_max * n.foge
+	var dist := INF
+	if alvo:
+		dist = pos.distance_to(alvo.global_position)
+		var quer: float = DISTANCIA[arma]
+		if foge:
+			meta = pos + (pos - alvo.global_position).normalized() * 50.0
+		elif arma == "chama" or dist > quer * 1.3 or not _ve or nivel == "facil":
+			meta = alvo.global_position
+		else: # rodeia o alvo na distancia da arma
+			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
+			meta = alvo.global_position + fora * quer
+		if meta.length() > Relevo.RAIO_PAREDAO - 20.0: # nao foge contra o paredao
+			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (Relevo.RAIO_PAREDAO - 40.0)
+	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0:
+		_vagar()
+
+	# caminho longo: passa por uma faixa de setas que esteja na frente
+	if n.setas and carro.turbo <= 0.0 and pos.distance_to(meta) > 55.0:
+		for t in combate.arena._turbos:
+			var ate := Vector3(t[0].x, pos.y, t[0].y) - pos
+			if ate.length() < 30.0 and ate.normalized().dot((meta - pos).normalized()) > 0.85 and ate.normalized().dot(Vector3(t[1].x, 0, t[1].y)) > 0.7:
+				meta = pos + ate
+				break
+
+	# encalhado: contorna por um ponto ao lado; sem sair do lugar por muito tempo, volta a base (tecla R)
+	if _desvio_t > 0.0:
+		_desvio_t -= delta
+		meta = _desvio
+	_marco_t += delta
+	if _marco_t > 9.0:
+		if pos.distance_to(_marco) < 6.0:
+			_botoes["reiniciar"] = 1.0
+			_vagar()
+		_marco = pos
+		_marco_t = 0.0
+
+	var local: Vector3 = carro.global_basis.inverse() * (meta - pos)
+	var ang := atan2(local.x, -local.z) # positivo = para a direita
+	var giro := clampf(ang * 2.2, -1.0, 1.0)
+	var gas: float = n.gas
+
+	# desvio: entre varias direcoes, a mais livre e mais perto da que leva a meta
+	var alcance := clampf(6.0 + vel * (0.3 if nivel == "facil" else 0.6), 7.0, 26.0)
+	var meio := _livre(0.0, alcance)
+	var quer_graus := clampf(rad_to_deg(ang), -90.0, 90.0)
+	if meio < alcance or (absf(quer_graus) > 8.0 and _livre(quer_graus, alcance) < alcance):
+		var melhor := -INF
+		var escolha := 0.0
+		for graus in [-90.0, -60.0, -35.0, -16.0, 0.0, 16.0, 35.0, 60.0, 90.0]:
+			var valor := _livre(graus, alcance) / alcance * 2.0 - absf(graus - quer_graus) / 90.0 + (0.05 if graus * _lado > 0.0 else 0.0)
+			if valor > melhor:
+				melhor = valor
+				escolha = graus
+		giro = clampf(escolha / 30.0, -1.0, 1.0)
+		if meio < alcance * 0.5 and vel > 10.0:
+			gas *= 0.35
+	elif absf(ang) > 1.1 and vel > 14.0:
+		gas *= 0.35
+		if n.mao and absf(ang) > 1.7:
+			_botoes["derrapar"] = 1.0
+
+	if _apanhando > 0.0 and n.esquiva > 0.0 and arma != "chama":
+		giro = clampf(giro + sin(_relogio * 3.4) * n.esquiva, -1.0, 1.0)
+
+	# perto e desalinhado: alivia, senao fica dando voltas em torno do alvo sem nunca apontar para ele
+	if dist < 40.0 and not foge and absf(ang) > 0.45 and vel > 11.0:
+		gas = 0.0
+		if vel > 18.0:
+			_botoes["frear"] = 0.7
+
+	# encalhou: da re virando para o outro lado
+	if _re > 0.0:
+		_re -= delta
+		_botoes["frear"] = 1.0
+		giro = _lado
+	else:
+		if vel < 1.5 and gas > 0.3:
+			_parado += delta
+		else:
+			_parado = maxf(_parado - delta, 0.0)
+		if _parado > 1.1:
+			_parado = 0.0
+			_re = 1.3
+			_lado = -_lado
+			_encalhes += 1
+			_desvio = pos + carro.global_basis.x * _lado * 22.0 + carro.global_basis.z * 8.0
+			_desvio_t = 3.5
+			if _encalhes % 2 == 0:
+				_vagar()
+		_botoes["acelerar"] = gas
+		if n.nitro and carro.nitro > 25.0 and absf(ang) < 0.25 and meio >= alcance and (foge or dist > 35.0):
+			_botoes["nitro"] = 1.0
+	_botoes["direita"] = maxf(giro, 0.0)
+	_botoes["esquerda"] = maxf(-giro, 0.0)

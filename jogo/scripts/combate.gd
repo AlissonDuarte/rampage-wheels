@@ -36,9 +36,13 @@ const DENTES_TROCO := 0.15 # o que volta para quem mordeu (na batida comum, 0.5)
 const RAIO_CARRO := 1.1
 const NITRO_POR_FOGO := 0.35 # o fogo tira muita vida por segundo: com 0.7 o nitro nunca acabaria
 var _fogos := {} # carro -> labaredas
-var _batida := 0.0 # descanso entre duas batidas
+var _batida := {} # par de carros -> descanso entre duas batidas
+const Metricas := preload("res://scripts/metricas.gd")
+var metricas := Metricas.new()
 
 func _ready() -> void:
+	metricas.combate = self
+	add_child(metricas)
 	susto.combate = self
 	add_child(susto)
 	add_child(faiscas)
@@ -83,12 +87,19 @@ func remover_alvos() -> void:
 	_tiros.clear()
 	vfx.limpar()
 
+## Todos os carros da partida: o jogador, os bots ou os alvos de treino.
+func todos() -> Array:
+	return [carro] + inimigos
+
+func eh_carro(no: Object) -> bool:
+	return no != null and (no == carro or inimigos.has(no))
+
 ## Alvo vivo mais proximo dentro do alcance e do angulo (graus para cada lado).
-func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) -> Node3D:
+func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float, quem: Node3D = null) -> Node3D:
 	var melhor: Node3D = null
 	var menor := alcance
-	for a in inimigos:
-		if a.morto:
+	for a in todos():
+		if a.morto or a == (quem if quem else carro):
 			continue
 		var d: Vector3 = a.centro() - origem
 		var dist := d.length()
@@ -99,8 +110,10 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
 	var b: Array = BALISTICA[tipo]
-	if autor == carro and alvo == null and carro.mira: # o foguete travado nao espalha
-		direcao = carro.mira.espalhar(direcao)
+	var mira_autor: Variant = autor.get("mira") # jogador e bots: mesma regra de dispersao
+	if alvo == null and mira_autor: # o foguete travado nao espalha
+		direcao = mira_autor.espalhar(direcao)
+	metricas.tiro(autor)
 	var queda := _gravidade_da_queda(de, direcao, velocidade, b[0], b[1])
 	duracao = minf(duracao, b[1] * 1.15 / velocidade) # alcance maximo
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(b[0], queda))
@@ -121,27 +134,37 @@ func dano_a(tipo: String, dano: float, distancia: float) -> float:
 	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
 
 func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> void:
-	if alvo.morto or (autor != carro and alvo != carro):
+	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
 		return # sem fogo amigo entre os carros de treino
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
-	if autor == carro or alvo == carro:
-		carro.nitro = minf(carro.nitro + real * nitro, 100.0)
+	metricas.dano(autor, alvo, real)
+	for c in [autor, alvo]: # nitro enche para quem bate e para quem apanha
+		if not c is Inimigo:
+			c.nitro = minf(c.nitro + real * nitro, 100.0)
 
 ## Encontrao: os dois se machucam, mais quem leva a pancada. velocidade = a de aproximacao entre os
-## dois; lado = quanto o lado atingido do proprio carro agrava o dano.
-func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO, lado := 1.0) -> void:
-	if _batida > 0.0 or velocidade < 4.0 or alvo.morto:
+## dois; lado = quanto o lado atingido do carro que bateu agrava o dano dele.
+func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO, lado := 1.0, autor: Node3D = null) -> void:
+	if autor == null:
+		autor = carro
+	var par := [autor.get_instance_id(), alvo.get_instance_id()]
+	par.sort()
+	if _batida.has(par) or velocidade < 4.0 or alvo.morto or autor.morto:
 		return
-	_batida = 0.8
+	_batida[par] = 0.8
 	if velocidade < 8.0: # encostao: faz barulho mas nao machuca
 		return
-	if carro.MODELOS[carro.modelo].get("dentes", false) and dentada(carro, alvo, velocidade, normal, ponto):
-		causar(alvo, velocidade * DENTES_DANO, carro)
-		causar(carro, velocidade * DENTES_TROCO * lado, alvo)
-		return
-	causar(alvo, velocidade * 1.4, carro)
-	causar(carro, velocidade * 0.5 * lado, alvo)
+	# os dentes valem para quem estiver de bico, seja qual for o carro que percebeu a batida primeiro
+	for par_mordida in [[autor, alvo, normal], [alvo, autor, -normal]]:
+		var quem: Node3D = par_mordida[0]
+		var vitima: Node3D = par_mordida[1]
+		if quem.get("modelo") != null and quem.MODELOS[quem.modelo].get("dentes", false) and dentada(quem, vitima, velocidade, par_mordida[2], ponto):
+			causar(vitima, velocidade * DENTES_DANO, quem)
+			causar(quem, velocidade * DENTES_TROCO * (lado if quem == autor else 1.0), vitima)
+			return
+	causar(alvo, velocidade * 1.4, autor)
+	causar(autor, velocidade * 0.5 * lado, alvo)
 
 ## Bico com dentes: crava e faz o alvo derrapar. De lado ele roda e escorrega muito; de frente ou
 ## por tras, pouco. Devolve false se a pancada nao foi com o bico de quem bateu.
@@ -178,7 +201,9 @@ func livre_ate(autor: CollisionObject3D, boca: Vector3, direcao: Vector3) -> flo
 
 ## Um sopro do lanca-chamas: queima todo carro dentro do cone que nao esteja atras de uma parede.
 func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: float) -> void:
-	for alvo in [carro] + inimigos:
+	metricas.tiro(autor)
+	var acertou := false
+	for alvo in todos():
 		if alvo == autor or alvo.morto:
 			continue
 		var d: Vector3 = alvo.centro() - boca
@@ -196,6 +221,9 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 			continue
 		causar(alvo, dano_a("chama", dano, perto), autor, NITRO_POR_FOGO)
 		_arder(alvo)
+		acertou = true
+	if acertou:
+		metricas.acerto(autor)
 
 ## Labaredas presas na lataria de quem esta sendo queimado; apagam sozinhas.
 func _arder(alvo: Node3D) -> void:
@@ -214,7 +242,10 @@ func explodir(pos: Vector3, tamanho: float) -> void:
 	add_child(e)
 
 func _physics_process(delta: float) -> void:
-	_batida = maxf(_batida - delta, 0.0)
+	for par in _batida.keys():
+		_batida[par] -= delta
+		if _batida[par] <= 0.0:
+			_batida.erase(par)
 	var espaco := get_world_3d().direct_space_state
 	for i in range(_tiros.size() - 1, -1, -1):
 		var t: Dictionary = _tiros[i]
@@ -244,6 +275,7 @@ func _physics_process(delta: float) -> void:
 			var superficie: StringName = Superficies.de(bate, veiculo)
 			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, superficie, quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
+				metricas.acerto(t.autor)
 				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:

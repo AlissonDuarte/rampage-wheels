@@ -4,6 +4,7 @@ extends Node3D
 const Carro := preload("res://scripts/carro.gd")
 const Painel := preload("res://scripts/painel.gd")
 const Minimapa := preload("res://scripts/minimapa.gd")
+const Bots := preload("res://scripts/bots.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Combate := preload("res://scripts/combate.gd")
 const Mira := preload("res://scripts/mira.gd")
@@ -40,6 +41,10 @@ func _ready() -> void:
 	if not "--captura" in OS.get_cmdline_user_args():
 		combate.criar_alvos()
 		mira.sentar(true)
+		var bots := Bots.new()
+		bots.name = "Bots"
+		bots.combate = combate
+		add_child(bots)
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()

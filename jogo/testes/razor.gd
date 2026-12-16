@@ -106,7 +106,7 @@ func _rodar() -> void:
 		alvo._rodando = 0.0
 		por(base.origin + frente * 8.0, base.basis.get_euler().y)
 		carro.vida = 95.0
-		combate._batida = 0.0
+		combate._batida.clear()
 		await passos(20)
 		var v0: float = alvo.vida
 		var rot: float = 0.0

@@ -10,7 +10,9 @@ class Pista extends Node3D:
 
 class Combate extends Node3D:
 	var inimigos := []
-	func alvo_para(_a, _b, _c, _d) -> Node3D:
+	func eh_carro(_no: Object) -> bool:
+		return false
+	func alvo_para(_a, _b, _c, _d, _e = null) -> Node3D:
 		return null
 
 var carro: CharacterBody3D

@@ -150,3 +150,10 @@ Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
 
 - Os valores ficam em `FISICA` (`jogo/scripts/carro.gd`) e `DISPERSAO` (`jogo/scripts/mira.gd`).
 - Mira: botão direito trava (zoom); a dispersão diminui, mas não zera.
+
+## Bots e métricas
+
+- Tecla **B** troca: alvos de treino, Fácil, Médio, Difícil, Ultra, um de cada nível. Tecla **M** mostra as métricas. Linha de comando: `-- --bots=dificil --qtd=4 --carro=2`.
+- O bot usa os mesmos botões, mira, dispersão, recarga, nitro, setas, rampas, minimapa e a volta à base do jogador (`jogo/scripts/bot.gd`). O nível muda reação, erro de mira, velocidade do olhar, aceleração e táticas, nunca vida, dano ou carro.
+- Métricas por carro: abates, mortes, dano causado e levado, pontaria, tempo vivo, distância, nitro e setas. CSV em `user://metricas/`.
+- Partidas sem janela: `godot --headless --fixed-fps 60 --path jogo --script res://testes/bots.gd -- --minutos=6 --carro=2`.

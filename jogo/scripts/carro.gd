@@ -84,6 +84,8 @@ var morto := false
 var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
+var piloto: Node # quem aperta os botoes no lugar do teclado/toque (bot); null = jogador deste aparelho
+var vida_max := 0.0
 var _cadencia := 0.0
 var _torre: Node3D
 var modelo := 0
@@ -194,6 +196,7 @@ func _montar() -> void:
 	_colisao.position.y = dados.raio_corpo
 	_torre = no.find_child("torre", true, false)
 	vida = dados.vida
+	vida_max = dados.vida
 	nitro = 0.0
 	_canos = no.find_child("canos", true, false)
 	_armas_nos.clear()
@@ -211,6 +214,10 @@ func _montar() -> void:
 	if dados.arma == "chama":
 		_chama = LancaChamas.new()
 		add_child(_chama)
+
+## Velocidade atual, para quem bate medir a pancada relativa (os alvos de treino tambem tem).
+func deslocamento() -> Vector3:
+	return velocity
 
 ## Levou uma dentada: o carro escorrega na direcao da pancada e roda; volante e pedais quase nao respondem.
 func derrapar(impulso: Vector3, giro: float, segundos: float) -> void:
@@ -432,7 +439,7 @@ func _armas(delta: float) -> void:
 	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
 		_ativa = 1 - _ativa
 
-	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro, 180.0)
+	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro, 180.0, self)
 	var angulo := 0.0
 	if alvo:
 		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
@@ -447,12 +454,12 @@ func _armas(delta: float) -> void:
 		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
 	_animar_armas(delta)
 
-	if Input.is_action_pressed("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
+	if _segura("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
 		if dados.arma == "chama":
 			_soprar(dados, alvo)
 		else:
 			_atirar(dados, alvo)
-	elif Input.is_action_just_pressed("atirar") and _pente[_ativa] <= 0:
+	elif _apertou("atirar") and _pente[_ativa] <= 0:
 		combate.som.tocar("vazio", _torre.global_position)
 	municao = 0
 	for n in _pente:
@@ -512,7 +519,7 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_recuo[lado] = 0.05 if dados.arma == "metralha" else 0.22
 	var tipo: String = "chumbo" if dados.arma == "espingarda" else dados.arma
 	var fora: int = 1 if dados.pentes == 1 else lado * 2 - 1 # -1 esquerda, 1 direita
-	combate.vfx.atirador_local = mira != null and mira.ativa
+	combate.vfx.atirador_local = piloto == null and mira != null and mira.ativa
 	var arma: Node3D = _armas_nos[lado] if lado < _armas_nos.size() else _torre # abaixa na recarga, e o fio vai junto
 	combate.vfx.disparo(tipo, boca, direcao, self, fora, arma)
 	match dados.arma:
@@ -589,8 +596,18 @@ func _animar_armas(delta: float) -> void:
 		_armas_nos[i].position = _repouso[i] + Vector3(0, 0, _recuo[i])
 		var baixa := -0.55 if _recarga[k] > 0.0 else 0.0
 		_armas_nos[i].rotation.x = lerp_angle(_armas_nos[i].rotation.x, baixa, 1.0 - exp(-10.0 * delta))
-	if _canos and Input.is_action_pressed("atirar") and _pente[0] > 0:
+	if _canos and _segura("atirar") and _pente[0] > 0:
 		_canos.rotate_z(28.0 * delta)
+
+func _forca(acao: String) -> float:
+	return piloto.forca(acao) if piloto else Input.get_action_strength(acao)
+
+func _segura(acao: String) -> bool:
+	return piloto.forca(acao) > 0.5 if piloto else Input.is_action_pressed(acao)
+
+## Botoes de um toque (trocar de carro, voltar a base, gatilho vazio): so o jogador do aparelho.
+func _apertou(acao: String) -> bool:
+	return piloto == null and Input.is_action_just_pressed(acao)
 
 ## Plataforma de mola.
 func lancar(forca: float) -> void:
@@ -600,11 +617,11 @@ func _physics_process(delta: float) -> void:
 	_tempo_fis += delta
 	impacto_pouso = 0.0
 	estouro_escape = false
-	var acel_in := Input.get_action_strength("acelerar")
-	var freio_in := Input.get_action_strength("frear")
+	var acel_in := _forca("acelerar")
+	var freio_in := _forca("frear")
 	var gas := acel_in - freio_in
-	var giro_bruto := Input.get_axis("esquerda", "direita")
-	var derrapa := Input.is_action_pressed("derrapar")
+	var giro_bruto := _forca("direita") - _forca("esquerda")
+	var derrapa := _segura("derrapar")
 	var chao := is_on_floor()
 	var frente := -global_transform.basis.z
 	var direita := global_transform.basis.x
@@ -622,7 +639,7 @@ func _physics_process(delta: float) -> void:
 		if renasce <= 0.0:
 			_renascer()
 		return
-	usando_nitro = Input.is_action_pressed("nitro") and nitro > 0.0 and chao
+	usando_nitro = _segura("nitro") and nitro > 0.0 and chao
 	if usando_nitro:
 		nitro = maxf(nitro - 30.0 * delta, 0.0)
 
@@ -688,10 +705,10 @@ func _physics_process(delta: float) -> void:
 	_atualizar_trem_de_forca(delta, dados, piso, subindo, acel_in, freio_in, _freando, derrapa)
 	_atualizar_suspensao_e_efeitos(delta, dados, frente, direita, v_long, v_lat, rotacao)
 
-	if Input.is_action_just_pressed("trocar"):
+	if _apertou("trocar"):
 		trocar_modelo()
 
-	if Input.is_action_just_pressed("reiniciar") or global_position.y < -20.0:
+	if _apertou("reiniciar") or (piloto and _segura("reiniciar")) or global_position.y < -20.0:
 		global_transform = partida
 		velocity = Vector3.ZERO
 		velocidade = 0.0
@@ -1175,7 +1192,7 @@ func _bater(delta: float, antes: Vector3) -> void:
 		n.y = 0.0
 		n = n.normalized()
 		var quem: Object = bate.get_collider()
-		var carro_alvo: bool = combate.inimigos.has(quem)
+		var carro_alvo: bool = combate.eh_carro(quem)
 		var relativa: Vector3 = antes - (quem.deslocamento() if carro_alvo else Vector3.ZERO)
 		relativa.y = 0.0
 		var forca: float = -relativa.dot(n) # velocidade contra o obstaculo
@@ -1199,7 +1216,7 @@ func _bater(delta: float, antes: Vector3) -> void:
 		_vel_adern -= n.dot(direita) * forca * 0.05
 		var intensidade := clampf((forca - 3.0) / 25.0, 0.0, 1.0)
 		var susto: Variant = combate.get("susto")
-		if susto:
+		if susto and piloto == null: # batida de bot nao treme a camera
 			susto.tremer(intensidade * 0.75)
 		if faiscas:
 			faiscas.batida(bate.get_position(), n, intensidade)
@@ -1207,7 +1224,7 @@ func _bater(delta: float, antes: Vector3) -> void:
 		var de_frente := -n.dot(frente)
 		var lado := 0.7 if de_frente > 0.7 else (1.0 if de_frente < -0.7 else 1.3)
 		if carro_alvo:
-			combate.batida(quem, forca, n, bate.get_position(), lado)
+			combate.batida(quem, forca, n, bate.get_position(), lado, self)
 			if forca > 9.0 and not quem.morto and not quem.sem_controle():
 				quem.derrapar(-n * forca * 0.45, clampf(-torque * 0.8, -3.0, 3.0), 0.5)
 		elif forca > 16.0:
