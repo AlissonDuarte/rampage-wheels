@@ -128,7 +128,7 @@ Foguete teleguiado (com alvo travado) nao cai.
 Vila com cerca do dobro da area: casas com telhado, janelas e varandas, dois celeiros atravessaveis e praca com poco. Patio maior com conteineres detalhados e portico de carga. Rampas curvas de 4,4 m (antes 2,6 m). Bandeiras de pano que ondulam (`construcoes.gd`).
 
 ## Razor: carro de curta distância (dono; números são sugestão a aprovar)
-Prateado, rápido, ágil e frágil. "Razor" não aparece no jogo.
+Prateado, rápido, ágil e frágil. Nomes que aparecem no jogo (dono): Buggy, Tank, Phantom (sedã) e Razor.
 | Dano | Alcance | Mobilidade | Resistência | Velocidade | Aceleração |
 |---|---|---|---|---|---|
 | Muito alto | Muito baixo (10 m) | Muito alta (giro 1,15) | Baixa (190) | Alta (107 km/h; Buggy 97) | Alta (0–60 em 0,7 s; Buggy 1,0) |
@@ -162,3 +162,9 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 - O bot usa os mesmos botões, mira, dispersão, recarga, nitro, setas, rampas, minimapa e a volta à base do jogador (`jogo/scripts/bot.gd`). O nível muda reação, erro de mira, velocidade do olhar, aceleração e táticas, nunca vida, dano ou carro.
 - Métricas por carro: abates, mortes, dano causado e levado, pontaria, tempo vivo, distância, nitro e setas. CSV em `user://metricas/`.
 - Partidas sem janela: `godot --headless --fixed-fps 60 --path jogo --script res://testes/bots.gd -- --minutos=6 --carro=2`.
+
+## Menu e garagem (`jogo/menu.tscn`)
+
+- Início: Jogar (partida contra 4 bots médios com o carro equipado), Garagem, controles; na partida, Esc ou "II MENU" volta ao menu.
+- Garagem: escolher e equipar o carro (salvo no aparelho), arrastar para girar.
+- Ainda mostram "em breve": criar e entrar em sala (falta o online), loja, passe, moedas, pilotos e skins. Tela de preparação da sala não foi feita.

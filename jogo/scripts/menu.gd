@@ -7,10 +7,10 @@ const Garagem := preload("res://scripts/garagem.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
-	{"nome": "BUGGY", "arq": "carro", "arma": "Lança-foguetes", "b": [2, 4, 4, 4], "esc": 1.0},
-	{"nome": "TANK", "arq": "tanque", "arma": "Escopetas duplas", "b": [5, 2, 5, 5], "esc": 0.72},
-	{"nome": "PHANTOM", "arq": "interceptador", "arma": "Metralhadora", "b": [4, 3, 2, 2], "esc": 0.82},
-	{"nome": "RAZOR", "arq": "razor", "arma": "Lança-chamas", "b": [2, 5, 4, 4], "esc": 0.8},
+	{"nome": "BUGGY", "arq": "carro", "arma": "Lança-foguetes", "b": [2, 3, 2, 4], "esc": 1.0},
+	{"nome": "TANK", "arq": "tanque", "arma": "Escopetas duplas", "b": [5, 2, 3, 2], "esc": 0.72},
+	{"nome": "PHANTOM", "arq": "interceptador", "arma": "Metralhadora", "b": [4, 4, 4, 3], "esc": 0.82},
+	{"nome": "RAZOR", "arq": "razor", "arma": "Lança-chamas", "b": [2, 5, 5, 5], "esc": 0.8},
 ]
 
 var tela := "inicio" # "inicio" ou "garagem"
