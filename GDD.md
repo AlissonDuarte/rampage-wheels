@@ -79,3 +79,10 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Acima de 35 m toca a versão distante (sem agudos, com eco), com o atraso real do som.
 - Cobertura: disparo de cada arma, recarga, recarga pronta, gatilho vazio, foguete em voo, explosão, bala passando, impacto em metal, areia e rocha, ricochete.
 - Origem e licenças em `jogo/sons/CREDITOS.md`; geração em `arte/sons.py`.
+
+## Mira (teste num aparelho, a confirmar)
+
+- Atirador: câmera livre em 360°, independente da direção; mira no centro; a arma persegue a mira (tanque lento, buggy médio, sedã rápido).
+- Ajuda leve: puxa o tiro para o alvo sob a mira. Foguete trava após 0,8 s.
+- Motorista: mira automática, como antes. No PC, Tab troca de lugar; no teste, WASD dirige também no lugar do atirador.
+- Falta: robô motorista, troca no celular, pedido/confirmação da troca e rede.

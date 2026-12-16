@@ -13,6 +13,7 @@ const BOTOES := [
 	["atirar", 196.0, 176.0, 46.0],
 ]
 
+var mira: Node
 var _dedos := {} # id do toque -> nome da acao, ou "direcao"
 var _origem := 0.0 # x onde o dedo da direcao encostou
 
@@ -36,19 +37,38 @@ func _input(event: InputEvent) -> void:
 	# no celular o toque tambem gera um mouse falso: ignora para nao contar duas vezes
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	if mira.ativa and event is InputEventMouse: # atirador no PC: mouse mira e atira
+		_mouse_atirador(event)
+		return
+	if event.is_action_pressed("ui_cancel"):
+		mira.capturar(false)
 	if event is InputEventScreenTouch:
 		_apertar(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
-		_arrastar(event.index, event.position)
+		_arrastar(event.index, event.position, event.relative)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_apertar(-10, event.position, event.pressed)
 	elif event is InputEventMouseMotion and _dedos.has(-10):
 		_arrastar(-10, event.position)
 
+func _mouse_atirador(event: InputEventMouse) -> void:
+	if event is InputEventMouseMotion:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			mira.mover(event.screen_relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if not event.pressed:
+			Input.action_release("atirar")
+		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			mira.capturar(true) # o primeiro clique so prende o mouse de volta
+		else:
+			Input.action_press("atirar")
+
 func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 	if apertou:
 		var peca := peca_em(pos)
-		if peca == "":
+		if peca == "" and mira.ativa and pos.x > size.x * 0.5:
+			_dedos[id] = "mira"
+		elif peca == "":
 			if _dedos.values().has("direcao"):
 				return
 			_origem = pos.x
@@ -62,10 +82,12 @@ func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 		if peca == "direcao":
 			Input.action_release("esquerda")
 			Input.action_release("direita")
-		elif not _dedos.values().has(peca):
+		elif peca != "mira" and not _dedos.values().has(peca):
 			Input.action_release(peca)
 
-func _arrastar(id: int, pos: Vector2) -> void:
+func _arrastar(id: int, pos: Vector2, andou := Vector2.ZERO) -> void:
+	if mira.ativa and _dedos.get(id) in ["mira", "atirar"]: # polegar direito mira
+		mira.mover(andou, mira.SENS_TOQUE)
 	if _dedos.get(id) != "direcao":
 		return
 	var v := clampf((pos.x - _origem) / CURSO_DIRECAO, -1.0, 1.0)

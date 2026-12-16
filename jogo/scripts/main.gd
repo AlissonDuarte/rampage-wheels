@@ -5,10 +5,12 @@ const Carro := preload("res://scripts/carro.gd")
 const Painel := preload("res://scripts/painel.gd")
 const Controles := preload("res://scripts/controles.gd")
 const Combate := preload("res://scripts/combate.gd")
+const Mira := preload("res://scripts/mira.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
 var combate := Combate.new()
+var mira := Mira.new()
 var camera := Camera3D.new()
 var _camera_livre := false
 
@@ -26,11 +28,17 @@ func _ready() -> void:
 	camera.far = 1100.0
 	add_child(camera)
 	camera.current = true
+	mira.carro = carro
+	mira.combate = combate
+	mira.camera = camera
+	carro.mira = mira
+	add_child(mira)
 	_seguir(1.0, true)
 	_interface()
 	# os testes de direcao rodam sem alvos no caminho
 	if not "--captura" in OS.get_cmdline_user_args():
 		combate.criar_alvos()
+		mira.sentar(true)
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
@@ -40,7 +48,7 @@ func _acoes() -> void:
 		"acelerar": [KEY_W, KEY_UP], "frear": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
 		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R], "trocar": [KEY_C],
-		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT],
+		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT], "lugar": [KEY_TAB],
 	}
 	for nome in mapa:
 		if not InputMap.has_action(nome):
@@ -56,14 +64,21 @@ func _interface() -> void:
 	var painel := Painel.new()
 	painel.name = "Painel"
 	painel.carro = carro
+	painel.mira = mira
 	tela.add_child(painel)
 	var controles := Controles.new()
 	controles.name = "Controles"
+	controles.mira = mira
 	tela.add_child(controles)
 
 func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("lugar"):
+		mira.sentar(not mira.ativa)
 	if not _camera_livre:
-		_seguir(delta, false)
+		if mira.ativa:
+			mira.atualizar(delta)
+		else:
+			_seguir(delta, false)
 
 func _seguir(delta: float, imediato: bool) -> void:
 	var frente := -carro.global_transform.basis.z

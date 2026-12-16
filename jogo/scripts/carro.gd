@@ -46,6 +46,7 @@ var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escope
 var morto := false
 var renasce := 0.0
 var combate: Node3D
+var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
 var _cadencia := 0.0
 var _torre: Node3D
 var modelo := 0
@@ -237,7 +238,14 @@ func _armas(delta: float) -> void:
 	if alvo:
 		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
 		angulo = atan2(-local.x, -local.z)
-	_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
+	if mira and mira.ativa: # manual: a torre persegue a mira com velocidade limitada
+		alvo = null
+		var para: Vector3 = _visual.global_basis.inverse() * (mira.destino() - centro())
+		var falta := wrapf(atan2(-para.x, -para.z) - _torre.rotation.y, -PI, PI)
+		var passo: float = mira.GIRO_ARMA[dados.arma] * delta
+		_torre.rotation.y += clampf(falta, -passo, passo)
+	else:
+		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
 	_animar_armas(delta)
 
 	if Input.is_action_pressed("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
@@ -253,8 +261,10 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_pente[_ativa] -= 1
 	var lado := _ativa # com duas armas, cada uma dispara do seu lado
 	var boca: Vector3 = _torre.global_transform * dados.bocas[lado]
-	var mira := -_torre.global_basis.z
-	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else mira
+	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else -_torre.global_basis.z
+	if mira and mira.ativa:
+		direcao = direcao_manual(boca)
+		alvo = mira.travado # so o foguete usa
 	_recuo[lado] = 0.05 if dados.arma == "metralha" else 0.22
 	match dados.arma:
 		"missil":
@@ -275,6 +285,21 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	if _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
 		_recarga[_ativa] = dados.recarga
 		_som_recarga(lado, dados)
+
+## Para onde sai o tiro manual: vai ao ponto mirado, mas so se a torre ja chegou la.
+func direcao_manual(boca: Vector3) -> Vector3:
+	var d: Vector3 = mira.destino() - boca
+	var cano := -_torre.global_basis.z
+	var plano_cano := Vector3(cano.x, 0, cano.z).normalized()
+	var plano := Vector3(d.x, 0, d.z)
+	if plano_cano.angle_to(plano) < deg_to_rad(12.0):
+		return d.normalized()
+	return (plano_cano * plano.length() + Vector3(0, d.y, 0)).normalized()
+
+## Ponto onde os canos estao apontando agora, a mesma distancia da mira.
+func ponto_dos_canos() -> Vector3:
+	var boca: Vector3 = _torre.global_transform * Vector3(0, MODELOS[modelo].bocas[0].y, MODELOS[modelo].bocas[0].z)
+	return boca + direcao_manual(boca) * boca.distance_to(mira.destino())
 
 func _som_recarga(lado: int, dados: Dictionary) -> void:
 	while _sons_recarga.size() <= lado:

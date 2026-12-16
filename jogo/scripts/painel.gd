@@ -6,6 +6,7 @@ const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const RPM_MAX := 8000.0
 
 var carro: CharacterBody3D
+var mira: Node
 var marcha := 1
 var rpm := 900.0
 var kmh := 0.0
@@ -95,10 +96,34 @@ func _estado(fonte: Font) -> void:
 	if feita > 0.0:
 		var alto := 122.0 * feita
 		draw_rect(Rect2(x, size.y - 54.0 - alto, 18.0, alto), Color(1, 1, 1, 0.28))
+	if mira.ativa and not carro.morto:
+		_mira()
+	if mira.aviso > 0.0:
+		var lugar := "ATIRADOR" if mira.ativa else "MOTORISTA (mira automática)"
+		_texto(fonte, Vector2(meio, 34.0), lugar + "  ·  Tab troca de lugar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
 	_nitro(fonte, meio)
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
 		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)
+
+## Mira no centro (so do atirador) e um circulo onde os canos ainda estao.
+func _mira() -> void:
+	var meio := size * 0.5
+	var cor := Color.WHITE
+	if mira.sob_mira:
+		cor = Color("ffc21f")
+	if mira.travado:
+		cor = Color("ff4a3d")
+		draw_arc(meio, 22.0, 0, TAU, 32, cor, 2.5, true)
+	draw_circle(meio, 2.0, cor)
+	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(meio + d * 7.0, meio + d * 15.0, Color(0, 0, 0, 0.6), 4.0)
+		draw_line(meio + d * 7.0, meio + d * 15.0, cor, 2.0)
+	var p: Vector3 = carro.ponto_dos_canos()
+	if not mira.camera.is_position_behind(p):
+		var tela: Vector2 = mira.camera.unproject_position(p)
+		if tela.distance_to(meio) > 24.0:
+			draw_arc(tela, 8.0, 0, TAU, 24, Color(1, 1, 1, 0.75), 2.0, true)
 
 func _nitro(fonte: Font, meio: float) -> void:
 	var r := Rect2(meio - 110.0, size.y - 23.0, 220.0, 14.0)
