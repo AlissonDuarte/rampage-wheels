@@ -140,6 +140,8 @@ Prateado, rápido, ágil e frágil. Nomes que aparecem no jogo (dono): Buggy, Ta
 - Motor: gravação de um Nissan GT-R R35 (CC BY 3.0, exige crédito; ver `jogo/sons/CREDITOS.md`).
 - Arquivos: `arte/razor.py`, `arte/sons_razor.py`, `arte/textura_chama.py`, `jogo/scripts/lanca_chamas.gd`, teste em `jogo/testes/razor.gd`.
 
+- Freio do Tank (dono): para bem mais rápido (90→0 em ~12 m; antes 21 m); acima de 80 km/h as esteiras travam e ele escorrega.
+
 ## Atributos por carro e mira (números a aprovar)
 
 Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas situações); medido no asfalto plano:

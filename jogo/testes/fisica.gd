@@ -169,6 +169,21 @@ func _medir() -> void:
 		nome, d.dunas * 3.6, d.lama * 3.6, d.raio, d.obstaculo * 100.0])
 	print("%s: 0-70 %.1f s, topo %.0f km/h, freio %.0f->0 em %.1f m (gelo %.1f m), curva %.0f graus/s %.1f m/s2 deriva %.0f, freio de mao %.0f graus e sobra %.0f, re %.1f" % [
 		nome, t80, topo * 3.6, v0 * 3.6, frenagem, gelo, lado, lateral, deriva, maior, sobra, re])
+	if nome == "Mini Tanque":
+		ver(frenagem < 16.0, "tanque para de 90 km/h em menos de 16 m (%.1f m)" % frenagem)
+		pista.piso = Vector2(1.0, 0.0)
+		await por(32.0)
+		var de_alto := carro.global_position
+		var travou := 0.0
+		Input.action_press("frear")
+		var k := 0
+		while carro.velocidade > 0.7 and k < 900:
+			await physics_frame
+			travou = maxf(travou, carro._desliza.max())
+			k += 1
+		Input.action_release("frear")
+		var longe := de_alto.distance_to(carro.global_position)
+		ver(travou > 0.8 and longe > frenagem * 1.8, "a 115 km/h as esteiras travam e o tanque escorrega (%.1f m)" % longe)
 	ver(t80 > 2.0 and t80 < 7.0, nome + " arranca entre 2 e 7 s")
 	ver(reto < 0.5, nome + " anda reto sem volante")
 	var patina := nome == "Interceptador" or nome == "Razor" # so esses sofrem no gelo

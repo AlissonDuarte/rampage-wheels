@@ -32,7 +32,9 @@ const FISICA := {
 		"curva": 1.16, "curva_agua": 1.35, "agua": 0.65, "gelo": 1.0},
 	"Mini Tanque": {"mola": 2.7, "amort": 0.60, "vmax": 29.41, "arranque": 8.08, "mu": 1.45, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50,
 		"curso": 1.0, "estab": 7.0, "inercia": 1.0, "drift": 0.1, "terreno": 0.55, "obstaculo": 0.2,
-		"curva": 0.94, "agua": 1.0, "gelo": 1.0},
+		"curva": 0.94, "agua": 1.0, "gelo": 1.0,
+		# freio das lagartas: morde forte; acima de "trava" (m/s) elas travam e o tanque escorrega
+		"freio": 1.8, "trava": Vector2(22.0, 29.0), "freio_travado": 0.85},
 	"Interceptador": {"mola": 1.8, "amort": 0.55, "vmax": 34.52, "arranque": 9.29, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48,
 		"curso": 1.14, "estab": 9.0, "inercia": 1.0, "drift": 0.2, "terreno": 1.0, "obstaculo": 1.0,
 		"curva": 1.45, "curva_agua": 1.0, "agua": 0.55, "gelo": 0.65},
@@ -906,16 +908,25 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 		if dados.esteira:
 			# lagartas: giro pela diferenca entre os lados, quase sem escorregar de lado
 			var giro_max := minf(1.5 * float(dados.giro), mu * ader_curva * G / maxf(absf(u), 1.0)) # rapido, abre a curva
+			# rapido demais no freio: esteiras travadas seguram menos e quase nao obedecem ao volante
+			var travada := 0.0
+			if freio > 0.0:
+				travada = smoothstep(f.trava.x, f.trava.y, absf(u))
+				giro_max *= 1.0 - 0.45 * travada
 			var alvo_giro: float = _volante * giro_max * (1.0 if u > -2.0 else -1.0)
 			_guinada = move_toward(_guinada, alvo_giro, 18.0 * h)
-			var acel_t := motor - freio * mu * G * sentido - subindo * G * 0.25
+			var mordida_freio: float = lerpf(f.freio, f.freio_travado, travada)
+			var acel_t := motor - freio * mordida_freio * mu * G * sentido - subindo * G * 0.25
 			if absf(gas) < 0.05:
 				acel_t -= sentido * minf(4.0, rapidez / h)
 			u += (acel_t + v * _guinada) * h
 			v += -u * _guinada * h
 			v = move_toward(v, 0.0, mu * G * ader_curva * 1.3 * h)
-			_ax = lerpf(_ax, acel_t, 1.0 - exp(-12.0 * h))
+			# o mergulho da carroceria nao cresce com o freio mais forte
+			_ax = lerpf(_ax, clampf(acel_t, -mu * G, mu * G), 1.0 - exp(-12.0 * h))
 			_ay = lerpf(_ay, u * _guinada, 1.0 - exp(-12.0 * h))
+			if passo == SUBPASSOS - 1:
+				_desliza.fill(travada if rapidez > 4.0 else 0.0) # fumaca, marcas e chiado
 		else:
 			# carga em cada eixo: freio joga o peso para a frente, arrancada para tras
 			var carga_f: float = clampf(G * dist_t / eixos - _ax * float(f.cg) / eixos, G * 0.15, G * 0.85)
