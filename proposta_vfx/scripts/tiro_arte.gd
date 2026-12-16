@@ -19,6 +19,8 @@ const C_FAISCA := 12
 const C_GRAO := 13
 const C_BRILHO := 14
 const C_LOBULO := 15
+const C_FIO := 16 # e 17
+const C_NUVEM := 18 # e 19
 
 # ------------------------------------------------------------ um disparo
 const CLARAO := {
@@ -26,8 +28,11 @@ const CLARAO := {
 	"chumbo": {"celula": C_LEQUE, "cor": Color("ff812f"), "comp": 1.35, "larg": 1.05, "vida": 0.068, "varia": 0.08},
 	"missil": {"celula": C_CONE, "cor": Color("ff6b29"), "comp": 1.10, "larg": 0.80, "vida": 0.090, "varia": 0.08},
 }
-const CLARAO_LOCAL := 0.65 # tamanho do clarao do proprio jogador na camera do atirador
-const FUMACA_LOCAL := 0.5 # opacidade da fumaca dele, na mesma camera
+## Camera do atirador: 65% de opacidade no clarao do proprio jogador. Ela fica atras da torre, que
+## tapa o clarao inteiro; "frente" alarga so o plano virado para a camera, ate passar da silhueta.
+const CLARAO_LOCAL := 0.65
+const CLARAO_FRENTE := {"metralha": 3.6, "chumbo": 1.5, "missil": 1.3}
+const FUMACA_LOCAL := 0.5 # opacidade da fumaca dele, na mesma camera (nao tapar a mira)
 const CLARAO_PX := 5.0 # largura minima na tela
 
 const RASTRO := {
@@ -51,9 +56,22 @@ const CAPSULA_VOLTA := 0.38 # quanto da velocidade sobra no quique
 ## Janela de ejecao em relacao a boca: x para o lado, y para cima, z para tras.
 const EJECAO := {"metralha": Vector3(0.14, 0.03, 0.75), "chumbo": Vector3(0.16, 0.10, 0.95)}
 
-const TUFOS_FOGUETE := {"n": [3, 1], "cor": Color("958b83"), "diam": 0.55, "vida": 0.24}
+## Fumaca no disparo. Fica no lugar, sobe e some. "diam" = [ao nascer, ao sumir].
+const FUMACA := {
+	"metralha": {"cada": [3, 6], "cor": Color("b9b2aa"), "diam": [0.25, 0.60], "vida": 0.45, "opaca": 0.6},
+	"chumbo": {"n": [5, 3], "cor": Color("8a7f74"), "diam": [0.8, 2.2], "vida": 0.90, "opaca": 0.62},
+	# os tufos do foguete se dividem: um terco para a frente, dois tercos no contra-sopro
+	"missil": {"frente": [2, 1], "tras": [4, 2], "cor": Color("cfc8be"), "cor_tras": Color("958b83"), "diam": [0.7, 2.0], "vida": 0.80, "opaca": 0.6},
+}
+const LANCADOR_COMP := 1.9 # da boca ao fundo do tubo, de onde sai o contra-sopro
+## Cano fumegando: fios que nascem na boca enquanto ela esta quente.
+const FUMEGA := {
+	"metralha": {"depois_de": 5, "dura": 1.2, "cada": [0.07, 0.14], "cor": Color("b9b2aa"), "diam": [0.12, 0.42], "vida": 0.70, "opaca": 0.5},
+	"chumbo": {"cada": [0.11, 0.20], "cor": Color("8a7f74"), "diam": [0.12, 0.46], "vida": 0.95, "opaca": 0.5},
+}
 const CHAMA := {"celula": C_CONE, "cor": Color("ffd78a"), "comp": 0.65, "larg": 0.22}
-const FITA := {"cor": Color("756f70"), "opaca": 0.42, "larg": [0.14, 0.48], "vida": 0.38, "trechos": [12, 6]}
+## O ARTE.md pede 42%; testado contra a areia, sumia (mesma claridade). 0,42 volta ao valor dele.
+const FITA := {"cor": Color("756f70"), "opaca": 0.72, "larg": [0.14, 0.48], "vida": 0.38, "trechos": [12, 6]}
 const EXPLOSAO := {
 	"nucleo": Color("fff1b3"), "nucleo_diam": 1.3, "nucleo_vida": 0.075,
 	"lobulo": Color("ff762a"), "lobulos": [5, 3], "volume": 3.0, "lobulo_vida": 0.23,
@@ -68,6 +86,9 @@ const CHUMBO_GRUPOS := [3, 2]
 const CHUMBO_RAIO := 1.0
 const CHUMBO_ESCALA := 1.25
 const CONTATO_PX := 7.0
+## Os fragmentos do Muzzlux sao miudos (feitos para primeira pessoa): so ate esta distancia da camera.
+## Depois dela, e quando ele esta sem vaga ou fora da pasta, entram os fragmentos proprios. 0 = nunca usar.
+const MUZZLUX_ATE := 20.0
 const LONGE := 45.0 # daqui em diante, metade dos fragmentos
 
 ## nuvem/frag = celulas do atlas. fl = comprimento x largura do fragmento.

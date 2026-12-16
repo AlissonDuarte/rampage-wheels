@@ -267,6 +267,11 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 		direcao = direcao_manual(boca)
 		alvo = mira.travado # so o foguete usa
 	_recuo[lado] = 0.05 if dados.arma == "metralha" else 0.22
+	var tipo: String = "chumbo" if dados.arma == "espingarda" else dados.arma
+	var fora: int = 1 if dados.pentes == 1 else lado * 2 - 1 # -1 esquerda, 1 direita
+	combate.vfx.atirador_local = mira != null and mira.ativa
+	var arma: Node3D = _armas_nos[lado] if lado < _armas_nos.size() else _torre # abaixa na recarga, e o fio vai junto
+	combate.vfx.disparo(tipo, boca, direcao, self, fora, arma)
 	match dados.arma:
 		"missil":
 			combate.som.distante("foguete_tiro", boca)
@@ -277,7 +282,6 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 			for i in 8:
 				var espalha := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.045
 				combate.disparar(self, boca, (direcao + espalha).normalized(), "chumbo", dados.tiro_vel, dados.dano, null, 0.4)
-			combate.clarao(boca, 0.55, 0.07)
 		"metralha":
 			var espalha := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.02
 			combate.disparar(self, boca, (direcao + espalha).normalized(), "metralha", dados.tiro_vel, dados.dano)
@@ -285,6 +289,8 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 			combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
 	if _pente[_ativa] <= 0 and _reserva[_ativa] > 0:
 		_recarga[_ativa] = dados.recarga
+		if tipo == "chumbo":
+			combate.vfx.fumegar(self, tipo, fora, dados.recarga)
 		_som_recarga(lado, dados)
 
 ## Para onde sai o tiro manual: vai ao ponto mirado, mas so se a torre ja chegou la.

@@ -1,6 +1,6 @@
 // Clarao da boca e chama do foguete: dois planos cruzados ao longo do cano + um de frente.
 // colunas: 0 boca | 1 direcao * comprimento | 2 velocidade do carro | 3 nascimento, vida, largura
-// COLOR: borda e opacidade | CUSTOM: celula de lado (a de frente e a seguinte), rotacao, pixels minimos
+// COLOR: borda e opacidade | CUSTOM: celula de lado (a de frente e a seguinte), rotacao, pixels minimos, aumento do plano de frente
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
 
@@ -48,11 +48,11 @@ void vertex() {
 			cel += 1.0;
 			vec3 dx = vec3(INV_VIEW_MATRIX[0].xyz);
 			vec3 dy = vec3(INV_VIEW_MATRIX[1].xyz);
-			p = boca + dir * comp * 0.16 * esc + ((dx * c + dy * s) * VERTEX.x + (dy * c - dx * s) * VERTEX.y) * larg;
+			p = boca + dir * comp * 0.16 * esc + ((dx * c + dy * s) * VERTEX.x + (dy * c - dx * s) * VERTEX.y) * larg * INSTANCE_CUSTOM.w;
 		}
 		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 		v_cor = vec4(COLOR.rgb * forca_cor, op * (1.0 - t * t) * perto_da_camera(dist));
-		UV = (vec2(mod(cel, 4.0), floor(cel / 4.0)) + UV) * 0.25;
+		UV = (vec2(mod(cel, 4.0), floor(cel / 4.0)) + UV) * vec2(0.25, 0.2);
 	}
 }
 

@@ -136,7 +136,9 @@ func _st() -> SurfaceTool:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	return st
 
-func _v(st: SurfaceTool, p: Vector3, n: Vector3, cor: Color, balanco: float) -> void:
+## marca: 1 = detalhe miudo (some de longe), 2 = folha que recebe a mesma luz dos dois lados
+func _v(st: SurfaceTool, p: Vector3, n: Vector3, cor: Color, balanco: float, marca := 0.0) -> void:
+	st.set_uv2(Vector2(marca, 0))
 	st.set_normal(n)
 	st.set_color(Color(cor.r, cor.g, cor.b, balanco))
 	st.add_vertex(p)
@@ -334,7 +336,7 @@ func _espinho(st: SurfaceTool, p: Vector3, fora: Vector3, compr: float) -> void:
 	for a in [-0.45, 0.45]:
 		var d: Vector3 = (fora + Vector3(0, a, 0) + lado.normalized() * a * 0.8).normalized()
 		for v in [p + lado, p - lado, p + d * compr]:
-			_v(st, v, fora, ESPINHO, 0.0)
+			_v(st, v, fora, ESPINHO, 0.0, 1.0)
 
 ## Caule de cacto: segue os pontos, com costelas, sulcos escuros e tufos de espinhos.
 func _caule(st: SurfaceTool, pts: Array, raios: Array, cor: Color, costelas: int, espinho: float) -> void:
@@ -477,7 +479,7 @@ func _lanca(st: SurfaceTool, base: Vector3, azimute: float, elevacao: float, com
 			for par in [[0, 1], [1, 2]]:
 				for q in [[antes, par[0]], [atual, par[0]], [atual, par[1]], [antes, par[0]], [atual, par[1]], [antes, par[1]]]:
 					var k: int = q[1]
-					_v(st, q[0][k], (Vector3.UP * 0.8 + lado * (k - 1) * -0.5).normalized(), cor.darkened(0.25) if k == 1 else borda, 0.0)
+					_v(st, q[0][k], (Vector3.UP * 0.8 + lado * (k - 1) * -0.5).normalized(), cor.darkened(0.25) if k == 1 else borda, 0.0, 2.0)
 		antes = atual
 	var ponta := base + (dir * cos(elevacao) + Vector3.UP * sin(elevacao)) * compr + Vector3.UP * curva * compr
 	_espinho(st, ponta, (dir + Vector3.UP * (sin(elevacao) + curva)).normalized(), 0.14)

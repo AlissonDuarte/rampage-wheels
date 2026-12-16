@@ -51,10 +51,10 @@ void vertex() {
 		vec2 lado = vec2(cima.y, -cima.x);
 		v.xy += (lado * VERTEX.x * larg + cima * VERTEX.y * alto) * esc;
 		VERTEX = v;
-		v_cor = vec4(COLOR.rgb * forca_cor, COLOR.a * (1.0 - smoothstep(0.5, 1.0, t)) * perto_da_camera(dist));
+		v_cor = vec4(COLOR.rgb * forca_cor, COLOR.a * (1.0 - smoothstep(0.5, 1.0, t)) * (px < 0.5 ? smoothstep(1.5, 6.0, dist) : perto_da_camera(dist))); // fumaca: some antes, para nao cobrir a tela
 		v_quente = 1.0 - 0.55 * t;
 		float c = floor(INSTANCE_CUSTOM.x + 0.5);
-		UV = (vec2(mod(c, 4.0), floor(c / 4.0)) + UV) * 0.25;
+		UV = (vec2(mod(c, 4.0), floor(c / 4.0)) + UV) * vec2(0.25, 0.2);
 	}
 }
 

@@ -38,3 +38,15 @@ Cada grupo acima usa uma linha. Ø é a extensão total. Contagens de fragmentos
 - **Teste proposto** • Gravar a 30 e 60 quadros/s, em 720p e ultrawide, a 10, 40 e 70 m. Verificar se há pelo menos um quadro de clarão por evento, pausa visível entre pulsos do sedã, alternância do tanque e curva contínua do buggy. A mira deve seguir visível contra areia, neve e folhagem.
 
 Referências locais — GDD.md e capturas novo_selva_chao, 21_combate_1 e 30_mira_0. Valores iniciais de arte, ainda sem teste no motor.
+
+## Fumaça no disparo (pedido do dono, obrigatório)
+
+Fumaça saindo da boca da arma, diferente em cada uma. Valores iniciais PC/celular.
+
+| Arma | Fumaça |
+|---|---|
+| Sedã | fios finos cinza claro #B9B2AA, 0,25 a 0,6 m, 450 ms, 1 a cada 3/6 tiros; segurando o gatilho, os canos soltam um fumegar que continua 1,2 s depois de soltar |
+| Tanque | nuvem densa cinza-acastanhada #8A7F74 jogada para a frente, 0,8 a 2,2 m, 900 ms, 5/3 tufos por tiro, do lado que disparou; um fio sobe do cano durante a recarga |
+| Buggy | baforada clara #CFC8BE para a frente e um jato maior #958B83 para trás do lançador (contra-sopro), 0,7 a 2,0 m, 800 ms, 6/3 tufos; o rastro de fumaça do foguete continua como acima |
+
+A fumaça fica no lugar (não acompanha o carro), sobe e se dissipa. Na câmera do atirador, opacidade pela metade para não tapar a mira.

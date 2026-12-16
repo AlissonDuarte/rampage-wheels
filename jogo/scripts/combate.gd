@@ -5,6 +5,8 @@ const Explosao := preload("res://scripts/explosao.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
 const Destrocos := preload("res://scripts/destrocos.gd")
+const EfeitosTiro := preload("res://scripts/efeitos_tiro.gd")
+const Superficies := preload("res://scripts/superficies.gd")
 const RENASCE := 5.0 # segundos (GDD)
 const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 
@@ -13,13 +15,20 @@ var arena: Node3D
 var inimigos: Array = []
 var som := Som.new()
 var destrocos := Destrocos.new()
-var _tiros: Array = [] # {no, vel, dano, autor, alvo, resta}
-var _mats := {}
+var vfx := EfeitosTiro.new()
+var _tiros: Array = [] # {pos, vel, tipo, rastro, dano, autor, alvo, resta, passou}
+var _consulta := PhysicsRayQueryParameters3D.new()
 var _batida := 0.0 # descanso entre duas batidas
 
 func _ready() -> void:
 	add_child(som)
 	add_child(destrocos)
+	vfx.jogador = carro
+	add_child(vfx)
+	for no in vfx.nos_foguete(): # o chiado acompanha o foguete; toca e para com ele
+		var voo := AudioStreamPlayer3D.new()
+		som.ajustar(voo, "foguete_voo")
+		no.add_child(voo)
 
 ## Carros de treino a frente da base: parados, giram a torre e atiram de volta.
 func criar_alvos() -> void:
@@ -49,9 +58,8 @@ func remover_alvos() -> void:
 	for a in inimigos:
 		a.queue_free()
 	inimigos.clear()
-	for t in _tiros:
-		t.no.queue_free()
 	_tiros.clear()
+	vfx.limpar()
 
 ## Alvo vivo mais proximo dentro do alcance e do angulo (graus para cada lado).
 func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) -> Node3D:
@@ -68,27 +76,8 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 	return melhor
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
-	var meu := autor == carro
-	var no: MeshInstance3D
-	var comprido := 9.0
-	match tipo:
-		"missil":
-			no = Formas.esfera(self, 0.2, _brilho(Color("ff5a3d")), de, Vector3.ONE, 8)
-			comprido = 4.0
-			var voo := AudioStreamPlayer3D.new() # o chiado acompanha o foguete
-			som.ajustar(voo, "foguete_voo")
-			voo.autoplay = true
-			no.add_child(voo)
-		"chumbo":
-			no = Formas.esfera(self, 0.07, _brilho(Color("ffd27a")), de, Vector3.ONE, 6)
-			comprido = 5.0
-		_:
-			no = Formas.esfera(self, 0.08, _brilho(Color("ffe27a") if meu else Color("ff6a4d")), de, Vector3.ONE, 6)
-	no.look_at_from_position(de, de + direcao, Vector3.UP)
-	no.scale = Vector3(1, 1, comprido)
-	_tiros.append({"no": no, "vel": direcao * velocidade, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false})
-	if tipo != "chumbo":
-		clarao(de, 0.3 if tipo == "metralha" else 0.8, 0.05)
+	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor)
+	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false})
 
 func causar(alvo: Node3D, dano: float, autor: Node3D) -> void:
 	if alvo.morto or (autor != carro and alvo != carro):
@@ -118,31 +107,34 @@ func _physics_process(delta: float) -> void:
 	var espaco := get_world_3d().direct_space_state
 	for i in range(_tiros.size() - 1, -1, -1):
 		var t: Dictionary = _tiros[i]
-		var no: MeshInstance3D = t.no
 		# o missil persegue o alvo travado
 		if t.alvo != null and is_instance_valid(t.alvo) and not t.alvo.morto:
-			var querido: Vector3 = (t.alvo.centro() - no.global_position).normalized() * t.vel.length()
+			var querido: Vector3 = (t.alvo.centro() - t.pos).normalized() * t.vel.length()
 			t.vel = t.vel.lerp(querido, 1.0 - exp(-5.0 * delta))
-		var de := no.global_position
+		var de: Vector3 = t.pos
 		var ate: Vector3 = de + t.vel * delta
-		var consulta := PhysicsRayQueryParameters3D.create(de, ate)
-		if is_instance_valid(t.autor):
-			consulta.exclude = [t.autor.get_rid()]
-		var bate := espaco.intersect_ray(consulta)
+		_consulta.from = de
+		_consulta.to = ate
+		_consulta.exclude = [t.autor.get_rid()] if is_instance_valid(t.autor) else []
+		var bate := espaco.intersect_ray(_consulta)
 		t.resta -= delta
 		if bate:
 			var quem = bate.collider
-			if (quem == carro or inimigos.has(quem)) and is_instance_valid(t.autor):
+			var veiculo: bool = quem == carro or inimigos.has(quem)
+			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, Superficies.de(bate, veiculo), quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
+			if veiculo and is_instance_valid(t.autor):
 				causar(quem, t.dano, t.autor)
-			clarao(bate.position, 0.45 if t.dano < 10.0 else 1.8, 0.12)
-			_som_batida(bate, quem == carro or inimigos.has(quem), t.dano)
+			_som_batida(bate, veiculo, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)
 		if bate or t.resta <= 0.0:
-			no.queue_free()
+			if not bate:
+				vfx.acabar(t.rastro)
 			_tiros.remove_at(i)
 		else:
-			no.global_position = ate
+			t.pos = ate
+			if t.tipo == "missil":
+				vfx.mover(t.rastro, ate, t.vel)
 
 func _som_batida(bate: Dictionary, veiculo: bool, dano: float) -> void:
 	if dano >= 10.0: # foguete explode onde bate
@@ -164,16 +156,3 @@ func _som_passando(t: Dictionary, de: Vector3, ate: Vector3) -> void:
 	t.passou = true
 	if not perto.is_equal_approx(de):
 		som.tocar("passa", perto, 0.06)
-
-func _brilho(cor: Color) -> StandardMaterial3D:
-	if not _mats.has(cor):
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = cor
-		_mats[cor] = m
-	return _mats[cor]
-
-func clarao(pos: Vector3, raio: float, tempo: float) -> void:
-	var c := Formas.esfera(self, raio, _brilho(Color("fff2b0")), pos, Vector3.ONE, 8)
-	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	get_tree().create_timer(tempo).timeout.connect(c.queue_free)

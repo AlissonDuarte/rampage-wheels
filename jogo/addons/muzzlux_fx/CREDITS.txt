@@ -1,0 +1,23 @@
+Gun & Shooting VFX for Godot 4 (code name MUZZLUX) - credits and provenance
+
+- All GDScript code and shaders in this pack were written specifically for it,
+  with the help of an AI coding assistant. Nothing was copied from godotshaders.com,
+  GitHub, other asset packs or tutorials. Techniques are standard, first-principles
+  graphics methods: integer hashing, value noise, fBm and voronoi written from scratch
+  in the shaders; camera-facing billboards, crossed quads, ribbons and convex chips
+  expanded and moved in the vertex shader; per-shot slots held in uniform arrays so
+  nothing is instanced per round; analytic flight paths, with up to two bounces and a
+  slide to a stop for the shell casings; procedural craters for the bullet holes.
+- Bullet holes are drawn as a static grid of quads placed in the vertex shader, not with
+  Godot's Decal node, so they work on the Compatibility renderer and on the web.
+- No textures, no image files and no imported meshes are used by the effects. Every
+  pattern is computed in a shader and every mesh is built in code.
+- No AI-generated images, audio or third-party art are included.
+- The pack contains no audio of any kind.
+- Editor icons (addons/muzzlux_fx/icons/*.svg) were drawn as hand-written SVG code.
+- Demo scenes are built from Godot primitive meshes and from geometry made in code,
+  including the blocky weapon, the nine-panel material wall and the props. No weapon
+  model, sound or texture from any third party is included or needed.
+- Demo fonts: Godot's built-in default font.
+- Made with Godot Engine (MIT license, https://godotengine.org/license). Godot is not
+  included in this pack.

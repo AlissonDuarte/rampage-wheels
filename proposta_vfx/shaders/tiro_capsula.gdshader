@@ -1,6 +1,6 @@
 // Capsulas: queda, dois quiques e parada calculados aqui, sem corpo fisico.
 // colunas: 0 posicao | 1 velocidade | 2 nascimento, vida, altura do chao | 3 comprimento, diametro, giro (rad)
-// COLOR: corpo | CUSTOM: base/reflexo. COLOR.r da malha nao existe: a base vem em UV2.x
+// COLOR: corpo | CUSTOM: base metalica (onde UV2.x da malha e 1)
 shader_type spatial;
 render_mode cull_back, skip_vertex_transform, specular_schlick_ggx;
 
@@ -39,7 +39,8 @@ void vertex() {
 			if (resta < cai) {
 				p += v * resta;
 				p.y -= 0.5 * gravidade * resta * resta;
-				giro = 6.2832 * resta / cai; // uma volta por voo: encosta deitada no chao
+				// uma volta por voo, encostando deitada; sem chao (QUIQUE desligado), duas voltas no ar
+				giro = d.z < -900.0 ? 12.5664 * idade / d.y : 6.2832 * resta / cai;
 				break;
 			}
 			p.xz += v.xz * cai;

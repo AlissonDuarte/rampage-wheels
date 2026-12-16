@@ -99,3 +99,6 @@ Godot 4.6.1, para PC e celular. Alvo visual: deserto cartoon com cânion, estrad
 - Selva: samambaias, ervas, capins, trevos, flores, sumagre e cipós do `psx-plants_v1.0` (DanglingBat). Deserto: plantas próprias, modeladas por código (saguaro, barril, palma, agave, iúca, ocotillo, galhada e flores). Os arquivos não podem ser redistribuídos soltos (ex.: repositório público).
 - Armas: sedã usa `machine_gun_sound_v2`, tanque `SHOTGUN`, buggy `RPG` (lançamento e explosão do foguete).
 - Explosão do carro: fogo, fumaça preta, brasas, clarão e marca no chão.
+
+## Efeitos de tiro
+Clarão, rastro, cápsulas, impacto por superfície e fumaça própria de cada arma (`jogo/scripts/efeitos_tiro.gd`; direção em `proposta_vfx/ARTE.md`). Impactos usam muzzlux_fx, de gennai, licença MIT (`jogo/addons/muzzlux_fx/LICENSE.txt`). Testado só no PC.

@@ -1,11 +1,11 @@
-"""Desenha texturas/tiro_atlas.png: 16 formas facetadas (4x4, 128 px cada).
+"""Desenha texturas/tiro_atlas.png: 20 formas facetadas (4 colunas x 5 linhas, 128 px cada).
 Canais: R = miolo marfim (parte que brilha), G = claro/escuro da faceta, A = forma.
 Uso: python gerar_atlas.py        (a cor de cada efeito vem do jogo, nao daqui)
 """
 import math
 import os
 import random
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 CEL, GRADE, SS = 128, 4, 6
 L = CEL * SS
@@ -169,6 +169,43 @@ def lobulo():  # 15: labareda da explosao
     return c
 
 
+def fio(semente):  # 16 e 17: fita fina e torta de fumaca, subindo
+    rnd = random.Random(semente)
+    c = Celula()
+    n = 9
+    eixo = [(0.34 * math.sin(i * 0.95 + semente) * (0.25 + 0.75 * i / n), -0.96 + 1.92 * i / n) for i in range(n + 1)]
+    larg = [0.05 + 0.24 * math.sin(math.pi * (i / n) ** 0.8) + rnd.uniform(0, 0.05) for i in range(n + 1)]
+    larg[-1] = 0.0
+    for i in range(n):
+        (x0, y0), (x1, y1), a, b = eixo[i], eixo[i + 1], larg[i], larg[i + 1]
+        c.poli([(x0 - a, y0), (x0, y0), (x1, y1), (x1 - b, y1)], 0.80)
+        c.poli([(x0, y0), (x0 + a, y0), (x1 + b, y1), (x1, y1)], 0.50)
+    return c
+
+
+def nuvem(semente):  # 18 e 19: varios gomos facetados; os de fora mais ralos
+    rnd = random.Random(semente)
+    c = Celula()
+    gomos = []
+    for i in range(7):
+        a = math.tau * i / 7 + rnd.uniform(-0.3, 0.3)
+        gomos.append((math.cos(a) * 0.52, math.sin(a) * 0.46, rnd.uniform(0.34, 0.46), 150))
+    gomos += [(-0.16, -0.12, 0.46, 215), (0.2, 0.0, 0.46, 230), (-0.05, 0.2, 0.48, 255)]
+    for gx, gy, r, opaco in gomos:
+        pts = []
+        for i in range(8):
+            a = math.tau * (i + rnd.uniform(-0.2, 0.2)) / 8
+            k = r * rnd.uniform(0.85, 1.08)
+            pts.append((gx + math.cos(a) * k, gy + math.sin(a) * k))
+        c.facetas(pts, (gx - 0.05, gy + 0.08), base=0.62 + 0.14 * gy, forca=0.20)
+        novo = Image.new("L", (L, L), 0)
+        ImageDraw.Draw(novo).polygon([px(q) for q in pts], fill=opaco)
+        gomo = novo if gx == gomos[0][0] and gy == gomos[0][1] else ImageChops.lighter(alfa, novo)
+        alfa = gomo
+    c.a = alfa
+    return c
+
+
 CELULAS = [
     lado_estrela(), frente_estrela(), lado_leque(), frente_leque(),
     lado_cone(), frente_cone(), tufo(7), tufo(23, 9, 0.26),
@@ -186,7 +223,8 @@ b.facetas(_p, forca=0.15, base=0.8)
 b.miolo(escala(_p, 0.72))
 CELULAS[14] = b
 
-img = Image.new("RGBA", (CEL * GRADE, CEL * GRADE))
+CELULAS += [fio(3), fio(8), nuvem(5), nuvem(12)]
+img = Image.new("RGBA", (CEL * GRADE, CEL * len(CELULAS) // GRADE))
 for i, c in enumerate(CELULAS):
     img.paste(c.fim(), (i % GRADE * CEL, i // GRADE * CEL))
 saida = os.path.join(AQUI, "..", "texturas", "tiro_atlas.png")

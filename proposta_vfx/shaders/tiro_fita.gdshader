@@ -27,13 +27,13 @@ void vertex() {
 		vec3 lado = normalize(cross(s / tam, ate) + vec3(0.0, 0.0001, 0.0));
 		p += lado * VERTEX.x * mix(largura.x, largura.y, t);
 		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
-		v_alfa = cor.a * (1.0 - t * t) * perto_da_camera(length(ate)) * COLOR.a;
+		v_alfa = cor.a * (1.0 - smoothstep(0.35, 1.0, t)) * perto_da_camera(length(ate)) * COLOR.a;
 	}
 }
 
 void fragment() {
 	// duas faces, uma clara e uma escura, como uma fita dobrada
-	vec3 c = cor.rgb * (UV.x < 0.45 ? 1.25 : 0.85);
+	vec3 c = cor.rgb * (UV.x < 0.45 ? 1.7 : 0.8);
 	ALBEDO = c * v_alfa;
 	ALPHA = v_alfa;
 }
