@@ -10,16 +10,19 @@ const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.66, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.6, 0.95, 2.22), Vector3(0.6, 0.95, 2.22)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
-		"vida": 90.0, "arma": "missil", "municao": 4, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "mira": 180.0},
+		"vida": 90.0, "arma": "missil", "municao": 4, "dano": 28.0, "intervalo": 0.45, "recarga": 4.5, "tiro_vel": 55.0, "alcance_tiro": 70.0,
+		"pentes": 1, "bocas": [Vector3(-0.82, 0.72, -1.15), Vector3(0.82, 0.72, -1.15)]},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.43, "raio_corpo": 1.6, "comprimento": 5.6,
 		"fogo": [Vector3(0, 1.81, 2.98)], "largura_fogo": 0.55, "camera": Vector2(13.0, 6.2),
 		"rodas": ["roda_e0", "roda_e1", "roda_e2", "roda_e3", "roda_e4", "roda_e5", "roda_d0", "roda_d1", "roda_d2", "roda_d3", "roda_d4", "roda_d5"],
 		"esteira": true, "vel": 0.75, "acel": 0.55, "giro": 0.75, "alcance": 3.4,
-		"vida": 220.0, "arma": "canhao", "municao": 6, "dano": 45.0, "intervalo": 1.3, "recarga": 4.5, "tiro_vel": 95.0, "mira": 180.0},
+		"vida": 220.0, "arma": "espingarda", "municao": 5, "dano": 6.0, "intervalo": 0.42, "recarga": 3.2, "tiro_vel": 120.0, "alcance_tiro": 42.0,
+		"pentes": 2, "bocas": [Vector3(-1.34, 0.44, -1.65), Vector3(1.34, 0.44, -1.65)]},
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.52, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.5, 0.6, 2.7), Vector3(0.5, 0.6, 2.7)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.92, "acel": 0.85, "giro": 0.9, "alcance": 2.8,
-		"vida": 140.0, "arma": "metralha", "municao": 60, "dano": 4.0, "intervalo": 0.09, "recarga": 2.8, "tiro_vel": 160.0, "mira": 30.0},
+		"vida": 140.0, "arma": "metralha", "municao": 120, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
+		"pentes": 1, "bocas": [Vector3(0, 0.42, -1.25)]},
 ]
 # caminho da esteira em (frente, altura); igual ao de arte/tanque.py
 const BITOLA := 1.55
@@ -27,10 +30,16 @@ const PASSO := 0.255
 
 var velocidade := 0.0
 var vida := 0.0
-var municao := 0
+var municao := 0 # total carregado
 var nitro := 0.0 # 0..100, enche causando ou levando dano
 var usando_nitro := false
-var recarregando := 0.0 # segundos que faltam
+var _pente: Array[int] = [] # cartuchos em cada arma independente
+var _recarga: Array[float] = [] # segundos que faltam, por arma
+var _ativa := 0 # arma em uso (o tanque leva duas espingardas)
+var _armas_nos: Array[Node3D] = [] # pecas que recuam e abaixam ao recarregar
+var _repouso: Array[Vector3] = []
+var _recuo: Array[float] = [0.0, 0.0]
+var _canos: Node3D
 var morto := false
 var renasce := 0.0
 var combate: Node3D
@@ -86,21 +95,28 @@ func _montar() -> void:
 	_colisao.position.y = dados.raio_corpo
 	_torre = no.find_child("torre", true, false)
 	vida = dados.vida
-	municao = dados.municao
-	recarregando = 0.0
 	nitro = 0.0
-	# o cupe nao traz armas no modelo: duas metralhadoras no capo
-	if dados.arma == "metralha":
-		for x in [-0.5, 0.5]:
-			Formas.cilindro(_visual, 0.09, 0.09, 1.0, Formas.mat(Color("2b2e33"), 0.5), Vector3(x, 1.6, -1.55), Vector3(PI * 0.5, 0, 0), 8)
-			Formas.caixa(_visual, Vector3(0.24, 0.2, 0.5), Formas.mat(Color("4a4e54"), 0.5), Vector3(x, 1.54, -1.1))
-	# fogo dos escapamentos, so aparece no turbo
-	for boca in dados.fogo:
-		for d in [[Color("ff8a1f"), 1.0, 1.5], [Color("fff2b0"), 0.5, 0.85]]:
-			var chama := Formas.cilindro(_visual, 0.0, d[1] * dados.largura_fogo, d[2], Formas.mat(d[0], 0.5, 3.0), boca + Vector3(0, 0, d[2] * 0.5), Vector3(PI * 0.5, 0, 0), 8)
-			chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			chama.visible = false
-			_chamas.append(chama)
+	_canos = no.find_child("canos", true, false)
+	_armas_nos.clear()
+	_repouso.clear()
+	for nome in ["arma_e", "arma_d"]:
+		var arma: Node3D = no.find_child(nome, true, false)
+		if arma:
+			_armas_nos.append(arma)
+			_repouso.append(arma.position)
+	_municiar()
+
+func _municiar() -> void:
+	var dados: Dictionary = MODELOS[modelo]
+	_pente.clear()
+	_recarga.clear()
+	for i in dados.pentes:
+		_pente.append(dados.municao)
+		_recarga.append(0.0)
+	_ativa = 0
+	_cano = 0
+	_recuo = [0.0, 0.0]
+	municao = dados.municao * dados.pentes
 
 ## Os elos sao um so modelo repetido ao longo do caminho, para poderem correr.
 func _montar_esteiras(elo: MeshInstance3D) -> void:
@@ -175,46 +191,77 @@ func _renascer() -> void:
 	morto = false
 	_visual.visible = true
 	vida = MODELOS[modelo].vida
-	municao = MODELOS[modelo].municao
-	recarregando = 0.0
+	_municiar()
 	nitro = 0.0
 	global_transform = partida
 	velocity = Vector3.ZERO
 	velocidade = 0.0
 
-## Atirador: a torre segue o alvo mais proximo; sem torre, so vale o que esta na frente.
+## Atirador: a torre segue o alvo mais proximo; segurar o gatilho atira em sequencia.
 func _armas(delta: float) -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
-	if recarregando > 0.0:
-		recarregando -= delta
-		if recarregando <= 0.0:
-			municao = dados.municao
-	var frente := -global_transform.basis.z
-	var alvo: Node3D = combate.alvo_para(centro(), frente, 70.0, dados.mira)
-	var gira: bool = _torre != null and dados.mira > 90.0
-	if gira:
-		var angulo := 0.0
-		if alvo:
-			var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
-			angulo = atan2(-local.x, -local.z)
-		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
-	if not Input.is_action_pressed("atirar") or _cadencia > 0.0 or recarregando > 0.0 or municao <= 0:
-		return
+	for i in _pente.size():
+		if _recarga[i] > 0.0:
+			_recarga[i] -= delta
+			if _recarga[i] <= 0.0:
+				_pente[i] = dados.municao
+	# arma em uso vazia: passa para a outra, se ela estiver carregada
+	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
+		_ativa = 1 - _ativa
+
+	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro, 180.0)
+	var angulo := 0.0
+	if alvo:
+		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
+		angulo = atan2(-local.x, -local.z)
+	_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
+	_animar_armas(delta)
+
+	if Input.is_action_pressed("atirar") and _cadencia <= 0.0 and _pente[_ativa] > 0:
+		_atirar(dados, alvo)
+	municao = 0
+	for n in _pente:
+		municao += n
+
+func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_cadencia = dados.intervalo
-	municao -= 1
-	var mira := frente
-	var boca: Vector3
-	if gira:
-		mira = -(_visual.global_basis * Basis(Vector3.UP, _torre.rotation.y)).z
-		boca = _torre.global_position + mira * (2.7 if dados.arma == "canhao" else 1.2) + Vector3(0, 0.35, 0)
-	else:
+	_pente[_ativa] -= 1
+	# lancadores alternam os lados; as espingardas usam a que esta em uso
+	var lado := 0
+	if dados.arma == "missil":
+		lado = _cano
 		_cano = 1 - _cano
-		boca = _visual.global_transform * Vector3(-0.5 if _cano == 0 else 0.5, 1.6, -2.15)
+	elif dados.arma == "espingarda":
+		lado = _ativa
+	var boca: Vector3 = _torre.global_transform * dados.bocas[lado]
+	var mira := -_torre.global_basis.z
 	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else mira
-	combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
-	if municao <= 0:
-		recarregando = dados.recarga
+	_recuo[lado] = 0.05 if dados.arma == "metralha" else 0.22
+	match dados.arma:
+		"espingarda": # 8 bagos espalhados
+			for i in 8:
+				var espalha := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.045
+				combate.disparar(self, boca, (direcao + espalha).normalized(), "chumbo", dados.tiro_vel, dados.dano, null, 0.4)
+			combate.clarao(boca, 0.55, 0.07)
+		"metralha":
+			var espalha := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.02
+			combate.disparar(self, boca, (direcao + espalha).normalized(), "metralha", dados.tiro_vel, dados.dano)
+		_:
+			combate.disparar(self, boca, direcao, dados.arma, dados.tiro_vel, dados.dano, alvo)
+	if _pente[_ativa] <= 0:
+		_recarga[_ativa] = dados.recarga
+
+## Recuo a cada tiro, arma abaixada enquanto recarrega e canos girando.
+func _animar_armas(delta: float) -> void:
+	for i in _armas_nos.size():
+		var k := mini(i, _recarga.size() - 1)
+		_recuo[i] = move_toward(_recuo[i], 0.0, delta * 1.4)
+		_armas_nos[i].position = _repouso[i] + Vector3(0, 0, _recuo[i])
+		var baixa := -0.55 if _recarga[k] > 0.0 else 0.0
+		_armas_nos[i].rotation.x = lerp_angle(_armas_nos[i].rotation.x, baixa, 1.0 - exp(-10.0 * delta))
+	if _canos and Input.is_action_pressed("atirar") and _pente[0] > 0:
+		_canos.rotate_z(28.0 * delta)
 
 ## Plataforma de mola.
 func lancar(forca: float) -> void:

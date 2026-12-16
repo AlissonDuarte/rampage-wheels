@@ -292,31 +292,28 @@ caixa("Turret", (0.62, 0.13, 0.13), T + Vector((0, 0.90, 0.54)), ESCURO, (math.r
 cil("Turret", 0.085, 0.36, T + Vector((0, 0.40, 0.88)), ACO, rot=(math.radians(-30), 0, 0), r2=0.008, lados=10, bevel=0.012)
 mangueira([T + Vector((-0.45, -0.60, 0.70)), T + Vector((-0.55, -0.78, 1.05)), T + Vector((-0.66, -0.98, 1.34))], 0.022, ESCURO, "Turret")
 cil("Turret", 0.055, 0.09, T + Vector((-0.66, -0.98, 1.36)), ACO, lados=8, bevel=0.02)
-# canhao principal
-canhao = T + Vector((0, 0, 0.30))
-caixa("Turret", (0.66, 0.34, 0.46), canhao + Vector((0, 1.10, 0)), CHUMBO, bevel=0.11)
-cil("Turret", 0.19, 0.95, canhao + Vector((0, 1.70, 0)), CHUMBO, "Y", lados=20, bevel=0.025)
-aro_anel("Turret", 0.21, 0.035, canhao + Vector((0, 1.50, 0)), ACO)
-cil("Turret", 0.27, 0.34, canhao + Vector((0, 2.28, 0)), AZUL, "Y", lados=12, bevel=0.04)
-aro_anel("Turret", 0.20, 0.045, canhao + Vector((0, 2.47, 0)), ACO)
-cil("Turret", 0.13, 0.05, canhao + Vector((0, 2.45, 0)), ESCURO, "Y", lados=16)
-# pods laterais (metralhadoras giratorias curtas e grossas)
-for s in (-1, 1):
-    c = T + Vector((s * 1.36, 0.02, 0.38))
-    cil("Turret", 0.16, 0.42, T + Vector((s * 1.05, -0.02, 0.38)), CHUMBO, "X")
-    cil("Turret", 0.34, 0.86, c, AZUL, "Y", lados=18, bevel=0.06, seg=3)
-    cil("Turret", 0.25, 0.22, c + Vector((0, -0.54, 0)), CHUMBO, "Y", r2=0.32, lados=18)
-    aro_anel("Turret", 0.345, 0.045, c + Vector((0, -0.26, 0)), ACO, "Y", 20)
-    aro_anel("Turret", 0.345, 0.045, c + Vector((0, 0.34, 0)), ACO, "Y", 20)
-    cil("Turret", 0.29, 0.14, c + Vector((0, 0.48, 0)), CHUMBO, "Y", lados=18)
-    for k in range(6):
-        a = math.tau * k / 6
-        d = Vector((math.cos(a) * 0.175, 0, math.sin(a) * 0.175))
-        cil("Turret", 0.07, 0.50, c + d + Vector((0, 0.78, 0)), CHUMBO, "Y", lados=10, bevel=0.01)
-        aro_anel("Turret", 0.062, 0.018, c + d + Vector((0, 1.02, 0)), ACO, "Y", 10)
-    cil("Turret", 0.065, 0.55, c + Vector((0, 0.80, 0)), ESCURO, "Y", lados=10)
-    aro_anel("Turret", 0.245, 0.035, c + Vector((0, 0.86, 0)), ACO, "Y", 20)
-    caixa("Turret", (0.17, 0.48, 0.11), c + Vector((0, -0.02, 0.36)), CHUMBO, bevel=0.035, seg=2)
+# visor de mira no lugar do canhao
+caixa("Turret", (0.52, 0.22, 0.26), T + Vector((0, 1.08, 0.32)), CHUMBO, bevel=0.07)
+caixa("Turret", (0.34, 0.06, 0.10), T + Vector((0, 1.20, 0.33)), ESCURO, bevel=0.02)
+# duas espingardas pesadas de pente, uma de cada lado
+ARMAS = {}
+for s, lado in ((-1, "e"), (1, "d")):
+    antes = {o.name for o in COLECOES["Turret"].objects}
+    c = T + Vector((s * 1.34, 0.02, 0.40))
+    cil("Turret", 0.16, 0.42, T + Vector((s * 1.02, -0.02, 0.38)), CHUMBO, "X")
+    caixa("Turret", (0.44, 1.05, 0.46), c + Vector((0, -0.05, 0)), AZUL, bevel=0.09)
+    caixa("Turret", (0.30, 0.42, 0.30), c + Vector((0, -0.74, -0.02)), CHUMBO, bevel=0.07)
+    cil("Turret", 0.17, 0.95, c + Vector((0, 0.92, 0.04)), CHUMBO, "Y", lados=18, bevel=0.025)
+    cil("Turret", 0.085, 0.80, c + Vector((0, 0.86, -0.20)), ACO, "Y", lados=12)
+    for y in (0.62, 0.86, 1.10):
+        aro_anel("Turret", 0.19, 0.035, c + Vector((0, y, 0.04)), ACO)
+    cil("Turret", 0.235, 0.24, c + Vector((0, 1.48, 0.04)), ACO, "Y", lados=8, bevel=0.03)
+    cil("Turret", 0.12, 0.04, c + Vector((0, 1.605, 0.04)), ESCURO, "Y", lados=16)
+    # pente grande, inclinado para a frente
+    caixa("Turret", (0.30, 0.40, 0.56), c + Vector((0, 0.20, -0.45)), ESCURO, (math.radians(14), 0, 0), 0.06)
+    caixa("Turret", (0.34, 0.44, 0.09), c + Vector((0, 0.28, -0.76)), ACO, (math.radians(14), 0, 0), 0.025)
+    caixa("Turret", (0.14, 0.62, 0.09), c + Vector((0, -0.02, 0.28)), CHUMBO, bevel=0.03)
+    ARMAS["arma_" + lado] = ([o for o in COLECOES["Turret"].objects if o.name not in antes], c)
 
 # ------------------------------------------------------------------ turbina traseira embutida na blindagem
 INC = math.radians(-9)
@@ -475,7 +472,13 @@ for o in PECAS_ELO:
 for nome, c in RODAS.items():
     unir(PECAS_RODA[nome], nome, c)
 unir(PECAS_ELO, "elo", (0, 0, 0))
-unir(list(COLECOES["Turret"].objects), "torre", (0, -0.15, 2.98))
+PECAS_ARMA = {o.name for pecas, _ in ARMAS.values() for o in pecas}
+torre = unir([o for o in COLECOES["Turret"].objects if o.name not in PECAS_ARMA], "torre", (0, -0.15, 2.98))
+for nome, (pecas, c) in ARMAS.items():
+    arma = unir(pecas, nome, c)
+    bpy.context.view_layer.update()
+    arma.parent = torre
+    arma.matrix_parent_inverse = torre.matrix_world.inverted()
 unir(list(COLECOES["Chassis"].objects), "chassi", (0, 0, 0))
 unir(list(COLECOES["Thruster"].objects), "turbina", tuple(BASE_T))
 unir(list(COLECOES["Greebles"].objects), "detalhes", (0, 0, 0))

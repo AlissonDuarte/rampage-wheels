@@ -261,6 +261,16 @@ func _testar_combate(pasta: String) -> void:
 		var alvo: Node3D = combate.inimigos[0]
 		for i in 30:
 			await get_tree().physics_frame
+		camera.fov = 40.0
+		_camera_livre = true
+		camera.global_position = carro.global_position + carro.global_basis * Vector3(6.5, 4.6, -6.5)
+		camera.look_at(carro.global_position + Vector3(0, 2.0, 0))
+		for i in 20:
+			await get_tree().process_frame
+		await foto.call("25_armas_%d" % vez)
+		_camera_livre = false
+		camera.fov = 68.0
+		_seguir(1.0, true)
 		Input.action_press("atirar")
 		var fotos := 0
 		for i in 900:

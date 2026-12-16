@@ -200,6 +200,45 @@ for sx in (-1, 1):
 caixa("Chassis", (2.06, 0.34, 0.08), (0, -2.20, 1.66), LARANJA, (math.radians(-12), 0, 0), 0.03)
 
 
+# ------------------------------------------------------------------ metralhadora giratoria no teto
+BASE_MG = Vector((0, -0.55, 2.03))
+ALTO = BASE_MG + Vector((0, 0, 0.42))
+
+
+def pecas_novas(faz):
+    antes = {o.name for o in bpy.context.scene.objects}
+    faz()
+    return [o for o in bpy.context.scene.objects if o.name not in antes]
+
+
+def _suporte():
+    cil("Turret", 0.34, 0.10, BASE_MG + Vector((0, 0, 0.05)), CHUMBO, lados=20, bevel=0.03)
+    aro_anel("Turret", 0.30, 0.028, BASE_MG + Vector((0, 0, 0.11)), ACO, "Z", 24)
+    cil("Turret", 0.10, 0.30, BASE_MG + Vector((0, 0, 0.24)), ACO, lados=12)
+
+
+def _arma():
+    caixa("Turret", (0.30, 0.66, 0.28), ALTO, CHUMBO, bevel=0.07)
+    caixa("Turret", (0.24, 0.34, 0.30), ALTO + Vector((0.30, -0.06, -0.04)), LARANJA, bevel=0.05)
+    caixa("Turret", (0.16, 0.12, 0.05), ALTO + Vector((0.17, -0.06, 0.08)), AMBAR, bevel=0.015)
+    cil("Turret", 0.13, 0.16, ALTO + Vector((0, 0.40, 0)), ACO, "Y", lados=16)
+    for x in (-0.13, 0.13):
+        barra(ALTO + Vector((x, -0.34, 0.02)), ALTO + Vector((x, -0.52, -0.06)), 0.035, ACO, "Turret")
+    caixa("Turret", (0.66, 0.05, 0.42), ALTO + Vector((0, 0.30, 0.02)), LARANJA, bevel=0.02)
+
+
+def _canos():
+    for k in range(6):
+        a = math.tau * k / 6
+        d = Vector((math.cos(a) * 0.085, 0, math.sin(a) * 0.085))
+        cil("Turret", 0.038, 0.72, ALTO + d + Vector((0, 0.82, 0)), CHUMBO, "Y", lados=8, bevel=0.008)
+    for y in (0.62, 1.14):
+        aro_anel("Turret", 0.095, 0.028, ALTO + Vector((0, y, 0)), ACO, "Y", 18)
+
+
+SUPORTE, ARMA, CANOS = pecas_novas(_suporte), pecas_novas(_arma), pecas_novas(_canos)
+
+
 # ------------------------------------------------------------------ medidas, fonte .blend e renders
 def medidas():
     dg = bpy.context.evaluated_depsgraph_get()
@@ -233,7 +272,14 @@ _unir = _fonte[_fonte.index("def unir("):_fonte.index('unir(PECAS_ELO')]
 _unir = _unir[:_unir.index("for o in COPIAS:")] + _unir[_unir.index("for nome, c in RODAS.items():"):].replace("for o in PECAS_ELO:\n    o.hide_render = False\n", "")
 exec(_unir)
 unir(list(COLECOES["Chassis"].objects), "chassi", (0, 0, 0))
-unir(list(COLECOES["Greebles"].objects), "detalhes", (0, 0, 0))
+torre = unir(SUPORTE, "torre", BASE_MG)
+arma = unir(ARMA, "arma_d", ALTO)
+canos = unir(CANOS, "canos", ALTO)
+for filho, pai in ((arma, torre), (canos, arma)):
+    bpy.context.view_layer.update()
+    filho.parent = pai
+    filho.matrix_parent_inverse = pai.matrix_world.inverted()
+unir([o for o in COLECOES["Greebles"].objects if o not in (torre, arma, canos)], "detalhes", (0, 0, 0))
 for o in list(cena.objects):
     if o.type != "MESH":
         bpy.data.objects.remove(o)

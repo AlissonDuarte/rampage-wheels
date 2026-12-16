@@ -258,22 +258,26 @@ caixa((0.44, 0.3, 0.42), base + Vector((0, 0, 0.5)), PINTURA, bevel=0.12)
 bola(0.22, base + Vector((0, 0.0, 0.88)), PINTURA)
 caixa((0.3, 0.1, 0.09), base + Vector((0, 0.18, 0.88)), VIDRO, bevel=0.035)
 caixa((0.06, 0.34, 0.14), base + Vector((0, -0.04, 1.1)), LARANJA, bevel=0.025)
-# dois canhoes em bracos laterais
-for s in (-1, 1):
-    ombro = base + Vector((s * 0.2, 0, 0.58))
-    mao = base + Vector((s * 0.72, 0.12, 0.6))
-    tubo([ombro, base + Vector((s * 0.48, -0.06, 0.48)), mao], 0.07, ACO)
-    c = base + Vector((s * 0.8, 0.14, 0.64))
-    cil(0.19, 0.5, c, PINTURA2, "Y", bevel=0.04)
-    anel(0.195, 0.03, c + Vector((0, -0.2, 0)), ACO)
-    anel(0.195, 0.03, c + Vector((0, 0.2, 0)), ACO)
-    for k in range(3):
-        a = math.tau * k / 3 + math.pi / 2
-        d = Vector((math.cos(a) * 0.085, 0, math.sin(a) * 0.085))
-        cil(0.055, 0.5, c + d + Vector((0, 0.42, 0)), ESCURO, "Y", lados=12, bevel=0.008)
-        cil(0.068, 0.08, c + d + Vector((0, 0.66, 0)), ACO, "Y", lados=12, bevel=0.008)
-    cil(0.12, 0.16, c + Vector((0, -0.31, 0)), LARANJA, "Y", r2=0.16)
 torre = juntar(novos(antes), "torre", base)
+# dois lanca-foguetes em bracos laterais; cada um e uma peca propria (recuo e recarga no jogo)
+for s, lado in ((-1, "e"), (1, "d")):
+    antes = marcar()
+    ombro = base + Vector((s * 0.2, 0, 0.58))
+    c = base + Vector((s * 0.82, 0.08, 0.72))
+    tubo([ombro, base + Vector((s * 0.46, -0.06, 0.50)), c + Vector((-s * 0.2, -0.05, -0.08))], 0.07, ACO)
+    cil(0.21, 1.15, c, PINTURA2, "Y", bevel=0.04)
+    for y in (-0.42, 0.12, 0.50):
+        anel(0.218, 0.032, c + Vector((0, y, 0)), ACO)
+    cil(0.21, 0.22, c + Vector((0, -0.68, 0)), ESCURO, "Y", r2=0.29)
+    # ogiva do foguete aparecendo na boca
+    cil(0.15, 0.14, c + Vector((0, 0.62, 0)), ACO, "Y", lados=16)
+    cil(0.14, 0.34, c + Vector((0, 0.85, 0)), LARANJA, "Y", r2=0.015, lados=16)
+    caixa((0.07, 0.3, 0.12), c + Vector((0, -0.05, 0.27)), ESCURO, bevel=0.025)
+    bola(0.045, c + Vector((0, 0.12, 0.34)), VIDRO)
+    caixa((0.1, 0.16, 0.24), c + Vector((0, -0.1, -0.27)), ESCURO, bevel=0.03)
+    arma = juntar(novos(antes), "arma_" + lado, c)
+    arma.parent = torre
+    arma.matrix_parent_inverse = torre.matrix_world.inverted()
 
 
 # ------------------------------------------------------------------ rodas

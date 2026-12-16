@@ -51,20 +51,24 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float) 
 			melhor = a
 	return melhor
 
-func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null) -> void:
+func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
 	var meu := autor == carro
 	var no: MeshInstance3D
+	var comprido := 9.0
 	match tipo:
-		"canhao":
-			no = Formas.esfera(self, 0.32, _brilho(Color("ffb13d")), de, Vector3(1, 1, 2.2), 8)
 		"missil":
-			no = Formas.esfera(self, 0.22, _brilho(Color("ff5a3d")), de, Vector3(1, 1, 3.5), 8)
+			no = Formas.esfera(self, 0.2, _brilho(Color("ff5a3d")), de, Vector3.ONE, 8)
+			comprido = 4.0
+		"chumbo":
+			no = Formas.esfera(self, 0.07, _brilho(Color("ffd27a")), de, Vector3.ONE, 6)
+			comprido = 5.0
 		_:
-			no = Formas.esfera(self, 0.09, _brilho(Color("ffe27a") if meu else Color("ff6a4d")), de, Vector3(1, 1, 9.0), 6)
+			no = Formas.esfera(self, 0.08, _brilho(Color("ffe27a") if meu else Color("ff6a4d")), de, Vector3.ONE, 6)
 	no.look_at_from_position(de, de + direcao, Vector3.UP)
-	no.scale = Vector3(1, 1, 9.0 if tipo == "metralha" else (3.5 if tipo == "missil" else 2.2))
-	_tiros.append({"no": no, "vel": direcao * velocidade, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": 2.5})
-	_clarao(de, 0.3 if tipo == "metralha" else 0.8, 0.05)
+	no.scale = Vector3(1, 1, comprido)
+	_tiros.append({"no": no, "vel": direcao * velocidade, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao})
+	if tipo != "chumbo":
+		clarao(de, 0.3 if tipo == "metralha" else 0.8, 0.05)
 
 func causar(alvo: Node3D, dano: float, autor: Node3D) -> void:
 	if alvo.morto or (autor != carro and alvo != carro):
@@ -111,7 +115,7 @@ func _physics_process(delta: float) -> void:
 			var quem = bate.collider
 			if (quem == carro or inimigos.has(quem)) and is_instance_valid(t.autor):
 				causar(quem, t.dano, t.autor)
-			_clarao(bate.position, 0.5 if t.dano < 10.0 else 1.8, 0.12)
+			clarao(bate.position, 0.45 if t.dano < 10.0 else 1.8, 0.12)
 		if bate or t.resta <= 0.0:
 			no.queue_free()
 			_tiros.remove_at(i)
@@ -126,7 +130,7 @@ func _brilho(cor: Color) -> StandardMaterial3D:
 		_mats[cor] = m
 	return _mats[cor]
 
-func _clarao(pos: Vector3, raio: float, tempo: float) -> void:
+func clarao(pos: Vector3, raio: float, tempo: float) -> void:
 	var c := Formas.esfera(self, raio, _brilho(Color("fff2b0")), pos, Vector3.ONE, 8)
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_tree().create_timer(tempo).timeout.connect(c.queue_free)
