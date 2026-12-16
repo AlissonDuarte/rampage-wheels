@@ -1,0 +1,143 @@
+## Medidas de direcao dos quatro carros num plano liso. Uso: godot --headless --path jogo --script res://testes/fisica.gd
+extends SceneTree
+
+class Pista extends Node3D:
+	var piso := Vector2(1.15, 11.0)
+	func terreno_em(_p: Vector3) -> Vector2:
+		return piso
+	func interagir(_c) -> void:
+		pass
+
+class Combate extends Node3D:
+	var inimigos := []
+	func alvo_para(_a, _b, _c, _d) -> Node3D:
+		return null
+
+var carro: CharacterBody3D
+var pista := Pista.new()
+var falhas := 0
+
+func _initialize() -> void:
+	_rodar.call_deferred()
+
+func ver(ok: bool, texto: String) -> void:
+	print("ok    " if ok else "FALHA ", texto)
+	if not ok:
+		falhas += 1
+
+func passos(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func rapidez() -> float:
+	return Vector2(carro.velocity.x, carro.velocity.z).length()
+
+func por(vel := 0.0) -> void:
+	for a in ["acelerar", "frear", "esquerda", "direita", "derrapar"]:
+		Input.action_release(a)
+	carro.global_transform = Transform3D(Basis(), Vector3(0, 0.05, 0))
+	carro.velocity = Vector3(0, 0, -vel)
+	carro.velocidade = vel
+	carro._zerar_fisica()
+	await passos(2)
+
+func _rodar() -> void:
+	for a in ["acelerar", "frear", "esquerda", "direita", "derrapar", "reiniciar", "trocar", "atirar", "nitro", "lugar"]:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+	var chao := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(20000, 2, 20000)
+	col.shape = caixa
+	col.position.y = -1
+	chao.add_child(col)
+	root.add_child(chao)
+	root.add_child(pista)
+	var combate := Combate.new()
+	root.add_child(combate)
+	carro = load("res://scripts/carro.gd").new()
+	carro.arena = pista
+	carro.combate = combate
+	root.add_child(carro)
+	await passos(5)
+	for vez in 4:
+		await _medir()
+		carro.trocar_modelo()
+		await passos(3)
+	print("falhas: ", falhas)
+	quit(1 if falhas else 0)
+
+func _medir() -> void:
+	var nome: String = carro.MODELOS[carro.modelo].nome
+	pista.piso = Vector2(1.15, 11.0)
+	await por()
+	Input.action_press("acelerar")
+	var t80 := 0.0
+	for i in 900:
+		await physics_frame
+		if t80 == 0.0 and rapidez() * 3.6 >= 70.0:
+			t80 = i / 60.0
+	var topo := rapidez()
+	var reto := absf(carro.global_position.x)
+	# frenagem a partir de 25 m/s (ou do topo, se menor)
+	var v0 := minf(topo, 25.0)
+	await por(v0)
+	var de := carro.global_position
+	Input.action_press("frear")
+	var n := 0
+	while rapidez() > 0.7 and n < 600:
+		await physics_frame
+		n += 1
+	var frenagem := de.distance_to(carro.global_position)
+	for i in 90:
+		await physics_frame
+	var re: float = carro.velocidade
+	# curva cheia a 20 m/s segurando o acelerador
+	await por(20.0)
+	Input.action_press("acelerar")
+	Input.action_press("direita")
+	await passos(90)
+	var a := carro.velocity
+	await passos(30)
+	var giro := rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(carro.velocity.x, carro.velocity.z))) / 0.5
+	var lateral := deg_to_rad(absf(giro)) * rapidez()
+	var deriva := rad_to_deg((-carro.global_transform.basis.z).angle_to(carro.velocity))
+	var lado := giro
+	# freio de mao no meio da curva e depois solta: tem de voltar ao controle
+	await por(22.0)
+	Input.action_press("acelerar")
+	Input.action_press("direita")
+	Input.action_press("derrapar")
+	var maior := 0.0
+	for i in 45:
+		await physics_frame
+		maior = maxf(maior, rad_to_deg((-carro.global_transform.basis.z).angle_to(carro.velocity)))
+	Input.action_release("derrapar")
+	Input.action_release("direita")
+	await passos(90)
+	var sobra := rad_to_deg((-carro.global_transform.basis.z).angle_to(carro.velocity))
+	# parado
+	await por()
+	await passos(60)
+	var parado := rapidez()
+	# gelo
+	pista.piso = Vector2(1.0, 3.0)
+	await por(v0)
+	de = carro.global_position
+	Input.action_press("frear")
+	n = 0
+	while carro.velocidade > 0.7 and n < 900:
+		await physics_frame
+		n += 1
+	var gelo := de.distance_to(carro.global_position)
+	Input.action_release("frear")
+	print("%s: 0-70 %.1f s, topo %.0f km/h, freio %.0f->0 em %.1f m (gelo %.1f m), curva %.0f graus/s %.1f m/s2 deriva %.0f, freio de mao %.0f graus e sobra %.0f, re %.1f" % [
+		nome, t80, topo * 3.6, v0 * 3.6, frenagem, gelo, lado, lateral, deriva, maior, sobra, re])
+	ver(t80 > 2.0 and t80 < 7.0, nome + " arranca entre 2 e 7 s")
+	ver(reto < 0.5, nome + " anda reto sem volante")
+	ver(frenagem < 45.0 and gelo > frenagem * 1.5, nome + " freia, e no gelo demora mais")
+	ver(re < -2.0, nome + " engata a re")
+	ver(lado > 10.0, nome + " vira para a direita")
+	ver(sobra < 8.0, nome + " recupera depois do freio de mao")
+	ver(parado < 0.05, nome + " fica parado")

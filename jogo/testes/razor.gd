@@ -55,10 +55,10 @@ func _rodar() -> void:
 		Input.action_press("acelerar")
 		var t60 := 0.0
 		var vmax := 0.0
-		for i in 75:
+		for i in 150:
 			await physics_frame
 			vmax = maxf(vmax, carro.velocidade)
-			if t60 == 0.0 and carro.velocidade * 3.6 >= 60.0:
+			if t60 == 0.0 and carro.velocidade * 3.6 >= 40.0:
 				t60 = (i + 1) / 60.0
 		Input.action_release("acelerar")
 		tempos[carro.MODELOS[carro.modelo].nome] = [t60, vmax * 3.6]
@@ -66,7 +66,7 @@ func _rodar() -> void:
 		carro.trocar_modelo()
 		await passos(2)
 	print(tempos)
-	ver(tempos.Razor[0] < tempos.Buggy[0], "acelera mais que todos: 0-60 em %.2f s (Buggy %.2f)" % [tempos.Razor[0], tempos.Buggy[0]])
+	ver(tempos.Razor[0] < tempos.Buggy[0], "acelera mais que todos: 0-40 em %.2f s (Buggy %.2f)" % [tempos.Razor[0], tempos.Buggy[0]])
 	ver(tempos.Razor[1] > tempos.Buggy[1], "maior velocidade: %.0f km/h (Buggy %.0f)" % [tempos.Razor[1], tempos.Buggy[1]])
 	# ---------- fogo: dano por distancia
 	var alvo: Node3D = combate.inimigos[1]

@@ -228,7 +228,7 @@ func _capturar() -> void:
 	_seguir(1.0, true)
 	Input.action_press("acelerar")
 	var fotografou := false
-	for i in 150:
+	for i in 260:
 		await get_tree().physics_frame
 		if i % 15 == 0:
 			var painel: Control = find_child("Painel", true, false)
@@ -330,7 +330,7 @@ func _trajeto(nome: String, pos: Vector3, giro: float, segundos: float) -> void:
 		await get_tree().physics_frame
 	Input.action_press("acelerar")
 	var maior := carro.global_position.y
-	for i in int(segundos * 60 * (1.5 if carro.MODELOS[carro.modelo].esteira else 1.0)):
+	for i in int(segundos * 60 * (1.8 if carro.MODELOS[carro.modelo].esteira else 1.3)):
 		await get_tree().physics_frame
 		maior = maxf(maior, carro.global_position.y)
 	Input.action_release("acelerar")

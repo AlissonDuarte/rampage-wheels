@@ -1,9 +1,20 @@
-## Carro de teste da arena (direcao arcade). Os carros definitivos vem depois.
+## Carro da arena. Direcao "simcade" (estilo Forza): pneus com angulo de deriva, carga por roda,
+## circulo de aderencia, inercia de giro, tracao por eixo e assistencias leves para teclado e toque.
 extends CharacterBody3D
 
-const VEL_MAX := 27.0
 const VEL_RE := 9.0
-const ACELERACAO := 17.0
+const G := 9.81 # peso nos pneus; a queda dos saltos usa GRAVIDADE
+const SUBPASSOS := 6
+# forca do motor por marcha, em fracao da forca de arrancada
+const TORQUE_MARCHA := [1.0, 0.93, 0.82, 0.72, 0.64, 0.57]
+# vmax m/s; arranque m/s2; mu do pneu; traseira = parte da tracao atras; eixos = entre-eixos;
+# bitola; cg = altura do centro de massa; frente = posicao do centro de massa (0 = no eixo da frente)
+const FISICA := {
+	"Buggy": {"vmax": 34.0, "arranque": 8.4, "mu": 1.10, "traseira": 0.62, "eixos": 2.4, "bitola": 1.7, "cg": 0.60, "frente": 0.52},
+	"Mini Tanque": {"vmax": 23.0, "arranque": 8.6, "mu": 1.20, "traseira": 0.5, "eixos": 3.2, "bitola": 3.1, "cg": 0.70, "frente": 0.50},
+	"Interceptador": {"vmax": 33.0, "arranque": 7.8, "mu": 1.22, "traseira": 0.70, "eixos": 3.0, "bitola": 1.9, "cg": 0.48, "frente": 0.48},
+	"Razor": {"vmax": 38.0, "arranque": 10.4, "mu": 1.30, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50},
+}
 const GRAVIDADE := 26.0
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const Superficies := preload("res://scripts/superficies.gd")
@@ -96,6 +107,16 @@ var no_limitador := false
 var impacto_pouso := 0.0
 var estouro_escape := false
 var _volante := 0.0
+var _guinada := 0.0 # rad/s de giro do chassi, positivo = para a direita
+var _ax := 0.0 # aceleracao sentida pelo chassi (frente e direita)
+var _ay := 0.0
+var _esterco_real := 0.0 # angulo das rodas da frente, positivo = direita
+var _freando := false
+var _patina_fis := 0.0 # quanto o motor passa da aderencia
+var _desliza: Array[float] = [0.0, 0.0, 0.0, 0.0] # escorregamento por roda: FE, FD, TE, TD
+var _rodas_base: Array[Vector3] = []
+const MarcasPneu := preload("res://scripts/marcas_pneu.gd")
+var _marcas := MarcasPneu.new()
 var _pausa_re := 0.0
 var _punta_taco := 0.0
 var _combustivel_escape := 0.0
@@ -105,7 +126,6 @@ var _mola_y := 0.0
 var _vel_mola := 0.0
 var _arremesso := 0.0
 var _adernamento := 0.0
-var _vel_frente_ant := 0.0
 var _vel_y_ant := 0.0
 var _tempo_fis := 0.0
 var _mat_chama_nitro := StandardMaterial3D.new()
@@ -122,6 +142,7 @@ func _ready() -> void:
 	floor_constant_speed = true
 	add_child(_visual)
 	add_child(_poeira)
+	add_child(_marcas)
 	_montar()
 	partida = global_transform
 
@@ -135,8 +156,10 @@ func _montar() -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	var no: Node3D = dados.cena.instantiate()
 	_visual.add_child(no)
+	_rodas_base.clear()
 	for nome in dados.rodas:
 		_rodas.append(no.find_child(nome, true, false))
+		_rodas_base.append(_rodas[-1].position)
 	_elos.clear()
 	if dados.esteira:
 		_montar_esteiras(no.find_child("elo", true, false))
@@ -158,6 +181,7 @@ func _montar() -> void:
 			_armas_nos.append(arma)
 			_repouso.append(arma.position)
 	_municiar()
+	_zerar_fisica()
 	if _chama:
 		_chama.queue_free()
 		_chama = null
@@ -353,7 +377,7 @@ func _renascer() -> void:
 	velocidade = 0.0
 	rpm = 900.0
 	marcha = 1
-	_volante = 0.0
+	_zerar_fisica()
 	_mola_y = 0.0
 	_vel_mola = 0.0
 	_arremesso = 0.0
@@ -577,105 +601,23 @@ func _physics_process(delta: float) -> void:
 	_brilho_estouro = maxf(_brilho_estouro - delta, 0.0)
 	_espera_estouro = maxf(_espera_estouro - delta, 0.0)
 
-	# volante progressivo (VitaVehicle): compensa rapido ao inverter o lado e suaviza em alta velocidade
+	# volante progressivo: o teclado vira um giro de mao, e volta rapido ao inverter
+	var taxa_volante := 6.5
 	if absf(giro_bruto) < 0.01:
-		_volante = move_toward(_volante, 0.0, 8.0 * delta)
+		taxa_volante = 7.0
 	elif giro_bruto * _volante < -0.02:
-		_volante = move_toward(_volante, giro_bruto, 12.5 * delta)
-	else:
-		var vel_esterco := 9.5 if absf(giro_bruto) < 0.95 else 6.2
-		_volante = move_toward(_volante, giro_bruto, vel_esterco * delta)
+		taxa_volante = 11.0
+	elif absf(giro_bruto) < 0.95:
+		taxa_volante = 9.0 # alavanca ou toque: acompanha o dedo
+	_volante = move_toward(_volante, giro_bruto, taxa_volante * delta)
 
-	var vel_plana_ant := Vector3(velocity.x, 0.0, velocity.z)
-	var vel_frente_real := vel_plana_ant.dot(frente)
-	var vel_lado_real := vel_plana_ant.dot(direita)
 	var normal_chao := get_floor_normal() if chao else Vector3.UP
 	var subindo := clampf(-frente.dot(normal_chao), -0.6, 0.6) if chao else 0.0
-
-	var freando_forte := false
-	if chao:
-		var vel_m := float(dados.vel)
-		var acel_m := float(dados.acel)
-		var teto_frente: float = VEL_MAX * piso.x * vel_m
-		var teto_re: float = VEL_RE * piso.x * vel_m
-		if _rodando > 0.0: # sem tracao: so perde embalo
-			velocidade = move_toward(velocidade, 0.0, 9.0 * acel_m * delta)
-		elif turbo > 0.0:
-			velocidade = move_toward(velocidade, 42.0 * vel_m, 60.0 * acel_m * delta)
-		elif usando_nitro:
-			velocidade = move_toward(velocidade, 44.0 * vel_m, 45.0 * acel_m * delta)
-		elif velocidade > 0.55 and gas < -0.05:
-			# freio dedicado (mais forte que a aceleracao, escalado pela aderencia do piso)
-			freando_forte = true
-			var ader_freio := clampf(piso.y / 10.0, 0.35, 1.05)
-			var taxa_freio := ACELERACAO * (1.85 + 0.35 * ader_freio) * maxf(acel_m, 0.72) * absf(gas)
-			velocidade = move_toward(velocidade, 0.0, taxa_freio * delta)
-			if velocidade <= 0.58:
-				velocidade = 0.0
-				_pausa_re = 0.10
-		elif velocidade < -0.55 and gas > 0.05:
-			freando_forte = true
-			var taxa_freio_re := ACELERACAO * 2.1 * maxf(acel_m, 0.72) * gas
-			velocidade = move_toward(velocidade, 0.0, taxa_freio_re * delta)
-			if velocidade >= -0.58:
-				velocidade = 0.0
-		elif absf(gas) > 0.05:
-			if gas < 0.0 and _pausa_re > 0.0:
-				velocidade = 0.0
-			else:
-				var alvo: float = (teto_frente if gas > 0.0 else -teto_re) * absf(gas)
-				# curva de torque por faixa de velocidade + alivio breve na troca de marcha
-				var razao := clampf(absf(velocidade) / maxf(teto_frente, 1.0), 0.0, 1.0)
-				var torque := lerpf(1.22, 0.90, razao * razao)
-				if corte_troca > 0.0 and gas > 0.0:
-					torque *= 0.84
-				velocidade = move_toward(velocidade, alvo, ACELERACAO * torque * acel_m * delta)
-				velocidade -= subindo * 2.2 * delta
-		else:
-			# freio-motor + arrasto aerodinamico + gravidade da ladeira
-			var freio_nat := 7.2 + 0.15 * absf(velocidade)
-			velocidade = move_toward(velocidade, 0.0, freio_nat * acel_m * delta)
-			if absf(velocidade) > 0.4 or absf(subindo) > 0.18:
-				velocidade = clampf(velocidade - subindo * 8.5 * delta, -teto_re, teto_frente * 1.12)
-		if derrapa and not acelerado() and _rodando <= 0.0:
-			velocidade = move_toward(velocidade, 0.0, 3.8 * delta)
-
-	# esterco com decaimento em alta velocidade e contra-esterco suave contra rodopio involuntario
-	var fator := clampf(velocidade / 7.0, -1.0, 1.0)
-	if dados.esteira and velocidade > -2.0 and absf(gas) < 0.2 and absf(velocidade) < 2.5:
-		fator = 1.0 # tanque gira no proprio eixo, mesmo parado
-	elif dados.esteira and velocidade >= 0.0:
-		fator = maxf(fator, 0.85)
-	var decai := 1.0 / (1.0 + maxf(absf(vel_frente_real) - 11.0, 0.0) * (0.008 if derrapa else 0.022))
-	var assist := 0.0
-	if chao and not derrapa and not dados.esteira and vel_plana_ant.length() > 5.0 and _rodando <= 0.0:
-		assist = clampf(vel_lado_real / maxf(vel_plana_ant.length(), 6.0), -0.45, 0.45) * 0.24
-	var comando_giro := clampf(_volante * decai - assist, -1.0, 1.0)
-	var ganho_giro: float = (2.95 if derrapa else 2.15) * float(dados.giro)
-	var rotacao: float = -comando_giro * ganho_giro * fator
-	if _rodando > 0.0:
-		_rodando -= delta
-		_rodopio *= exp(-1.1 * delta)
-		rotacao = rotacao * 0.2 + _rodopio
-		if _rodando <= 0.0: # os pneus agarram: segue no rumo em que ficou apontado
-			_poeira.emitting = false
-			velocidade = velocity.dot(-global_transform.basis.z)
-	rotate_y(rotacao * delta)
+	var rotacao := _dirigir(delta, dados, piso, chao, subindo, gas, derrapa)
 	frente = -global_transform.basis.z
 	direita = global_transform.basis.x
-
-	# aderencia separada: longitudinal (tracao) e lateral (curva / drift com freio de mao)
-	var ader_lat := (minf(1.85, piso.y * 0.35) if derrapa else piso.y) if chao else 0.55
-	var ader_long := (minf(4.5, piso.y * 0.7) if derrapa else piso.y * 1.15) if chao else 0.65
-	if _rodando > 0.0:
-		ader_lat = 0.5
-		ader_long = 0.5
-	var plano_atual := Vector3(velocity.x, 0.0, velocity.z)
-	var v_long := lerpf(plano_atual.dot(frente), velocidade, 1.0 - exp(-ader_long * delta))
-	var v_lat := lerpf(plano_atual.dot(direita), 0.0, 1.0 - exp(-ader_lat * delta))
-	var plano := frente * v_long + direita * v_lat
-	velocity.x = plano.x
-	velocity.z = plano.z
+	var v_long := Vector3(velocity.x, 0.0, velocity.z).dot(frente)
+	var v_lat := Vector3(velocity.x, 0.0, velocity.z).dot(direita)
 	# leve downforce em alta velocidade mantem o carro firme nas ondulacoes sem cortar saltos
 	var downforce := (0.12 * absf(v_long)) if (chao and _lancamento <= 0.0 and velocity.y <= 0.5) else 0.0
 	velocity.y -= (GRAVIDADE + downforce) * delta
@@ -696,8 +638,9 @@ func _physics_process(delta: float) -> void:
 			combate.batida(quem, impacto, get_slide_collision(i).get_normal(), get_slide_collision(i).get_position())
 	_armas(delta)
 
-	if is_on_wall():
-		velocidade = move_toward(velocidade, get_real_velocity().dot(frente), 60.0 * delta)
+	if is_on_wall(): # a batida segura o embalo e o giro
+		velocidade = velocity.dot(-global_transform.basis.z)
+		_guinada *= exp(-6.0 * delta)
 	# mantem o embalo vertical ao sair de uma rampa
 	if _no_chao and not is_on_floor() and _subida > 2.0:
 		velocity.y = _subida
@@ -710,7 +653,7 @@ func _physics_process(delta: float) -> void:
 	_no_chao = is_on_floor()
 	_subida = get_real_velocity().y if _no_chao else 0.0
 
-	_atualizar_trem_de_forca(delta, dados, piso, subindo, acel_in, freio_in, freando_forte, derrapa, v_long, v_lat)
+	_atualizar_trem_de_forca(delta, dados, piso, subindo, acel_in, freio_in, _freando, derrapa)
 	_atualizar_suspensao_e_efeitos(delta, dados, frente, direita, v_long, v_lat, rotacao)
 
 	if Input.is_action_just_pressed("trocar"):
@@ -721,13 +664,210 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		velocidade = 0.0
 		turbo = 0.0
-		_volante = 0.0
+		_zerar_fisica()
 		_mola_y = 0.0
 		_vel_mola = 0.0
 
+func _zerar_fisica() -> void:
+	_volante = 0.0
+	_guinada = 0.0
+	_ax = 0.0
+	_ay = 0.0
+	_esterco_real = 0.0
+	_patina_fis = 0.0
+	_desliza.fill(0.0)
+	_marcas.limpar()
+
+## Aderencia do piso em relacao ao asfalto, a partir do valor da arena (11 asfalto ... 3 gelo).
+func _atrito_piso(piso: Vector2) -> float:
+	return clampf(lerpf(0.30, 1.0, (piso.y - 3.0) / 8.0), 0.30, 1.0)
+
+## Curva do pneu (formula magica simplificada): sobe ate ~12 graus e depois escorrega um pouco.
+func _pneu(deriva: float, rigidez: float) -> float:
+	return sin(1.45 * atan(rigidez * deriva))
+
+## Move o carro no plano e gira o chassi. Devolve o giro em rad/s (positivo = esquerda).
+func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subindo: float,
+		gas: float, mao: bool) -> float:
+	var f: Dictionary = FISICA[dados.nome]
+	var eixos: float = f.eixos
+	var dist_f: float = eixos * f.frente # centro de massa ate o eixo da frente
+	var dist_t: float = eixos - dist_f
+	var u := Vector3(velocity.x, 0.0, velocity.z).dot(-global_transform.basis.z) # para a frente
+	var v := Vector3(velocity.x, 0.0, velocity.z).dot(global_transform.basis.x) # para a direita
+	_freando = false
+	_patina_fis = 0.0
+	_desliza.fill(0.0)
+
+	if _rodando > 0.0: # levou uma dentada: sem tracao nem pneu, so roda e perde embalo
+		_rodando -= delta
+		_rodopio *= exp(-1.1 * delta)
+		var giro := _rodopio - _volante * 0.4
+		rotate_y(giro * delta)
+		var solto := Vector3(velocity.x, 0.0, velocity.z)
+		solto = solto.move_toward(Vector3.ZERO, 9.0 * delta)
+		velocity.x = solto.x
+		velocity.z = solto.z
+		velocidade = solto.dot(-global_transform.basis.z)
+		_guinada = -giro * 0.4
+		_desliza.fill(1.0)
+		if _rodando <= 0.0:
+			_poeira.emitting = false
+		return giro
+
+	if not chao: # no ar: mantem a velocidade, o giro morre devagar
+		_guinada *= exp(-0.8 * delta)
+		_ax = move_toward(_ax, 0.0, 60.0 * delta)
+		_ay = move_toward(_ay, 0.0, 60.0 * delta)
+		rotate_y(-_guinada * delta)
+		velocidade = Vector3(velocity.x, 0.0, velocity.z).dot(-global_transform.basis.z)
+		return -_guinada
+
+	var mu: float = f.mu * _atrito_piso(piso)
+	var teto: float = f.vmax * lerpf(1.0, piso.x, 0.7)
+	var teto_re: float = VEL_RE * piso.x
+
+	# motor e freio: aceleracao pedida no sentido do carro
+	var motor := 0.0
+	var freio := 0.0
+	if turbo > 0.0 or usando_nitro:
+		var alvo_nitro: float = (44.0 if turbo > 0.0 else 46.0) * float(dados.vel)
+		motor = maxf(f.arranque * 1.5, 13.0) * clampf((alvo_nitro - u) / 6.0, 0.0, 1.0)
+	elif (u > 0.6 and gas < -0.05) or (u < -0.6 and gas > 0.05):
+		freio = absf(gas)
+		_freando = true
+	elif gas > 0.05:
+		var forca: float = f.arranque * TORQUE_MARCHA[marcha - 1]
+		if corte_troca > 0.0:
+			forca *= 0.35
+		motor = forca * gas * clampf(1.0 - pow(maxf(u, 0.0) / teto, 4.0), 0.0, 1.0)
+	elif gas < -0.05 and _pausa_re <= 0.0:
+		motor = f.arranque * 0.65 * gas * clampf(1.0 + u / teto_re, 0.0, 1.0)
+
+	# volante: o curso encolhe com a velocidade para pedir pouco mais que a aderencia
+	var curso := clampf(atan(eixos * mu * G / maxf(u * u, 1.0)) * 1.9 + 0.04, 0.11, 0.58)
+	var comando := _volante * curso
+
+	var h := delta / SUBPASSOS
+	var giro_total := 0.0
+	for passo in SUBPASSOS:
+		var rapidez := Vector2(u, v).length()
+		var sentido := signf(u) if absf(u) > 0.05 else signf(motor)
+		# assistencia de contra-esterco: as rodas ajudam a apontar para onde o carro vai
+		var escape := atan2(v, maxf(absf(u), 3.0)) if u > 3.0 else 0.0
+		var delta_rodas := clampf(comando + (0.0 if mao else clampf(escape * 0.55, -0.35, 0.35)), -0.60, 0.60)
+		_esterco_real = delta_rodas
+
+		if dados.esteira:
+			# lagartas: giro pela diferenca entre os lados, quase sem escorregar de lado
+			var giro_max := minf(1.7 * float(dados.giro), mu * G / maxf(absf(u), 1.0)) # rapido, abre a curva
+			var alvo_giro: float = _volante * giro_max * (1.0 if u > -2.0 else -1.0)
+			_guinada = move_toward(_guinada, alvo_giro, 7.0 * h)
+			var acel_t := motor - freio * mu * G * sentido - subindo * G * 0.25
+			if absf(gas) < 0.05:
+				acel_t -= sentido * minf(4.0, rapidez / h)
+			u += (acel_t + v * _guinada) * h
+			v += -u * _guinada * h
+			v = move_toward(v, 0.0, mu * G * 1.6 * h)
+			_ax = lerpf(_ax, acel_t, 1.0 - exp(-12.0 * h))
+			_ay = lerpf(_ay, u * _guinada, 1.0 - exp(-12.0 * h))
+		else:
+			# carga em cada eixo: freio joga o peso para a frente, arrancada para tras
+			var carga_f: float = clampf(G * dist_t / eixos - _ax * float(f.cg) / eixos, G * 0.15, G * 0.85)
+			var carga_t := G - carga_f
+			# entre os lados, a roda de fora recebe mais carga e aproveita menos por quilo
+			var troca_lado: float = clampf(absf(_ay) * float(f.cg) / float(f.bitola) / G, 0.0, 0.48)
+			var perda := 1.0 - 0.16 * pow(troca_lado * 2.0, 2.0)
+			var ader_f := mu * carga_f * perda
+			var ader_t := mu * carga_t * perda * 1.04
+
+			var fx_f: float = motor * (1.0 - float(f.traseira))
+			var fx_t: float = motor * float(f.traseira)
+			if freio > 0.0:
+				fx_f = -sentido * freio * mu * G * 0.66
+				fx_t = -sentido * freio * mu * G * 0.34
+			var base_long := maxf(absf(u), 2.5)
+			var deriva_t := atan2(v - dist_t * _guinada, base_long)
+			if not mao: # controle de tracao: traseira saindo, o motor alivia
+				fx_t *= 1.0 - clampf((absf(deriva_t) - 0.12) / 0.25, 0.0, 0.7)
+			# pneu pedido alem do limite: patina (ou o ABS segura)
+			if absf(fx_t) > ader_t * 0.82:
+				if freio <= 0.0:
+					_patina_fis = maxf(_patina_fis, clampf((absf(fx_t) / (ader_t * 0.82) - 1.0) * 2.2, 0.0, 1.0))
+				fx_t = signf(fx_t) * ader_t * 0.82
+			fx_f = clampf(fx_f, -ader_f * 0.90, ader_f * 0.90)
+
+			var lat_t := sqrt(maxf(ader_t * ader_t - fx_t * fx_t, ader_t * ader_t * 0.20))
+			if mao and not acelerado(): # freio de mao: trava atras e solta a traseira
+				fx_t = -sentido * ader_t * 0.45
+				lat_t = ader_t * 0.34
+			var lat_f := sqrt(maxf(ader_f * ader_f - fx_f * fx_f, ader_f * ader_f * 0.30))
+
+			var deriva_f := atan2(v + dist_f * _guinada, base_long) - delta_rodas * (1.0 if u >= -0.5 else -1.0)
+			var fy_f := -lat_f * _pneu(deriva_f, 9.0)
+			var fy_t := -lat_t * _pneu(deriva_t, 10.5)
+
+			var forca_x := fx_f * cos(delta_rodas) + fx_t - fy_f * sin(delta_rodas) * sentido
+			var forca_y := fy_f * cos(delta_rodas)
+			forca_x -= subindo * G * (0.3 if motor != 0.0 else 0.85)
+			# arrasto, rolamento e freio-motor
+			var arrasto := 0.0009 * u * u + 0.2
+			if absf(gas) < 0.05 and not acelerado():
+				arrasto += 1.5
+			forca_x -= sentido * minf(arrasto, absf(u) / h)
+			var forca_lado := forca_y + fy_t
+
+			u += (forca_x + v * _guinada) * h
+			v += (forca_lado - u * _guinada) * h
+			# inercia de giro (raio de giracao ao quadrado)
+			_guinada += (dist_f * forca_y - dist_t * fy_t) / (dist_f * dist_t * 1.25) * h
+			# controle de estabilidade: segura o rodopio que o volante nao pediu
+			if not mao and rapidez > 4.0:
+				var limite := mu * G / maxf(absf(u), 3.0)
+				var pedido := clampf(u * tan(comando) / eixos, -limite, limite)
+				_guinada = lerpf(_guinada, pedido, minf(2.4 * h, 1.0))
+			# manobra lenta: segue a geometria das rodas, sem deriva
+			var lento := 1.0 - clampf((rapidez - 1.5) / 3.5, 0.0, 1.0)
+			if lento > 0.0:
+				var giro_geo := u * tan(delta_rodas) / eixos
+				_guinada = lerpf(_guinada, giro_geo, minf(lento * 20.0 * h, 1.0))
+				v = lerpf(v, giro_geo * dist_t, minf(lento * 20.0 * h, 1.0))
+
+			_ax = lerpf(_ax, forca_x, 1.0 - exp(-12.0 * h))
+			_ay = lerpf(_ay, forca_lado, 1.0 - exp(-12.0 * h))
+
+			if passo == SUBPASSOS - 1 and rapidez > 4.0:
+				var solta_f := clampf((absf(deriva_f) - 0.16) / 0.22, 0.0, 1.0)
+				var solta_t := clampf((absf(deriva_t) - 0.14) / 0.22, 0.0, 1.0)
+				if mao:
+					solta_t = maxf(solta_t, 0.8)
+				if freio > 0.85:
+					solta_f = maxf(solta_f, 0.45)
+					solta_t = maxf(solta_t, 0.45)
+				solta_t = maxf(solta_t, _patina_fis)
+				_desliza.assign([solta_f, solta_f, solta_t, solta_t])
+
+		# parado sem pedal: nao fica deslizando
+		if absf(gas) < 0.05 and Vector2(u, v).length() < 0.35 and absf(subindo) < 0.18:
+			u = 0.0
+			v = 0.0
+		# o freio para em zero antes de a re engatar
+		if freio > 0.0 and absf(u) < 0.6:
+			u = 0.0
+			_pausa_re = 0.10
+			freio = 0.0
+		giro_total += _guinada * h
+		rotate_y(-_guinada * h)
+
+	var plano := -global_transform.basis.z * u + global_transform.basis.x * v
+	velocity.x = plano.x
+	velocity.z = plano.z
+	velocidade = u
+	return -giro_total / delta
+
 ## Simula RPM fisico, trocas de marcha, patinada, freio-motor, turbina e pipoco de escape.
 func _atualizar_trem_de_forca(delta: float, dados: Dictionary, piso: Vector2, subindo: float,
-		acel_in: float, freio_in: float, freando_forte: bool, derrapa: bool, v_long: float, v_lat: float) -> void:
+		acel_in: float, freio_in: float, freando_forte: bool, derrapa: bool) -> void:
 	var kmh_chao := Vector2(velocity.x, velocity.z).length() * 3.6
 	var re := velocidade < -0.5
 	var pediu_gas := acel_in if velocidade >= -0.4 else freio_in
@@ -736,19 +876,21 @@ func _atualizar_trem_de_forca(delta: float, dados: Dictionary, piso: Vector2, su
 	if acelerado():
 		pediu_gas = 1.0
 
-	# patinada das rodas: maior na neve/lama/areia ou puxando freio de mao com gas; moderada na largada seca
+	# patinada e derrapagem vem dos pneus (no ar, a roda gira livre)
 	var escorrega_piso := clampf((10.5 - piso.y) / 8.0, 0.0, 1.0)
 	var destraciona := 0.0
 	if _no_chao and pediu_gas > 0.25:
-		var largada := clampf(1.0 - kmh_chao / 26.0, 0.0, 1.0) * (0.12 if dados.esteira else 0.22)
-		destraciona = pediu_gas * clampf(largada + escorrega_piso * 0.78 + (0.48 if derrapa else 0.0), 0.0, 1.0)
+		destraciona = _patina_fis
 	elif not _no_chao and pediu_gas > 0.1:
 		destraciona = pediu_gas
 	patinando = move_toward(patinando, destraciona, delta * (6.5 if destraciona > patinando else 3.5))
 
-	var escorrega_lat := clampf(absf(v_lat) / 9.5, 0.0, 1.0) if _no_chao else 0.0
-	var freio_arrasto := clampf(kmh_chao / 65.0, 0.25, 1.0) if (_no_chao and freando_forte) else 0.0
-	var derrapa_alvo := 1.0 if (_no_chao and _rodando > 0.0) else maxf(escorrega_lat, maxf(freio_arrasto, 0.75 if (_no_chao and derrapa and kmh_chao > 22.0) else 0.0))
+	var freio_arrasto := clampf(kmh_chao / 90.0, 0.0, 0.6) if (_no_chao and freando_forte) else 0.0
+	var derrapa_alvo := 0.0
+	if _no_chao:
+		derrapa_alvo = maxf(freio_arrasto, _desliza.max())
+		if derrapa and dados.esteira and kmh_chao > 22.0:
+			derrapa_alvo = 0.75
 	derrapando = move_toward(derrapando, derrapa_alvo, delta * (8.0 if derrapa_alvo > derrapando else 4.5))
 
 	# troca de marchas com corte de carga na subida e rev-match na reducao
@@ -831,9 +973,8 @@ func _atualizar_trem_de_forca(delta: float, dados: Dictionary, piso: Vector2, su
 ## Suspensao mola-amortecedor, transferencia de peso (mergulho/inclinacao), rodas e poeira.
 func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vector3, _direita: Vector3,
 		v_long: float, v_lat: float, rotacao: float) -> void:
-	var acel_long := clampf((v_long - _vel_frente_ant) / maxf(delta, 0.001), -45.0, 45.0)
-	_vel_frente_ant = v_long
-	var acel_lat := clampf(v_long * rotacao - v_lat * 2.5, -38.0, 38.0)
+	var acel_long := clampf(_ax, -16.0, 16.0)
+	var acel_lat := clampf(-_ay, -16.0, 16.0)
 	var rigidez := 0.55 if dados.esteira else (1.15 if modelo == 0 else 0.88)
 
 	# mola vertical + trepidacao leve fora de estrada (ground_bump do VitaVehicle)
@@ -845,9 +986,9 @@ func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vec
 	_mola_y = clampf(_mola_y + _vel_mola * delta, -0.24, 0.16)
 	_visual.position.y = _mola_y + irregular
 
-	var alvo_arremesso := clampf(acel_long * 0.0032 * rigidez, -0.085, 0.075) if _no_chao else clampf(velocity.y * 0.012, -0.14, 0.14)
-	var alvo_aderna := clampf(-acel_lat * 0.0036 * rigidez, -0.11, 0.11) if _no_chao else 0.0
-	_arremesso = lerpf(_arremesso, alvo_arremesso, 1.0 - exp(-9.5 * delta))
+	var alvo_arremesso := clampf(acel_long * 0.0065 * rigidez, -0.085, 0.075) if _no_chao else clampf(velocity.y * 0.012, -0.14, 0.14)
+	var alvo_aderna := clampf(-acel_lat * 0.0085 * rigidez, -0.11, 0.11) if _no_chao else 0.0
+	_arremesso = lerpf(_arremesso, alvo_arremesso, 1.0 - exp(-7.5 * delta))
 	_adernamento = lerpf(_adernamento, alvo_aderna, 1.0 - exp(-9.0 * delta))
 
 	var cima := get_floor_normal() if _no_chao else Vector3.UP
@@ -882,11 +1023,29 @@ func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vec
 
 	var vel_roda := v_long + patinando * 10.0 * signf(velocidade if absf(velocidade) > 0.2 else 1.0)
 	_giro_roda = fposmod(_giro_roda - vel_roda * delta / float(MODELOS[modelo].raio_roda), TAU)
-	_esterco = lerpf(_esterco, -_volante * 0.45, 1.0 - exp(-12.0 * delta))
+	_esterco = lerpf(_esterco, -_esterco_real if absf(velocidade) > 1.0 else -_volante * 0.5, 1.0 - exp(-14.0 * delta))
 	for i in _rodas.size():
 		_rodas[i].rotation = Vector3(_giro_roda, _esterco if i < 2 and not dados.esteira else 0.0, 0.0)
+		if not dados.esteira: # suspensao: a carroceria balanca e a roda continua no chao
+			var p := _rodas_base[i]
+			var curso := p.x * _adernamento - p.z * _arremesso + _mola_y
+			_rodas[i].position.y = p.y - (clampf(curso, -0.2, 0.2) if _no_chao else -0.1)
+	_marcar_pneus(dados, piso_mat)
 	for n in _elos.size():
 		var v := vel_roda + rotacao * BITOLA * (-1.0 if n == 0 else 1.0)
 		if absf(v) > 0.05:
 			_andado[n] = fposmod(_andado[n] - v * delta, _comprimento)
 			_posicionar_elos(n)
+
+## Borracha no asfalto e sulcos na terra, onde o pneu escorrega.
+func _marcar_pneus(dados: Dictionary, piso_mat: StringName) -> void:
+	var f: Dictionary = FISICA[dados.nome]
+	var meia: float = BITOLA if dados.esteira else float(f.bitola) * 0.5
+	var normal := get_floor_normal() if _no_chao else Vector3.UP
+	for i in 4:
+		var onde := Vector3(-meia if i % 2 == 0 else meia, 0.0, float(f.eixos) * (-0.5 if i < 2 else 0.5))
+		var forca := 0.0
+		if _no_chao:
+			forca = derrapando if dados.esteira else maxf(_desliza[i], patinando if i >= 2 else 0.0)
+		_marcas.registrar_roda(i, global_transform * onde, normal, global_transform.basis.x,
+			0.6 if dados.esteira else 0.36, forca, piso_mat)
