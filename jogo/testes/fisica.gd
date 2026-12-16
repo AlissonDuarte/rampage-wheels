@@ -171,7 +171,8 @@ func _medir() -> void:
 		nome, t80, topo * 3.6, v0 * 3.6, frenagem, gelo, lado, lateral, deriva, maior, sobra, re])
 	ver(t80 > 2.0 and t80 < 7.0, nome + " arranca entre 2 e 7 s")
 	ver(reto < 0.5, nome + " anda reto sem volante")
-	ver(frenagem < 45.0 and gelo > frenagem * 1.5, nome + " freia, e no gelo demora mais")
+	var patina := nome == "Interceptador" or nome == "Razor" # so esses sofrem no gelo
+	ver(frenagem < 45.0 and (gelo > frenagem * 1.5 if patina else gelo < frenagem * 1.3), nome + " freia, e no gelo so demora mais quem derrapa")
 	ver(re < -2.0, nome + " engata a re")
 	ver(lado > 10.0, nome + " vira para a direita")
 	ver(sobra < 8.0, nome + " recupera depois do freio de mao")
@@ -186,5 +187,5 @@ func _comparar() -> void:
 	ver(t.obstaculo < minf(b.obstaculo, minf(s.obstaculo, r.obstaculo)) * 0.5, "tanque e o que menos perde em obstaculo")
 	ver(b.dunas > maxf(t.dunas, maxf(s.dunas, r.dunas)), "buggy e o mais rapido nas dunas")
 	ver(b.lama > maxf(t.lama, maxf(s.lama, r.lama)), "buggy e o mais rapido na lama")
-	ver(r.raio < minf(b.raio, s.raio), "razor faz a curva mais fechada que buggy e sedan")
+	ver(maxf(b.raio, t.raio) < minf(r.raio, s.raio), "buggy e tanque fazem curva mais fechada que razor e sedan")
 	ver(r.topo > maxf(b.topo, maxf(s.topo, t.topo)), "razor tem a maior velocidade")
