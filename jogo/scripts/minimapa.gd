@@ -3,6 +3,7 @@
 ## e um anel vermelho em volta da sua seta avisa.
 extends Control
 
+const Poderes := preload("res://scripts/poderes.gd")
 const EXPOSTO_ACIMA := 0.8 # fracao da vida
 const TAM := 190.0
 const MARGEM := 16.0
@@ -27,7 +28,7 @@ func exposto(vida: float, vida_max: float) -> bool:
 
 ## Os outros carros que todos podem ver agora.
 func visiveis() -> Array:
-	return combate.inimigos.filter(func(a): return not a.morto and exposto(a.vida, a.vida_max))
+	return combate.inimigos.filter(func(a): return not a.morto and exposto(a.vida, a.vida_max) and not Poderes.oculto_para(a, carro.centro()))
 
 ## Posicao no mundo -> ponto dentro do minimapa.
 func no_mapa(p: Vector3) -> Vector2:

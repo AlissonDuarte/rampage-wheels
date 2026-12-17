@@ -139,7 +139,7 @@ func _testar_estado() -> void:
 	# Todos os 18: temporarios contam e expiram; usos gastam e somem; imediatos registram e saem.
 	for id in Poderes.PODERES:
 		var d: Dictionary = Poderes.PODERES[id]
-		var dur := float(d.duracao)
+		var dur := float(d.get("armado", d.duracao)) # o Tiro inversor fica armado ate 10 s
 		var quantos := int(d.usos)
 		var c := PoderDoCarro.new()
 		if not c.guardar(id):

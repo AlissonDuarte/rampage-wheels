@@ -8,6 +8,7 @@ const Som := preload("res://scripts/som.gd")
 const Destrocos := preload("res://scripts/destrocos.gd")
 const EfeitosTiro := preload("res://scripts/efeitos_tiro.gd")
 const Superficies := preload("res://scripts/superficies.gd")
+const Poderes := preload("res://scripts/poderes.gd")
 const RENASCE := 5.0 # segundos (GDD)
 const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 
@@ -102,7 +103,7 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float, 
 	var melhor: Node3D = null
 	var menor := alcance
 	for a in todos():
-		if a.morto or a == (quem if quem else carro):
+		if a.morto or a == (quem if quem else carro) or Poderes.oculto_para(a, origem):
 			continue
 		var d: Vector3 = a.centro() - origem
 		var dist := d.length()
@@ -135,6 +136,14 @@ func _gravidade_da_queda(de: Vector3, dir: Vector3, v: float, x: float, y: float
 func dano_a(tipo: String, dano: float, distancia: float) -> float:
 	var b: Array = BALISTICA[tipo]
 	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
+
+## Tiro inversor: o primeiro tiro de quem o armou que acertar um carro inverte os controles dele.
+func tiro_inversor(autor: Node3D, alvo: Node3D) -> void:
+	if not is_instance_valid(autor) or not is_instance_valid(alvo) or alvo == autor or alvo.morto or not alvo.has_method("inverter_controles"):
+		return
+	var poder: Variant = autor.get("poder")
+	if poder and poder.consumir_armado("tiro_inversor"):
+		alvo.inverter_controles(float(Poderes.PODERES["tiro_inversor"].inverte))
 
 func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> float:
 	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
@@ -231,6 +240,7 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 			continue
 		var blindagem: float = alvo.MODELOS[alvo.modelo].get("contra_fogo", 1.0) if alvo.get("modelo") != null else 1.0
 		causar(alvo, dano_a("chama", dano, perto) * blindagem, autor, NITRO_POR_FOGO)
+		tiro_inversor(autor, alvo)
 		_arder(alvo)
 		acertou = true
 	if acertou:
@@ -288,6 +298,7 @@ func _physics_process(delta: float) -> void:
 			if veiculo and is_instance_valid(t.autor):
 				metricas.acerto(t.autor)
 				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor)
+				tiro_inversor(t.autor, quem)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)

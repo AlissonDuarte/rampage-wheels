@@ -2,6 +2,7 @@
 ## ajuda leve e travamento do foguete. Em "motorista" o jogo mira sozinho.
 extends Node
 
+const Poderes := preload("res://scripts/poderes.gd")
 const SENS_MOUSE := 0.0028 # radianos por pixel
 const SENS_TOQUE := 0.009
 const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0, "chama": 5.0} # rad/s
@@ -129,7 +130,7 @@ func atualizar(delta: float) -> void:
 	sob_mira = null
 	var cone := deg_to_rad(6.0 if DisplayServer.is_touchscreen_available() else 3.5)
 	for a in combate.inimigos:
-		if a.morto or carro.centro().distance_to(a.centro()) > dados.alcance_tiro:
+		if a.morto or carro.centro().distance_to(a.centro()) > dados.alcance_tiro or Poderes.oculto_para(a, carro.centro()):
 			continue
 		var angulo := frente.angle_to(a.centro() - lugar)
 		if angulo >= cone:

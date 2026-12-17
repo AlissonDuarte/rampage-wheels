@@ -30,14 +30,19 @@ Ajuste sugerido no Buggy: mísseis precisam travar a mira e têm distância mín
 - Último minuto vale em dobro.
 - Eliminação sem renascimento fica para um modo extra.
 
-## Balões
-| Cor | Categoria | Exemplos | Duração sugerida |
+## Balões (esferas de poder)
+Coletadas ao encostar; somem e voltam em 25 s. Um poder por carro, sorteado da cor da esfera; botão PODER (Q no PC). Morrer perde o poder. No duo o poder vale para o carro: o atirador aciona os de ataque e o motorista os de movimento.
+| Cor | Categoria | Poderes | Duração |
 |---|---|---|---|
-| Azul | Utilitário | turbo, intangível, em chamas (empurra) | 5–15 s |
-| Vermelho | Bélico | mais mísseis, recarga rápida, pente maior, fogo, granadas | 15–20 s |
-| Verde | Ajuda | cura, vida extra, escudo | cura na hora; escudo 15 s |
-| Roxo | Especial | trocar de lugar com rival, carro gigante, ímã, baixa gravidade, iscas falsas | 8–15 s |
-| Dourado | Evento | nasce no topo da montanha, com aviso no mapa | 20 s |
+| Azul | Utilitário | Turbo, Fantasma (atravessa carros e tiros, sem atirar), Em chamas (empurra e queima), Pulo | 6 s, 6 s, 8 s, 1 uso |
+| Vermelha | Bélico | Munição extra, Recarga rápida, Tiro forte (+40% de dano), Granadas | na hora, 15 s, 15 s, 3 usos |
+| Verde | Ajuda | Reparo (+40% de vida), Escudo (absorve 80 de dano), Nitro cheio, Reforço (+25% de vida máxima até morrer) | na hora, 15 s, na hora, até morrer |
+| Roxa | Especial | Troca de lugar com rival, **Tiro inversor**, Baixa gravidade, Iscas | 1 uso, 6 s, 10 s, 12 s |
+| Dourada | Evento | **Cortina de fumaça**, Sobrecarga (todos os efeitos vermelhos) | 10 s, 20 s |
+
+- **Tiro inversor:** fica armado por até 10 s; o primeiro tiro que acertar um carro inverte os controles de movimento dele por 6 s (W dá ré, D vai para a esquerda; atirar e nitro não mudam).
+- **Cortina de fumaça:** esconde o carro por 10 s: some do minimapa, da etiqueta de nome e vida e da mira automática; quem estiver a 12 m ou menos ainda o vê.
+- Cada poder tem um ícone próprio além da cor (daltonismo). Só Tiro inversor e Cortina de fumaça têm efeito pronto; os outros só registram o uso por enquanto.
 
 ## Arena e identidade
 "Parque de diversões no deserto": montanha central, anel de estrada rápida, dunas que atrasam carros pesados, rampas, ponte e obstáculos destrutíveis. Visual cartoon, cores fortes, formas de brinquedo.

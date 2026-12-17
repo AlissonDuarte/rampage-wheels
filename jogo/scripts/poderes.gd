@@ -1,6 +1,6 @@
 ## Catalogo dos poderes das esferas de poder.
-## Etapa 1: dados (categoria, duracao, usos, quem aciona no duo) e os icones vetoriais da HUD.
-## Os efeitos de cada poder entram na etapa 2; aqui ficam so os numeros que os definem.
+## Dados (categoria, duracao, usos, quem aciona no duo, regras de alcance) e icones vetoriais da HUD.
+## Efeitos implementados: Tiro inversor e Cortina de fumaça. Os demais ainda sao so esqueleto (registro e tempo).
 extends RefCounted
 
 const AZUL := "azul"
@@ -8,6 +8,8 @@ const VERMELHO := "vermelho"
 const VERDE := "verde"
 const ROXO := "roxo"
 const DOURADO := "dourado"
+## Cortina de fumaça: bots e mira/torre automatica so escolhem o carro oculto a esta distancia ou menos (m).
+const RAIO_FUMACA := 12.0
 
 ## Cor de cada categoria (a mesma das esferas da arena) e os poderes que ela pode sortear.
 const CATEGORIAS := {
@@ -39,11 +41,11 @@ const PODERES := {
 	"reforco": {"nome": "Reforço", "categoria": VERDE, "duracao": 0.0, "usos": 0, "quem": "motorista", "icone": "reforco", "imediato": true, "vida_extra": 0.25, "ate_morrer": true},
 	# Roxa: especiais
 	"troca_lugar": {"nome": "Troca de lugar", "categoria": ROXO, "duracao": 0.0, "usos": 1, "quem": "motorista", "icone": "troca_lugar"},
-	"tiro_inversor": {"nome": "Tiro inversor", "categoria": ROXO, "duracao": 6.0, "usos": 0, "quem": "atirador", "icone": "tiro_inversor", "inverte": 6.0},
+	"tiro_inversor": {"nome": "Tiro inversor", "categoria": ROXO, "duracao": 6.0, "usos": 0, "quem": "atirador", "icone": "tiro_inversor", "inverte": 6.0, "armado": 10.0},
 	"baixa_gravidade": {"nome": "Baixa gravidade", "categoria": ROXO, "duracao": 10.0, "usos": 0, "quem": "motorista", "icone": "baixa_gravidade"},
 	"iscas": {"nome": "Iscas", "categoria": ROXO, "duracao": 12.0, "usos": 0, "quem": "atirador", "icone": "iscas"},
 	# Dourada: so na esfera do topo da montanha
-	"cortina_fumaca": {"nome": "Cortina de fumaça", "categoria": DOURADO, "duracao": 10.0, "usos": 0, "quem": "motorista", "icone": "cortina_fumaca", "oculta": true},
+	"cortina_fumaca": {"nome": "Cortina de fumaça", "categoria": DOURADO, "duracao": 10.0, "usos": 0, "quem": "motorista", "icone": "cortina_fumaca", "oculta": true, "raio_visivel": 12.0},
 	"sobrecarga": {"nome": "Sobrecarga", "categoria": DOURADO, "duracao": 20.0, "usos": 0, "quem": "atirador", "icone": "sobrecarga"},
 }
 
@@ -58,6 +60,17 @@ static func poderes_da(categoria: String) -> Array:
 
 static func quem_aciona(id: String) -> String:
 	return str(PODERES.get(id, {}).get("quem", ""))
+
+## O carro esta com a Cortina de fumaça ativa?
+static func esta_oculto(alvo: Variant) -> bool:
+	return alvo != null and alvo.has_method("oculto") and bool(alvo.oculto())
+
+## Regra da Cortina de fumaça: oculto so deixa de valer para quem esta a RAIO_FUMACA (12 m) ou menos.
+## "de" e o ponto de quem observa (o centro do carro que mira, ou a camera).
+static func oculto_para(alvo: Variant, de: Vector3) -> bool:
+	if not esta_oculto(alvo):
+		return false
+	return (alvo.centro() as Vector3).distance_to(de) > RAIO_FUMACA
 
 ## Sorteia um poder da categoria da esfera. Sem rng usa o gerador global.
 static func sortear(categoria: String, rng: RandomNumberGenerator = null) -> String:

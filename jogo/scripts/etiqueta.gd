@@ -2,6 +2,7 @@
 ## Cresce um pouco com a distancia para continuar legivel de longe.
 extends Node3D
 
+const Poderes := preload("res://scripts/poderes.gd")
 const ALTURA := 3.7
 const TAMANHO := Vector2(3.0, 0.46) # metros da barra, de perto
 const LETRA := 0.0072 # metros por pixel do nome
@@ -94,12 +95,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var dono := get_parent()
-	visible = not dono.morto
+	var camera := get_viewport().get_camera_3d()
+	visible = not dono.morto and not (camera and Poderes.oculto_para(dono, camera.global_position))
 	if not visible:
 		return
 	fracao = clampf(dono.vida / dono.vida_max, 0.0, 1.0)
 	_material.set_shader_parameter("vida", fracao)
-	var camera := get_viewport().get_camera_3d()
+	camera = get_viewport().get_camera_3d()
 	if camera:
 		var escala := clampf(camera.global_position.distance_to(global_position) / PERTO, 1.0, CRESCE_ATE)
 		_quadro.size = TAMANHO * escala

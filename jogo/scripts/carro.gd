@@ -125,6 +125,8 @@ var modelo := 0
 var _colisao := CollisionShape3D.new()
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
+const CortinaFumaca := preload("res://scripts/cortina_fumaca.gd")
+var _cortina: GPUParticles3D
 var poder := PoderDoCarro.new() # poder das esferas (etapa 1: esqueleto; jogador e bots tem o seu)
 var _tempo_invertido := 0.0 # segundos de controles de direcao invertidos (etapa 2: Tiro inversor)
 const CONTROLES_INVERSOS := {"acelerar": "frear", "frear": "acelerar", "esquerda": "direita", "direita": "esquerda"}
@@ -447,6 +449,7 @@ func receber(dano: float) -> void:
 		vida = 0.0
 		morto = true
 		poder.cancelar() # morreu: perde o poder guardado e cancela o efeito ativo
+		_atualizar_cortina()
 		_tempo_invertido = 0.0 # morreu: controles voltam ao normal
 		_calar_recargas()
 		_rodando = 0.0
@@ -685,6 +688,21 @@ func _segura(acao: String) -> bool:
 func _apertou(acao: String) -> bool:
 	return piloto == null and Input.is_action_just_pressed(acao)
 
+## Cortina de fumaca ligada: os outros nao veem o carro (minimapa, etiqueta, mira) a mais de 12 m.
+func oculto() -> bool:
+	return not morto and poder.ativo_id("cortina_fumaca")
+
+func _atualizar_cortina() -> void:
+	var quer := oculto()
+	if quer and _cortina == null:
+		_cortina = CortinaFumaca.new()
+		add_child(_cortina)
+	if _cortina and quer != _cortina.emitting:
+		if quer:
+			_cortina.soltar()
+		else:
+			_cortina.parar()
+
 ## Aciona o poder guardado (tecla Q no PC, botao PODER no celular; testes chamam direto).
 ## Ponto de extensao do duo: "quem" pode ser "motorista" (movimento/defesa) ou "atirador"
 ## (ataque); vazio = o jogador local de hoje, que responde pelo carro inteiro.
@@ -728,6 +746,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Poder das esferas (etapa 1: so o esqueleto: tempo restante, usos e registro).
 	poder.atualizar(delta)
+	_atualizar_cortina()
 	_tempo_invertido = maxf(_tempo_invertido - delta, 0.0)
 	if InputMap.has_action("poder") and _apertou("poder"):
 		usar_poder()
