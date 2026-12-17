@@ -1,0 +1,130 @@
+package pg
+
+import (
+	"context"
+	"fmt"
+	"github.com/clashofcars/backend/internal/scoring"
+	"github.com/clashofcars/backend/internal/store"
+)
+
+type finalRow struct {
+	id    string
+	user  *string
+	car   int
+	role  string
+	bot   bool
+	stats scoring.Stats
+}
+
+func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.FinalSeat, cfg scoring.Config) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	var status string
+	err = tx.QueryRow(ctx, `SELECT status FROM matches WHERE id=$1 FOR UPDATE`, matchID).Scan(&status)
+	if err != nil {
+		return false, mapErr(err)
+	}
+	if status == "finished" {
+		return true, nil
+	}
+	if status != "ready" && status != "in_progress" {
+		return false, store.ErrInvalidResult
+	}
+	rows, err := tx.Query(ctx, `SELECT id::text,user_id::text,car_index,role,is_bot FROM match_participants WHERE match_id=$1`, matchID)
+	if err != nil {
+		return false, err
+	}
+	var all []finalRow
+	for rows.Next() {
+		var p finalRow
+		if err = rows.Scan(&p.id, &p.user, &p.car, &p.role, &p.bot); err != nil {
+			rows.Close()
+			return false, err
+		}
+		all = append(all, p)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return false, err
+	}
+	if len(all) == 0 || len(all) != len(seats) {
+		return false, store.ErrInvalidResult
+	}
+	bySeat := map[string]scoring.Stats{}
+	for _, p := range seats {
+		k := fmt.Sprintf("%d:%s", p.CarIndex, p.Role)
+		if _, ok := bySeat[k]; ok {
+			return false, store.ErrInvalidResult
+		}
+		bySeat[k] = p.Stats
+	}
+	calc := make([]scoring.Participant, 0, len(all))
+	for i := range all {
+		p := &all[i]
+		k := fmt.Sprintf("%d:%s", p.car, p.role)
+		v, ok := bySeat[k]
+		if !ok {
+			return false, store.ErrInvalidResult
+		}
+		delete(bySeat, k)
+		p.stats = v
+		calc = append(calc, scoring.Participant{ID: p.id, CarIndex: p.car, IsBot: p.bot, Stats: v})
+		if !p.bot && p.user == nil {
+			return false, store.ErrInvalidResult
+		}
+	}
+	result, err := scoring.Calculate(calc, cfg)
+	if err != nil {
+		return false, store.ErrInvalidResult
+	}
+	for i, p := range all {
+		r := result[i]
+		st := p.stats
+		resultName := "loss"
+		if r.Placement == 1 {
+			resultName = "win"
+		}
+		_, err = tx.Exec(ctx, `UPDATE match_participants SET kills=$2,deaths=$3,distance_m=$4,damage_dealt=$5,damage_healed=$6,orbs_collected=$7,placement=$8,points=$9,result=$10 WHERE id=$1`, p.id, st.Kills, st.Deaths, st.DistanceM, st.DamageDealt, st.DamageHealed, st.OrbsCollected, r.Placement, r.Points, resultName)
+		if err != nil {
+			return false, err
+		}
+		if p.bot {
+			continue
+		}
+		wins := 0
+		if r.Placement == 1 {
+			wins = 1
+		}
+		_, err = tx.Exec(ctx, `UPDATE player_stats SET matches=matches+1,wins=wins+$2,kills=kills+$3,deaths=deaths+$4,distance_m=distance_m+$5,damage=damage+$6,damage_healed=damage_healed+$7,orbs_collected=orbs_collected+$8 WHERE user_id=$1`, *p.user, wins, st.Kills, st.Deaths, st.DistanceM, st.DamageDealt, st.DamageHealed, st.OrbsCollected)
+		if err != nil {
+			return false, err
+		}
+		_, err = tx.Exec(ctx, `UPDATE profiles SET xp=xp+$2,level=1+((xp+$2)/1000)::int WHERE user_id=$1`, *p.user, r.Points)
+		if err != nil {
+			return false, err
+		}
+		for _, reward := range []struct {
+			currency string
+			amount   int64
+		}{{"coins", r.Points}, {"trophies", r.Points / 10}} {
+			var bal int64
+			err = tx.QueryRow(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,$2,$3) ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallets.balance+EXCLUDED.balance RETURNING balance`, *p.user, reward.currency, reward.amount).Scan(&bal)
+			if err != nil {
+				return false, err
+			}
+			_, err = tx.Exec(ctx, `INSERT INTO currency_transactions(user_id,currency,amount,reason,ref_type,ref_id,balance_after) VALUES($1,$2,$3,'match_reward','match',$4,$5)`, *p.user, reward.currency, reward.amount, matchID, bal)
+			if err != nil {
+				return false, err
+			}
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1`, matchID)
+	if err != nil {
+		return false, err
+	}
+	return false, tx.Commit(ctx)
+}

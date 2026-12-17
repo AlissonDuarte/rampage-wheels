@@ -130,3 +130,10 @@ Mensagens **cliente → servidor**:
 
 O transporte faz ping/pong a cada 30s; conexões mortas são fechadas e tickets
 que não batem coração expiram após `MATCH_TIMEOUT`.
+
+
+## Encerramento pelo servidor de partida
+
+`POST /v1/service/matches/{id}/finish` exige `Authorization: Bearer <MATCH_SERVER_TOKEN>`, separado do token do jogador. Nunca inclua essa credencial no cliente; a rede deve restringir o endpoint ao servidor de partida. Token vazio desabilita o endpoint (503). Envie exatamente um item para cada assento existente, incluindo bots: `{"participants":[{"car_index":0,"role":"driver","kills":2,"deaths":1,"distance_m":100,"damage_dealt":200,"damage_healed":0,"orbs_collected":1}]}`. Os dados devem ser inteiros n?o negativos. Resposta: `{"already_finished":false}`, ou `true` no reenvio. O fechamento, estat?sticas e recompensas s?o at?micos. Veja PONTOS.md.
+
+Recompensas sugeridas: 1 ponto = 1 XP e 1 moeda; 10 pontos = 1 trof?u (arredondado para baixo). N?vel = 1 + XP total / 1000, divis?o inteira. Bots n?o recebem nada. A dura??o de 8 minutos e alvo de 20 elimina??es s?o configura??o para o futuro servidor de partida; o stub n?o simula nem imp?e essas regras.

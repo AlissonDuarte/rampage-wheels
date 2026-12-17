@@ -35,14 +35,17 @@ type Profile struct {
 // ---- Estatísticas ----
 
 type PlayerStats struct {
-	UserID     string         `json:"user_id"`
-	Matches    int            `json:"matches"`
-	Wins       int            `json:"wins"`
-	Kills      int            `json:"kills"`
-	Deaths     int            `json:"deaths"`
-	Damage     int64          `json:"damage"`
-	TimePerCar map[string]int64 `json:"time_per_car"`  // carID -> segundos
-	TimePerRole map[string]int64 `json:"time_per_role"` // driver/gunner -> segundos
+	UserID        string           `json:"user_id"`
+	Matches       int              `json:"matches"`
+	Wins          int              `json:"wins"`
+	Kills         int              `json:"kills"`
+	Deaths        int              `json:"deaths"`
+	Damage        int64            `json:"damage"`
+	DistanceM     int64            `json:"distance_m"`
+	DamageHealed  int64            `json:"damage_healed"`
+	OrbsCollected int64            `json:"orbs_collected"`
+	TimePerCar    map[string]int64 `json:"time_per_car"`  // carID -> segundos
+	TimePerRole   map[string]int64 `json:"time_per_role"` // driver/gunner -> segundos
 }
 
 // ---- Garagem / Carros ----
@@ -81,18 +84,18 @@ type Wallet struct {
 type FriendRequestStatus string
 
 const (
-	FriendRequestPending  FriendRequestStatus = "pending"
-	FriendRequestAccepted FriendRequestStatus = "accepted"
-	FriendRequestRejected FriendRequestStatus = "rejected"
+	FriendRequestPending   FriendRequestStatus = "pending"
+	FriendRequestAccepted  FriendRequestStatus = "accepted"
+	FriendRequestRejected  FriendRequestStatus = "rejected"
 	FriendRequestCancelled FriendRequestStatus = "cancelled"
 )
 
 type FriendRequest struct {
-	ID         string             `json:"id"`
-	SenderID   string             `json:"sender_id"`
-	ReceiverID string             `json:"receiver_id"`
+	ID         string              `json:"id"`
+	SenderID   string              `json:"sender_id"`
+	ReceiverID string              `json:"receiver_id"`
 	Status     FriendRequestStatus `json:"status"`
-	CreatedAt  time.Time          `json:"created_at"`
+	CreatedAt  time.Time           `json:"created_at"`
 }
 
 // ---- Party ----
@@ -146,16 +149,16 @@ const (
 )
 
 type MatchmakingTicket struct {
-	ID            string      `json:"id"`
-	UserID        string      `json:"user_id"`
-	Mode          MatchMode   `json:"mode"`
-	PartyID       *string     `json:"party_id,omitempty"`
-	PreferredRole *MatchRole  `json:"preferred_role,omitempty"`
+	ID            string       `json:"id"`
+	UserID        string       `json:"user_id"`
+	Mode          MatchMode    `json:"mode"`
+	PartyID       *string      `json:"party_id,omitempty"`
+	PreferredRole *MatchRole   `json:"preferred_role,omitempty"`
 	Status        TicketStatus `json:"status"`
-	MatchID       *string     `json:"match_id,omitempty"`
-	CreatedAt     time.Time   `json:"created_at"`
-	MatchedAt     *time.Time  `json:"matched_at,omitempty"`
-	ExpiresAt     *time.Time  `json:"expires_at,omitempty"`
+	MatchID       *string      `json:"match_id,omitempty"`
+	CreatedAt     time.Time    `json:"created_at"`
+	MatchedAt     *time.Time   `json:"matched_at,omitempty"`
+	ExpiresAt     *time.Time   `json:"expires_at,omitempty"`
 }
 
 // ---- Partida ----
@@ -171,33 +174,33 @@ const (
 )
 
 type MatchParticipant struct {
-	UserID   string    `json:"user_id,omitempty"`
-	IsBot    bool      `json:"is_bot"`
-	CarIndex int       `json:"car_index"`
-	Role     MatchRole `json:"role"`
-	Result   string    `json:"result,omitempty"`
+	UserID   string         `json:"user_id,omitempty"`
+	IsBot    bool           `json:"is_bot"`
+	CarIndex int            `json:"car_index"`
+	Role     MatchRole      `json:"role"`
+	Result   string         `json:"result,omitempty"`
 	Stats    map[string]any `json:"stats,omitempty"`
 }
 
 type Match struct {
-	ID          string             `json:"id"`
-	Mode        MatchMode          `json:"mode"`
-	Status      MatchStatus        `json:"status"`
-	MatchSize   int                `json:"match_size"`
-	ServerAddr  string             `json:"server_addr,omitempty"`
-	ServerToken string             `json:"server_token,omitempty"`
-	CreatedAt   time.Time          `json:"created_at"`
-	StartedAt   *time.Time         `json:"started_at,omitempty"`
-	FinishedAt  *time.Time         `json:"finished_at,omitempty"`
+	ID           string             `json:"id"`
+	Mode         MatchMode          `json:"mode"`
+	Status       MatchStatus        `json:"status"`
+	MatchSize    int                `json:"match_size"`
+	ServerAddr   string             `json:"server_addr,omitempty"`
+	ServerToken  string             `json:"server_token,omitempty"`
+	CreatedAt    time.Time          `json:"created_at"`
+	StartedAt    *time.Time         `json:"started_at,omitempty"`
+	FinishedAt   *time.Time         `json:"finished_at,omitempty"`
 	Participants []MatchParticipant `json:"participants"`
 }
 
 // ---- Seasons / Battle Pass ----
 
 type Season struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	StartAt   time.Time  `json:"start_at"`
-	EndAt     time.Time  `json:"end_at"`
-	Active    bool       `json:"active"`
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	StartAt time.Time `json:"start_at"`
+	EndAt   time.Time `json:"end_at"`
+	Active  bool      `json:"active"`
 }

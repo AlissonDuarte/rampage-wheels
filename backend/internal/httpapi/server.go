@@ -26,12 +26,12 @@ type ctxKey int
 const ctxUserIDKey ctxKey = iota
 
 type Server struct {
-	store store.Store
-	auth  *auth.Service
-	mm    *matchmaking.Service
-	hub   *Hub
-	cfg   config.Config
-	log   *slog.Logger
+	store   store.Store
+	auth    *auth.Service
+	mm      *matchmaking.Service
+	hub     *Hub
+	cfg     config.Config
+	log     *slog.Logger
 	limiter *ratelimit.Limiter
 }
 
@@ -69,6 +69,7 @@ func (s *Server) Router() http.Handler {
 		r.Post("/auth/guest", s.handleGuestLogin)
 		r.Post("/auth/apple", s.handleAppleLogin)
 		r.Post("/auth/refresh", s.handleRefresh)
+		r.Post("/service/matches/{id}/finish", s.handleFinishMatch)
 
 		// WebSocket com autenticação via query param (token).
 		r.Get("/ws", s.hub.ServeWS)

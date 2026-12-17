@@ -98,19 +98,20 @@ func buildApp(dsn string) (*app, error) {
 	}
 
 	cfg := config.Config{
-		HTTPAddr:         ":0",
-		JWTSecret:        "integration-test-secret",
-		JWTAccessTTL:     time.Hour,
-		JWTRefreshTTL:    24 * time.Hour,
+		HTTPAddr:           ":0",
+		JWTSecret:          "integration-test-secret",
+		JWTAccessTTL:       time.Hour,
+		JWTRefreshTTL:      24 * time.Hour,
 		CORSAllowedOrigins: nil,
-		RateLimitRPS:     1000,
-		RateLimitBurst:   5000,
-		MatchSize:        2,
-		MatchTimeout:     30 * time.Second,
-		FillWithBots:     false,
-		MatchServerAddr:  "ws://match.test:9100",
-		LogLevel:         "error",
-		ShutdownTimeout:  5 * time.Second,
+		RateLimitRPS:       1000,
+		RateLimitBurst:     5000,
+		MatchSize:          2,
+		MatchTimeout:       30 * time.Second,
+		FillWithBots:       false,
+		MatchServerAddr:    "ws://match.test:9100",
+		MatchServerToken:   "service-test-secret",
+		LogLevel:           "error",
+		ShutdownTimeout:    5 * time.Second,
 	}
 
 	log := logging.New("error")
@@ -263,7 +264,9 @@ func TestFriendsFlow(t *testing.T) {
 	}
 	// A lista amigos
 	var friends struct {
-		Friends []struct{ UserID string `json:"user_id"` } `json:"friends"`
+		Friends []struct {
+			UserID string `json:"user_id"`
+		} `json:"friends"`
 	}
 	code = doJSON(t, http.MethodGet, "/v1/friends", a.Tokens.AccessToken, nil, &friends)
 	if code != http.StatusOK || len(friends.Friends) != 1 {

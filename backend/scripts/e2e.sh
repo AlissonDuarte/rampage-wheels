@@ -4,6 +4,7 @@
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:8081}"
+RUN_ID="$(date +%s)-$$"
 
 # jget: extrai um caminho de chaves de um JSON lido no stdin.
 jget() {
@@ -34,12 +35,16 @@ req() {
 }
 
 guest() {
-  local device="$1"
+  local device="${RUN_ID}-$1"
   req POST /v1/auth/guest "" "{\"device_id\":\"$device\"}"
 }
 
 echo "== HEALTH =="
-req GET /healthz; echo
+for i in $(seq 1 30); do
+  if curl -fsS "$BASE_URL/readyz" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+curl -fsS "$BASE_URL/readyz"; echo
 
 echo
 echo "== DUO FECHADO + DUO ALEATÓRIO =="
@@ -80,7 +85,7 @@ for i in $(seq 1 50); do
 done
 echo "status A: $STATUS"
 MATCH=$(echo "$ST" | jget match)
-echo "$MATCH" > /tmp/duo_match.json
+
 echo "partida duo: server_addr=$(echo "$ST" | jget match server_addr) token_presente=$([ -n "$(echo "$ST" | jget match server_token)" ] && echo sim || echo nao)"
 
 CAR_A=$(echo "$MATCH" | python3 -c "import sys,json; m=json.load(sys.stdin); print([p['car_index'] for p in m['participants'] if p.get('user_id')=='$A_ID'][0])")
@@ -111,6 +116,18 @@ done
 echo "status solo: $STATUS"
 NPART=$(echo "$ST" | python3 -c "import sys,json; print(len(json.load(sys.stdin)['match']['participants']))")
 echo "participantes solo: $NPART"
+[ "$NPART" = "5" ] || { echo "FALHA: tamanho solo"; exit 1; }
+if [ -n "${MATCH_SERVER_TOKEN:-}" ]; then
+ MATCH_ID=$(echo "$ST" | jget match id)
+ PAYLOAD=$(echo "$ST" | python3 -c 'import sys,json; m=json.load(sys.stdin)["match"]; print(json.dumps({"participants":[{"car_index":p["car_index"],"role":p["role"],"kills":2,"deaths":1,"distance_m":100,"damage_dealt":200,"damage_healed":10,"orbs_collected":1} for p in m["participants"]]}))')
+ RESULT=$(req POST "/v1/service/matches/$MATCH_ID/finish" "$MATCH_SERVER_TOKEN" "$PAYLOAD")
+ [ "$(echo "$RESULT" | jget already_finished)" = "false" ] || { echo "FALHA: encerramento"; exit 1; }
+ RESULT=$(req POST "/v1/service/matches/$MATCH_ID/finish" "$MATCH_SERVER_TOKEN" "$PAYLOAD")
+ [ "$(echo "$RESULT" | jget already_finished)" = "true" ] || { echo "FALHA: idempot?ncia"; exit 1; }
+ echo "OK: encerramento e reenvio idempotente"
+else
+ echo "AVISO: encerramento n?o testado: MATCH_SERVER_TOKEN ausente"
+fi
 
 echo
 echo "== RESULTADO =="

@@ -94,3 +94,6 @@ docs/                   API.md e DADOS.md
 - **Moedas/troféus**: carteiras criadas com saldo 0; não há economia de ganho/gasto (ledger pronto).
 - **Equipar carro** desbloqueia automaticamente (não há fluxo de compra ainda).
 - **Papéis (motorista/atirador)**: atribuídos por padrão na formação; trocáveis no lobby via WebSocket (`choose_role`); a troca em partida é do servidor de partida (fora do escopo).
+
+
+O encerramento de partidas exige `MATCH_SERVER_TOKEN` distinto de `JWT_SECRET`; vazio mant?m o endpoint desabilitado. Configure apenas no ambiente do servidor, nunca no cliente. Veja docs/API.md e docs/PONTOS.md. Sign in with Apple permanece pendente; avalie os requisitos da Apple antes de publicar no iOS. A simula??o de 8 minutos/alvo de elimina??es depende do futuro servidor de partida.

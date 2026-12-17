@@ -182,3 +182,6 @@ erDiagram
   materializada nas duas direções ao aceitar (consulta simples de "meus amigos").
 - **Passe (deserto)**: `battle_pass_levels` é o catálogo (30 níveis) por
   temporada; `player_battle_pass_progress` é o progresso por jogador.
+
+
+`match_participants` armazena kills, deaths, distance_m, damage_dealt, damage_healed, orbs_collected, placement e points. `player_stats` acumula dist?ncia, dano curado e esferas, al?m das estat?sticas existentes. `currency_transactions.ref_type/ref_id` relaciona cada recompensa ? partida. O status da partida bloqueado em transa??o garante idempot?ncia.

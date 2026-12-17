@@ -4,9 +4,11 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/clashofcars/backend/internal/domain"
+	"github.com/clashofcars/backend/internal/scoring"
 )
 
 // ErrNotFound é retornado quando o recurso não existe.
@@ -29,12 +31,22 @@ type RefreshToken struct {
 
 // TicketUpdate atualiza o estado de um ticket no matchmaking.
 type TicketUpdate struct {
-	Status  domain.TicketStatus
-	MatchID *string
+	Status    domain.TicketStatus
+	MatchID   *string
 	MatchedAt *time.Time
 }
 
+// FinalSeat identifica um assento existente pelo carro e papel.
+type FinalSeat struct {
+	CarIndex int    `json:"car_index"`
+	Role     string `json:"role"`
+	scoring.Stats
+}
+
+var ErrInvalidResult = errors.New("resultado inv?lido")
+
 type Store interface {
+	FinishMatch(ctx context.Context, matchID string, seats []FinalSeat, cfg scoring.Config) (bool, error)
 	Ping(ctx context.Context) error
 
 	// ---- Usuários / Perfil ----

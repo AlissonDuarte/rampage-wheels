@@ -17,8 +17,8 @@ type Config struct {
 
 	DatabaseURL string
 
-	JWTSecret    string
-	JWTAccessTTL time.Duration
+	JWTSecret     string
+	JWTAccessTTL  time.Duration
 	JWTRefreshTTL time.Duration
 
 	CORSAllowedOrigins []string
@@ -27,12 +27,18 @@ type Config struct {
 	RateLimitBurst int
 
 	// Matchmaking
-	MatchSize   int
+	MatchSize    int
 	MatchTimeout time.Duration
 	FillWithBots bool
+	// Regras da partida (usadas pelo servidor de partida; entregues no handoff).
+	KillTarget    int
+	MatchDuration time.Duration
 	// Stub do servidor de partida: endereço entregue ao cliente junto com o
 	// token quando a sala fica pronta.
 	MatchServerAddr string
+	// Token de serviço para o endpoint de encerramento de partida (nunca é
+	// entregue ao cliente). Vazio = endpoint desabilitado.
+	MatchServerToken string
 
 	// Ponto de extensão para Sign in with Apple (não verificado ainda).
 	AppleClientID string
@@ -46,23 +52,26 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		HTTPAddr:          env("HTTP_ADDR", ":8080"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		JWTSecret:         os.Getenv("JWT_SECRET"),
-		JWTAccessTTL:      envDuration("JWT_ACCESS_TTL", 15*time.Minute),
-		JWTRefreshTTL:     envDuration("JWT_REFRESH_TTL", 30*24*time.Hour),
+		HTTPAddr:           env("HTTP_ADDR", ":8080"),
+		DatabaseURL:        os.Getenv("DATABASE_URL"),
+		JWTSecret:          os.Getenv("JWT_SECRET"),
+		JWTAccessTTL:       envDuration("JWT_ACCESS_TTL", 15*time.Minute),
+		JWTRefreshTTL:      envDuration("JWT_REFRESH_TTL", 30*24*time.Hour),
 		CORSAllowedOrigins: splitCSV(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		RateLimitRPS:      envFloat("RATE_LIMIT_RPS", 10),
-		RateLimitBurst:    envInt("RATE_LIMIT_BURST", 30),
-		MatchSize:         envInt("MATCH_SIZE", 5),
-		MatchTimeout:      envDuration("MATCH_TIMEOUT", 30*time.Second),
-		FillWithBots:      envBool("FILL_WITH_BOTS", false),
-		MatchServerAddr:   env("MATCH_SERVER_ADDR", "ws://match.local:9100"),
-		AppleClientID:     os.Getenv("APPLE_CLIENT_ID"),
-		AppleTeamID:       os.Getenv("APPLE_TEAM_ID"),
-		AppleKeyID:        os.Getenv("APPLE_KEY_ID"),
-		LogLevel:          env("LOG_LEVEL", "info"),
-		ShutdownTimeout:   envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+		RateLimitRPS:       envFloat("RATE_LIMIT_RPS", 10),
+		RateLimitBurst:     envInt("RATE_LIMIT_BURST", 30),
+		MatchSize:          envInt("MATCH_SIZE", 5),
+		MatchTimeout:       envDuration("MATCH_TIMEOUT", 30*time.Second),
+		FillWithBots:       envBool("FILL_WITH_BOTS", true),
+		KillTarget:         envInt("KILL_TARGET", 20),
+		MatchDuration:      envDuration("MATCH_DURATION", 8*time.Minute),
+		MatchServerAddr:    env("MATCH_SERVER_ADDR", "ws://match.local:9100"),
+		MatchServerToken:   os.Getenv("MATCH_SERVER_TOKEN"),
+		AppleClientID:      os.Getenv("APPLE_CLIENT_ID"),
+		AppleTeamID:        os.Getenv("APPLE_TEAM_ID"),
+		AppleKeyID:         os.Getenv("APPLE_KEY_ID"),
+		LogLevel:           env("LOG_LEVEL", "info"),
+		ShutdownTimeout:    envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 	}
 
 	if err := c.validate(); err != nil {
@@ -77,6 +86,9 @@ func (c Config) validate() error {
 	}
 	if strings.TrimSpace(c.JWTSecret) == "" {
 		return fmt.Errorf("JWT_SECRET é obrigatória (não defina um segredo no código)")
+	}
+	if c.MatchServerToken != "" && c.MatchServerToken == c.JWTSecret {
+		return fmt.Errorf("MATCH_SERVER_TOKEN deve ser diferente de JWT_SECRET")
 	}
 	if c.MatchSize < 1 {
 		return fmt.Errorf("MATCH_SIZE deve ser >= 1")

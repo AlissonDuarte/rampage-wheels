@@ -190,9 +190,9 @@ func (s *Store) GetStats(ctx context.Context, userID string) (domain.PlayerStats
 	var st domain.PlayerStats
 	var carJSON, roleJSON []byte
 	err := s.pool.QueryRow(ctx,
-		`SELECT user_id::text, matches, wins, kills, deaths, damage, time_per_car, time_per_role
+		`SELECT user_id::text, matches, wins, kills, deaths, damage, distance_m, damage_healed, orbs_collected, time_per_car, time_per_role
 		 FROM player_stats WHERE user_id = $1`, userID).
-		Scan(&st.UserID, &st.Matches, &st.Wins, &st.Kills, &st.Deaths, &st.Damage, &carJSON, &roleJSON)
+		Scan(&st.UserID, &st.Matches, &st.Wins, &st.Kills, &st.Deaths, &st.Damage, &st.DistanceM, &st.DamageHealed, &st.OrbsCollected, &carJSON, &roleJSON)
 	if err != nil {
 		return st, mapErr(err)
 	}
