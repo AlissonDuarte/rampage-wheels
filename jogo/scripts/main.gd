@@ -14,10 +14,12 @@ const DanoTela := preload("res://scripts/dano_tela.gd")
 const Alarme := preload("res://scripts/alarme.gd")
 const ControlesToque := preload("res://scripts/controles_toque.gd")
 const Tela := preload("res://scripts/tela.gd")
+const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
 var combate := Combate.new()
+var esferas_poder: Node
 var mira := Mira.new()
 var camera := Camera3D.new()
 var _camera_livre := false
@@ -34,6 +36,10 @@ func _ready() -> void:
 		carro.modelo = Perfil.escolhido
 	add_child(combate)
 	add_child(carro)
+	esferas_poder = EsferasPoder.new()
+	esferas_poder.name = "EsferasPoder"
+	esferas_poder.combate = combate
+	add_child(esferas_poder)
 	camera.fov = 68.0
 	camera.far = arena.visao() + 80.0 # alem disso a neblina ja cobriu tudo
 	add_child(camera)
@@ -72,7 +78,7 @@ func _acoes() -> void:
 		"acelerar": [KEY_W, KEY_UP], "frear": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
 		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R], "trocar": [KEY_C],
-		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT], "lugar": [KEY_TAB],
+		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT], "lugar": [KEY_TAB], "poder": [KEY_Q],
 	}
 	for nome in mapa:
 		if not InputMap.has_action(nome):

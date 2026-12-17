@@ -125,6 +125,9 @@ var modelo := 0
 var _colisao := CollisionShape3D.new()
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
+var poder := PoderDoCarro.new() # poder das esferas (etapa 1: esqueleto; jogador e bots tem o seu)
+var _tempo_invertido := 0.0 # segundos de controles de direcao invertidos (etapa 2: Tiro inversor)
+const CONTROLES_INVERSOS := {"acelerar": "frear", "frear": "acelerar", "esquerda": "direita", "direita": "esquerda"}
 var _lancamento := 0.0
 var _giro_roda := 0.0
 var _esterco := 0.0
@@ -138,6 +141,8 @@ var _rodas: Array[Node3D] = []
 var _no_chao := false
 var _subida := 0.0
 const LancaChamas := preload("res://scripts/lanca_chamas.gd")
+const Poderes := preload("res://scripts/poderes.gd")
+const PoderDoCarro := preload("res://scripts/poder_do_carro.gd")
 const Poeira := preload("res://scripts/poeira.gd")
 var _chama: Node3D # jato do lanca-chamas (so no carro que tem)
 var _soprando := 0.0 # segundos ate o jato apagar
@@ -213,6 +218,8 @@ func _ready() -> void:
 
 ## Os modelos vem de arte/carro.py, tanque.py e interceptador.py (Blender).
 func _montar() -> void:
+	poder.limpar() # trocou de carro (ou primeiro monte): comeca sem poder
+	_tempo_invertido = 0.0
 	for filho in _visual.get_children():
 		filho.queue_free()
 	_rodas.clear()
@@ -439,6 +446,8 @@ func receber(dano: float) -> void:
 	if vida <= 0.0:
 		vida = 0.0
 		morto = true
+		poder.cancelar() # morreu: perde o poder guardado e cancela o efeito ativo
+		_tempo_invertido = 0.0 # morreu: controles voltam ao normal
 		_calar_recargas()
 		_rodando = 0.0
 		_imune = 0.0
@@ -453,6 +462,8 @@ func receber(dano: float) -> void:
 
 func _renascer() -> void:
 	morto = false
+	poder.limpar() # renasce sem o poder perdido na morte
+	_tempo_invertido = 0.0
 	_visual.visible = true
 	vida = MODELOS[modelo].vida
 	_municiar()
@@ -645,15 +656,43 @@ func _animar_armas(delta: float) -> void:
 	if _canos and _segura("atirar") and _pente[0] > 0:
 		_canos.rotate_z(28.0 * delta)
 
+## Tiro inversor (etapa 2): troca acelerar<->frear e esquerda<->direita por "segundos".
+## A troca acontece na leitura dos controles (_forca/_segura), depois do input: vale igual
+## para o jogador local no PC (teclado/mouse) e no celular (toque, que tambem aperta as
+## acoes do InputMap) e para os botoes que o bot aperta (piloto.forca). Atirar, derrapar,
+## nitro, mira e reiniciar nao mudam.
+func inverter_controles(segundos: float) -> void:
+	_tempo_invertido = maxf(segundos, 0.0)
+
+func controles_invertidos() -> bool:
+	return _tempo_invertido > 0.0
+
+## Acao que o carro vai ler de fato agora (a inversa, se o Tiro inversor estiver valendo).
+func acao_efetiva(acao: String) -> String:
+	if _tempo_invertido > 0.0 and CONTROLES_INVERSOS.has(acao):
+		return CONTROLES_INVERSOS[acao]
+	return acao
+
 func _forca(acao: String) -> float:
-	return piloto.forca(acao) if piloto else Input.get_action_strength(acao)
+	var qual := acao_efetiva(acao)
+	return piloto.forca(qual) if piloto else Input.get_action_strength(qual)
 
 func _segura(acao: String) -> bool:
-	return piloto.forca(acao) > 0.5 if piloto else Input.is_action_pressed(acao)
+	var qual := acao_efetiva(acao)
+	return piloto.forca(qual) > 0.5 if piloto else Input.is_action_pressed(qual)
 
 ## Botoes de um toque (trocar de carro, voltar a base, gatilho vazio): so o jogador do aparelho.
 func _apertou(acao: String) -> bool:
 	return piloto == null and Input.is_action_just_pressed(acao)
+
+## Aciona o poder guardado (tecla Q no PC, botao PODER no celular; testes chamam direto).
+## Ponto de extensao do duo: "quem" pode ser "motorista" (movimento/defesa) ou "atirador"
+## (ataque); vazio = o jogador local de hoje, que responde pelo carro inteiro.
+## Poderes.quem_aciona(id) diz de quem e o poder guardado.
+func usar_poder(quem := "") -> bool:
+	if morto:
+		return false
+	return poder.usar(quem)
 
 ## Plataforma de mola.
 func lancar(forca: float) -> void:
@@ -674,6 +713,8 @@ func _physics_process(delta: float) -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	if morto:
 		renasce -= delta
+		poder.cancelar()
+		_tempo_invertido = 0.0
 		velocity = Vector3.ZERO
 		velocidade = 0.0
 		usando_nitro = false
@@ -685,6 +726,11 @@ func _physics_process(delta: float) -> void:
 		if renasce <= 0.0:
 			_renascer()
 		return
+	# Poder das esferas (etapa 1: so o esqueleto: tempo restante, usos e registro).
+	poder.atualizar(delta)
+	_tempo_invertido = maxf(_tempo_invertido - delta, 0.0)
+	if InputMap.has_action("poder") and _apertou("poder"):
+		usar_poder()
 	usando_nitro = _segura("nitro") and nitro > 0.0 and chao
 	if usando_nitro:
 		nitro = maxf(nitro - 30.0 * delta, 0.0)

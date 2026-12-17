@@ -2,6 +2,7 @@
 extends Control
 
 const Tela := preload("res://scripts/tela.gd")
+const Poderes := preload("res://scripts/poderes.gd")
 
 # km/h em que cada marcha comeca
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
@@ -95,6 +96,7 @@ func _estado(fonte: Font) -> void:
 		var lugar := "ATIRADOR" if mira.ativa else "MOTORISTA (mira automática)"
 		_texto(fonte, Vector2(meio, 34.0), lugar + ("  ·  botão direito trava a mira" if mira.ativa else "") + "  ·  Tab troca de lugar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
 	_nitro(fonte, meio)
+	_poder(fonte)
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
 		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)
@@ -110,6 +112,7 @@ func _estado_toque(fonte: Font, vida: float, cor: Color, meio: float) -> void:
 		var x := r.position.x + r.size.x * i / 10.0
 		draw_line(Vector2(x, r.position.y + 3.0), Vector2(x, r.end.y - 3.0), Color(0, 0, 0, 0.3), 2.0)
 	_texto(fonte, r.get_center(), "VIDA  %d" % ceili(carro.vida), 17, Color.WHITE)
+	_poder(fonte)
 	if mira.ativa and not carro.morto:
 		_mira()
 	if mira.aviso > 0.0:
@@ -129,6 +132,78 @@ func _caixa(fundo: Color, borda: Color) -> StyleBoxFlat:
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(10)
 	return s
+
+# ---------------------------------------------------------------- poder guardado (esferas)
+
+## Retangulo do painel de poder na tela: no PC fica no canto de cima a esquerda, abaixo do aviso
+## dos bots; no celular fica ao lado do botao de pausa, acima do analogico e longe da vida.
+func rect_poder() -> Rect2:
+	if Tela.toque():
+		var m := Tela.margens(self)
+		return Rect2(m.x + 100.0, m.y + 6.0, 290.0, 62.0)
+	return Rect2(20.0, 84.0, 280.0, 72.0)
+
+## O que a HUD esta mostrando agora (usado pelo desenho e pelos testes).
+func retrato_poder() -> Dictionary:
+	var p: Variant = carro.get("poder") if carro != null else null
+	if p == null or p.vazio():
+		return {"id": "", "nome": "", "categoria": "", "icone": "", "cor": Color(0.55, 0.61, 0.70), "restante": 0.0, "usos": 0, "ativo": false, "duracao": 0.0, "imediato": false}
+	var dados: Dictionary = Poderes.PODERES.get(p.id, {})
+	var usos: int = int(p.usos)
+	var dur := float(dados.get("duracao", 0.0))
+	return {"id": str(p.id), "nome": str(dados.get("nome", p.id)), "categoria": str(p.categoria()), "icone": str(dados.get("icone", p.id)),
+		"cor": Poderes.cor(str(p.categoria())), "restante": float(p.restante), "usos": usos, "ativo": bool(p.ativo),
+		"duracao": maxf(float(p.duracao_total), dur), "imediato": usos <= 0 and dur <= 0.0}
+
+func _texto_esq(fonte: Font, base: Vector2, texto: String, tam: int, cor: Color) -> void:
+	draw_string(fonte, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+
+## Selo do poder guardado: cor da categoria + icone proprio + nome + estado/tempo restante.
+## Sem poder, mostra o selo apagado com a dica de coleta.
+func _poder(fonte: Font) -> void:
+	if carro == null:
+		return
+	var r := rect_poder()
+	var t := retrato_poder()
+	var tem: bool = str(t.id) != ""
+	var cor: Color = t.cor if tem else Color(0.55, 0.61, 0.70)
+	var toque := Tela.toque()
+	draw_style_box(_caixa(Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), Color(cor, 0.9 if tem else 0.35)), r)
+	var raio := 21.0 if toque else 25.0
+	var bc := Vector2(r.position.x + (34.0 if toque else 38.0), r.position.y + r.size.y * 0.5)
+	draw_circle(bc, raio, Poderes.FUNDO_ICONE if tem else Color(0.07, 0.09, 0.14, 0.85))
+	draw_arc(bc, raio, 0, TAU, 36, Color(cor, 0.95 if tem else 0.4), 2.5, true)
+	var x := bc.x + raio + (9.0 if toque else 12.0)
+	var base := r.position.y
+	if not tem:
+		_texto_esq(fonte, Vector2(x, base + (26.0 if toque else 30.0)), "PODER", 15 if toque else 16, Color(0.86, 0.9, 0.95, 0.85))
+		_texto_esq(fonte, Vector2(x, base + (45.0 if toque else 52.0)), "Sem poder · colete uma esfera", 12 if toque else 13, Color(0.72, 0.78, 0.86, 0.8))
+		return
+	var tam_nome := 18 if toque else 20
+	draw_string(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nome, Color.WHITE)
+	Poderes.desenhar_icone(self, str(t.id), bc, raio * 0.62, Color.WHITE)
+	var estado := "PRONTO"
+	if t.ativo:
+		estado = "ATIVO  %.1f s" % float(t.restante)
+	elif int(t.usos) > 0:
+		estado = "%d uso%s" % [int(t.usos), "" if int(t.usos) == 1 else "s"]
+	elif t.imediato:
+		estado = "USO IMEDIATO"
+	var tam_estado := 12 if toque else 14
+	var linha := base + (43.0 if toque else 47.0)
+	draw_string(fonte, Vector2(x, linha), estado, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_estado, cor.lightened(0.25))
+	if not toque and not t.ativo:
+		var dica := "[Q]"
+		var larg := fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(fonte, Vector2(r.end.x - 12.0 - larg, linha), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.65))
+	if t.ativo and float(t.duracao) > 0.0:
+		var fracao := clampf(float(t.restante) / float(t.duracao), 0.0, 1.0)
+		var by := base + (49.0 if toque else 56.0)
+		var bl := r.end.x - 12.0 - x
+		var ba := 4.0 if toque else 5.0
+		draw_rect(Rect2(x, by, bl, ba), Color(1, 1, 1, 0.16))
+		if fracao > 0.0:
+			draw_rect(Rect2(x, by, bl * fracao, ba), cor.lightened(0.18))
 
 ## Mira no centro (so do atirador) e um circulo onde os canos ainda estao.
 func _mira() -> void:

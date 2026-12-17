@@ -3,6 +3,7 @@
 extends Control
 
 const Tela := preload("res://scripts/tela.gd")
+const Poderes := preload("res://scripts/poderes.gd")
 
 const RAIO_BASE := 112.0
 const RAIO_PINO := 48.0
@@ -15,6 +16,7 @@ const BOTOES := {
 	"derrapar": [50.0, Color("ffc21f"), "DERRAPAR"],
 	"lugar": [48.0, Color("8fe36b"), ""],
 	"mirar": [42.0, Color("d9a6ff"), "TRAVAR"],
+	"poder": [52.0, Color("ffd23f"), "PODER"],
 	"pausa": [34.0, Color("cfe2f5"), ""],
 }
 
@@ -42,6 +44,7 @@ func centro(nome: String) -> Vector2:
 		"derrapar": return canto + Vector2(-296, -236)
 		"lugar": return canto + Vector2(-108, -318)
 		"mirar": return canto + Vector2(-226, -368)
+		"poder": return canto + Vector2(-448, -168) # entre o velocimetro e o nitro, sem encostar nos outros
 		"pausa": return Vector2(m.x + 46.0, m.y + 46.0)
 	return Vector2.ZERO
 
@@ -82,6 +85,9 @@ func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 			Input.action_release("mirar")
 		else:
 			Input.action_press("mirar")
+	elif peca == "poder": # usa na hora o poder guardado (o carro cuida do resto)
+		if carro and carro.has_method("usar_poder"):
+			carro.usar_poder()
 	elif peca != "":
 		_dedos[id] = peca
 		Input.action_press(peca)
@@ -169,7 +175,11 @@ func _botao(nome: String) -> void:
 	var apertado := _dedos.values().has(nome) or (nome == "mirar" and Input.is_action_pressed("mirar"))
 	var c := centro(nome)
 	var r: float = dado[0] * (0.93 if apertado else 1.0)
-	var apagado: bool = nome == "nitro" and carro.nitro < 1.0
+	var pc: Variant = carro.get("poder") if carro != null else null
+	var tem_poder: bool = pc != null and not pc.vazio()
+	if nome == "poder" and tem_poder:
+		cor = Poderes.cor(str(pc.categoria()))
+	var apagado: bool = (nome == "nitro" and carro.nitro < 1.0) or (nome == "poder" and not tem_poder)
 	if apagado:
 		cor = cor.lerp(Color(0.5, 0.55, 0.62), 0.7)
 	draw_circle(c + Vector2(0, 5), r, Color(0, 0, 0, 0.28))
@@ -195,6 +205,14 @@ func _botao(nome: String) -> void:
 			_texto(c + Vector2(0, r * 0.56), "MANUAL" if mira.ativa else "AUTO", 14, cor)
 		"mirar":
 			_icone_cadeado(c + subiu, r * 0.36, apertado)
+		"poder":
+			if tem_poder:
+				# Cor da categoria + icone proprio do poder + nome no rotulo (daltonismo).
+				Poderes.desenhar_icone(self, str(pc.id), c + Vector2(0, -r * 0.22), r * 0.42, Color.WHITE)
+				if pc.ativo:
+					rotulo = "%.1f s" % float(pc.restante)
+			else:
+				_texto(c + Vector2(0, -r * 0.1), "?", 30, Color(1, 1, 1, 0.45))
 		"pausa":
 			for x in [-7.0, 7.0]:
 				draw_rect(Rect2(c + Vector2(x - 3.5, -12), Vector2(7, 24)), Color.WHITE)

@@ -16,6 +16,7 @@ const Vegetacao := preload("res://scripts/vegetacao.gd")
 const Neve := preload("res://scripts/neve.gd")
 const Construcoes := preload("res://scripts/construcoes.gd")
 const FerroVelho := preload("res://scripts/ferro_velho.gd")
+const Poderes := preload("res://scripts/poderes.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
@@ -32,6 +33,7 @@ var _formas_rocha: Array[Shape3D] = []
 var _mat_rocha := ShaderMaterial.new()
 var _girantes: Array = [] # [no, eixo, velocidade]
 var _flutuantes: Array = [] # [no, altura base, fase]
+var _esferas_poder: Array = [] # esferas coletaveis: {no, base, categoria, cor, raio}
 var _cabines: Array[Node3D] = []
 var _tempo := 0.0
 
@@ -697,25 +699,31 @@ func _bases() -> void:
 			Construcoes.bandeira(mastros, chao + lado * 6.5 * s, lado, cor)
 		i += 1
 
-func _balao_poder(pos: Vector3, cor: Color, raio: float) -> void:
+func _balao_poder(pos: Vector3, cor: Color, raio: float, categoria: String) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	add_child(n)
 	Efeitos.esfera(n, raio, cor)
 	_flutuantes.append([n, pos.y, pos.x * 0.3 + pos.z * 0.17])
+	_esferas_poder.append({"no": n, "base": pos, "categoria": categoria, "cor": cor, "raio": raio})
+
+## As 25 esferas coletaveis (24 coloridas + a dourada no topo). O esferas_poder.gd usa esta lista.
+func esferas_de_poder() -> Array:
+	return _esferas_poder
 
 func _baloes_magicos() -> void:
 	# azul utilitario, vermelho belico, verde ajuda, roxo especial
-	var cores := [Color("2fa8ff"), Color("ff4a3d"), Color("3ee07a"), Color("b45cff")]
+	var cats := [Poderes.AZUL, Poderes.VERMELHO, Poderes.VERDE, Poderes.ROXO]
 	var i := 0
 	for p in [Vector2(62, 27), Vector2(-27, 62), Vector2(-62, -27), Vector2(27, -62), Vector2(34, 22), Vector2(-25, -31),
 			Relevo.CANION + Vector2(-20, -18), Relevo.CANION + Vector2(14, 34), Relevo.CIDADE, Relevo.PATIO + Vector2(7, 3),
 			Relevo.OASIS, Relevo.TUNEL, Relevo.PLANALTO, Relevo.LAMA, Relevo.NEVE, Relevo.DUNAS,
 			Vector2(165, 4), Vector2(4, 165), Vector2(-165, 4), Vector2(200, -70), Vector2(-200, 100), Vector2(70, 130), Vector2(-60, -200), Vector2(120, 30)]:
-		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), cores[i % 4], 0.9)
+		var cat: String = cats[i % 4]
+		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), Poderes.cor(cat), 0.9, cat)
 		i += 1
-	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Color("ffc21f"), 1.5)
-	Efeitos.circulo(self, Vector3(0, ALTURA_MESA, 0), 4.0, Color("ffc21f"))
+	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Poderes.cor(Poderes.DOURADO), 1.5, Poderes.DOURADO)
+	Efeitos.circulo(self, Vector3(0, ALTURA_MESA, 0), 4.0, Poderes.cor(Poderes.DOURADO))
 
 # ---------------------------------------------------------------- interacao
 

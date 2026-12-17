@@ -70,7 +70,7 @@ func alternar() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# o dedo que estava apertando nao chega a ser solto com o jogo parado
 	controles._dedos.clear()
-	for acao in ["acelerar", "frear", "esquerda", "direita", "derrapar", "atirar", "nitro", "mirar"]:
+	for acao in ["acelerar", "frear", "esquerda", "direita", "derrapar", "atirar", "nitro", "mirar", "poder"]:
 		if InputMap.has_action(acao):
 			Input.action_release(acao)
 

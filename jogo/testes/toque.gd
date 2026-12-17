@@ -55,6 +55,7 @@ func _rodar() -> void:
 	await quadros(30)
 	carro = jogo.carro
 	c = jogo.find_child("Controles", true, false)
+	var painel: Control = jogo.find_child("Painel", true, false)
 	var bots: Node = jogo.get_node("Bots")
 	bots.mudar("treino") # sem adversarios atrapalhando as medidas
 	await quadros(30)
@@ -63,6 +64,10 @@ func _rodar() -> void:
 	for nome in c.BOTOES:
 		if nome != "mirar":
 			ver(c.peca_em(c.centro(nome)) == nome and Rect2(Vector2.ZERO, c.size).has_point(c.centro(nome)), "botao " + nome + " na tela e sem sobreposicao")
+	var painel_poder: Rect2 = painel.rect_poder()
+	ver(Rect2(Vector2.ZERO, c.size).encloses(painel_poder), "painel de poder dentro da tela do celular (%s)" % str(painel_poder))
+	ver(not painel_poder.intersects(Rect2(c.centro("pausa") - Vector2(34, 34), Vector2(68, 68)).grow(6.0)), "painel de poder nao encosta no botao de pausa")
+	ver(painel.retrato_poder().id == "", "HUD comeca sem poder")
 	await foto("toque_parado")
 
 	var stick: Vector2 = c.repouso()
@@ -77,8 +82,10 @@ func _rodar() -> void:
 	var curva := rad_to_deg(antes.signed_angle_to(-carro.global_basis.z, Vector3.UP))
 	ver(curva < -10.0, "analogico para a direita vira (%.0f graus)" % curva)
 	var municao: int = carro.municao
+	carro.poder.guardar("tiro_forte") # foto com poder guardado na HUD e no botao PODER
 	dedo(1, c.centro("atirar"), true)
 	await quadros(30)
+	ver(painel.retrato_poder().id == "tiro_forte" and painel.retrato_poder().icone == "tiro_forte", "HUD mostra o poder guardado no celular")
 	await foto("toque_dirigindo")
 	ver(carro.municao < municao, "atirar gasta municao com o outro polegar dirigindo")
 	dedo(1, c.centro("atirar"), false)
@@ -87,6 +94,12 @@ func _rodar() -> void:
 	await quadros(30)
 	ver(carro.nitro < 95.0, "nitro funciona")
 	dedo(2, c.centro("nitro"), false)
+	dedo(7, c.centro("poder"), true)
+	dedo(7, c.centro("poder"), false)
+	await quadros(3)
+	ver(carro.poder.ultimo_acionado == "tiro_forte" and carro.poder.ativo and carro.poder.restante > 14.5, "botao PODER usa o poder guardado (%.2f s restantes)" % carro.poder.restante)
+	ver(painel.retrato_poder().ativo and float(painel.retrato_poder().restante) > 14.5, "HUD mostra o poder ativo com o tempo restante")
+	await foto("toque_poder")
 	dedo(0, stick, false)
 	await quadros(2)
 	ver(not Input.is_action_pressed("acelerar") and Input.get_axis("esquerda", "direita") == 0.0 and not Input.is_action_pressed("atirar"), "soltar libera tudo")
