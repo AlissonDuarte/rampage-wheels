@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rampage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rampage}
+      POSTGRES_DB: ${POSTGRES_DB:-rampage}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rampage} -d ${POSTGRES_DB:-rampage}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-rampage}:${POSTGRES_PASSWORD:-rampage}@postgres:5432/${POSTGRES_DB:-rampage}?sslmode=disable"
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-720h}
+      MATCH_SIZE: ${MATCH_SIZE:-5}
+      MATCH_TIMEOUT: ${MATCH_TIMEOUT:-30s}
+      FILL_WITH_BOTS: ${FILL_WITH_BOTS:-false}
+      MATCH_SERVER_ADDR: ${MATCH_SERVER_ADDR:-ws://match.local:9100}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-10}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${HTTP_PORT:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Serviço opcional para rodar os testes (unitários + integração) contra o
+  # Postgres do compose. Uso: docker compose run --rm test
+  test:
+    profiles: ["test"]
+    image: golang:1.27-alpine
+    working_dir: /src
+    volumes:
+      - .:/src
+    environment:
+      TEST_DATABASE_URL: "postgres://${POSTGRES_USER:-rampage}:${POSTGRES_PASSWORD:-rampage}@postgres:5432/rampage_test?sslmode=disable"
+      CGO_ENABLED: "0"
+    command: ["go", "test", "./..."]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

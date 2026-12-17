@@ -1,0 +1,102 @@
+// Package store define a interface de persistência e os tipos auxiliares.
+// A implementação concreta está em internal/store/pg (PostgreSQL).
+package store
+
+import (
+	"context"
+	"time"
+
+	"github.com/clashofcars/backend/internal/domain"
+)
+
+// ErrNotFound é retornado quando o recurso não existe.
+var ErrNotFound = errNotFound{}
+
+type errNotFound struct{}
+
+func (errNotFound) Error() string { return "não encontrado" }
+
+// RefreshToken representa uma sessão persistida (hash do token).
+type RefreshToken struct {
+	ID        string
+	UserID    string
+	TokenHash string
+	DeviceID  string
+	ExpiresAt time.Time
+	RevokedAt *time.Time
+	CreatedAt time.Time
+}
+
+// TicketUpdate atualiza o estado de um ticket no matchmaking.
+type TicketUpdate struct {
+	Status  domain.TicketStatus
+	MatchID *string
+	MatchedAt *time.Time
+}
+
+type Store interface {
+	Ping(ctx context.Context) error
+
+	// ---- Usuários / Perfil ----
+	GetOrCreateGuestUser(ctx context.Context, deviceID string) (domain.User, domain.Profile, bool, error)
+	GetOrCreateProviderUser(ctx context.Context, provider domain.AuthProvider, externalID, deviceID string) (domain.User, domain.Profile, bool, error)
+	FindUserByID(ctx context.Context, id string) (domain.User, error)
+	FindUserByNickname(ctx context.Context, nickname string) (domain.User, error)
+	UpdateLastLogin(ctx context.Context, userID string) error
+
+	GetProfile(ctx context.Context, userID string) (domain.Profile, error)
+	UpdateProfile(ctx context.Context, userID, nickname, avatar, country string) (domain.Profile, error)
+
+	// ---- Sessões (refresh tokens) ----
+	SaveRefreshToken(ctx context.Context, userID, tokenHash, deviceID string, expiresAt time.Time) error
+	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
+	RevokeRefreshToken(ctx context.Context, tokenHash string) error
+
+	// ---- Stats ----
+	GetStats(ctx context.Context, userID string) (domain.PlayerStats, error)
+
+	// ---- Garagem ----
+	ListCars(ctx context.Context) ([]domain.Car, error)
+	ListPlayerCars(ctx context.Context, userID string) ([]domain.PlayerCar, error)
+	EquipCar(ctx context.Context, userID, carID string) error
+
+	// ---- Carteiras ----
+	GetWallets(ctx context.Context, userID string) ([]domain.Wallet, error)
+	Credit(ctx context.Context, userID string, currency domain.Currency, amount int64, reason string) (int64, error)
+
+	// ---- Amigos ----
+	SendFriendRequest(ctx context.Context, senderID, receiverID string) (domain.FriendRequest, error)
+	ListIncomingRequests(ctx context.Context, userID string) ([]domain.FriendRequest, error)
+	AcceptFriendRequest(ctx context.Context, requestID, userID string) error
+	RejectFriendRequest(ctx context.Context, requestID, userID string) error
+	ListFriends(ctx context.Context, userID string) ([]domain.Profile, error)
+	RemoveFriend(ctx context.Context, userID, friendID string) error
+
+	// ---- Parties ----
+	CreateParty(ctx context.Context, leaderID string, code string) (domain.Party, error)
+	GetPartyByCode(ctx context.Context, code string) (domain.Party, error)
+	GetPartyByID(ctx context.Context, id string) (domain.Party, error)
+	GetPartyByUser(ctx context.Context, userID string) (domain.Party, []domain.PartyMember, error)
+	GetPartyMembers(ctx context.Context, partyID string) ([]domain.PartyMember, error)
+	JoinParty(ctx context.Context, partyID, userID string) error
+	LeaveParty(ctx context.Context, partyID, userID string) error
+	SetPartyReady(ctx context.Context, partyID, userID string, ready bool) error
+	SetPartyStatus(ctx context.Context, partyID string, status domain.PartyStatus) error
+
+	// ---- Matchmaking (tickets) ----
+	CreateTicket(ctx context.Context, t domain.MatchmakingTicket) (domain.MatchmakingTicket, error)
+	GetActiveTicket(ctx context.Context, userID string) (domain.MatchmakingTicket, error)
+	GetLatestTicket(ctx context.Context, userID string) (domain.MatchmakingTicket, error)
+	UpdateTicket(ctx context.Context, ticketID string, upd TicketUpdate) error
+	ListQueuedTickets(ctx context.Context, mode domain.MatchMode) ([]domain.MatchmakingTicket, error)
+	ExpireAllQueued(ctx context.Context) error
+
+	// ---- Partidas ----
+	CreateMatch(ctx context.Context, m domain.Match) (domain.Match, error)
+	AddParticipants(ctx context.Context, matchID string, participants []domain.MatchParticipant) error
+	SetMatchStatus(ctx context.Context, matchID string, status domain.MatchStatus) error
+	SetMatchHandoff(ctx context.Context, matchID string, serverAddr, serverToken string) error
+	GetMatch(ctx context.Context, matchID string) (domain.Match, error)
+	ListMatchHistory(ctx context.Context, userID string, limit int) ([]domain.Match, error)
+	SwapParticipantRole(ctx context.Context, matchID, userID string, role domain.MatchRole) error
+}

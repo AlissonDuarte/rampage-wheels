@@ -1,0 +1,21 @@
+-- 000001_init.down.sql
+DROP TABLE IF EXISTS bans;
+DROP TABLE IF EXISTS reports;
+DROP TABLE IF EXISTS player_battle_pass_progress;
+DROP TABLE IF EXISTS battle_pass_levels;
+DROP TABLE IF EXISTS seasons;
+DROP TABLE IF EXISTS match_participants;
+DROP TABLE IF EXISTS matches;
+DROP TABLE IF EXISTS matchmaking_tickets;
+DROP TABLE IF EXISTS party_members;
+DROP TABLE IF EXISTS parties;
+DROP TABLE IF EXISTS friends;
+DROP TABLE IF EXISTS friend_requests;
+DROP TABLE IF EXISTS currency_transactions;
+DROP TABLE IF EXISTS wallets;
+DROP TABLE IF EXISTS player_cars;
+DROP TABLE IF EXISTS cars;
+DROP TABLE IF EXISTS player_stats;
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS profiles;
+DROP TABLE IF EXISTS users;

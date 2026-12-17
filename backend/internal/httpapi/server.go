@@ -1,0 +1,187 @@
+// Package httpapi expõe a API HTTP REST e o WebSocket.
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+
+	"github.com/clashofcars/backend/internal/auth"
+	"github.com/clashofcars/backend/internal/config"
+	"github.com/clashofcars/backend/internal/matchmaking"
+	"github.com/clashofcars/backend/internal/ratelimit"
+	"github.com/clashofcars/backend/internal/store"
+)
+
+type ctxKey int
+
+const ctxUserIDKey ctxKey = iota
+
+type Server struct {
+	store store.Store
+	auth  *auth.Service
+	mm    *matchmaking.Service
+	hub   *Hub
+	cfg   config.Config
+	log   *slog.Logger
+	limiter *ratelimit.Limiter
+}
+
+func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hub, cfg config.Config, log *slog.Logger) *Server {
+	return &Server{
+		store:   st,
+		auth:    a,
+		mm:      mm,
+		hub:     hub,
+		cfg:     cfg,
+		log:     log,
+		limiter: ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
+	}
+}
+
+func (s *Server) Router() http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   s.cfg.CORSAllowedOrigins,
+		AllowedMethods:   []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+	r.Use(s.logMiddleware)
+	r.Use(middleware.Recoverer)
+	r.Use(s.limiter.Middleware)
+
+	r.Get("/healthz", s.handleHealthz)
+	r.Get("/readyz", s.handleReadyz)
+
+	r.Route("/v1", func(r chi.Router) {
+		r.Post("/auth/guest", s.handleGuestLogin)
+		r.Post("/auth/apple", s.handleAppleLogin)
+		r.Post("/auth/refresh", s.handleRefresh)
+
+		// WebSocket com autenticação via query param (token).
+		r.Get("/ws", s.hub.ServeWS)
+
+		r.Group(func(r chi.Router) {
+			r.Use(s.authMiddleware)
+			r.Post("/auth/logout", s.handleLogout)
+
+			r.Get("/profile", s.handleGetProfile)
+			r.Patch("/profile", s.handleUpdateProfile)
+
+			r.Get("/stats", s.handleGetStats)
+			r.Get("/wallet", s.handleGetWallet)
+
+			r.Get("/cars", s.handleListCars)
+			r.Get("/garage", s.handleListGarage)
+			r.Post("/garage/equip", s.handleEquipCar)
+
+			r.Get("/friends", s.handleListFriends)
+			r.Get("/friends/requests", s.handleListRequests)
+			r.Post("/friends/requests", s.handleSendFriendRequest)
+			r.Post("/friends/requests/{id}/accept", s.handleAcceptRequest)
+			r.Post("/friends/requests/{id}/reject", s.handleRejectRequest)
+			r.Delete("/friends/{id}", s.handleRemoveFriend)
+
+			r.Get("/party", s.handleGetParty)
+			r.Post("/party", s.handleCreateParty)
+			r.Post("/party/join", s.handleJoinParty)
+			r.Post("/party/leave", s.handleLeaveParty)
+			r.Post("/party/ready", s.handlePartyReady)
+
+			r.Post("/matchmaking/join", s.handleMatchmakingJoin)
+			r.Post("/matchmaking/cancel", s.handleMatchmakingCancel)
+			r.Get("/matchmaking/status", s.handleMatchmakingStatus)
+
+			r.Get("/matches", s.handleListMatches)
+			r.Get("/matches/{id}", s.handleGetMatch)
+		})
+	})
+
+	return r
+}
+
+// ---- auth middleware ----
+
+func (s *Server) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := r.Header.Get("Authorization")
+		token := strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
+		if token == "" || token == h {
+			writeError(w, http.StatusUnauthorized, "token ausente")
+			return
+		}
+		claims, err := s.auth.Authenticate(token)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "token inválido ou expirado")
+			return
+		}
+		ctx := context.WithValue(r.Context(), ctxUserIDKey, claims.UserID)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// ---- logging middleware ----
+
+func (s *Server) logMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		next.ServeHTTP(ww, r)
+		s.log.Info("http",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", ww.Status(),
+			"bytes", ww.BytesWritten(),
+			"dur", time.Since(start).String(),
+		)
+	})
+}
+
+// ---- response helpers ----
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+func writeStoreError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "não encontrado")
+	case errors.Is(err, matchmaking.ErrAlreadyQueued):
+		writeError(w, http.StatusConflict, "jogador já está na fila")
+	default:
+		writeError(w, http.StatusInternalServerError, "erro interno")
+	}
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		writeError(w, http.StatusBadRequest, "corpo inválido: "+err.Error())
+		return false
+	}
+	return true
+}
+
+func userID(r *http.Request) string {
+	v, _ := r.Context().Value(ctxUserIDKey).(string)
+	return v
+}

@@ -1,0 +1,12 @@
+# Segredos e ambiente local
+.env
+
+# Artefatos de build
+/bin/
+/api
+*.exe
+*.test
+*.out
+
+# Go
+vendor/

@@ -1,0 +1,289 @@
+package matchmaking
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/clashofcars/backend/internal/domain"
+	"github.com/clashofcars/backend/internal/store"
+)
+
+type EventType string
+
+const (
+	EventQueueJoined    EventType = "queue_joined"
+	EventMatched        EventType = "matched"
+	EventRoomReady      EventType = "room_ready"
+	EventRoleChoice     EventType = "role_choice"
+	EventStarted        EventType = "started"
+	EventQueueCancelled EventType = "queue_cancelled"
+	EventError          EventType = "error"
+)
+
+type Event struct {
+	Type EventType `json:"type"`
+	Data any       `json:"data"`
+}
+
+// Notifier entrega eventos WebSocket aos usuários.
+type Notifier interface {
+	NotifyUsers(userIDs []string, ev Event)
+}
+
+type Service struct {
+	engine          *Engine
+	store           store.Store
+	notify          Notifier
+	log             *slog.Logger
+	matchServerAddr string
+	tickInterval    time.Duration
+	timeout         time.Duration
+}
+
+func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logger, matchServerAddr string, tickInterval, timeout time.Duration) *Service {
+	return &Service{
+		engine:          engine,
+		store:           st,
+		notify:          notify,
+		log:             log,
+		matchServerAddr: matchServerAddr,
+		tickInterval:    tickInterval,
+		timeout:         timeout,
+	}
+}
+
+// Start marca tickets órfãos como expirados e inicia o loop de matchmaking.
+func (s *Service) Start(ctx context.Context) {
+	if err := s.store.ExpireAllQueued(ctx); err != nil {
+		s.log.Warn("falha ao expirar tickets órfãos", "err", err)
+	}
+	go s.loop(ctx)
+}
+
+func (s *Service) loop(ctx context.Context) {
+	ticker := time.NewTicker(s.tickInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			s.step(ctx)
+		}
+	}
+}
+
+func (s *Service) step(ctx context.Context) {
+	formed := s.engine.Tick()
+	for _, tid := range s.engine.DrainExpired() {
+		_ = s.store.UpdateTicket(ctx, tid, store.TicketUpdate{Status: domain.TicketExpired})
+	}
+	for _, m := range formed {
+		if err := s.persistMatch(ctx, m); err != nil {
+			s.log.Error("falha ao persistir partida formada", "err", err, "mode", m.Mode)
+		}
+	}
+}
+
+// Join cria o ticket, persiste e entra na fila do engine.
+func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode, partyID string, prefRole *domain.MatchRole) (domain.MatchmakingTicket, error) {
+	if _, err := s.store.GetActiveTicket(ctx, userID); err == nil {
+		return domain.MatchmakingTicket{}, ErrAlreadyQueued
+	}
+
+	now := time.Now()
+	expiresAt := now.Add(s.timeout)
+
+	players, err := s.buildPlayers(ctx, userID, mode, partyID)
+	if err != nil {
+		return domain.MatchmakingTicket{}, err
+	}
+
+	t := domain.MatchmakingTicket{
+		UserID:        userID,
+		Mode:          mode,
+		PreferredRole: prefRole,
+		Status:        domain.TicketQueued,
+		CreatedAt:     now,
+		ExpiresAt:     &expiresAt,
+	}
+	if partyID != "" {
+		t.PartyID = &partyID
+	}
+
+	saved, err := s.store.CreateTicket(ctx, t)
+	if err != nil {
+		return domain.MatchmakingTicket{}, err
+	}
+
+	engTicket := &Ticket{
+		ID:         saved.ID,
+		UserID:     userID,
+		Mode:       mode,
+		PartyID:    partyID,
+		Players:    players,
+		EnqueuedAt: now,
+		ExpiresAt:  expiresAt,
+	}
+	if err := s.engine.Enqueue(engTicket); err != nil {
+		_ = s.store.UpdateTicket(ctx, saved.ID, store.TicketUpdate{Status: domain.TicketCancelled})
+		return domain.MatchmakingTicket{}, err
+	}
+
+	userIDs := playerUserIDs(players)
+	s.notify.NotifyUsers(userIDs, Event{Type: EventQueueJoined, Data: map[string]any{
+		"ticket_id": saved.ID,
+		"mode":      mode,
+	}})
+
+	return saved, nil
+}
+
+// Cancel remove da fila e marca os tickets como cancelados.
+func (s *Service) Cancel(ctx context.Context, userID string) error {
+	ids := s.engine.Cancel(userID)
+	if len(ids) == 0 {
+		// Pode haver ticket no banco sem contraparte no engine (ex.: restart).
+		if t, err := s.store.GetActiveTicket(ctx, userID); err == nil {
+			ids = append(ids, t.ID)
+		}
+	}
+	for _, id := range ids {
+		_ = s.store.UpdateTicket(ctx, id, store.TicketUpdate{Status: domain.TicketCancelled})
+	}
+	s.notify.NotifyUsers([]string{userID}, Event{Type: EventQueueCancelled, Data: map[string]any{}})
+	return nil
+}
+
+func (s *Service) buildPlayers(ctx context.Context, userID string, mode domain.MatchMode, partyID string) ([]Player, error) {
+	if mode == domain.ModeDuo && partyID != "" {
+		party, err := s.store.GetPartyByID(ctx, partyID)
+		if err != nil {
+			return nil, errors.New("party não encontrada")
+		}
+		if party.LeaderID != userID {
+			return nil, errors.New("somente o líder da party pode iniciar o duo")
+		}
+		members, err := s.store.GetPartyMembers(ctx, partyID)
+		if err != nil {
+			return nil, err
+		}
+		if len(members) != 2 {
+			return nil, errors.New("duo fechado exige exatamente 2 jogadores")
+		}
+		players := make([]Player, 0, 2)
+		for _, m := range members {
+			role := domain.RoleGunner
+			if m.UserID == userID {
+				role = domain.RoleDriver
+			}
+			players = append(players, Player{UserID: m.UserID, Role: role})
+		}
+		return players, nil
+	}
+	return []Player{{UserID: userID, Role: domain.RoleDriver}}, nil
+}
+
+func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
+	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars)})
+	if err != nil {
+		return err
+	}
+
+	participants := make([]domain.MatchParticipant, 0, len(m.Cars)*2)
+	type seat struct {
+		userID   string
+		carIndex int
+		role     domain.MatchRole
+	}
+	var seats []seat
+
+	for i, car := range m.Cars {
+		if car.Driver != nil {
+			participants = append(participants, domain.MatchParticipant{
+				UserID: car.Driver.UserID, IsBot: false, CarIndex: i, Role: domain.RoleDriver,
+			})
+			seats = append(seats, seat{car.Driver.UserID, i, domain.RoleDriver})
+		} else {
+			participants = append(participants, domain.MatchParticipant{
+				IsBot: true, CarIndex: i, Role: domain.RoleDriver,
+			})
+		}
+		if m.Mode == domain.ModeDuo {
+			if car.Gunner != nil {
+				participants = append(participants, domain.MatchParticipant{
+					UserID: car.Gunner.UserID, IsBot: false, CarIndex: i, Role: domain.RoleGunner,
+				})
+				seats = append(seats, seat{car.Gunner.UserID, i, domain.RoleGunner})
+			} else {
+				participants = append(participants, domain.MatchParticipant{
+					IsBot: true, CarIndex: i, Role: domain.RoleGunner,
+				})
+			}
+		}
+	}
+
+	if err := s.store.AddParticipants(ctx, match.ID, participants); err != nil {
+		return err
+	}
+
+	now := time.Now()
+	for _, tid := range m.TicketIDs() {
+		if err := s.store.UpdateTicket(ctx, tid, store.TicketUpdate{
+			Status:    domain.TicketMatched,
+			MatchID:   &match.ID,
+			MatchedAt: &now,
+		}); err != nil {
+			s.log.Warn("falha ao marcar ticket", "ticket", tid, "err", err)
+		}
+	}
+
+	token, err := newHandoffToken()
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetMatchHandoff(ctx, match.ID, s.matchServerAddr, token); err != nil {
+		return err
+	}
+
+	// Notifica cada jogador com seu carro e papel.
+	for _, st := range seats {
+		s.notify.NotifyUsers([]string{st.userID}, Event{Type: EventMatched, Data: map[string]any{
+			"match_id":  match.ID,
+			"car_index": st.carIndex,
+			"role":      st.role,
+			"mode":      m.Mode,
+		}})
+	}
+
+	// Sala pronta: entrega endereço + token do servidor de partida (stub).
+	userIDs := m.UserIDs()
+	s.notify.NotifyUsers(userIDs, Event{Type: EventRoomReady, Data: map[string]any{
+		"match_id":     match.ID,
+		"server_addr":  s.matchServerAddr,
+		"server_token": token,
+	}})
+	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": match.ID}})
+
+	return nil
+}
+
+func playerUserIDs(players []Player) []string {
+	out := make([]string, 0, len(players))
+	for _, p := range players {
+		out = append(out, p.UserID)
+	}
+	return out
+}
+
+func newHandoffToken() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}

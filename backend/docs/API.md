@@ -1,0 +1,132 @@
+# API — Rampage Wheels Backend
+
+Base: `http://<host>:8081`. Todas as rotas sob `/v1` (exceto health) exigem
+`Authorization: Bearer <access_token>`, obtido em `/v1/auth/guest`.
+
+Respostas de erro seguem `{"error": "<mensagem>"}`.
+
+## Autenticação
+
+| Método | Rota | Corpo | Resposta |
+| --- | --- | --- | --- |
+| POST | `/v1/auth/guest` | `{"device_id":"..."}` | `201/200` `Session` (user, profile, tokens) |
+| POST | `/v1/auth/apple` | `{"identity_token":"...","nonce":"...","device_id":"..."}` | `501` (não implementado) ou `Session` |
+| POST | `/v1/auth/refresh` | `{"refresh_token":"..."}` | `TokenPair` (rotaciona) |
+| POST | `/v1/auth/logout` | `{"refresh_token":"..."}` | `204` (revoga) |
+
+`Session`:
+```json
+{
+  "user": {"id":"...","provider":"guest","created_at":"..."},
+  "profile": {"nickname":"Piloto-...","level":1,"xp":0,"avatar":"","country":""},
+  "tokens": {"access_token":"...","refresh_token":"...","token_type":"Bearer","expires_in":900},
+  "is_new": true
+}
+```
+
+## Perfil / Stats / Carteira / Garagem
+
+| Método | Rota | Corpo | Resposta |
+| --- | --- | --- | --- |
+| GET | `/v1/profile` | — | `Profile` |
+| PATCH | `/v1/profile` | `{"nickname"?,"avatar"?,"country"?}` | `Profile` |
+| GET | `/v1/stats` | — | `PlayerStats` |
+| GET | `/v1/wallet` | — | `{"wallets":[{"currency","balance"}]}` |
+| GET | `/v1/cars` | — | `{"cars":[Car]}` (catálogo) |
+| GET | `/v1/garage` | — | `{"garage":[{car_id,name,stats,unlocked,equipped}]}` |
+| POST | `/v1/garage/equip` | `{"car_id":"buggy"}` | `{"equipped":"buggy"}` |
+
+`PlayerStats`:
+```json
+{"user_id":"...","matches":0,"wins":0,"kills":0,"deaths":0,"damage":0,
+ "time_per_car":{"buggy":0},"time_per_role":{"driver":0,"gunner":0}}
+```
+
+## Amigos
+
+| Método | Rota | Corpo |
+| --- | --- | --- |
+| GET | `/v1/friends` | — |
+| GET | `/v1/friends/requests` | — (entrada, pendentes) |
+| POST | `/v1/friends/requests` | `{"user_id":"..."}` ou `{"nickname":"..."}` |
+| POST | `/v1/friends/requests/{id}/accept` | — |
+| POST | `/v1/friends/requests/{id}/reject` | — |
+| DELETE | `/v1/friends/{id}` | — |
+
+## Party (duo fechado)
+
+| Método | Rota | Corpo | Resposta |
+| --- | --- | --- | --- |
+| POST | `/v1/party` | — | `Party` (com `code`) |
+| POST | `/v1/party/join` | `{"code":"ABC123"}` | `Party` |
+| POST | `/v1/party/leave` | — | `{"status":"left"}` |
+| POST | `/v1/party/ready` | `{"ready":true}` | `{"ready":true}` |
+| GET | `/v1/party` | — | `{"party":Party,"members":[PartyMember]}` |
+
+Apenas o **líder** inicia o duo. Party suporta exatamente 2 jogadores
+(`max_size=2`).
+
+## Matchmaking
+
+| Método | Rota | Corpo | Resposta |
+| --- | --- | --- | --- |
+| POST | `/v1/matchmaking/join` | `{"mode":"solo"\|"duo","party_id"?,"role"?}` | `Ticket` (`201`) |
+| POST | `/v1/matchmaking/cancel` | — | `{"status":"cancelled"}` |
+| GET | `/v1/matchmaking/status` | — | status + `match` quando `matched` |
+
+`join` em `duo`:
+- com `party_id` (líder): entra a party inteira como um carro (2 jogadores).
+- sem `party_id`: entra sozinho e é pareado com outro solitário de duo.
+
+`status`:
+```json
+{"status":"idle"}
+{"status":"queued","ticket_id":"...","mode":"solo"}
+{"status":"matched","ticket_id":"...","mode":"duo","match":{
+    "id":"...","mode":"duo","status":"ready","match_size":5,
+    "server_addr":"ws://match.local:9100","server_token":"...",
+    "participants":[{"user_id":"...","car_index":0,"role":"driver","is_bot":false}, ...]}}
+```
+
+O `server_addr` + `server_token` são o **handoff stub** para o servidor de
+partida (a simulação real está fora desta entrega).
+
+## Partidas (histórico)
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/v1/matches?limit=20` | `{"matches":[Match]}` |
+| GET | `/v1/matches/{id}` | `Match` |
+
+## Health
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/healthz` | `{"status":"ok"}` |
+| GET | `/readyz` | `{"status":"ready"}` ou `503` |
+
+## WebSocket
+
+Conexão: `GET /v1/ws?token=<access_token>`.
+
+Eventos **servidor → cliente** (`{"type":"...","data":{...}}`):
+
+| Tipo | `data` | Quando |
+| --- | --- | --- |
+| `queue_joined` | `{ticket_id, mode}` | entrou na fila |
+| `matched` | `{match_id, car_index, role, mode}` | pareado em uma partida |
+| `role_choice` | `{match_id, user_id, role}` | alguém escolheu papel (duo) |
+| `room_ready` | `{match_id, server_addr, server_token}` | sala pronta (handoff stub) |
+| `started` | `{match_id}` | partida iniciada (stub) |
+| `queue_cancelled` | `{}` | saiu da fila |
+| `error` | `{message}` | erro de mensagem |
+
+Mensagens **cliente → servidor**:
+
+| Tipo | `data` | Efeito |
+| --- | --- | --- |
+| `choose_role` | `{match_id, role:"driver"\|"gunner"}` | troca de papel no carro (duo) |
+| `heartbeat` | `{}` | mantém a conexão viva |
+
+O transporte faz ping/pong a cada 30s; conexões mortas são fechadas e tickets
+que não batem coração expiram após `MATCH_TIMEOUT`.
