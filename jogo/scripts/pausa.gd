@@ -1,6 +1,10 @@
 ## Pausa da partida: Esc ou o botao no canto de cima. Dela se volta ao menu.
 extends CanvasLayer
 
+const Tela := preload("res://scripts/tela.gd")
+
+signal abriu
+
 var controles: Control
 var _fundo := ColorRect.new()
 
@@ -15,6 +19,7 @@ func _ready() -> void:
 	abre.offset_top = 58
 	abre.offset_bottom = 106
 	abre.modulate.a = 0.75
+	abre.visible = not Tela.toque() # no celular o botao e desenhado pelos controles
 	add_child(abre)
 	_fundo.color = Color(0.01, 0.02, 0.05, 0.75)
 	_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,6 +32,17 @@ func _ready() -> void:
 	coluna.add_theme_constant_override("separation", 18)
 	centro.add_child(coluna)
 	coluna.add_child(_botao("CONTINUAR", Vector2(340, 86), alternar))
+	if Tela.toque():
+		var bots := get_parent().get_node_or_null("Bots")
+		if bots:
+			var nivel := _botao("", Vector2(340, 86), func(): pass)
+			var escrever := func(): nivel.text = "BOTS: %s" % str(bots.nome_modo()).to_upper()
+			nivel.pressed.connect(func():
+				bots.proximo_modo()
+				escrever.call())
+			abriu.connect(escrever)
+			coluna.add_child(nivel)
+		coluna.add_child(_botao("VOLTAR À BASE", Vector2(340, 86), _para_base))
 	coluna.add_child(_botao("VOLTAR AO MENU", Vector2(340, 86), _sair))
 
 func _botao(texto: String, tam: Vector2, acao: Callable) -> Button:
@@ -49,6 +65,8 @@ func alternar() -> void:
 	var parar := not get_tree().paused
 	get_tree().paused = parar
 	_fundo.visible = parar
+	if parar:
+		abriu.emit()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# o dedo que estava apertando nao chega a ser solto com o jogo parado
 	controles._dedos.clear()
@@ -59,6 +77,13 @@ func alternar() -> void:
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_cancel"):
 		alternar()
+
+func _para_base() -> void:
+	alternar()
+	Input.action_press("reiniciar")
+	for i in 2:
+		await get_tree().physics_frame
+	Input.action_release("reiniciar")
 
 func _sair() -> void:
 	get_tree().paused = false

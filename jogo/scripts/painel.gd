@@ -1,6 +1,8 @@
 ## Painel da dupla: velocimetro, conta-giros, marcha, barras de vida, pente e nitro.
 extends Control
 
+const Tela := preload("res://scripts/tela.gd")
+
 # km/h em que cada marcha comeca
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const RPM_MAX := 8000.0
@@ -40,7 +42,7 @@ func _draw() -> void:
 	var raio := 96.0
 	# embaixo no centro, entre o volante e os pedais
 	var escala := 0.74 # menor, para nao cobrir o carro
-	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - 38) # sobra o rodape para o nitro
+	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - (16.0 + Tela.margens(self).w if Tela.toque() else 38.0)) # sobra o rodape para o nitro
 	draw_set_transform(c * (1.0 - escala), 0.0, Vector2.ONE * escala)
 	var ini := deg_to_rad(135.0)
 	var fim := deg_to_rad(405.0)
@@ -75,6 +77,9 @@ func _estado(fonte: Font) -> void:
 	var meio := size.x * 0.5
 	var vida: float = carro.vida / dados.vida
 	var cor := Color("3ee07a") if vida > 0.5 else (Color("ffc21f") if vida > 0.25 else Color("ff4a3d"))
+	if Tela.toque():
+		_estado_toque(fonte, vida, cor, meio)
+		return
 	_barra(fonte, meio - 110.0, vida, cor, "VIDA", str(ceili(carro.vida)))
 	# pente: tiros carregados (embaixo, a reserva); enquanto troca, um preenchimento fraco sobe
 	var cheio: int = dados.municao * dados.pentes
@@ -93,6 +98,37 @@ func _estado(fonte: Font) -> void:
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
 		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)
+
+## No celular a municao e o nitro ficam nos botoes: aqui so a vida, grande, no topo.
+func _estado_toque(fonte: Font, vida: float, cor: Color, meio: float) -> void:
+	var topo := Tela.margens(self).y + 6.0
+	var r := Rect2(meio - 190.0, topo, 380.0, 26.0)
+	draw_style_box(_caixa(Color(0.05, 0.08, 0.14, 0.7), Color(1, 1, 1, 0.35)), r.grow(4.0))
+	if vida > 0.0:
+		draw_style_box(_caixa(cor.darkened(0.25), cor), Rect2(r.position, Vector2(r.size.x * clampf(vida, 0.03, 1.0), r.size.y)))
+	for i in range(1, 10):
+		var x := r.position.x + r.size.x * i / 10.0
+		draw_line(Vector2(x, r.position.y + 3.0), Vector2(x, r.end.y - 3.0), Color(0, 0, 0, 0.3), 2.0)
+	_texto(fonte, r.get_center(), "VIDA  %d" % ceili(carro.vida), 17, Color.WHITE)
+	if mira.ativa and not carro.morto:
+		_mira()
+	if mira.aviso > 0.0:
+		var dica := "MIRA MANUAL  ·  arraste o lado direito para mirar" if mira.ativa else "MIRA AUTOMÁTICA  ·  segure ATIRAR"
+		var alfa := minf(mira.aviso, 1.0)
+		var larg := fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_style_box(_caixa(Color(0.05, 0.08, 0.14, 0.6 * alfa), Color(1, 1, 1, 0.0)), Rect2(meio - larg * 0.5 - 14.0, topo + 42.0, larg + 28.0, 30.0))
+		_texto(fonte, Vector2(meio, topo + 56.0), dica, 18, Color(1, 1, 1, alfa))
+	if carro.morto:
+		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
+		_texto(fonte, size * Vector2(0.5, 0.34) + Vector2(0, 46), "volta em %d" % ceili(carro.renasce), 24, Color.WHITE)
+
+func _caixa(fundo: Color, borda: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fundo
+	s.border_color = borda
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(10)
+	return s
 
 ## Mira no centro (so do atirador) e um circulo onde os canos ainda estao.
 func _mira() -> void:

@@ -4,6 +4,7 @@ extends "res://scripts/pecas.gd"
 
 const Perfil := preload("res://scripts/perfil.gd")
 const Garagem := preload("res://scripts/garagem.gd")
+const Tela := preload("res://scripts/tela.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -131,7 +132,9 @@ func _icone(nome: String) -> Texture2D:
 	return load("res://menu/%s.png" % nome)
 
 func _margem() -> float:
-	return 48.0 if size.x / size.y > 1.95 else 18.0 # celular deitado: margem segura
+	var base := 48.0 if size.x / size.y > 1.95 else 18.0 # celular deitado: margem segura
+	var m := Tela.margens(self) if OS.has_feature("mobile") else Vector4.ZERO
+	return maxf(base, maxf(m.x, m.z)) # fora do entalhe do aparelho
 
 # ---------------------------------------------------------------- tela inicial
 func _inicio() -> void:
@@ -225,6 +228,9 @@ func _janela_controles() -> void:
 	var o := _moldura("CONTROLES", Vector2(760, 600))
 	var linhas := [["W A S D", "dirigir"], ["Espaço", "derrapar"], ["Shift", "nitro"], ["F ou Ctrl", "atirar"], ["Tab", "trocar entre motorista e atirador"],
 		["Botão direito", "travar a mira (atirador)"], ["R", "voltar à base"], ["B  /  M", "nível dos bots / métricas"], ["Esc", "soltar o mouse e pausar"]]
+	if Tela.toque():
+		linhas = [["Analógico", "acelerar, frear e virar"], ["ATIRAR", "segure para disparar"], ["NITRO", "arrancada extra"], ["DERRAPAR", "freio de mão"],
+			["AUTO / MANUAL", "mira do jogo ou sua"], ["Arrastar à direita", "mirar (no modo manual)"], ["TRAVAR", "firmar a mira"], ["II", "pausa, bots e voltar à base"]]
 	for i in linhas.size():
 		var y := o.y + 110 + i * 50
 		_texto(_ui, linhas[i][0], Rect2(o.x + 50, y, 230, 40), 24, CIANO, HORIZONTAL_ALIGNMENT_LEFT, false)

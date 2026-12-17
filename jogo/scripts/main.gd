@@ -12,6 +12,8 @@ const Perfil := preload("res://scripts/perfil.gd")
 const Pausa := preload("res://scripts/pausa.gd")
 const DanoTela := preload("res://scripts/dano_tela.gd")
 const Alarme := preload("res://scripts/alarme.gd")
+const ControlesToque := preload("res://scripts/controles_toque.gd")
+const Tela := preload("res://scripts/tela.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -46,7 +48,8 @@ func _ready() -> void:
 	# os testes de direcao rodam sem alvos no caminho
 	if not "--captura" in OS.get_cmdline_user_args():
 		combate.criar_alvos()
-		mira.sentar(true)
+		# no celular comeca com a mira automatica: a camera acompanha o carro
+		mira.sentar(not Tela.toque())
 		var bots := Bots.new()
 		bots.name = "Bots"
 		bots.combate = combate
@@ -57,6 +60,9 @@ func _ready() -> void:
 			pausa.name = "Pausa"
 			pausa.controles = find_child("Controles", true, false)
 			add_child(pausa)
+			var c: Control = find_child("Controles", true, false)
+			if Tela.toque():
+				c.pausa = pausa
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
@@ -100,10 +106,16 @@ func _interface() -> void:
 	minimapa.carro = carro
 	minimapa.combate = combate
 	tela.add_child(minimapa)
-	var controles := Controles.new()
+	var controles: Control = ControlesToque.new() if Tela.toque() else Controles.new()
 	controles.name = "Controles"
 	controles.mira = mira
+	if Tela.toque():
+		controles.carro = carro
 	tela.add_child(controles)
+	if Tela.toque(): # o minimapa sai de baixo do entalhe
+		var margem := Tela.margens(minimapa)
+		minimapa.offset_left -= margem.z - 12.0
+		minimapa.offset_right -= margem.z - 12.0
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("lugar"):

@@ -5,6 +5,7 @@ extends Node
 const Carro := preload("res://scripts/carro.gd")
 const Bot := preload("res://scripts/bot.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
+const Tela := preload("res://scripts/tela.gd")
 const MODOS := ["treino", "facil", "medio", "dificil", "ultra", "misto"]
 const ORDEM := ["facil", "medio", "dificil", "ultra"]
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 		l.add_theme_constant_override("outline_size", 6)
 		tela.add_child(l)
 	_quadro.visible = false
+	_aviso.visible = not Tela.toque() # as teclas nao existem no celular; o nivel fica na pausa
 	_escrever_aviso()
 	var pedido := ""
 	for a in OS.get_cmdline_user_args():
@@ -47,6 +49,13 @@ func _ready() -> void:
 func _escrever_aviso(extra := "") -> void:
 	var nome: String = "desligados" if modo == "treino" else ("um de cada nível" if modo == "misto" else Bot.NIVEIS[modo].nome)
 	_aviso.text = "Bots: %s  ·  B troca  ·  M métricas%s" % [nome, extra]
+
+## Nome do nivel atual, para o botao da pausa no celular.
+func nome_modo() -> String:
+	return "desligados" if modo == "treino" else ("misturado" if modo == "misto" else Bot.NIVEIS[modo].nome)
+
+func proximo_modo() -> void:
+	mudar(MODOS[(MODOS.find(modo) + 1) % MODOS.size()])
 
 func mudar(novo: String) -> void:
 	var salvo: String = combate.metricas.salvar()
