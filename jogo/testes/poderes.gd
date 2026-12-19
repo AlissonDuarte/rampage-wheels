@@ -411,6 +411,9 @@ func _rodar() -> void:
 	camada.add_child(ct)
 	await _processar(3)
 	ver(ct.size.x == 1560.0 and ct.size.y == 720.0, "controles de toque ocupam a tela 1560x720 (%.0f x %.0f)" % [ct.size.x, ct.size.y])
+	carro.poder.limpar()
+	ver(not ct.visivel("poder") and not painel.poder_visivel(), "sem poder, botao PODER e painel ficam ocultos no celular")
+	carro.poder.guardar("recarga_rapida")
 	var visiveis: Array = []
 	var todos_botoes := true
 	for nome in ct.BOTOES:

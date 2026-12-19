@@ -62,12 +62,13 @@ func _rodar() -> void:
 	ver(c.has_method("repouso") and c.pausa != null, "controles de toque ligados, com pausa")
 	ver(not jogo.mira.ativa, "comeca com mira automatica")
 	for nome in c.BOTOES:
-		if nome != "mirar":
+		if nome != "mirar" and nome != "poder":
 			ver(c.peca_em(c.centro(nome)) == nome and Rect2(Vector2.ZERO, c.size).has_point(c.centro(nome)), "botao " + nome + " na tela e sem sobreposicao")
+	ver(not c.visivel("poder") and c.peca_em(c.centro("poder")) == "", "botao PODER fica oculto sem poder")
 	var painel_poder: Rect2 = painel.rect_poder()
 	ver(Rect2(Vector2.ZERO, c.size).encloses(painel_poder), "painel de poder dentro da tela do celular (%s)" % str(painel_poder))
 	ver(not painel_poder.intersects(Rect2(c.centro("pausa") - Vector2(34, 34), Vector2(68, 68)).grow(6.0)), "painel de poder nao encosta no botao de pausa")
-	ver(painel.retrato_poder().id == "", "HUD comeca sem poder")
+	ver(painel.retrato_poder().id == "" and not painel.poder_visivel(), "HUD comeca sem poder e painel oculto")
 	await foto("toque_parado")
 
 	var stick: Vector2 = c.repouso()
@@ -85,7 +86,8 @@ func _rodar() -> void:
 	carro.poder.guardar("tiro_forte") # foto com poder guardado na HUD e no botao PODER
 	dedo(1, c.centro("atirar"), true)
 	await quadros(30)
-	ver(painel.retrato_poder().id == "tiro_forte" and painel.retrato_poder().icone == "tiro_forte", "HUD mostra o poder guardado no celular")
+	ver(c.visivel("poder") and c.peca_em(c.centro("poder")) == "poder", "botao PODER aparece sem sobreposicao com poder guardado")
+	ver(painel.poder_visivel() and painel.retrato_poder().id == "tiro_forte" and painel.retrato_poder().icone == "tiro_forte", "HUD mostra o poder guardado no celular")
 	await foto("toque_dirigindo")
 	ver(carro.municao < municao, "atirar gasta municao com o outro polegar dirigindo")
 	dedo(1, c.centro("atirar"), false)

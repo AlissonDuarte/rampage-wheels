@@ -174,15 +174,21 @@ func animar_recusa() -> void:
 	_t_recusa = 0.0
 	queue_redraw()
 
+## O painel de poder esta visivel agora? (oculto quando nao ha poder guardado nem ativo)
+func poder_visivel() -> bool:
+	return str(retrato_poder().id) != ""
+
 ## Selo do poder guardado: cor da categoria + icone proprio + nome + estado/tempo restante.
-## Sem poder, mostra o selo apagado com a dica de coleta.
+## Sem poder guardado nem ativo, fica totalmente oculto (PC e celular).
 func _poder(fonte: Font) -> void:
 	if carro == null:
 		return
-	var r := rect_poder()
 	var t := retrato_poder()
 	var tem: bool = str(t.id) != ""
-	var cor: Color = t.cor if tem else Color(0.55, 0.61, 0.70)
+	if not tem:
+		return
+	var r := rect_poder()
+	var cor: Color = t.cor
 	var toque := Tela.toque()
 	var borda := Color(cor, 0.9 if tem else 0.35)
 	var larg_borda := 2.0
@@ -207,10 +213,6 @@ func _poder(fonte: Font) -> void:
 	draw_arc(bc, raio, 0, TAU, 36, Color(cor, 0.95 if tem else 0.4), 2.5, true)
 	var x := bc.x + raio + (9.0 if toque else 12.0)
 	var base := r.position.y
-	if not tem:
-		_texto_esq(fonte, Vector2(x, base + (26.0 if toque else 30.0)), "PODER", 15 if toque else 16, Color(0.86, 0.9, 0.95, 0.85))
-		_texto_esq(fonte, Vector2(x, base + (45.0 if toque else 52.0)), "Sem poder · colete uma esfera", 12 if toque else 13, Color(0.72, 0.78, 0.86, 0.8))
-		return
 	var tam_nome := 18 if toque else 20
 	draw_string(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nome, Color.WHITE)
 	var esc_icone := 1.0

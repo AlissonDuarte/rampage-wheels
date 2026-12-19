@@ -54,6 +54,9 @@ func visivel(nome: String) -> bool:
 		return mira.ativa
 	if nome == "pausa":
 		return pausa != null
+	if nome == "poder":
+		var pc: Variant = carro.get("poder") if carro != null else null
+		return pc != null and not pc.vazio()
 	return true
 
 func peca_em(p: Vector2) -> String:
