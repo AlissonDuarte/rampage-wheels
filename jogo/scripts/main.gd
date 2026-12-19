@@ -15,6 +15,7 @@ const Alarme := preload("res://scripts/alarme.gd")
 const ControlesToque := preload("res://scripts/controles_toque.gd")
 const Tela := preload("res://scripts/tela.gd")
 const EsferasPoder := preload("res://scripts/esferas_poder.gd")
+const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -40,6 +41,11 @@ func _ready() -> void:
 	esferas_poder.name = "EsferasPoder"
 	esferas_poder.combate = combate
 	add_child(esferas_poder)
+	var efeitos_poder := EfeitosPoder.new()
+	efeitos_poder.name = "EfeitosPoder"
+	efeitos_poder.combate = combate
+	combate.poderes = efeitos_poder
+	add_child(efeitos_poder)
 	camera.fov = 68.0
 	camera.far = arena.visao() + 80.0 # alem disso a neblina ja cobriu tudo
 	add_child(camera)

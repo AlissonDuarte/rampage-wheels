@@ -42,7 +42,14 @@ Coletadas ao encostar; somem e voltam em 25 s. Um poder por carro, sorteado da c
 
 - **Tiro inversor:** fica armado por até 10 s; o primeiro tiro que acertar um carro inverte os controles de movimento dele por 6 s (W dá ré, D vai para a esquerda; atirar e nitro não mudam).
 - **Cortina de fumaça:** esconde o carro por 10 s: some do minimapa, da etiqueta de nome e vida e da mira automática; quem estiver a 12 m ou menos ainda o vê.
-- Cada poder tem um ícone próprio além da cor (daltonismo). Só Tiro inversor e Cortina de fumaça têm efeito pronto; os outros só registram o uso por enquanto.
+- Cada poder tem um ícone próprio além da cor (daltonismo). Todos os 18 têm efeito (`jogo/scripts/efeitos_poder.gd`); números a aprovar:
+  - **Turbo:** arranque e velocidade de faixa de setas por 6 s. **Pulo:** salta cerca de 5 m. **Em chamas:** a até 5,5 m, os rivais levam 11 de dano por segundo e são empurrados de leve; o carro pega fogo visualmente.
+  - **Fantasma:** não leva dano, atravessa carros e tiros, fica transparente e não atira; a mira automática e os bots o ignoram.
+  - **Munição extra:** enche pentes e reserva. **Recarga rápida:** a recarga corre em dobro. **Tiro forte:** +40% de dano em tudo que acerta. **Granadas:** 3 arremessos em arco (mirados no rival à frente, se houver); 75 de dano no centro, caindo até 7,5 m.
+  - **Reparo:** +40% da vida. **Escudo:** bolha verde absorve 80 de dano ou some em 15 s. **Nitro cheio.** **Reforço:** vida máxima +25% e a vida extra vem junto; volta ao normal ao morrer.
+  - **Troca de lugar:** troca de posição com o rival mais próximo vivo (sem rival, o poder volta). **Baixa gravidade:** no ar, cai com 38% da gravidade por 10 s. **Iscas:** a cada 1,6 s solta uma esfera roxa (dura 4 s) que desvia a mira automática e mísseis dos rivais.
+  - **Sobrecarga:** por 20 s, munição cheia, recarga em dobro, +40% de dano e uma granada automática a cada 4 s em quem estiver à frente.
+- Bots usam o poder sozinhos 1,5 a 4 s depois de coletar, quando faz sentido (rival perto, vida baixa etc.); desligue com `BOTS_USAM` em `efeitos_poder.gd`. Ainda faltam sons e visuais próprios de cada poder.
 
 ## Arena e identidade
 "Parque de diversões no deserto": montanha central, anel de estrada rápida, dunas que atrasam carros pesados, rampas, ponte e obstáculos destrutíveis. Visual cartoon, cores fortes, formas de brinquedo.

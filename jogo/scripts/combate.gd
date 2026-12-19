@@ -15,6 +15,7 @@ const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
+var poderes: Node # efeitos_poder.gd: escudo, tiro forte, fantasma, iscas (pode ser nulo)
 var som := Som.new()
 # tipo: [X = comeca a cair (m), Y = toca o chao (m), dano cheio ate (m), fracao do dano em Y]
 const BALISTICA := {
@@ -103,13 +104,19 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float, 
 	var melhor: Node3D = null
 	var menor := alcance
 	for a in todos():
-		if a.morto or a == (quem if quem else carro) or Poderes.oculto_para(a, origem):
+		if a.morto or a == (quem if quem else carro) or Poderes.oculto_para(a, origem) or Poderes.esta_fantasma(a):
 			continue
 		var d: Vector3 = a.centro() - origem
 		var dist := d.length()
 		if dist < menor and rad_to_deg(frente.angle_to(Vector3(d.x, 0, d.z))) <= angulo:
 			menor = dist
 			melhor = a
+	if poderes: # as iscas dos outros enganam a mira automatica quando estao mais perto
+		for i in poderes.iscas_de_outros(quem if quem else carro):
+			var di: Vector3 = i.centro() - origem
+			if di.length() < menor and rad_to_deg(frente.angle_to(Vector3(di.x, 0, di.z))) <= angulo:
+				menor = di.length()
+				melhor = i
 	return melhor
 
 func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: String, velocidade: float, dano: float, alvo: Node3D = null, duracao := 2.5) -> void:
@@ -148,6 +155,10 @@ func tiro_inversor(autor: Node3D, alvo: Node3D) -> void:
 func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> float:
 	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
 		return 0.0 # sem fogo amigo entre os carros de treino
+	if poderes:
+		dano = poderes.ajustar_dano(alvo, dano, autor)
+		if dano <= 0.0:
+			return 0.0
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
 	metricas.dano(autor, alvo, real)
@@ -223,7 +234,7 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 	metricas.tiro(autor)
 	var acertou := false
 	for alvo in todos():
-		if alvo == autor or alvo.morto:
+		if alvo == autor or alvo.morto or Poderes.esta_fantasma(alvo):
 			continue
 		var d: Vector3 = alvo.centro() - boca
 		var ao_longo := d.dot(direcao)
@@ -288,6 +299,18 @@ func _physics_process(delta: float) -> void:
 		_consulta.from = de
 		_consulta.to = ate
 		_consulta.exclude = [t.autor.get_rid()] if is_instance_valid(t.autor) else []
+		if poderes:
+			_consulta.exclude.append_array(poderes.rids_fantasmas())
+			if t.tipo == "missil" and t.alvo != null and is_instance_valid(t.alvo) and not t.alvo.get("eh_isca"):
+				var isca: Node3D = poderes.isca_de(t.alvo, t.pos)
+				if isca:
+					t.alvo = isca # o missil muda para a isca mais perto do alvo
+			if t.alvo != null and is_instance_valid(t.alvo) and t.alvo.get("eh_isca") and t.alvo.centro().distance_to(ate) < 1.8:
+				foguete_acertou(t.alvo.centro(), false)
+				t.alvo.gastar()
+				vfx.acabar(t.rastro)
+				_tiros.remove_at(i)
+				continue
 		var bate := espaco.intersect_ray(_consulta)
 		t.resta -= delta
 		if bate:

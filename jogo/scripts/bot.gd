@@ -105,7 +105,7 @@ func _olhar(n: Dictionary) -> void:
 	var nota := INF
 	var visivel := false
 	for a in combate.todos():
-		if a == carro or a.morto or Poderes.oculto_para(a, carro.centro()):
+		if a == carro or a.morto or Poderes.oculto_para(a, carro.centro()) or Poderes.esta_fantasma(a):
 			continue
 		var d: float = carro.centro().distance_to(a.centro())
 		var ve: bool = d < n.visao and _ve_alguem(a)

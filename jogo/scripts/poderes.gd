@@ -1,6 +1,6 @@
 ## Catalogo dos poderes das esferas de poder.
 ## Dados (categoria, duracao, usos, quem aciona no duo, regras de alcance) e icones vetoriais da HUD.
-## Efeitos implementados: Tiro inversor e Cortina de fumaça. Os demais ainda sao so esqueleto (registro e tempo).
+## Efeitos: Tiro inversor e Cortina de fumaça (carro/combate); os demais em efeitos_poder.gd.
 extends RefCounted
 
 const AZUL := "azul"
@@ -60,6 +60,11 @@ static func poderes_da(categoria: String) -> Array:
 
 static func quem_aciona(id: String) -> String:
 	return str(PODERES.get(id, {}).get("quem", ""))
+
+## O carro esta como Fantasma agora? (nao leva tiro nem bate, mas tambem nao atira)
+static func esta_fantasma(alvo: Variant) -> bool:
+	var p: Variant = alvo.get("poder") if alvo != null else null
+	return p != null and p.ativo_id("fantasma")
 
 ## O carro esta com a Cortina de fumaça ativa?
 static func esta_oculto(alvo: Variant) -> bool:
