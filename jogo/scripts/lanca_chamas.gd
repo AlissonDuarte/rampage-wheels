@@ -14,7 +14,7 @@ var _sopro := AudioStreamPlayer3D.new()
 var _acende := AudioStreamPlayer3D.new()
 var _apaga := AudioStreamPlayer3D.new()
 var _volume := 0.0
-var _celular := OS.has_feature("mobile")
+var _celular := preload("res://scripts/mobile.gd").ativo()
 
 func _ready() -> void:
 	top_level = true

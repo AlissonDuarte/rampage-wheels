@@ -5,7 +5,7 @@ const Chamas := preload("res://scripts/lanca_chamas.gd")
 var _resta := 0.0
 
 func _init() -> void:
-	amount = 10 if OS.has_feature("mobile") else 22
+	amount = 10 if preload("res://scripts/mobile.gd").ativo() else 22
 	lifetime = 0.55
 	local_coords = false
 	emitting = false

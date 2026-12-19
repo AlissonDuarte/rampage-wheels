@@ -9,7 +9,7 @@ const QUANTOS_PC := 30
 const QUANTOS_CELULAR := 16
 const VIDA := 1.9
 
-func _init(celular := OS.has_feature("mobile")) -> void:
+func _init(celular := preload("res://scripts/mobile.gd").ativo()) -> void:
 	amount = QUANTOS_CELULAR if celular else QUANTOS_PC
 	lifetime = VIDA
 	local_coords = true

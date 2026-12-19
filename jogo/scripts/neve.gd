@@ -143,7 +143,7 @@ static func _flocos(a: Node3D) -> void:
 	proc.turbulence_influence_min = 0.03
 	proc.turbulence_influence_max = 0.08
 	var p := GPUParticles3D.new()
-	p.amount = 1500 if OS.has_feature("mobile") else 5000
+	p.amount = 1500 if preload("res://scripts/mobile.gd").ativo() else 5000
 	p.lifetime = 8.0
 	p.preprocess = 8.0
 	p.draw_pass_1 = m

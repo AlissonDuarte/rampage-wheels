@@ -16,7 +16,7 @@ static func circulo(pai: Node, pos: Vector3, raio: float, cor: Color) -> Node3D:
 	pai.add_child(no)
 	_preparar(no, cor, 1.15)
 	var particulas: GPUParticles3D = no.get_node("Particles")
-	particulas.amount = 24 if OS.has_feature("mobile") else 40
+	particulas.amount = 24 if preload("res://scripts/mobile.gd").ativo() else 40
 	particulas.visibility_range_end = 130.0
 	return no
 
@@ -33,7 +33,7 @@ static func esfera(pai: Node, raio: float, cor: Color) -> Node3D:
 	no.get_node("Orbit").mesh = _esfera(2.1, 8.0, 24, 12)
 	var lascas: GPUParticles3D = no.get_node("Shards")
 	lascas.draw_pass_1 = _esfera(0.2, 0.8, 6, 3)
-	lascas.amount = 6 if OS.has_feature("mobile") else 12
+	lascas.amount = 6 if preload("res://scripts/mobile.gd").ativo() else 12
 	lascas.visibility_range_end = 90.0
 	return no
 

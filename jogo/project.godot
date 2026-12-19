@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 [autoload]
 
 Diagnostico="*res://scripts/diagnostico.gd"
+Desempenho="*res://scripts/desempenho.gd"
 
 [audio]
 

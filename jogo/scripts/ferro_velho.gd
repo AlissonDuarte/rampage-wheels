@@ -159,7 +159,7 @@ static func _fumaca(a: Node3D, p: Vector2) -> void:
 	rampa.gradient = sobe
 	proc.color_ramp = rampa
 	var f := GPUParticles3D.new()
-	f.amount = 8 if OS.has_feature("mobile") else 18
+	f.amount = 8 if preload("res://scripts/mobile.gd").ativo() else 18
 	f.lifetime = 5.0
 	f.preprocess = 5.0
 	f.process_material = proc

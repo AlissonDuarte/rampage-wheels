@@ -133,7 +133,7 @@ func _icone(nome: String) -> Texture2D:
 
 func _margem() -> float:
 	var base := 48.0 if size.x / size.y > 1.95 else 18.0 # celular deitado: margem segura
-	var m := Tela.margens(self) if OS.has_feature("mobile") else Vector4.ZERO
+	var m := Tela.margens(self) if preload("res://scripts/mobile.gd").ativo() else Vector4.ZERO
 	return maxf(base, maxf(m.x, m.z)) # fora do entalhe do aparelho
 
 # ---------------------------------------------------------------- tela inicial

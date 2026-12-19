@@ -47,7 +47,7 @@ func plantar(nome: String, pos: Vector3, escala := 1.0, giro := -1.0) -> void:
 
 ## Cria um desenho por modelo e bloco; chamar depois de plantar tudo.
 func fechar() -> void:
-	var movel := OS.has_feature("mobile")
+	var movel := preload("res://scripts/mobile.gd").ativo()
 	for chave in _lotes:
 		var lista: Array = _lotes[chave]
 		var centro := Vector3.ZERO

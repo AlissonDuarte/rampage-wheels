@@ -4,7 +4,7 @@ extends GPUParticles3D
 const Chamas := preload("res://scripts/lanca_chamas.gd")
 
 func _init() -> void:
-	amount = 12 if OS.has_feature("mobile") else 26
+	amount = 12 if preload("res://scripts/mobile.gd").ativo() else 26
 	lifetime = 0.9
 	local_coords = false
 	emitting = false

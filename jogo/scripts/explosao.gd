@@ -146,7 +146,7 @@ func _particulas(quantas: int, vida: float, junto: float, brilha: bool, lado: fl
 	rampa.gradient = g
 	proc.color_ramp = rampa
 	var p := GPUParticles3D.new()
-	p.amount = int(quantas * (0.5 if OS.has_feature("mobile") else 1.0))
+	p.amount = int(quantas * (0.5 if preload("res://scripts/mobile.gd").ativo() else 1.0))
 	p.lifetime = vida
 	p.one_shot = true
 	p.explosiveness = junto

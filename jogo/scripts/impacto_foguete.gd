@@ -74,7 +74,7 @@ func _estilhacos(quantos: int, vida: float, medida: Vector3, mat: Material, vmin
 	proc.scale_min = 0.4
 	proc.scale_max = 1.2
 	var p := GPUParticles3D.new()
-	p.amount = int(quantos * (0.5 if OS.has_feature("mobile") else 1.0))
+	p.amount = int(quantos * (0.5 if preload("res://scripts/mobile.gd").ativo() else 1.0))
 	p.lifetime = vida
 	p.one_shot = true
 	p.explosiveness = 1.0

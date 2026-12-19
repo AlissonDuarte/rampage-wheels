@@ -40,7 +40,7 @@ func _ready() -> void:
 		var p := GPUParticles3D.new()
 		p.process_material = proc
 		p.draw_pass_1 = risco
-		p.amount = 14 if OS.has_feature("mobile") else 30
+		p.amount = 14 if preload("res://scripts/mobile.gd").ativo() else 30
 		p.lifetime = 0.4
 		p.one_shot = true
 		p.explosiveness = 0.92

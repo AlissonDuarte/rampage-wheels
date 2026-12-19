@@ -68,7 +68,7 @@ var jogador: Node3D
 ## true enquanto a camera do atirador esta ativa: o clarao e a fumaca do proprio tiro diminuem.
 var atirador_local := false
 ## Detalhe: 0 = PC, 1 = celular. Mude antes de add_child para testar o perfil do celular no PC.
-var perfil := 1 if OS.has_feature("mobile") else 0
+var perfil := 1 if preload("res://scripts/mobile.gd").ativo() else 0
 
 var _agora := 0.0
 var _rajada: MultiMesh

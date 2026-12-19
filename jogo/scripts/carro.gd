@@ -362,7 +362,7 @@ func _montar_escapes_e_pneus(dados: Dictionary) -> void:
 	var x_roda: float = BITOLA if dados.esteira else dados.raio_corpo * 0.92
 	for s in [-1.0, 1.0]:
 		var p := GPUParticles3D.new()
-		p.amount = 8 if OS.has_feature("mobile") else 16
+		p.amount = 8 if preload("res://scripts/mobile.gd").ativo() else 16
 		p.lifetime = 0.55
 		p.explosiveness = 0.05
 		p.visibility_range_end = 95.0

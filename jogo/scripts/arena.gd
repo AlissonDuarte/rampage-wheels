@@ -80,7 +80,7 @@ func _ready() -> void:
 	_limitar_visao(self)
 
 static func visao() -> float:
-	return VISAO_MOVEL if OS.has_feature("mobile") else VISAO
+	return VISAO_MOVEL if preload("res://scripts/mobile.gd").ativo() else VISAO
 
 ## Cada pedaco so e desenhado perto o bastante para aparecer; a troca acontece escondida na neblina.
 ## Pecas pequenas somem antes, e o que e enorme (terreno, pistas) fica por conta da camera.
@@ -391,7 +391,7 @@ func _cacto(pos: Vector3, s: float) -> void:
 
 ## Areas verdes densas: capim por todo lado, moitas, samambaias, palmeiras e arvores.
 func _verde() -> void:
-	var movel := OS.has_feature("mobile")
+	var movel := preload("res://scripts/mobile.gd").ativo()
 	var passo := 2.7 if movel else 1.85
 	var x := -285.0
 	while x < 40.0:
@@ -484,7 +484,7 @@ func _ponto_de_deserto(p: Vector2) -> bool:
 
 ## Deserto: moitas de plantas secas (uma grande cercada de miudas) e capim dourado solto.
 func _deserto() -> void:
-	var movel := OS.has_feature("mobile")
+	var movel := preload("res://scripts/mobile.gd").ativo()
 	var grupos: Array[Vector2] = []
 	var meta := 230 if movel else 430
 	for tentativa in 6000:
@@ -871,7 +871,7 @@ func imagem_mapa() -> Image:
 # ---------------------------------------------------------------- luz e ceu
 
 func _ambiente() -> void:
-	var movel := OS.has_feature("mobile")
+	var movel := preload("res://scripts/mobile.gd").ativo()
 	var ceu := ShaderMaterial.new()
 	ceu.shader = load("res://shaders/ceu.gdshader")
 	ceu.set_shader_parameter("panorama", load("res://texturas/ceu.hdr")) # amanhecer do pacote
