@@ -4,11 +4,13 @@
 extends Node
 
 const Poderes := preload("res://scripts/poderes.gd")
+const EfeitoColeta := preload("res://scripts/efeito_coleta.gd")
 
 const ESPERA := 25.0 # segundos (GDD) para a esfera voltar ao mesmo lugar
 const RAIO_EXTRA := 1.9 # folga entre o centro do carro e o centro da esfera, alem do raio dela
 
 var combate: Node3D
+var efeito_coleta: Node3D
 var esferas: Array = [] # {no, base, categoria, cor, raio, ativa, resta}
 var rng := RandomNumberGenerator.new()
 var coletas := 0
@@ -19,10 +21,24 @@ var _contato := {} # "carro:esfera" -> true (registra o ignorado so na entrada)
 
 func _ready() -> void:
 	rng.randomize()
+	efeito_coleta = EfeitoColeta.new()
+	add_child(efeito_coleta)
 	if combate == null or combate.arena == null or not combate.arena.has_method("esferas_de_poder"):
 		return
 	for e in combate.arena.esferas_de_poder():
 		esferas.append({"no": e.no, "base": e.base, "categoria": str(e.categoria), "cor": e.cor, "raio": float(e.raio), "ativa": true, "resta": 0.0})
+
+func _hud_aviso(metodo: String, cor: Color = Color.WHITE) -> void:
+	var cena := get_tree().current_scene
+	if cena == null:
+		return
+	for nome in ["Painel", "Controles"]:
+		var n := cena.find_child(nome, true, false)
+		if n and n.has_method(metodo):
+			if metodo == "animar_coleta":
+				n.call(metodo, cor)
+			else:
+				n.call(metodo)
 
 func ativas() -> int:
 	var n := 0
@@ -75,8 +91,11 @@ func _physics_process(delta: float) -> void:
 					_contato[chave] = true
 					ignorados += 1
 					ultimo_ignorado = {"carro": car, "esfera": no, "poder": pc.id, "categoria": orb.categoria}
-					if car == combate.carro and combate.get("poderes"):
-						combate.poderes.tocar("ignorada", car) # so o jogador ouve
+					var eh_bot: bool = car.get("piloto") != null
+					if efeito_coleta:
+						efeito_coleta.recusar(no, float(orb.raio), car, eh_bot)
+					if not eh_bot:
+						_hud_aviso("animar_recusa")
 					print("[esferas] %s ignorou a esfera %s: ja guarda %s" % [_nome(car), orb.categoria, str(pc.id)])
 				continue
 			var sorteado := Poderes.sortear(str(orb.categoria), rng)
@@ -87,8 +106,11 @@ func _physics_process(delta: float) -> void:
 			no.visible = false
 			coletas += 1
 			ultima_coleta = {"carro": car, "esfera": no, "poder": sorteado, "categoria": orb.categoria}
-			if combate.get("poderes"):
-				combate.poderes.tocar("coleta_" + str(orb.categoria), car)
+			var eh_bot_c: bool = car.get("piloto") != null
+			if efeito_coleta:
+				efeito_coleta.coletar(onde, float(orb.raio), str(orb.categoria), orb.cor, car, eh_bot_c)
+			if not eh_bot_c:
+				_hud_aviso("animar_coleta", orb.cor)
 			_esquecer(orb)
 			print("[esferas] %s coletou %s (%s)" % [_nome(car), sorteado, str(orb.categoria)])
 			break

@@ -160,7 +160,24 @@ func _eixo(mais: String, menos: String, v: float, zona: float, cheio: float) -> 
 	else:
 		Input.action_release(vai)
 
+var _t_coleta_poder := 99.0
+var _cor_coleta_poder := Color.WHITE
+var _t_recusa_poder := 99.0
+
+## Pulso no botao PODER ao coletar esfera (0.28 s).
+func animar_coleta(cor: Color) -> void:
+	_cor_coleta_poder = cor
+	_t_coleta_poder = 0.0
+	queue_redraw()
+
+## Tremida horizontal no botao PODER ao recusar esfera (0.26 s).
+func animar_recusa() -> void:
+	_t_recusa_poder = 0.0
+	queue_redraw()
+
 func _process(delta: float) -> void:
+	_t_coleta_poder += delta
+	_t_recusa_poder += delta
 	if not _dedos.values().has("direcao"):
 		_pino = Vector2.ZERO
 	_redesenho -= delta
@@ -207,6 +224,14 @@ func _botao(nome: String) -> void:
 	var tem_poder: bool = pc != null and not pc.vazio()
 	if nome == "poder" and tem_poder:
 		cor = Poderes.cor(str(pc.categoria()))
+	if nome == "poder" and _t_recusa_poder < 0.26:
+		var ur := _t_recusa_poder / 0.26
+		c.x += sin(ur * TAU * 2.0) * 5.0 * (1.0 - ur)
+	if nome == "poder" and _t_coleta_poder < 0.28:
+		var uc := _t_coleta_poder / 0.28
+		var esc := lerpf(1.0, 1.22, uc / 0.35) if uc < 0.35 else lerpf(1.22, 1.0, (uc - 0.35) / 0.65)
+		r *= esc
+		draw_arc(c, float(dado[0]) + 18.0 * uc, 0, TAU, 48, Color(_cor_coleta_poder.lightened(0.35), 0.9 * (1.0 - uc)), 3.0, true)
 	var apagado: bool = (nome == "nitro" and carro.nitro < 1.0) or (nome == "poder" and not tem_poder)
 	if apagado:
 		cor = cor.lerp(Color(0.5, 0.55, 0.62), 0.7)

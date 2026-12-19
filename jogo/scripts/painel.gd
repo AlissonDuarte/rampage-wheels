@@ -15,6 +15,9 @@ var rpm := 900.0
 var kmh := 0.0
 var _turbo := 0.0 # 0..1, intensidade do efeito
 var _tempo := 0.0
+var _t_coleta := 99.0
+var _cor_coleta := Color.WHITE
+var _t_recusa := 99.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -22,6 +25,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_tempo += delta
+	_t_coleta += delta
+	_t_recusa += delta
 	var plano := Vector2(carro.velocity.x, carro.velocity.z)
 	kmh = plano.length() * 3.6
 	marcha = carro.marcha
@@ -158,6 +163,17 @@ func retrato_poder() -> Dictionary:
 func _texto_esq(fonte: Font, base: Vector2, texto: String, tam: int, cor: Color) -> void:
 	draw_string(fonte, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 
+## Dispara pop elastico e anel no selo de poder ao coletar uma esfera.
+func animar_coleta(cor: Color) -> void:
+	_cor_coleta = cor
+	_t_coleta = 0.0
+	queue_redraw()
+
+## Dispara tremida horizontal curta quando uma esfera e recusada (ja ha poder guardado).
+func animar_recusa() -> void:
+	_t_recusa = 0.0
+	queue_redraw()
+
 ## Selo do poder guardado: cor da categoria + icone proprio + nome + estado/tempo restante.
 ## Sem poder, mostra o selo apagado com a dica de coleta.
 func _poder(fonte: Font) -> void:
@@ -168,9 +184,25 @@ func _poder(fonte: Font) -> void:
 	var tem: bool = str(t.id) != ""
 	var cor: Color = t.cor if tem else Color(0.55, 0.61, 0.70)
 	var toque := Tela.toque()
-	draw_style_box(_caixa(Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), Color(cor, 0.9 if tem else 0.35)), r)
+	var borda := Color(cor, 0.9 if tem else 0.35)
+	var larg_borda := 2.0
+	if _t_recusa < 0.26:
+		var ur := _t_recusa / 0.26
+		r.position.x += sin(ur * TAU * 2.0) * 5.0 * (1.0 - ur)
+		borda = Color(cor, 1.0)
+		larg_borda = 3.0
+	if _t_coleta < 0.36:
+		var uc := _t_coleta / 0.36
+		borda = _cor_coleta.lightened(0.45)
+		larg_borda = lerpf(3.5, 2.0, uc)
+	var caixa := _caixa(Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), borda)
+	caixa.set_border_width_all(roundi(larg_borda))
+	draw_style_box(caixa, r)
 	var raio := 21.0 if toque else 25.0
 	var bc := Vector2(r.position.x + (34.0 if toque else 38.0), r.position.y + r.size.y * 0.5)
+	if _t_coleta < 0.22:
+		var ua := _t_coleta / 0.22
+		draw_arc(bc, lerpf(raio, raio * 1.8, ua), 0, TAU, 36, Color(_cor_coleta.lightened(0.35), 0.85 * (1.0 - ua)), 2.5, true)
 	draw_circle(bc, raio, Poderes.FUNDO_ICONE if tem else Color(0.07, 0.09, 0.14, 0.85))
 	draw_arc(bc, raio, 0, TAU, 36, Color(cor, 0.95 if tem else 0.4), 2.5, true)
 	var x := bc.x + raio + (9.0 if toque else 12.0)
@@ -181,7 +213,10 @@ func _poder(fonte: Font) -> void:
 		return
 	var tam_nome := 18 if toque else 20
 	draw_string(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nome, Color.WHITE)
-	Poderes.desenhar_icone(self, str(t.id), bc, raio * 0.62, Color.WHITE)
+	var esc_icone := 1.0
+	if _t_coleta < 0.32:
+		esc_icone = lerpf(0.55, 1.32, _t_coleta / 0.12) if _t_coleta < 0.12 else lerpf(1.32, 1.0, (_t_coleta - 0.12) / 0.20)
+	Poderes.desenhar_icone(self, str(t.id), bc, raio * 0.62 * esc_icone, Color.WHITE)
 	var estado := "PRONTO"
 	if t.ativo:
 		estado = "ATIVO  %.1f s" % float(t.restante)

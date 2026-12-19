@@ -48,6 +48,9 @@ var _oculto_fumaca := false
 var _oculto_distancia := false
 var _ult_nivel := -1.0
 var _ult_visivel := -1.0
+var _t_pulso := 99.0
+var _dur_pulso := 0.18
+var _pulso_discreto := false
 
 func _ready() -> void:
 	name = "AuraPoder"
@@ -161,7 +164,20 @@ func _process(delta: float) -> void:
 
 	# Mantem o quad alinhado ao chao e ao yaw do carro, sem inclinar com o chassi.
 	global_rotation = Vector3(0.0, _carro.global_rotation.y, 0.0)
-	var tam := _comprimento * _escala
+	var esc_final := _escala
+	var niv_final := _nivel
+	if _t_pulso < _dur_pulso:
+		_t_pulso += delta
+		var u := clampf(_t_pulso / _dur_pulso, 0.0, 1.0)
+		if _pulso_discreto:
+			esc_final = maxf(esc_final, lerpf(1.52, ESCALA_GUARDADO, u))
+			niv_final = maxf(niv_final, lerpf(0.45, 0.0, u))
+		else:
+			var pico_t := 0.07 / _dur_pulso
+			var ep := lerpf(0.60, 1.72, u / pico_t) if u < pico_t else lerpf(1.72, ESCALA_GUARDADO, (u - pico_t) / (1.0 - pico_t))
+			esc_final = maxf(esc_final, ep) if u >= pico_t else ep
+			niv_final = maxf(niv_final, lerpf(0.85, 0.0, u))
+	var tam := _comprimento * esc_final
 	_quad.scale = Vector3(tam, 1.0, tam)
 
 	if _cor_aplicada != _cor_alvo:
@@ -177,12 +193,19 @@ func _process(delta: float) -> void:
 	else:
 		_pulso_tempo = 0.0
 
-	if absf(_nivel - _ult_nivel) > 0.004:
-		_ult_nivel = _nivel
-		_mat.set_shader_parameter("nivel", _nivel)
+	if absf(niv_final - _ult_nivel) > 0.004:
+		_ult_nivel = niv_final
+		_mat.set_shader_parameter("nivel", niv_final)
 	if absf(vis_final - _ult_visivel) > 0.004:
 		_ult_visivel = vis_final
 		_mat.set_shader_parameter("visivel", vis_final)
+
+## Pulso rapido quando o carro coleta uma esfera (discreto para bots).
+func pulso_coleta(discreto := false) -> void:
+	_pulso_discreto = discreto
+	_dur_pulso = 0.15 if discreto else 0.18
+	_t_pulso = 0.0
+	_visivel = 1.0
 
 # ---------------------------------------------------------------- consultas (testes)
 
