@@ -246,7 +246,7 @@ func _rodar() -> void:
 	await _seg(0.3)
 	ver(ef.iscas_de_outros(rival).size() >= 1 and ef.iscas_de_outros(carro).is_empty(), "Iscas: aparecem para os rivais, nao para o dono")
 	await _seg(12.5)
-	await _seg(4.2)
+	await _seg(4.5)
 	ver(ef.iscas.is_empty(), "as iscas somem sozinhas")
 
 	# ---- Sobrecarga
@@ -260,9 +260,24 @@ func _rodar() -> void:
 	ver(is_equal_approx(v0 - rival.vida, 14.0), "Sobrecarga: +40% de dano")
 	v0 = rival.vida
 	await _seg(5.0)
-	ver(rival.vida < v0, "Sobrecarga lanca granada sozinha")
+	ver(rival.vida < v0, "Sobrecarga lanca granada sozinha com alvo")
 	await _seg(16.0)
 	ver(carro.poder.vazio(), "Sobrecarga acaba em 20 s")
+	# Sem nenhum rival vivo/a frente, a Sobrecarga tambem lanca a granada a cada 4 s.
+	_base(200.0)
+	rival.receber(99999.0)
+	await _fis(3)
+	_usar("sobrecarga")
+	var lancou_sem_alvo := false
+	for i in roundi(4.5 * 60.0):
+		await _fis(1)
+		if not ef._granadas.is_empty():
+			lancou_sem_alvo = true
+			break
+	ver(lancou_sem_alvo, "Sobrecarga lanca granada a cada 4 s mesmo sem alvo")
+	await _seg(17.0)
+	rival._renascer()
+	rival.piloto.set_physics_process(false)
 
 	# ---- Bot usa o poder guardado
 	_base(15.0)

@@ -54,3 +54,35 @@ Phantom do menu = Interceptador interno, arma metralha, `calmo=true`; usa `motor
 - Refino em submix exclusivo, sem reforço de subgraves. Validar em iPhone, fones e mono; não houve escuta no aparelho.
 
 A proposta global anterior permanece como referência futura; esta iteração respeita a restrição por carro e plataforma acima.
+
+## Iscas de poder (19/12/2026)
+
+Dois one-shots procedurais próprios (CC0-1.0, WAV 44,1 kHz 16-bit mono), leves para `AudioStreamPlayer3D`, sem apagar nenhum arquivo existente:
+
+| Arquivo | Evento | Duração | Pico / RMS | Volume sugerido (Godot) | Pitch |
+|---|---|---:|---:|---:|---|
+| `sons/isca_pop.wav` | Spawn da isca (pop 0–0,25 s) | 100 ms | -6,00 / -16,70 dBFS | -12 dB (mobile: -15 dB) | `randf_range(0.95, 1.05)` (±5%) |
+| `sons/isca_estouro.wav` | Estouro aos 4,0 s ou destruição | 150 ms | -8,00 / -22,79 dBFS | -14 dB (mobile: -17 dB) | `randf_range(0.95, 1.05)` (±5%) |
+
+Notas de mixagem:
+- Encaminhar para o bus `Poderes` (ou `Efeitos` se `Poderes` ainda não existir).
+- Como as iscas podem sair a cada 1,6 s, os níveis sugeridos ficam discretos (-12 a -17 dB) e abaixo do motor local para não repetir o mascaramento no mobile.
+- `isca_pop.wav`: sino sintético suave subindo +5 semitons (A5 → D6). `isca_estouro.wav`: "pffft" descendente (920 → 210 Hz) com ruído filtrado.
+- Sem loop; descartar/reutilizar player se houver mais de 3 iscas simultâneas. Atenuação 3D sugerida: `unit_size` 8–10 m, `max_distance` 60 m.
+- Não ouvi os arquivos nem testei no iPhone real; validação por medição (duração, pico e RMS).
+
+## Coleta e recusa de esfera de poder (19/12/2026)
+
+Dois one-shots procedurais próprios (CC0-1.0, WAV 44,1 kHz 16-bit mono), sem apagar `poder_coleta_*.wav` nem `poder_ignorada.wav` existentes:
+
+| Arquivo | Evento | Duração | Pico / RMS | Volume sugerido (Godot) | Pitch |
+|---|---|---:|---:|---:|---|
+| `sons/esfera_coleta.wav` | Coleta de esfera de poder | 140 ms | -8,00 / -18,77 dBFS | -10 dB (mobile: -12 dB) | `1.0` (ou leve variação por cor, ±1 a ±2 semitons) |
+| `sons/esfera_recusa.wav` | Esfera ignorada (já há poder guardado) | 110 ms | -10,00 / -20,33 dBFS | -14 dB (mobile: -16 dB) | `randf_range(0.97, 1.03)` |
+
+Notas de mixagem:
+- Encaminhar para o bus `Poderes` (ou `UI` para a coleta do jogador local, se quiser garantir clareza sobre o motor).
+- Para bots, tocar apenas quando próximos (`max_distance` 45 m, volume -6 dB extra) ou manter só no jogador local.
+- `esfera_coleta.wav`: chime ascendente curto (E5 → B5). `esfera_recusa.wav`: pulso duplo descendente abafado (G4 → Eb4), discreto.
+- Os arquivos antigos `poder_coleta_{azul,dourado,roxo,verde,vermelho}.wav` e `poder_ignorada.wav` permanecem intactos caso prefira usá-los por cor.
+- Não ouvi os arquivos nem testei no iPhone real; validação por medição (duração, pico e RMS).

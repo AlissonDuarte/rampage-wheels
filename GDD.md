@@ -48,7 +48,7 @@ Coletadas ao encostar; somem e voltam em 25 s. Um poder por carro, sorteado da c
   - **Munição extra:** enche pentes e reserva. **Recarga rápida:** a recarga corre em dobro. **Tiro forte:** +40% de dano em tudo que acerta. **Granadas:** 3 arremessos em arco (mirados no rival à frente, se houver); 75 de dano no centro, caindo até 7,5 m.
   - **Reparo:** +40% da vida. **Escudo:** bolha verde absorve 80 de dano ou some em 15 s. **Nitro cheio.** **Reforço:** vida máxima +25% e a vida extra vem junto; volta ao normal ao morrer.
   - **Troca de lugar:** troca de posição com o rival mais próximo vivo (sem rival, o poder volta). **Baixa gravidade:** no ar, cai com 38% da gravidade por 10 s. **Iscas:** a cada 1,6 s solta uma esfera roxa (dura 4 s) que desvia a mira automática e mísseis dos rivais.
-  - **Sobrecarga:** por 20 s, munição cheia, recarga em dobro, +40% de dano e uma granada automática a cada 4 s em quem estiver à frente.
+  - **Sobrecarga:** por 20 s, munição cheia, recarga em dobro, +40% de dano e uma granada automática a cada 4 s (sempre, mesmo sem alvo à frente; sem alvo, sai em arco para a frente).
 - Bots usam o poder sozinhos 1,5 a 4 s depois de coletar, quando faz sentido (rival perto, vida baixa etc.); desligue com `BOTS_USAM` em `efeitos_poder.gd`. Cada poder tem som próprio ao ser usado, a coleta tem um som por cor, a esfera ignorada e o escudo (absorvendo e quebrando) também (`arte/sons_poderes.py`; o do jogador sai mais alto que o dos rivais). Ainda faltam visuais próprios de cada poder.
 
 ## Arena e identidade

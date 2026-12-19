@@ -435,12 +435,8 @@ func _sobrecarga_passo(car: Node3D, delta: float) -> void:
 	_auto_granada[car] = _auto_granada.get(car, SOBRECARGA_GRANADA) - delta
 	if _auto_granada[car] > 0.0:
 		return
-	var alvo: Node3D = combate.alvo_para(car.centro(), -car.global_basis.z, 40.0, 100.0, car)
-	if alvo:
-		_auto_granada[car] = SOBRECARGA_GRANADA
-		_lancar_granada(car)
-	else:
-		_auto_granada[car] = 0.5
+	_auto_granada[car] = SOBRECARGA_GRANADA
+	_lancar_granada(car) # sempre lanca (sem alvo, sai em arco para a frente do carro)
 
 # ---------------------------------------------------------------- bots
 
