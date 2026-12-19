@@ -37,6 +37,33 @@ var _iscando := {} # carro -> segundos ate a proxima isca
 var _auto_granada := {} # carro -> segundos ate a proxima granada (sobrecarga)
 var _granadas: Array = []
 var _espera_bot := {}
+var _sons := {} # nome -> AudioStream
+var _ultimo_som := {} # nome -> instante (nao empilha o mesmo som)
+
+# ---------------------------------------------------------------- som
+
+const VOLUME_PROPRIO := -5.0 # dB: abaixo dos tiros e do alarme de pane, para nao cobrir a partida
+const VOLUME_RIVAL := -9.0
+
+## Toca um som de poder (poder_<nome>.wav) no ponto do carro; o do proprio jogador e mais alto que o dos outros.
+func tocar(nome: String, quem: Node3D, espera_minima := 0.0) -> void:
+	var agora := Time.get_ticks_msec() * 0.001
+	if espera_minima > 0.0 and agora - _ultimo_som.get(nome, -9.0) < espera_minima:
+		return
+	_ultimo_som[nome] = agora
+	if not _sons.has(nome):
+		_sons[nome] = load("res://sons/poder_%s.wav" % nome)
+	var v := AudioStreamPlayer3D.new()
+	v.stream = _sons[nome]
+	v.volume_db = VOLUME_PROPRIO if quem == combate.carro else VOLUME_RIVAL
+	v.unit_size = 10.0
+	v.max_distance = 90.0
+	v.max_db = 3.0
+	v.bus = &"Mundo" if AudioServer.get_bus_index("Mundo") >= 0 else &"Master"
+	v.finished.connect(v.queue_free)
+	combate.add_child(v)
+	v.global_position = quem.global_position
+	v.play()
 
 # ---------------------------------------------------------------- consultas
 
@@ -71,6 +98,9 @@ func ajustar_dano(alvo: Node3D, dano: float, autor: Node3D) -> float:
 		if _escudo[alvo] <= 0.001:
 			q.ultimo_motivo = "quebrou"
 			q.limpar()
+			tocar("escudo_quebra", alvo)
+		elif absorve > 0.0:
+			tocar("escudo_absorve", alvo, 0.12)
 	return dano
 
 ## Isca mais proxima de "de" que o carro "dono" tenha soltado (para desviar misseis).
@@ -160,7 +190,7 @@ func _apagar(car: Node3D) -> void:
 # ---------------------------------------------------------------- uso
 
 func _ao_usar(car: Node3D, id: String) -> void:
-	combate.som.tocar("pronta", car.global_position)
+	tocar(id, car)
 	match id:
 		"turbo":
 			car.acelerar_turbo()

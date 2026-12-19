@@ -75,6 +75,8 @@ func _physics_process(delta: float) -> void:
 					_contato[chave] = true
 					ignorados += 1
 					ultimo_ignorado = {"carro": car, "esfera": no, "poder": pc.id, "categoria": orb.categoria}
+					if car == combate.carro and combate.get("poderes"):
+						combate.poderes.tocar("ignorada", car) # so o jogador ouve
 					print("[esferas] %s ignorou a esfera %s: ja guarda %s" % [_nome(car), orb.categoria, str(pc.id)])
 				continue
 			var sorteado := Poderes.sortear(str(orb.categoria), rng)
@@ -85,6 +87,8 @@ func _physics_process(delta: float) -> void:
 			no.visible = false
 			coletas += 1
 			ultima_coleta = {"carro": car, "esfera": no, "poder": sorteado, "categoria": orb.categoria}
+			if combate.get("poderes"):
+				combate.poderes.tocar("coleta_" + str(orb.categoria), car)
 			_esquecer(orb)
 			print("[esferas] %s coletou %s (%s)" % [_nome(car), sorteado, str(orb.categoria)])
 			break

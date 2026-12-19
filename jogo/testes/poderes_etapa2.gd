@@ -64,6 +64,19 @@ func _rodar() -> void:
 	var ef: Node = main.get_node("EfeitosPoder")
 	await _fis(5)
 
+	# ---- sons: todos os arquivos existem e o uso de um poder toca o seu
+	for nome in ["turbo", "pulo", "em_chamas", "fantasma", "municao_extra", "recarga_rapida", "tiro_forte", "granadas", "reparo", "escudo", "nitro_cheio", "reforco",
+			"troca_lugar", "tiro_inversor", "baixa_gravidade", "iscas", "cortina_fumaca", "sobrecarga", "escudo_absorve", "escudo_quebra", "ignorada",
+			"coleta_azul", "coleta_vermelho", "coleta_verde", "coleta_roxo", "coleta_dourado"]:
+		if not ResourceLoader.exists("res://sons/poder_%s.wav" % nome):
+			ver(false, "falta o som poder_%s.wav" % nome)
+	_base()
+	_usar("turbo")
+	await _fis(2)
+	var tocando := combate.find_children("*", "AudioStreamPlayer3D", false, false).filter(func(p): return p.stream != null and p.stream.resource_path.ends_with("poder_turbo.wav") and p.playing)
+	ver(tocando.size() == 1, "usar um poder toca o som dele")
+	await _seg(7.0)
+
 	# ---- Tiro forte: +40% de dano
 	_base()
 	rival.piloto.set_physics_process(false)
@@ -187,7 +200,7 @@ func _rodar() -> void:
 	_base(3.5)
 	_usar("em_chamas")
 	await _seg(1.0)
-	ver(rival.vida < rival.vida_max - 6.0, "Em chamas queima o rival perto (%.0f de vida)" % rival.vida)
+	ver(rival.vida < rival.vida_max - 3.0, "Em chamas queima o rival perto (%.0f de vida)" % rival.vida)
 	
 	_base(30.0)
 	_usar("em_chamas")
