@@ -2,6 +2,7 @@
 extends Node3D
 
 signal atingido(autor: Node3D, dano: float) # o carro do jogador levou dano de alguem
+signal abatido(autor: Node3D, vitima: Node3D, arma: String) # alguem destruiu um carro (arma: missil, espingarda, metralha, chama, batida, dentes, granada)
 const Explosao := preload("res://scripts/explosao.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
@@ -152,7 +153,7 @@ func tiro_inversor(autor: Node3D, alvo: Node3D) -> void:
 	if poder and poder.consumir_armado("tiro_inversor"):
 		alvo.inverter_controles(float(Poderes.PODERES["tiro_inversor"].inverte))
 
-func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -> float:
+func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO, arma := "") -> float:
 	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
 		return 0.0 # sem fogo amigo entre os carros de treino
 	if poderes:
@@ -161,6 +162,8 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO) -
 			return 0.0
 	var real := minf(dano, alvo.vida)
 	alvo.receber(real)
+	if alvo.morto and real > 0.0:
+		abatido.emit(autor, alvo, arma)
 	metricas.dano(autor, alvo, real)
 	if alvo == carro and real > 0.0:
 		atingido.emit(autor, real)
@@ -186,11 +189,11 @@ func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Ve
 		var quem: Node3D = par_mordida[0]
 		var vitima: Node3D = par_mordida[1]
 		if quem.get("modelo") != null and quem.MODELOS[quem.modelo].get("dentes", false) and dentada(quem, vitima, velocidade, par_mordida[2], ponto):
-			metricas.batida(quem, causar(vitima, velocidade * DENTES_DANO, quem))
-			metricas.batida(vitima, causar(quem, velocidade * DENTES_TROCO * (lado if quem == autor else 1.0), vitima))
+			metricas.batida(quem, causar(vitima, velocidade * DENTES_DANO, quem, NITRO_POR_DANO, "dentes"))
+			metricas.batida(vitima, causar(quem, velocidade * DENTES_TROCO * (lado if quem == autor else 1.0), vitima, NITRO_POR_DANO, "dentes"))
 			return
-	metricas.batida(autor, causar(alvo, velocidade * 1.4, autor))
-	metricas.batida(alvo, causar(autor, velocidade * 0.5 * lado, alvo))
+	metricas.batida(autor, causar(alvo, velocidade * 1.4, autor, NITRO_POR_DANO, "batida"))
+	metricas.batida(alvo, causar(autor, velocidade * 0.5 * lado, alvo, NITRO_POR_DANO, "batida"))
 
 ## Bico com dentes: crava e faz o alvo rodopiar. De lado ele da de uma volta e meia a duas no proprio
 ## eixo, quase sem sair do lugar (senao fugiria do fogo, que e curto); de frente ou por tras, so rebola.
@@ -250,7 +253,7 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 		if bate and bate.collider != alvo and not inimigos.has(bate.collider):
 			continue
 		var blindagem: float = alvo.MODELOS[alvo.modelo].get("contra_fogo", 1.0) if alvo.get("modelo") != null else 1.0
-		causar(alvo, dano_a("chama", dano, perto) * blindagem, autor, NITRO_POR_FOGO)
+		causar(alvo, dano_a("chama", dano, perto) * blindagem, autor, NITRO_POR_FOGO, "chama")
 		tiro_inversor(autor, alvo)
 		_arder(alvo)
 		acertou = true
@@ -320,7 +323,7 @@ func _physics_process(delta: float) -> void:
 			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, superficie, quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
 				metricas.acerto(t.autor)
-				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor)
+				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor, NITRO_POR_DANO, t.tipo)
 				tiro_inversor(t.autor, quem)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:

@@ -343,7 +343,7 @@ func _em_chamas(car: Node3D, delta: float) -> void:
 		if d.length() > CHAMAS_RAIO:
 			continue
 		var blindagem: float = a.MODELOS[a.modelo].get("contra_fogo", 1.0) if a.get("modelo") != null and a.get("MODELOS") != null else 1.0
-		combate.causar(a, CHAMAS_DANO * 0.2 * blindagem, car, combate.NITRO_POR_FOGO)
+		combate.causar(a, CHAMAS_DANO * 0.2 * blindagem, car, combate.NITRO_POR_FOGO, "chama")
 		combate._arder(a)
 		if a.has_method("derrapar"):
 			var fora := Vector3(d.x, 0, d.z).normalized()
@@ -427,7 +427,7 @@ func _explodir_granada(pos: Vector3, autor: Node3D) -> void:
 		var d: float = a.centro().distance_to(pos)
 		if d > GRANADA_RAIO:
 			continue
-		combate.causar(a, maxf(GRANADA_DANO * (1.0 - d / GRANADA_RAIO), 12.0), autor)
+		combate.causar(a, maxf(GRANADA_DANO * (1.0 - d / GRANADA_RAIO), 12.0), autor, combate.NITRO_POR_DANO, "granada")
 
 # ---------------------------------------------------------------- sobrecarga
 

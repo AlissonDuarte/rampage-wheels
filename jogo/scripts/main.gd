@@ -16,6 +16,7 @@ const ControlesToque := preload("res://scripts/controles_toque.gd")
 const Tela := preload("res://scripts/tela.gd")
 const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
+const KillFeed := preload("res://scripts/kill_feed.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -118,6 +119,12 @@ func _interface() -> void:
 	minimapa.carro = carro
 	minimapa.combate = combate
 	tela.add_child(minimapa)
+	var feed := KillFeed.new()
+	feed.name = "KillFeed"
+	feed.carro = carro
+	feed.combate = combate
+	combate.abatido.connect(feed.abatido)
+	tela.add_child(feed)
 	var controles: Control = ControlesToque.new() if Tela.toque() else Controles.new()
 	controles.name = "Controles"
 	controles.mira = mira
