@@ -8,6 +8,9 @@ const Tela := preload("res://scripts/tela.gd")
 const MOLDURA := preload("res://hud/aviso_moldura.png")
 const CAVEIRA := preload("res://hud/aviso_caveira.png")
 const PLACA := preload("res://hud/seq_moldura.png")
+## Retrato de cada carro (indice = carro.modelo): as miniaturas da garagem, recortadas em circulo.
+const RETRATOS := [preload("res://menu/carro.png"), preload("res://menu/tanque.png"),
+	preload("res://menu/interceptador.png"), preload("res://menu/razor.png")]
 
 const MAXIMO := 3
 const DURA := 4.5 # s na tela
@@ -48,6 +51,10 @@ func _nome(no: Node) -> String:
 		return str(n).to_upper()
 	return "BOT %d" % (combate.inimigos.find(no) + 1)
 
+func _modelo(no: Node) -> int:
+	var m: Variant = no.get("modelo")
+	return int(m) if m != null else -1
+
 func _inicial(no: Node) -> String:
 	if no == carro:
 		return "V"
@@ -77,7 +84,7 @@ func abatido(assassino: Node3D, vitima: Node3D, arma: String) -> void:
 		lado = "meu"
 	elif vitima == carro:
 		lado = "morri"
-	entradas.push_front({"assassino": _nome(assassino), "vitima": _nome(vitima), "ini_a": _inicial(assassino), "ini_v": _inicial(vitima),
+	entradas.push_front({"assassino": _nome(assassino), "vitima": _nome(vitima), "ini_a": _inicial(assassino), "ini_v": _inicial(vitima), "mod_a": _modelo(assassino), "mod_v": _modelo(vitima),
 		"arma": arma, "lado": lado, "tag": frase(n), "idade": 0.0})
 	while entradas.size() > MAXIMO:
 		entradas.pop_back()
@@ -187,8 +194,8 @@ func _linha(fonte: Font, e: Dictionary, dir: float, y: float, h: float) -> void:
 		draw_polyline(placa + PackedVector2Array([placa[0]]), Color(0.03, 0.05, 0.1, alfa), 2.2, true)
 		draw_line(placa[0] + Vector2(4, 2), placa[1] - Vector2(2, -2), Color(1, 1, 1, 0.38 * alfa), 1.6, true) # brilho de cima
 	# retratos
-	_retrato(ca, h * 0.5, AZUL_A, e.ini_a, alfa, fonte)
-	_retrato(cv, h * 0.5, VERMELHO_A, e.ini_v, alfa, fonte)
+	_retrato(ca, h * 0.5, AZUL_A, e.ini_a, alfa, fonte, e.mod_a)
+	_retrato(cv, h * 0.5, VERMELHO_A, e.ini_v, alfa, fonte, e.mod_v)
 	# nomes
 	var base := y + h * 0.5 + tam * 0.36
 	_texto_borda(fonte, Vector2(xa + 14.0, base), e.assassino, tam, Color(1, 1, 1, alfa), alfa)
@@ -206,14 +213,29 @@ func _linha(fonte: Font, e: Dictionary, dir: float, y: float, h: float) -> void:
 		draw_style_box(_caixa(Color(0.3, 0.17, 0.02, 0.92 * alfa), Color(OURO, alfa), 8), tr)
 		draw_string(fonte, Vector2(tr.position.x + 8.0, tr.position.y + 16.0), e.tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tt, Color(1.0, 0.88, 0.45, alfa))
 
-func _retrato(c: Vector2, r: float, cor: Color, ini: String, alfa: float, fonte: Font) -> void:
+func _retrato(c: Vector2, r: float, cor: Color, ini: String, alfa: float, fonte: Font, modelo := -1) -> void:
 	draw_circle(c, r + 2.0, Color(0.02, 0.03, 0.06, alfa))
 	draw_circle(c, r, Color(cor, alfa))
 	draw_circle(c, r - 3.0, Color(0.09, 0.13, 0.22, alfa))
 	draw_circle(c + Vector2(0, -r * 0.35), r * 0.6, Color(cor.r, cor.g, cor.b, 0.18 * alfa))
+	if modelo >= 0 and modelo < RETRATOS.size():
+		_foto_carro(c, r - 3.0, modelo, alfa)
+		return
 	var t := int(r * 1.15)
 	var l := fonte.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
 	_texto_borda(fonte, c + Vector2(-l * 0.5, t * 0.36), ini, t, Color(1, 1, 1, alfa), alfa)
+
+## Miniatura do carro dentro de um circulo de raio r (poligono com UV).
+func _foto_carro(c: Vector2, r: float, modelo: int, alfa: float) -> void:
+	var tex: Texture2D = RETRATOS[modelo]
+	var ux := 0.5 * minf(tex.get_height() / float(tex.get_width()), 1.0) * 0.98
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for k in 24:
+		var a := TAU * k / 24.0
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+		uvs.append(Vector2(0.5 + cos(a) * ux, 0.5 + sin(a) * 0.49))
+	draw_colored_polygon(pts, Color(1, 1, 1, alfa), uvs, tex)
 
 func _texto_borda(fonte: Font, base: Vector2, texto: String, tam: int, cor: Color, alfa: float) -> void:
 	draw_string_outline(fonte, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, maxi(tam / 5, 3), Color(0.02, 0.03, 0.07, 0.95 * alfa))
@@ -273,10 +295,10 @@ func _aviso(fonte: Font, toque: bool) -> void:
 	draw_set_transform(Vector2(size.x * 0.5, topo + 460.0 * k - 6.0 * k + 120.0 * k2), 0.0, Vector2.ONE * k2 * _pop(atraso))
 	var o2 := Vector2(600.0, 120.0)
 	draw_texture_rect(PLACA, Rect2(-o2, Vector2(1200, 240)), false, cm)
-	var nome := str(aviso.n)
-	var fn := 92
-	var ln := fonte.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, fn).x
-	_texto_ouro(fonte, Vector2(296.0 - ln * 0.5, 120.0 + fn * 0.34) - o2, nome, fn, alfa)
+	var mod: int = _modelo(carro)
+	if mod >= 0 and mod < RETRATOS.size():
+		draw_circle(Vector2(296.0, 120.0) - o2, 54.0, Color(0.12, 0.2, 0.36, alfa))
+		_foto_carro(Vector2(296.0, 120.0) - o2, 54.0, mod, alfa)
 	var txt := "SEQUÊNCIA x%d!" % aviso.n
 	var ft := 74
 	var lt := fonte.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, ft).x
