@@ -29,6 +29,8 @@ var iscas: Array = []
 var _vistos := {} # carro -> ativacoes ja tratadas
 var _escudo := {} # carro -> dano que o escudo ainda absorve
 var _bolha := {} # carro -> malha do escudo
+var _flash := {} # carro -> brilho do ultimo golpe absorvido (decai)
+const ESCUDO_SH := preload("res://shaders/escudo_casco.gdshader")
 var _reforco := {} # carro -> {base, modelo}
 var _fantasma := {} # carro -> true
 var _relogio_fantasma := 0.0
@@ -101,6 +103,7 @@ func ajustar_dano(alvo: Node3D, dano: float, autor: Node3D) -> float:
 			tocar("escudo_quebra", alvo)
 		elif absorve > 0.0:
 			tocar("escudo_absorve", alvo, 0.12)
+			_flash[alvo] = 1.0
 	return dano
 
 ## Isca mais proxima de "de" que o carro "dono" tenha soltado (para desviar misseis).
@@ -166,6 +169,8 @@ func _carro(car: Node3D, delta: float) -> void:
 		car._cadencia = maxf(car._cadencia, 0.1) # sem atirar
 	if fantasma_agora != _fantasma.has(car):
 		_fantasma_mudou(car, fantasma_agora)
+	if _flash.has(car):
+		_flash[car] = maxf(_flash[car] - delta * 3.0, 0.0)
 	# escudo: a bolha acompanha enquanto o poder estiver ativo
 	if p.ativo_id("escudo"):
 		_bolha_mostrar(car)
@@ -305,22 +310,27 @@ func _bolha_mostrar(car: Node3D) -> void:
 	if bolha == null:
 		bolha = MeshInstance3D.new()
 		var esfera := SphereMesh.new()
-		var raio: float = car.MODELOS[car.modelo].raio_corpo * 1.35
-		esfera.radius = raio
-		esfera.height = raio * 2.0
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.albedo_color = Color(0.24, 0.88, 0.48, 0.28)
+		esfera.radius = 1.0
+		esfera.height = 2.0
+		esfera.radial_segments = 32
+		esfera.rings = 16
+		var info: Dictionary = car.MODELOS[car.modelo]
+		var r: float = info.raio_corpo
+		# elipsoide que cobre o carro inteiro: mais larga que o corpo e quase do comprimento todo
+		var tam := Vector3(r * 1.6, r * 1.35, float(info.comprimento) * 0.62)
+		var m := ShaderMaterial.new()
+		m.shader = ESCUDO_SH
+		m.set_shader_parameter("escala", tam)
 		esfera.material = m
 		bolha.mesh = esfera
+		bolha.scale = tam
 		bolha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bolha.position = Vector3(0, car.MODELOS[car.modelo].raio_corpo, 0)
+		bolha.position = Vector3(0, r * 0.95, 0)
 		car.add_child(bolha)
 		_bolha[car] = bolha
-	var m2: StandardMaterial3D = bolha.mesh.material
-	m2.albedo_color.a = lerpf(0.08, 0.3, clampf(restante / cheio, 0.0, 1.0))
+	var m2: ShaderMaterial = bolha.mesh.material
+	m2.set_shader_parameter("forca", clampf(restante / cheio, 0.0, 1.0))
+	m2.set_shader_parameter("impacto", _flash.get(car, 0.0))
 
 func _bolha_tirar(car: Node3D) -> void:
 	var b: Node = _bolha.get(car)
