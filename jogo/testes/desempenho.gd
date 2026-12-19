@@ -42,5 +42,28 @@ func _rodar() -> void:
 	ver(FileAccess.file_exists(D.RELATORIO) and FileAccess.file_exists(D.ARQUIVO), "relatorios TXT/JSONL acessiveis")
 	d.manual = "poderes"
 	ver(d.situacao_atual() == "poderes", "marcador manual independente da cena")
+	var antes: bool = d._painel.visible
+	# O relogio real precisa ter ao menos 0.95 s antes de simular o inicio no passado.
+	while Time.get_ticks_usec() < 1100000:
+		await process_frame
+	for i in 3:
+		var e := InputEventScreenTouch.new()
+		e.index = i
+		e.position = Vector2(100 + i * 30, 300)
+		e.pressed = true
+		d._input(e)
+	d._gesto_us = Time.get_ticks_usec() - 950000
+	d._process(0.95)
+	ver(d._painel.visible != antes, "tres dedos parados abrem ou fecham overlay")
+	for i in 3:
+		var e := InputEventScreenTouch.new()
+		e.index = i
+		e.pressed = false
+		d._input(e)
+	ver(d._dedos.is_empty() and d._gesto_us == 0, "soltar limpa gesto")
+	d._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	ver(d._suspenso and d._amostras.is_empty(), "suspender fecha janela")
+	d._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	ver(not d._suspenso and Time.get_ticks_usec() - d._ultimo_us < 100000, "retomar nao inclui tempo em segundo plano")
 	print("FIM falhas=", falhas)
 	quit(falhas)

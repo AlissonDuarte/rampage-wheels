@@ -1,0 +1,16 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+ok FPS medio ponderado pelo tempo real
+ok pior frame e cauda 1% incluem engasgo
+ok janela vazia sem divisao por zero
+ok telemetria habilitada com --metricas em release/debug
+ok censo inclui GPU particles, audio 2D e luz com sombra
+ok remove emissores sem referencia morta
+ok amostra frames reais
+ok relatorios TXT/JSONL acessiveis
+ok marcador manual independente da cena
+ok tres dedos parados abrem ou fecham overlay
+ok soltar limpa gesto
+ok suspender fecha janela
+ok retomar nao inclui tempo em segundo plano
+FIM falhas=0

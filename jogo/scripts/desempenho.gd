@@ -133,6 +133,11 @@ func _process(_delta: float) -> void:
 		_painel.visible = not _painel.visible
 		_gesto_cancelado = true
 	var cena := get_tree().current_scene.scene_file_path if get_tree().current_scene else "carregando"
+	if cena != _cena:
+		_gravar({"tipo": "troca_cena", "destino": cena, "intervalo_ms": (agora - _ultimo_us) / 1000.0})
+		# Carregamento sincrono nao deve contaminar o primeiro trecho "parado".
+		_ultimo_us = agora
+		_chave = "" # força classificacao imediata: registra a troca uma unica vez
 	# Classificacao/censo uma vez por segundo, nunca busca a arvore a cada frame.
 	if agora - _censo_us >= 1000000 or _chave == "":
 		var sit := situacao_atual()
@@ -144,7 +149,7 @@ func _process(_delta: float) -> void:
 		_contagem = contar()
 		_censo_us = agora
 		_atualizar_texto()
-	if _ultimo_us > 0 and _amostras.size() < MAX_AMOSTRAS:
+	if _ultimo_us > 0 and agora > _ultimo_us and _amostras.size() < MAX_AMOSTRAS:
 		_amostras.append((agora - _ultimo_us) / 1000.0)
 	_ultimo_us = agora
 	if _inicio_us == 0:
@@ -177,6 +182,15 @@ func fechar_janela() -> Dictionary:
 
 func _gravar(d: Dictionary) -> void:
 	if _arquivo:
+		if _arquivo.get_position() > 2000000:
+			_arquivo.close()
+			if FileAccess.file_exists(ARQUIVO + ".anterior"):
+				DirAccess.remove_absolute(ARQUIVO + ".anterior")
+			DirAccess.rename_absolute(ARQUIVO, ARQUIVO + ".anterior")
+			_arquivo = FileAccess.open(ARQUIVO, FileAccess.WRITE)
+			if _arquivo == null:
+				return
+			_arquivo.store_line(JSON.stringify(_meta))
 		_arquivo.store_line(JSON.stringify(d))
 		_arquivo.flush()
 
