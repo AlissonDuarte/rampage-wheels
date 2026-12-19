@@ -1,0 +1,130 @@
+﻿[
+    {
+        "teste":  "desempenho",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  9,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "qualidade_mobile",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  13,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "mixagem",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  23,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "poderes",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  111,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "poderes_efeitos",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  25,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "poderes_icones",
+        "exit":  -1,
+        "resultado":  "TIMEOUT",
+        "verificacoes":  0
+    },
+    {
+        "teste":  "bots",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  9,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "toque",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  28,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "fisica",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  37,
+        "avisos_saida":  true,
+        "fim":  {
+
+                }
+    },
+    {
+        "teste":  "mira",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  13,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "colisoes",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  6,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "razor",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  23,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "menu",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  12,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "minimapa",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  6,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "alarme",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  13,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "dano",
+        "exit":  null,
+        "resultado":  "falhou",
+        "verificacoes":  14,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    }
+]

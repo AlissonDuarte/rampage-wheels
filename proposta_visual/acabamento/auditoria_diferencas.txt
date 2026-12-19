@@ -1,0 +1,27 @@
+﻿===== tanque
+  nos=19  nos_com_diferenca=0  tris 39232 -> 39232  surfs 68 -> 68  mats 5 -> 5
+  MAT Mat_Metal_Gunmetal       emissivo false->false | metal 0.850->0.860 rough 0.450->0.380
+  MAT Mat_Armor_Blue           emissivo false->false | metal 0.450->0.120 rough 0.420->0.430
+  MAT Mat_Metal_Steel          emissivo false->false | metal 0.900->0.900 rough 0.350->0.290
+  MAT Mat_Accent_Dark          emissivo false->false | metal 0.200->0.780 rough 0.600->0.440
+  MAT Mat_Rubber_Tire          emissivo false->false | metal 0.000->0.000 rough 0.880->0.900
+===== interceptador
+  nos=9  nos_com_diferenca=0  tris 31516 -> 31516  surfs 35 -> 35  mats 7 -> 7
+  MAT Mat_Metal_Gunmetal       emissivo false->false | metal 0.850->0.860 rough 0.450->0.380
+  MAT Mat_Armor_Orange         emissivo false->false | metal 0.400->0.120 rough 0.420->0.420
+  MAT Mat_Accent_Dark          emissivo false->false | metal 0.200->0.780 rough 0.600->0.440
+  MAT Mat_Glass_Dark           emissivo false->false | metal 0.650->0.000 rough 0.120->0.100
+  MAT Mat_Metal_Steel          emissivo false->false | metal 0.900->0.900 rough 0.350->0.290
+  MAT Mat_Rubber_Tire          emissivo false->false | metal 0.000->0.000 rough 0.880->0.900
+===== razor
+  nos=9  nos_com_diferenca=0  tris 57972 -> 57972  surfs 47 -> 47  mats 13 -> 13
+  MAT Mat_Iron_Dark            emissivo false->false | metal 0.750->0.840 rough 0.480->0.400
+  MAT Mat_Armor_Silver         emissivo false->false | metal 0.950->0.240 rough 0.250->0.360
+  MAT Mat_Armor_Silver_Dark    emissivo false->false | metal 0.920->0.320 rough 0.320->0.380
+  MAT Mat_Glass_Dark           emissivo false->false | metal 0.650->0.000 rough 0.100->0.100
+  MAT Mat_Metal_Steel          emissivo false->false | metal 0.900->0.900 rough 0.350->0.290
+  MAT Mat_Burnt_Copper         emissivo false->false | metal 0.850->0.850 rough 0.350->0.350
+  MAT Mat_Tooth_Steel          emissivo false->false | metal 0.850->0.880 rough 0.200->0.220
+  MAT Mat_Bone                 emissivo false->false | metal 0.000->0.000 rough 0.620->0.620
+  MAT Mat_Rubber_Tire          emissivo false->false | metal 0.000->0.000 rough 0.880->0.900
+  MAT Mat_Fuel_Red             emissivo false->false | metal 0.350->0.120 rough 0.380->0.380

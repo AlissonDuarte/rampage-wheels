@@ -1,0 +1,34 @@
+﻿[
+    {
+        "teste":  "desempenho",
+        "exit":  1,
+        "resultado":  "falhou",
+        "verificacoes":  12,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=1\r"
+    },
+    {
+        "teste":  "mixagem",
+        "exit":  0,
+        "resultado":  "falhou",
+        "verificacoes":  31,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "toque",
+        "exit":  0,
+        "resultado":  "falhou",
+        "verificacoes":  28,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "bots",
+        "exit":  0,
+        "resultado":  "falhou",
+        "verificacoes":  9,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    }
+]

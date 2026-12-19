@@ -1,0 +1,84 @@
+﻿[
+    {
+        "teste":  "poderes",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  111,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "poderes_efeitos",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  25,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "fisica",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  37,
+        "avisos_saida":  true,
+        "fim":  {
+
+                }
+    },
+    {
+        "teste":  "mira",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  13,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "colisoes",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  6,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "razor",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  23,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "menu",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  12,
+        "avisos_saida":  false,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "minimapa",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  6,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "alarme",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  13,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    },
+    {
+        "teste":  "dano",
+        "exit":  0,
+        "resultado":  "passou",
+        "verificacoes":  14,
+        "avisos_saida":  true,
+        "fim":  "FIM falhas=0\r"
+    }
+]

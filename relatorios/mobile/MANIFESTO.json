@@ -1,0 +1,31 @@
+{
+  "branch": "master",
+  "head": "9f5f4581d806fa876d4cf3d55d68703b833bc1fb",
+  "push_realizado": false,
+  "commits": [
+    {
+      "hash": "e67388c713afbeb13b63bfb58f1bf2b9ab26cdef",
+      "titulo": "Registra desempenho mobile por cena e situacao e reproduz carga no PC"
+    },
+    {
+      "hash": "7c77374a7228ba0a04faa7c5afa4e7e3dfe22764",
+      "titulo": "Reduz custo mobile de sombras, render e efeitos decorativos"
+    },
+    {
+      "hash": "b5bead9a32f799e165937846c249a5169f3ff477",
+      "titulo": "Libera toques interrompidos e impede comandos atras de popups"
+    },
+    {
+      "hash": "cf31e0afde5eb68d8681bf803b7f288a839c5858",
+      "titulo": "Separa carregamento de cena e limita logs de desempenho em sessoes longas"
+    },
+    {
+      "hash": "9f5f4581d806fa876d4cf3d55d68703b833bc1fb",
+      "titulo": "Ajusta somente o audio do Phantom mobile e preserva os demais carros"
+    }
+  ],
+  "verificacoes": 383,
+  "falhas_funcionais": 0,
+  "iphone_real_testado": false,
+  "fps60_iphone_comprovado": false
+}
