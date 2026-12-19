@@ -1,0 +1,36 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 3.5 s
+ok perfil isolado Buggy
+ok bus de motor Buggy
+ok bus de solo Buggy
+ok rolagem maxima Buggy
+ok derrapada maxima Buggy
+ok trims exatos Buggy
+ok perfil isolado Mini Tanque
+ok bus de motor Mini Tanque
+ok bus de solo Mini Tanque
+ok rolagem maxima Mini Tanque
+ok derrapada maxima Mini Tanque
+ok trims exatos Mini Tanque
+ok perfil isolado Interceptador
+ok bus de motor Interceptador
+ok bus de solo Interceptador
+ok rolagem maxima Interceptador
+ok derrapada maxima Interceptador
+ok trims exatos Interceptador
+ok perfil isolado Razor
+ok bus de motor Razor
+ok bus de solo Razor
+ok rolagem maxima Razor
+ok derrapada maxima Razor
+ok trims exatos Razor
+ok Master original preservado (limiter existente)
+ok pool global original preservado
+ok filtros so no solo Phantom
+ok ducking Phantom limitado a 5 dB
+ok ducking nao afeta outros carros
+ok ducking recupera no silencio
+ok trocar de carro restaura roteamento original
+MIX [{"carro":"Buggy","derrapada_max":0.95,"mobile":true,"motor_extra_db":0.0,"rolagem_max":0.52,"solo_extra_db":0.0},{"carro":"Mini Tanque","derrapada_max":0.95,"mobile":true,"motor_extra_db":0.0,"rolagem_max":0.52,"solo_extra_db":0.0},{"carro":"Interceptador","derrapada_max":0.35,"mobile":true,"motor_extra_db":-3.0,"rolagem_max":0.35,"solo_extra_db":-10.0},{"carro":"Razor","derrapada_max":0.95,"mobile":true,"motor_extra_db":0.0,"rolagem_max":0.52,"solo_extra_db":0.0}]
+FIM falhas=0

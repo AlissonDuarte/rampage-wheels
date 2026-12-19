@@ -20,6 +20,7 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	Perfil.arquivo = "user://perfil_benchmark.cfg"
 	Perfil.do_menu = true
+	Perfil.escolhido = clampi(int(argumento("--modelo", "0")), 0, 3)
 	Tela.forcar_toque = true
 	seed(20261219)
 	pasta = argumento("--saida", "user://perfil_mobile")
@@ -72,7 +73,7 @@ func _rodar() -> void:
 	await medir("poderes")
 	Input.action_release("atirar")
 	relatorio.merge({"gpu": RenderingServer.get_video_adapter_name(), "renderer": RenderingServer.get_current_rendering_method(),
-		"resolucao": str(root.size), "delta_fixo_hz": 60, "nota": "PC simulado; FPS calculado por relogio real, --fixed-fps 60 so fixa delta. Sem vsync nem cap. 1 partida curta. GPU/CPU render sao medias de consultas assincronas, podem retornar zero sem suporte."})
+		"resolucao": str(root.size), "carro": jogo.carro.MODELOS[jogo.carro.modelo].nome, "delta_fixo_hz": 60, "nota": "PC simulado; FPS calculado por relogio real, --fixed-fps 60 so fixa delta. Sem vsync nem cap. 1 partida curta. GPU/CPU render sao medias de consultas assincronas, podem retornar zero sem suporte."})
 	var f := FileAccess.open(pasta.path_join("perfil.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(relatorio, "\t"))
 	print("PERFIL ", pasta, " ", JSON.stringify(relatorio))

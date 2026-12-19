@@ -1,0 +1,7 @@
+WARNING: 'res://assets/plantas/psx/grass_01_medium.glb': In external resource #0, invalid UID: 'uid://cynr3gre4glee' - using text path instead: 'res://assets/plantas/psx/grass_01_medium_grass_01_diffuse_128x128.png-grass_01_alpha_128x128.png'.
+   at: open (core/io/resource_format_binary.cpp:1089)
+   GDScript backtrace (most recent call first):
+       [0] _carregar (res://scripts/vegetacao.gd:109)
+       [1] _pacotes (res://scripts/vegetacao.gd:105)
+       [2] _init (res://scripts/vegetacao.gd:28)
+       [3] _ready (res://scripts/arena.gd:55)

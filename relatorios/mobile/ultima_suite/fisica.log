@@ -1,0 +1,48 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+Buggy: dunas 109 km/h, lama 101 km/h, curva a 43 km/h: raio 11.1 m, obstaculo tira 26%
+Buggy: 0-70 3.4 s, topo 122 km/h, freio 90->0 em 22.0 m (gelo 24.7 m), curva 88 graus/s 34.4 m/s2 deriva 5, freio de mao 142 graus e sobra 0, re -4.8
+ok    Buggy arranca entre 2 e 7 s
+ok    Buggy anda reto sem volante
+ok    Buggy freia, e no gelo so demora mais quem derrapa
+ok    Buggy engata a re
+ok    Buggy vira para a direita
+ok    Buggy recupera depois do freio de mao
+ok    Buggy fica parado
+Mini Tanque: dunas 96 km/h, lama 80 km/h, curva a 43 km/h: raio 12.6 m, obstaculo tira 8%
+Mini Tanque: 0-70 3.1 s, topo 117 km/h, freio 90->0 em 12.1 m (gelo 14.0 m), curva 70 graus/s 33.0 m/s2 deriva 0, freio de mao 0 graus e sobra 0, re -5.3
+ok    tanque para de 90 km/h em menos de 16 m (12.1 m)
+ok    a 115 km/h as esteiras travam e o tanque escorrega (31.0 m)
+ok    Mini Tanque arranca entre 2 e 7 s
+ok    Mini Tanque anda reto sem volante
+ok    Mini Tanque freia, e no gelo so demora mais quem derrapa
+ok    Mini Tanque engata a re
+ok    Mini Tanque vira para a direita
+ok    Mini Tanque recupera depois do freio de mao
+ok    Mini Tanque fica parado
+Interceptador: dunas 99 km/h, lama 67 km/h, curva a 43 km/h: raio 11.9 m, obstaculo tira 35%
+Interceptador: 0-70 2.8 s, topo 127 km/h, freio 90->0 em 28.3 m (gelo 83.0 m), curva 100 graus/s 29.7 m/s2 deriva 9, freio de mao 113 graus e sobra 0, re -5.5
+ok    Interceptador arranca entre 2 e 7 s
+ok    Interceptador anda reto sem volante
+ok    Interceptador freia, e no gelo so demora mais quem derrapa
+ok    Interceptador engata a re
+ok    Interceptador vira para a direita
+ok    Interceptador recupera depois do freio de mao
+ok    Interceptador fica parado
+Razor: dunas 99 km/h, lama 61 km/h, curva a 43 km/h: raio 10.7 m, obstaculo tira 39%
+Razor: 0-70 2.6 s, topo 131 km/h, freio 90->0 em 19.4 m (gelo 73.1 m), curva 99 graus/s 43.6 m/s2 deriva 3, freio de mao 152 graus e sobra 0, re -5.6
+ok    Razor arranca entre 2 e 7 s
+ok    Razor anda reto sem volante
+ok    Razor freia, e no gelo so demora mais quem derrapa
+ok    Razor engata a re
+ok    Razor vira para a direita
+ok    Razor recupera depois do freio de mao
+ok    Razor fica parado
+ok    tanque e o que menos perde em obstaculo
+ok    buggy e o mais rapido nas dunas
+ok    buggy e o mais rapido na lama
+ok    curva: razor, buggy, seda, tanque
+ok    velocidade: razor, seda, buggy, tanque
+ok    aceleracao: razor, seda, tanque, buggy
+ok    nenhum carro fica muito atras
+falhas: 0

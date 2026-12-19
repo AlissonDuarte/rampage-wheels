@@ -1,0 +1,17 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.5 s
+ok    com vida boa, nao apita
+ok    apita a partir de 50%, no volume normal
+ok    com 25% fica mais alto
+ok    Buggy apita em laco
+ok    Mini Tanque apita em laco
+ok    Interceptador apita em laco
+ok    Razor apita em laco
+ok    cada carro tem o seu som
+ok    outro dano nao recomeca o som
+ok    segue enquanto o dano for recente
+ok    para quando o dano para
+ok    vida recuperada cala o alarme
+ok    destruido cala o alarme
+FIM falhas=0

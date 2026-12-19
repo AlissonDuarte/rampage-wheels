@@ -1,0 +1,20 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.7 s
+ok    Buggy: zoom com a mira travada (fov 40)
+ok    Mini Tanque: zoom com a mira travada (fov 40)
+ok    Interceptador: zoom com a mira travada (fov 40)
+ok    Razor: zoom com a mira travada (fov 40)
+solta { "Buggy": 3.2, "Mini Tanque": 2.8, "Interceptador": 1.7, "Razor": 3.0 }
+travada { "Buggy": 1.2, "Mini Tanque": 1.1, "Interceptador": 0.5, "Razor": 1.4 }
+andando { "Buggy": 4.7, "Mini Tanque": 4.075, "Interceptador": 2.075, "Razor": 4.5 }
+ok    Buggy: travar aperta sem zerar
+ok    Mini Tanque: travar aperta sem zerar
+ok    Interceptador: travar aperta sem zerar
+ok    Razor: travar aperta sem zerar
+ok    sedan espalha menos que Buggy
+ok    sedan sofre menos com o movimento que Buggy
+ok    sedan espalha menos que Mini Tanque
+ok    sedan sofre menos com o movimento que Mini Tanque
+ok    200 tiros: desvio maximo 3.19 de 3.20 graus
+FIM falhas=0

@@ -1,0 +1,10 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.7 s
+ok    parede devagar: perdeu 0 de vida
+ok    nao atravessa a parede
+ok    parede em alta: perdeu 8 de vida
+ok    nao atravessa a parede
+ok    raspar nao tira vida nem para o carro (60 km/h)
+ok    bater no outro carro machuca os dois (33 e 8)
+FIM falhas=0

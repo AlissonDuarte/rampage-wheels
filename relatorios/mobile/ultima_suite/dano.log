@@ -1,0 +1,19 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.5 s
+ok    sem dano, nada na tela
+ok    arco aponta para quem atirou (direita)
+ok    um tiro leve nao acende a borda
+ok    rajada do mesmo inimigo fica num arco so
+ok    bala seguida nao pisca de novo
+ok    no maximo tres arcos
+ok    some sozinho
+ok    carro inteiro: verde
+ok    pela metade: amarelo
+ok    no fim: vermelho
+ok    pancada muito grande acende a borda
+ok    a borda apaga
+      borda no segundo acerto 0.00, no fim 0.64
+ok    dano continuo vai acendendo a borda
+ok    destruido limpa o aviso
+FIM falhas=0

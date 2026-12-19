@@ -1,0 +1,41 @@
+{
+	"amostras": [
+		{
+			"frames": 86016,
+			"motor_bus": "MotorCarro",
+			"no_chao": true,
+			"pico_dbfs": -11.6909608273287,
+			"pitch": 1.00214290618896,
+			"rms_dbfs": -24.136263334269,
+			"situacao": "motor",
+			"solo_bus": "Mundo",
+			"solo_nivel": 0.52
+		},
+		{
+			"frames": 90112,
+			"motor_bus": "MotorCarro",
+			"no_chao": true,
+			"pico_dbfs": -9.19310831052811,
+			"pitch": 1.00214290618896,
+			"rms_dbfs": -22.0537811569138,
+			"situacao": "areia",
+			"solo_bus": "Mundo",
+			"solo_nivel": 0.76
+		},
+		{
+			"frames": 90112,
+			"motor_bus": "MotorCarro",
+			"no_chao": true,
+			"pico_dbfs": -9.32381656047927,
+			"pitch": 1.12214291095734,
+			"rms_dbfs": -22.0516762783547,
+			"situacao": "seta",
+			"solo_bus": "Mundo",
+			"solo_nivel": 0.76
+		}
+	],
+	"mix_rate": 44100.0,
+	"mobile": false,
+	"solo": "areia",
+	"tipo": "captura digital Godot, nao microfone/iPhone"
+}

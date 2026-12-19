@@ -1,0 +1,35 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.8 s
+{ "Razor": [1.3, 69.8887487159411], "Buggy": [1.65, 56.1698119302675], "Mini Tanque": [1.58333333333333, 59.4896510919302], "Interceptador": [1.36666666666667, 66.2217631244579] }
+ok    acelera mais que todos: 0-40 em 1.30 s (Buggy 1.65)
+ok    maior velocidade: 70 km/h (Buggy 56)
+fogo a  4.0 m do centro: 90 de dano em 1 s
+ok    queima forte de perto, sem derreter o alvo
+fogo a  7.0 m do centro: 76 de dano em 1 s
+fogo a 10.0 m do centro: 52 de dano em 1 s
+fogo a 14.0 m do centro: 0 de dano em 1 s
+ok    nao alcanca de longe
+ok    o tambor acaba em 3 s e recarrega
+ok    jato apaga durante a recarga
+ok    recarregou 30, reserva 150
+dentada na lateral: rodou 665 graus, escorregou 0.5 m, dano 33, custou 2 de vida
+dentada na traseira: rodou 34 graus, escorregou 0.4 m, dano 33, custou 2 de vida
+dentada na frente: rodou 34 graus, escorregou 0.4 m, dano 33, custou 2 de vida
+ok    na lateral roda bem mais
+ok    na lateral da de uma volta e meia a duas
+ok    na lateral quase nao sai do lugar (fica ao alcance do fogo)
+ok    na frente e atras tambem derrapa, pouco
+ok    jogador atingido escorrega 7.9 m
+ok    e volta a ter controle
+ok    logo apos rodar fica protegido
+ok    a mira do atirador e arrastada: 90 graus fora
+ok    logo apos rodar fica protegido
+ok    contra-esterco encurta o rodopio: 0.98 s contra 1.62 s
+ok    fogo destroi o alvo
+ok    alvo renasce no lugar dele
+ok    explode sem deixar fogo aceso
+ok    renasce inteiro
+ok    5 variacoes de som de bala na lataria carregadas
+ok    bala no jogador toca som de metal na lataria sem ricochete sintetico
+FIM falhas=0

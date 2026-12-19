@@ -1,0 +1,16 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+ok um pico nao reduz resolucao
+ok duas janelas lentas reduzem um passo
+ok piso protege legibilidade
+ok espera seis janelas folgadas para subir
+ok espera seis janelas folgadas para subir
+ok espera seis janelas folgadas para subir
+ok espera seis janelas folgadas para subir
+ok espera seis janelas folgadas para subir
+ok recupera resolucao com folga sustentada
+ok teto limita custo mobile
+ok decoracao distante para de simular
+ok decoracao proxima retoma emissao
+ok esfera escondida nao emite
+FIM falhas=0

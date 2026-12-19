@@ -1,0 +1,32 @@
+{
+  "motor_sedan": {
+    "rms_dbfs": -15.877699044952756,
+    "pico_dbfs": -4.15266216594575
+  },
+  "motor_buggy": {
+    "rms_dbfs": -12.40555241275093,
+    "pico_dbfs": -1.9386641491007355
+  },
+  "pneu_terra": {
+    "rms_dbfs": -13.38021108916947,
+    "pico_dbfs": -2.499128169110894
+  },
+  "turbo_enchendo": {
+    "rms_dbfs": -16.511633086435037,
+    "pico_dbfs": -3.7422222452038145
+  },
+  "turbo_alivio": {
+    "rms_dbfs": -15.93435960301809,
+    "pico_dbfs": -2.1584613831352866
+  },
+  "estimativas": {
+    "nota": "Ganho escalar + RMS de arquivo, SEM filtros, compressor, limiter, soma, pitch, atenuacao. Carga=1; duck no teto. Nao e escuta nem LUFS/true-peak.",
+    "phantom_forte_pc": -25.377699044952756,
+    "phantom_forte_mobile": -28.377699044952756,
+    "areia_derrapada_antes": -24.325738983392515,
+    "areia_rolagem_max_antes": -29.56014421647349,
+    "areia_phantom_mobile_sem_duck": -42.99885020216396,
+    "areia_phantom_mobile_com_duck": -47.99885020216396,
+    "turbina_phantom": "desativada por calmo=true; sem cue proprio de seta"
+  }
+}

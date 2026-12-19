@@ -1,0 +1,29 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 4.9 s
+ok    rival comeca com controles normais
+ok    atirador arma o Tiro inversor
+ok    dano sem ser tiro nao inverte
+ok    o tiro que acerta inverte o rival por 6 s
+ok    o poder e gasto no acerto
+ok    W vira re e D vai para a esquerda
+ok    atirar e nitro nao mudam
+ok    sem poder armado, outro acerto nao faz nada
+ok    passados 3 s ainda esta invertido
+ok    depois de 6 s volta ao normal
+ok    sem acerto o tiro armado expira em 10 s
+ok    projetil de verdade que acerta inverte os controles (vida 991)
+ok    sem cortina o rival e visivel
+ok    no minimapa (vida cheia, exposto) antes da cortina
+ok    torre/mira automatica escolhe o rival antes da cortina
+ok    motorista ativa a cortina e o carro fica oculto
+ok    a nuvem de fumaca esta saindo
+ok    oculto para quem esta a 40 m
+ok    some do minimapa
+ok    torre/mira automatica nao escolhe o rival oculto
+ok    bot: regra aplicada em _olhar (conferida pelo teste de bots)
+ok    a menos de 12 m ele aparece de novo
+ok    depois de 10 s a cortina some e a fumaca para
+ok    volta a aparecer no minimapa e na mira
+ok    morrer cancela a cortina
+FIM falhas=0

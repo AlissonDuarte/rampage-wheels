@@ -1,0 +1,159 @@
+{
+  "testes": [
+    {
+      "teste": "desempenho",
+      "resultado": "passou",
+      "verificacoes": 13,
+      "stdout": "validacao_ultima/desempenho.log",
+      "stderr": "validacao_ultima/desempenho.err",
+      "diagnosticos_engine": false,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "qualidade_mobile",
+      "resultado": "passou",
+      "verificacoes": 13,
+      "stdout": "testes_finais/qualidade_mobile.log",
+      "stderr": "testes_finais/qualidade_mobile.err",
+      "diagnosticos_engine": false,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "mixagem_mobile",
+      "resultado": "passou",
+      "verificacoes": 31,
+      "stdout": "restricao_final/mixagem.log",
+      "stderr": "restricao_final/mixagem.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "mixagem_pc",
+      "resultado": "passou",
+      "verificacoes": 26,
+      "stdout": "testes_finais/phantom_pc.log",
+      "stderr": "testes_finais/phantom_pc.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "poderes",
+      "resultado": "passou",
+      "verificacoes": 111,
+      "stdout": "ultima_suite/poderes.log",
+      "stderr": "ultima_suite/poderes.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "poderes_efeitos",
+      "resultado": "passou",
+      "verificacoes": 25,
+      "stdout": "ultima_suite/poderes_efeitos.log",
+      "stderr": "ultima_suite/poderes_efeitos.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "icones_gpu",
+      "resultado": "passou",
+      "verificacoes": 3,
+      "stdout": "testes_finais/poderes_icones_gpu.log",
+      "stderr": "testes_finais/poderes_icones_gpu.err",
+      "diagnosticos_engine": false,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "bots",
+      "resultado": "passou",
+      "verificacoes": 9,
+      "stdout": "restricao_final/bots.log",
+      "stderr": "restricao_final/bots.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "toque",
+      "resultado": "passou",
+      "verificacoes": 28,
+      "stdout": "restricao_final/toque.log",
+      "stderr": "restricao_final/toque.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "fisica",
+      "resultado": "passou",
+      "verificacoes": 37,
+      "stdout": "ultima_suite/fisica.log",
+      "stderr": "ultima_suite/fisica.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "mira",
+      "resultado": "passou",
+      "verificacoes": 13,
+      "stdout": "ultima_suite/mira.log",
+      "stderr": "ultima_suite/mira.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "colisoes",
+      "resultado": "passou",
+      "verificacoes": 6,
+      "stdout": "ultima_suite/colisoes.log",
+      "stderr": "ultima_suite/colisoes.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "razor",
+      "resultado": "passou",
+      "verificacoes": 23,
+      "stdout": "ultima_suite/razor.log",
+      "stderr": "ultima_suite/razor.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "menu",
+      "resultado": "passou",
+      "verificacoes": 12,
+      "stdout": "ultima_suite/menu.log",
+      "stderr": "ultima_suite/menu.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "minimapa",
+      "resultado": "passou",
+      "verificacoes": 6,
+      "stdout": "ultima_suite/minimapa.log",
+      "stderr": "ultima_suite/minimapa.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "alarme",
+      "resultado": "passou",
+      "verificacoes": 13,
+      "stdout": "ultima_suite/alarme.log",
+      "stderr": "ultima_suite/alarme.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    },
+    {
+      "teste": "dano",
+      "resultado": "passou",
+      "verificacoes": 14,
+      "stdout": "ultima_suite/dano.log",
+      "stderr": "ultima_suite/dano.err",
+      "diagnosticos_engine": true,
+      "criterio": "marcador final zero falhas, nenhuma linha FALHA nem erro de script; ver stderr para avisos/RIDs"
+    }
+  ],
+  "verificacoes": 383,
+  "falharam": 0
+}

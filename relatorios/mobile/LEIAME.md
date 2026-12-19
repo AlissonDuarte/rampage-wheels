@@ -61,3 +61,61 @@ Capturas de qualidade/legibilidade: `antes/*.png` e `otimizado/*.png`; 1560×720
 Corrigido acelerador/gatilho/nitro presos ao iOS cancelar toques, suspender o app ou perder foco. Pressionar a GUI de pausa/diagnóstico não dispara comandos no jogo atrás dela; soltar continua sendo tratado mesmo sobre uma GUI. Posição, zona morta, curva do analógico e sensibilidade de mira foram preservadas: não há evidência de aparelho para retuná-las. Entrada e redesenho de cada evento continuam imediatos; só atualização visual periódica de anéis/munição é limitada a 30 Hz (antes redesenhava todos os botões a cada frame).
 
 Teste `toque.gd`: inclui analógico, tiro/nitro simultâneos, pausa, mira, poder e seus tempos, botões sem sobreposição, cancelamento do sistema, release sobre popup e bloqueio de arma atrás do popup. Perfil depois: `toque/perfil.json`. Parado passou de 3,92 para 3,35 ms/frame, GPU 2,37→2,41 ms; combate 9,64→8,79 ms, GPU 3,03→3,42 ms. Com a interferência de CPU e estados de combate distintos, são observações, não ganho isolado atribuído ao toque. Latência ponta a ponta e conforto no iPhone não medidos.
+
+## Phantom mobile (quarto commit, escopo corrigido pelo dono)
+
+**Versão final:** somente o Phantom no mobile recebe ajustes de áudio. Phantom no menu é o nome interno Interceptador, sedã de metralhadora com `calmo=true`. PC e os outros três carros permanecem no caminho original de fontes, volumes, curvas, atenuação e buses. O plano de mixagem global foi retirado antes do commit para respeitar a correção do dono. O pool global continua em 40; não foram aplicados os ganhos globais de Efeitos/UI/Música nem um compressor novo no Master. `mixagem/` contém uma exploração descartada; não representa a versão entregue.
+
+Segui a seção Phantom da especificação `jogo/sons/MIXAGEM.md`: trim adicional -3 dB no motor, -10 dB no solo, teto de rolamento/derrapagem 0,35, rampa 150 ms. Somando o perfil calmo que já existia, lenta fica -4,5 dB e forte -6 dB em relação aos motores padrão. Fontes originais preservadas: `motor_sedan_lento.wav`, `motor_sedan.wav`, `pneu_terra.wav`. Nenhum WAV novo foi colocado no jogo.
+
+Os buses PhantomMotor/PhantomMotorRemoto/PhantomSolo enviam para um submix próprio e depois Mundo. Solo tem passa-altas 180 Hz e passa-baixas 4,2 kHz; não filtra outros carros. RMS real do motor local aciona ducking (abaixamento automático) de até 5 dB só no solo Phantom, ataque 40 ms/release 250 ms. Compressor 2:1/-12 dB e limiter digital -1 dB ficam exclusivamente no submix Phantom, sem makeup/pregain. Ataque do compressor é 2 ms porque o Godot limita a propriedade a 2000 µs; 10 ms não cabe. O limiter original do Master foi preservado. Não foi medido true-peak analógico nem redução média do compressor. Referências: [compressor](https://docs.godotengine.org/en/stable/classes/class_audioeffectcompressor.html), [hard limiter](https://docs.godotengine.org/en/stable/classes/class_audioeffecthardlimiter.html).
+
+**Setas:** `carro.gd::acelerar_turbo()` não dispara cue próprio. O Phantom já tinha turbina/blow-off/estouro desativados por `calmo=true`; portanto o ganho +2,5 dB da turbina, presente nos outros motores, não explica este caso. No Phantom mobile, a adição ao alvo de pitch do motor foi suavizada de +0,12 para +0,05 e o solo foi limitado. Não criei uma baforada nova. PC/outros continuam com +0,12 original.
+
+### Comparação digital de áudio
+
+`testes/phantom_audio.gd`, headless com driver Dummy, capturou a saída real do mixer Godot (44,1 kHz estéreo, sem tocar no desktop), em condições controladas iguais: RPM 3500, carga 0,8, câmera fixa, 100,8 km/h, sem bots. Cada amostra contém cerca de 2 s, após 1 s de acomodação. A condição areia força derrapagem; a condição motor silencia apenas os pneus. Arquivos e dados em `audio_pc/` e `audio_mobile/`.
+
+| Condição | PC original RMS / pico (dBFS) | Perfil mobile Phantom RMS / pico |
+|---|---:|---:|
+| Motor, pneus silenciados | -24,14 / -11,69 | -27,17 / -14,74 |
+| Motor + areia | -22,05 / -9,19 | -27,09 / -14,60 |
+| Motor + areia + seta | -22,05 / -9,32 | -27,23 / -15,54 |
+
+Motor isolado ficou 3,04 dB mais baixo. Com areia, o conjunto ficou 5,03 dB mais baixo; no PC a areia elevava o RMS em 2,08 dB sobre o motor sozinho, no perfil mobile só 0,09 dB. Pitch com seta: 1,122→1,052. Isso comprova redução digital/roteamento, não conforto auditivo no iPhone. WAVs disponíveis para escuta A/B; não fiz escuta física nem avaliação subjetiva de qualidade, fones ou mono. `analisar_audio.py`/`audio_niveis.json` preservam também a medição estática dos WAVs; as estimativas do ensaio global antigo não representam o perfil final.
+
+### Custo do Phantom
+
+Para comparar, `perfil_mobile.gd` aceita `--modelo=2`. `phantom_antes/` usa o motor original do terceiro commit em cópia isolada; `phantom_depois/` usa a versão final. Mesma escala 0,85, atlas 1024, resolução 1560×720, Mobile/--fixed-fps 60. Outro Godot com o jogo estava aberto na máquina durante essa comparação; não foi fechado nem controlado. A medida de GPU/CPU não isola regressão ou ganho do áudio.
+
+| Situação | Frame real médio antes/depois (ms) | GPU média antes/depois (ms) |
+|---|---:|---:|
+| Parado | 8,42 / 8,67 | 5,39 / 5,56 |
+| Areia | 8,27 / 8,50 | 5,20 / 5,27 |
+| Combate, cinco carros | 11,40 / 11,37 | 7,72 / 7,98 |
+| Poderes | 11,70 / 12,27 | 8,55 / 9,02 |
+
+No perfil final do Phantom, combate: média 87,95 FPS, 1% low 36,66 FPS, mínimo 16,33 FPS (pior frame 61,25 ms). Ainda há engasgos. A meta de 60 estáveis no iPhone 11 permanece **não verificada**; requer build no aparelho, relatório de trechos e teste térmico. Quantidade de players permaneceu 100 parado/145 no frame de combate; não houve corte global de vozes nesta versão.
+## Validação e limites
+
+`TESTES.json` consolida **383 verificações, zero falhas funcionais**, em 17 execuções (16 scripts; mixagem rodada em PC e mobile). Contagens: desempenho 13, qualidade 13, mixagem mobile 31/PC 26, poderes 111, efeitos dos poderes 25, ícones 3, bots 9, toque 28, física 37, mira 13, colisões 6, Razor 23, menu 12, minimapa 6, alarme 13, dano 14. Após restringir o áudio ao Phantom, a suíte de poderes/física/mira/colisões/Razor/menu/minimapa/alarme/dano foi executada de novo; bots e toque também foram conferidos nessa versão. Bots e física usaram `--fixed-fps 60`; bots fez uma partida de três minutos por execução, sem bateria de balanceamento.
+
+O teste de ícones precisa ler pixels reais: em headless ficou esperando `frame_post_draw`; foi encerrado e refeito com GPU, sem foco, fora da tela (3 verificações passaram). O reconhecimento de três dedos, cancelamento do gesto, suspensão/retorno, fórmula de 1% low e arquivos são cobertos por `desempenho.gd`. Houve uma falha inicial no próprio teste de gesto, que simulava um timestamp anterior ao início do processo; o teste foi corrigido para aguardar o relógio real, e passou.
+
+Os logs `.err` foram preservados: há aviso antigo de UID de grama, diagnósticos do RendererDummy (incluindo material nulo em teste de menu) e avisos de RIDs/recursos ainda em uso ao sair em alguns testes. Esses diagnósticos também ocorreram antes do ajuste Phantom; não foram resolvidos nesta entrega e não foram contados como falha de assert. Os testes finais não têm erro de compilação/GDScript. O script auxiliar PowerShell inicialmente classificava `falhas=0` como falha por regex e não retinha exit code; o resumo foi refeito a partir dos marcadores finais/erros e dos logs das execuções corrigidas, sem mudar os asserts. Fontes e logs constam em `TESTES.json`; `consolidar_testes.py` reproduz a consolidação.
+
+Não executado: iPhone físico, TestFlight, temperatura/consumo sustentado, escuta subjetiva de alto-falante/fones/mono, medição LUFS/true-peak/redução média do compressor, perfil separado da garagem e validação de ASTC no pacote iOS. Não rodei `partidas.gd` (bateria de balanceamento) nem uma bateria longa. Não alterei geometria/modelos/cores, física, IA, dano, controles de mira ou presets de export.
+
+## Commits e envio ao iPhone
+
+Commits locais, sem push:
+
+- `e67388c`: métricas de cena/situação e perfil mobile no PC.
+- `7c77374`: sombras, escala, partículas decorativas, minimapa e marcas de pneu.
+- `b5bead9`: cancelamento de toque/GUI e redesenho dos controles.
+- `cf31e0a`: rotação de log em sessão longa, carregamento separado e teste do gesto.
+- Áudio Phantom: commit com título **Ajusta somente o audio do Phantom mobile e preserva os demais carros**; hash completo no manifesto da entrega, gerado após o commit.
+
+Para colocar o código no GitHub, o Orquestrador/dono deve revisar os commits pendentes e então executar `git push origin master` no repositório. Esse comando envia também outros commits locais pendentes da branch, portanto revise `git log --oneline origin/master..master` antes. O push simples de master **não dispara o build iOS**: o workflow local `.github/workflows/ios.yml` roda manualmente ou por tag `v*`. Após o envio aprovado: GitHub [Actions do projeto](https://github.com/AlissonDuarte/rampage-wheels/actions) > **iOS - build e TestFlight** > **Run workflow**, usando master. Não criei tag, não executei workflow, não fiz push e não validei credenciais/assinatura/TestFlight. Os arquivos `.github/`, `fastlane/`, `backend/` e `export_presets.cfg` ficaram preservados.
+
+Permanecem em disco uma cópia isolada de teste no workspace do GODOT ENGINEER (`mobile_perfil` com override sem foco), scripts auxiliares de execução e os relatórios/áudios/capturas em `relatorios/mobile`. Os testes também gravaram logs em `user://logs`, CSVs em `user://metricas` e arquivos de perfil de teste no diretório de dados Godot. Nenhum processo de jogo de outra pessoa/agente foi fechado, movido ou controlado.

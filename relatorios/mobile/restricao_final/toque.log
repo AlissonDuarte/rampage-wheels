@@ -1,0 +1,32 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+arena montada em 3.6 s
+ok    controles de toque ligados, com pausa
+ok    comeca com mira automatica
+ok    botao atirar na tela e sem sobreposicao
+ok    botao nitro na tela e sem sobreposicao
+ok    botao derrapar na tela e sem sobreposicao
+ok    botao lugar na tela e sem sobreposicao
+ok    botao poder na tela e sem sobreposicao
+ok    botao pausa na tela e sem sobreposicao
+ok    painel de poder dentro da tela do celular ([P: (112.0, 18.0), S: (290.0, 62.0)])
+ok    painel de poder nao encosta no botao de pausa
+ok    HUD comeca sem poder
+ok    analogico para cima acelera (9.9 m/s)
+ok    analogico para a direita vira (-42 graus)
+ok    HUD mostra o poder guardado no celular
+ok    atirar gasta municao com o outro polegar dirigindo
+ok    nitro funciona
+ok    botao PODER usa o poder guardado (14.95 s restantes)
+ok    HUD mostra o poder ativo com o tempo restante
+ok    soltar libera tudo
+ok    analogico para baixo da re (-5.5 m/s)
+ok    botao troca para mira manual e mostra TRAVAR
+ok    arrastar a direita gira a mira
+ok    travar fica ligado
+ok    botao de pausa pausa
+ok    ir ao fundo libera direcao e gatilho
+ok    toque cancelado libera nitro
+ok    soltar sobre popup libera gatilho ja apertado
+ok    toque no popup nao dispara arma por tras
+FIM falhas=0

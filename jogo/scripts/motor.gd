@@ -6,6 +6,7 @@
 extends Node3D
 
 const Superficies := preload("res://scripts/superficies.gd")
+const Mix := preload("res://scripts/mixagem.gd")
 # por arma do modelo: [lento, acelerando, tom do lento]
 const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
@@ -36,6 +37,7 @@ var _nivel_terra := 0.0
 var _psi_pico := 0.0
 var _espera_alivio := 0.0
 var _chirp_pouso := 0.0
+var _phantom_mobile := false
 
 func _ready() -> void:
 	carro = get_parent()
@@ -88,6 +90,15 @@ func _trocar(arma: String) -> void:
 	var cfg: Array = MOTORES.get(arma, MOTORES["metralha"])
 	_lento.stream = _em_laco(cfg[0])
 	_forte.stream = _em_laco(cfg[1])
+	_phantom_mobile = Mix.phantom(carro.MODELOS[carro.modelo])
+	var bus_motor := &"MotorCarro"
+	if _phantom_mobile:
+		get_tree().root.get_node("Mixagem").preparar()
+		bus_motor = &"PhantomMotor" if carro.piloto == null else &"PhantomMotorRemoto"
+	for v in [_lento, _forte]:
+		v.bus = bus_motor
+	_pneu_terra.bus = &"PhantomSolo" if _phantom_mobile else &"Mundo"
+	_filtro_motor = AudioServer.get_bus_effect(AudioServer.get_bus_index(bus_motor), 0) as AudioEffectLowPassFilter
 
 func _calar_continuos() -> void:
 	for v in [_lento, _forte, _transmissao, _turbina, _pneu_asfalto, _pneu_terra]:
@@ -134,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	if dados.esteira:
 		tom_alvo = 0.66 + 0.48 * f_rpm + 0.02 * float(marcha_carro)
 	if carro.acelerado():
-		tom_alvo += 0.12
+		tom_alvo += 0.05 if _phantom_mobile else 0.12
 	if corte_carro > 0.0:
 		tom_alvo *= 0.96 if calmo else 0.91
 	_tom = lerpf(_tom, tom_alvo, 1.0 - exp(-(7.0 if calmo else 13.0) * delta))
@@ -227,14 +238,13 @@ func _atualizar_pneus_e_pouso(delta: float, kmh: float, dados: Dictionary) -> vo
 	var alvo_terra := 0.0
 	if no_chao:
 		if fora_estrada:
-			var rolagem := clampf((kmh - 12.0) / 85.0, 0.0, 0.52)
-			alvo_terra = clampf(maxf(rolagem, escorrega * 0.95), 0.0, 1.0)
+			alvo_terra = nivel_rolagem(kmh, escorrega)
 		else:
 			var pat_asfalto := escorrega if escorrega > 0.22 else 0.0
 			alvo_asfalto = clampf(maxf(pat_asfalto, _chirp_pouso), 0.0, 1.0)
 
 	_nivel_asfalto = move_toward(_nivel_asfalto, alvo_asfalto, delta * (9.0 if alvo_asfalto > _nivel_asfalto else 5.0))
-	_nivel_terra = move_toward(_nivel_terra, alvo_terra, delta * (7.5 if alvo_terra > _nivel_terra else 4.5))
+	_nivel_terra = move_toward(_nivel_terra, alvo_terra, delta * (0.35 / 0.15 if _phantom_mobile else (7.5 if alvo_terra > _nivel_terra else 4.5)))
 
 	if _nivel_asfalto > 0.03:
 		_pneu_asfalto.volume_db = -9.0 + linear_to_db(_nivel_asfalto)
@@ -259,3 +269,8 @@ func _atualizar_pneus_e_pouso(delta: float, kmh: float, dados: Dictionary) -> vo
 			_pneu_terra.play()
 	elif _pneu_terra.playing:
 		_pneu_terra.stop()
+
+func nivel_rolagem(kmh: float, escorrega: float) -> float:
+	var rolagem := clampf((kmh - 12.0) / 85.0, 0.0, 0.52)
+	var nivel := clampf(maxf(rolagem, escorrega * 0.95), 0.0, 1.0)
+	return minf(nivel, 0.35) if _phantom_mobile else nivel

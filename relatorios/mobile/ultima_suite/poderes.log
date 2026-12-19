@@ -1,0 +1,119 @@
+Godot Engine v4.6.1.stable.official.14d19694e - https://godotengine.org
+
+ok    catalogo tem os 18 poderes da lista
+ok    categoria, duracao e usos de cada poder conferem com a lista
+ok    4 azuis, 4 vermelhos, 4 verdes, 4 roxos e 2 dourados
+ok    cores das categorias iguais as das esferas da arena
+ok    numeros dos efeitos guardados nos dados (40%, 80, 25%)
+ok    Tiro inversor (6 s, do atirador) e Cortina de fumaça (10 s, oculta o carro) nos dados
+ok    poderes antigos (Ima, Carro gigante) nao existem mais
+ok    cada poder tem nome de icone proprio
+ok    18 icones diferentes (alem da cor) para daltonismo
+ok    todo poder diz quem aciona no duo (motorista ou atirador)
+ok    poderes de ataque no atirador e de movimento no motorista
+ok    sorteio so devolve poderes da categoria e todos podem sair
+ok    categoria invalida nao sorteia nada
+ok    poder vazio nao aciona e id invalido nao entra
+ok    um poder por vez: guardar outro e recusado
+ok    dados do poder guardado acessiveis
+ok    duo: atirador nao aciona poder de motorista
+ok    duo: motorista aciona o Turbo e ele comeca com 6 s
+ok    nao reativa enquanto o efeito esta ativo
+ok    tempo restante diminui
+ok    ao acabar o tempo o poder some
+ok    duo: Tiro forte e do atirador
+ok    Turbo: dura 6 s, HUD acompanha e depois some
+ok    Fantasma: dura 6 s, HUD acompanha e depois some
+ok    Em chamas: dura 8 s, HUD acompanha e depois some
+ok    Pulo: gasta 1 uso(s) e some no ultimo
+ok    Munição extra: imediato, registra o acionamento e sai
+ok    Recarga rápida: dura 15 s, HUD acompanha e depois some
+ok    Tiro forte: dura 15 s, HUD acompanha e depois some
+ok    Granadas: gasta 3 uso(s) e some no ultimo
+ok    Reparo: imediato, registra o acionamento e sai
+ok    Escudo: dura 15 s, HUD acompanha e depois some
+ok    Nitro cheio: imediato, registra o acionamento e sai
+ok    Reforço: imediato, registra o acionamento e sai
+ok    Troca de lugar: gasta 1 uso(s) e some no ultimo
+ok    Tiro inversor: dura 10 s, HUD acompanha e depois some
+ok    Baixa gravidade: dura 10 s, HUD acompanha e depois some
+ok    Iscas: dura 12 s, HUD acompanha e depois some
+ok    Cortina de fumaça: dura 10 s, HUD acompanha e depois some
+ok    Sobrecarga: dura 20 s, HUD acompanha e depois some
+ok    cancelar na morte limpa poder ativo e tempo restante
+ok    cancelar de novo nao conta outra morte
+arena montada em 5.0 s
+ok    esferas_poder, painel e poder do carro montados na partida
+ok    25 esferas registradas, todas ativas e visiveis (sem particulas novas)
+ok    24 coloridas (6 de cada) + 1 dourada
+ok    cada esfera comeca na cor da categoria e no lugar
+ok    dourada e a do topo da montanha (raio 1,5 m)
+[esferas] jogador coletou em_chamas (azul)
+ok    jogador encosta na esfera azul e ela some
+ok    jogador guarda um poder azul (em_chamas)
+ok    coleta do jogador registrada com carro, esfera e poder
+ok    respawn da esfera comecou na contagem de 25 s
+ok    HUD mostra nome, icone e categoria do poder guardado
+ok    depois de 24,3 s a esfera ainda nao voltou
+ok    passados 25 s a esfera volta, ativa e visivel
+ok    a esfera volta no mesmo lugar
+ok    as 25 esferas ativas de novo
+[esferas] jogador ignorou a esfera vermelho: ja guarda em_chamas
+ok    com poder guardado, a esfera vermelha nao some
+ok    o poder guardado continua o mesmo
+ok    escolha de ignorar registrada (contador e ultimo_ignorado)
+ok    ignorar conta uma vez por contato, nao quadro a quadro
+ok    HUD recebe nome, icone, cor, usos e tipo de todos os 18 poderes
+ok    ultimo conferido (Sobrecarga) e temporario de 20 s
+ok    tecla Q registrada na acao poder
+ok    Q aciona o Turbo guardado
+ok    Turbo comeca a contar de 6 s (6.00 s)
+ok    HUD mostra Turbo ativo e tempo restante
+ok    tempo restante corre na HUD (5.00 s)
+ok    apertar de novo durante o efeito nao reinicia nem gasta
+ok    aos 6 s o Turbo acaba e sai
+ok    HUD volta a sem poder
+ok    Q sem poder nao registra acionamento
+ok    Escudo guardado e acionado
+ok    Escudo ativo contando de 15 s (14.97 s)
+ok    carro destruido
+ok    morrer cancela o poder ativo e o perde
+ok    HUD fica sem poder depois de morrer
+ok    carro destruido nao coleta esfera
+ok    renasce sem poder
+ok    Granadas guardadas sem usar
+ok    morrer com poder guardado (sem usar) tambem perde
+ok    quatro bots na arena
+ok    bot comeca sem poder
+[esferas] bot 1 coletou iscas (roxo)
+ok    bot que passa perto coleta a esfera roxa
+ok    bot guarda um poder roxo (iscas)
+ok    coleta do bot registrada
+ok    duas coletas no total: uma do jogador e uma do bot
+[esferas] bot 1 ignorou a esfera azul: ja guarda iscas
+ok    bot com poder ignora a outra esfera e mantem a sua
+ok    Tiro inversor: acelerar<->frear e esquerda<->direita invertidos na leitura
+ok    jogador local (PC/celular): frear acelera e esquerda vira para a direita
+ok    atirar e derrapar nao invertem
+ok    bot: as acoes que ele aperta tambem chegam invertidas
+ok    terminado o tempo, os controles voltam ao normal
+ok    HUD de PC em 1280x720 (1280 x 720)
+ok    painel de poder dentro da tela no PC ([P: (20.0, 84.0), S: (280.0, 72.0)])
+ok    painel de poder nao encosta no velocimetro, vida, pente, nitro nem minimapa
+ok    painel de poder fica abaixo do aviso dos bots
+ok    todos os nomes cabem no painel do PC (193 px)
+ok    HUD de celular em 1560x720 (1560 x 720)
+ok    controles de toque ocupam a tela 1560x720 (1560 x 720)
+ok    todos os botoes de toque (incluindo PODER) na tela, dentro da borda e sem sobreposicao
+ok    nenhum par de botoes de toque encosta (folga maior que 20 px)
+ok    painel de poder dentro da tela do celular ([P: (112.0, 18.0), S: (290.0, 62.0)])
+ok    painel de poder nao encosta na barra de vida do celular
+ok    painel de poder nao encosta no botao de pausa
+ok    painel de poder nao encosta no minimapa do celular
+ok    painel de poder nao encosta em nenhum botao de toque
+ok    painel de poder longe do analogico
+ok    todos os nomes cabem no painel do celular (214 px)
+ok    botao PODER do celular aciona o poder guardado
+ok    HUD do celular mostra o poder ativo e o tempo restante
+ok    tempo do poder corre na HUD do celular (14.52 s)
+FIM falhas=0

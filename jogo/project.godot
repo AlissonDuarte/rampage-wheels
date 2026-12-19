@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 
 [autoload]
 
+Mixagem="*res://scripts/mixagem.gd"
 Diagnostico="*res://scripts/diagnostico.gd"
 Desempenho="*res://scripts/desempenho.gd"
 QualidadeMobile="*res://scripts/qualidade_mobile.gd"
