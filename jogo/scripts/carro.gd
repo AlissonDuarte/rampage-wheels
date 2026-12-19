@@ -126,6 +126,7 @@ var _colisao := CollisionShape3D.new()
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
 const CortinaFumaca := preload("res://scripts/cortina_fumaca.gd")
+const AuraPoder := preload("res://scripts/aura_poder.gd")
 var _cortina: GPUParticles3D
 var poder := PoderDoCarro.new() # poder das esferas (etapa 1: esqueleto; jogador e bots tem o seu)
 var _tempo_invertido := 0.0 # segundos de controles de direcao invertidos (etapa 2: Tiro inversor)
@@ -215,6 +216,7 @@ func _ready() -> void:
 	add_child(_visual)
 	add_child(_poeira)
 	add_child(_marcas)
+	add_child(AuraPoder.new())
 	_montar()
 	partida = global_transform
 
