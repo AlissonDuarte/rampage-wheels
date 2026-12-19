@@ -14,6 +14,7 @@ const DURA := 4.5 # s na tela
 const ENTRA := 0.2
 const SOME := 0.5
 const AVISO_DURA := 2.8
+const ESCALA_AVISO := 0.58 # tamanho do aviso de sequencia relativo ao original (ajuste rapido)
 const AZUL_A := Color("4a9bff")
 const AZUL_B := Color("1b4fb4")
 const VERMELHO_A := Color("ff5d4d")
@@ -230,9 +231,9 @@ func _aviso(fonte: Font, toque: bool) -> void:
 	var i: float = aviso.idade
 	var alfa := clampf((AVISO_DURA - i) / 0.5, 0.0, 1.0)
 	var cm := Color(1, 1, 1, alfa)
-	var bw := clampf(size.x * (0.42 if toque else 0.44), 340.0, 720.0)
+	var bw := clampf(size.x * (0.42 if toque else 0.44), 340.0, 720.0) * ESCALA_AVISO
 	var k := bw / 1400.0
-	var topo := size.y * (0.15 if toque else 0.085) # no celular a barra de vida fica no topo
+	var topo := size.y * (0.14 if toque else 0.07) # no celular a barra de vida e a dica ficam no topo
 	var o := Vector2(700.0, 230.0) # ponto da moldura que fica fixo ao "estourar"
 	draw_set_transform(Vector2(size.x * 0.5, topo + 230.0 * k), 0.0, Vector2.ONE * k * _pop(i))
 	draw_texture_rect(MOLDURA, Rect2(-o, Vector2(1400, 460)), false, cm)
