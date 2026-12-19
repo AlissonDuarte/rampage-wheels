@@ -12,6 +12,11 @@ var _trilhas: Array = [[], [], [], []]
 var _ultimo: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var _ativo: Array[bool] = [false, false, false, false]
 var _sujo := false
+var _redesenho := 0.0
+var _limite := 220
+
+func _init() -> void:
+	_limite = 96 if preload("res://scripts/mobile.gd").ativo() else MAX_FATIAS
 
 func _ready() -> void:
 	top_level = true
@@ -60,13 +65,18 @@ func registrar_roda(idx: int, contato: Vector3, normal: Vector3, eixo_lado: Vect
 	var meia := eixo_lado.normalized() * (largura * 0.5)
 	var lista: Array = _trilhas[idx]
 	lista.append([pos - meia, pos + meia, cor])
-	while lista.size() > MAX_FATIAS:
+	while lista.size() > _limite:
 		lista.pop_front()
 	_sujo = true
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _sujo:
 		return
+	if preload("res://scripts/mobile.gd").ativo():
+		_redesenho -= delta
+		if _redesenho > 0.0:
+			return
+		_redesenho = 1.0 / 30.0
 	_sujo = false
 	_malha.clear_surfaces()
 	var desenhou := false
@@ -84,9 +94,9 @@ func _process(_delta: float) -> void:
 				_malha.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 				desenhou = true
 			# desaparece gradualmente nas pontas mais antigas do buffer
-			var fade := clampf(float(k + MAX_FATIAS - n) / 28.0, 0.0, 1.0)
+			var fade := clampf(float(k + _limite - n) / 28.0, 0.0, 1.0)
 			var ca := Color(a[2].r, a[2].g, a[2].b, a[2].a * fade)
-			var cb := Color(b[2].r, b[2].g, b[2].b, b[2].a * clampf(float(k + 1 + MAX_FATIAS - n) / 28.0, 0.0, 1.0))
+			var cb := Color(b[2].r, b[2].g, b[2].b, b[2].a * clampf(float(k + 1 + _limite - n) / 28.0, 0.0, 1.0))
 			_malha.surface_set_color(ca)
 			_malha.surface_add_vertex(a[0])
 			_malha.surface_set_color(ca)

@@ -13,6 +13,7 @@ const COR_EXPOSTO := Color("ff3b30")
 var carro: CharacterBody3D
 var combate: Node3D
 var _mapa: ImageTexture
+var _redesenho := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -35,7 +36,12 @@ func no_mapa(p: Vector3) -> Vector2:
 	var q := Vector2(p.x, p.z) / Relevo.RAIO_PAREDAO
 	return (q.limit_length(1.0) * 0.5 + Vector2(0.5, 0.5)) * size
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if preload("res://scripts/mobile.gd").ativo():
+		_redesenho -= delta
+		if _redesenho > 0.0:
+			return
+		_redesenho = 0.1 # 10 Hz; so a imagem, regras de exposicao continuam imediatas.
 	queue_redraw()
 
 func _draw() -> void:

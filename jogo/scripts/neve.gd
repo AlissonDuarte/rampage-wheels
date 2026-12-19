@@ -151,4 +151,6 @@ static func _flocos(a: Node3D) -> void:
 	p.position = Vector3(Relevo.NEVE.x, 22.0, Relevo.NEVE.y)
 	p.visibility_aabb = AABB(Vector3(-70, -30, -70), Vector3(140, 40, 140))
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if preload("res://scripts/mobile.gd").ativo():
+		p.add_to_group("particulas_decorativas")
 	a.add_child(p)

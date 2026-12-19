@@ -18,6 +18,12 @@ static func circulo(pai: Node, pos: Vector3, raio: float, cor: Color) -> Node3D:
 	var particulas: GPUParticles3D = no.get_node("Particles")
 	particulas.amount = 24 if preload("res://scripts/mobile.gd").ativo() else 40
 	particulas.visibility_range_end = 130.0
+	if preload("res://scripts/mobile.gd").ativo():
+		particulas.add_to_group("particulas_decorativas")
+		# O grupo e adicionado depois de entrar na arvore: registra explicitamente.
+		var q := pai.get_tree().root.get_node_or_null("QualidadeMobile")
+		if q:
+			q._particula(particulas)
 	return no
 
 ## Esfera de poder flutuante, centrada em (0,0,0) do no "pai".
@@ -35,6 +41,11 @@ static func esfera(pai: Node, raio: float, cor: Color) -> Node3D:
 	lascas.draw_pass_1 = _esfera(0.2, 0.8, 6, 3)
 	lascas.amount = 6 if preload("res://scripts/mobile.gd").ativo() else 12
 	lascas.visibility_range_end = 90.0
+	if preload("res://scripts/mobile.gd").ativo():
+		lascas.add_to_group("particulas_decorativas")
+		var q := pai.get_tree().root.get_node_or_null("QualidadeMobile")
+		if q:
+			q._particula(lascas)
 	return no
 
 static func _preparar(no: Node3D, cor: Color, brilho: float) -> void:
