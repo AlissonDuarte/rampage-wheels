@@ -126,11 +126,14 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 	if alvo == null and mira_autor: # o foguete travado nao espalha
 		direcao = mira_autor.espalhar(direcao)
 	metricas.tiro(autor)
-	var queda := _gravidade_da_queda(de, direcao, velocidade, b[0], b[1])
-	duracao = minf(duracao, b[1] * 1.15 / velocidade) # alcance maximo
-	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(b[0], queda))
+	var mult := Poderes.fator_alcance(autor)
+	var x_queda: float = b[0] * mult
+	var y_max: float = b[1] * mult
+	var queda := _gravidade_da_queda(de, direcao, velocidade, x_queda, y_max)
+	duracao = minf(duracao * mult, y_max * 1.15 / velocidade) # alcance maximo (cresce junto com Tiro forte/Sobrecarga)
+	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(x_queda, queda))
 	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
-		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda})
+		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult})
 
 ## Gravidade que, ligada a partir de X metros, faz o tiro tocar o chao por volta de Y metros.
 func _gravidade_da_queda(de: Vector3, dir: Vector3, v: float, x: float, y: float) -> float:
@@ -141,9 +144,9 @@ func _gravidade_da_queda(de: Vector3, dir: Vector3, v: float, x: float, y: float
 	return clampf(2.0 * (maxf(altura, 1.0) + dir.y * v * t) / (t * t), 2.0, 600.0)
 
 ## O dano cai com a distancia percorrida desde quem atirou (o do foguete nao).
-func dano_a(tipo: String, dano: float, distancia: float) -> float:
+func dano_a(tipo: String, dano: float, distancia: float, mult := 1.0) -> float:
 	var b: Array = BALISTICA[tipo]
-	return dano * lerpf(1.0, b[3], clampf((distancia - b[2]) / (b[1] - b[2]), 0.0, 1.0))
+	return dano * lerpf(1.0, b[3], clampf((distancia - b[2] * mult) / ((b[1] - b[2]) * mult), 0.0, 1.0))
 
 ## Tiro inversor: o primeiro tiro de quem o armou que acertar um carro inverte os controles dele.
 func tiro_inversor(autor: Node3D, alvo: Node3D) -> void:
@@ -221,8 +224,9 @@ func dentada(autor: Node3D, alvo: Node3D, velocidade: float, normal: Vector3, po
 	return true
 
 ## Quanto o jato corre nesta direcao antes de bater em parede, chao ou carro (m).
-func livre_ate(autor: CollisionObject3D, boca: Vector3, direcao: Vector3) -> float:
-	var alcance: float = BALISTICA.chama[1]
+func livre_ate(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, alcance := -1.0) -> float:
+	if alcance < 0.0:
+		alcance = BALISTICA.chama[1] * Poderes.fator_alcance(autor)
 	_consulta.from = boca
 	_consulta.to = boca + direcao * alcance
 	_consulta.exclude = [autor.get_rid()]
@@ -235,6 +239,8 @@ func livre_ate(autor: CollisionObject3D, boca: Vector3, direcao: Vector3) -> flo
 ## Um sopro do lanca-chamas: queima todo carro dentro do cone que nao esteja atras de uma parede.
 func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: float) -> void:
 	metricas.tiro(autor)
+	var mult := Poderes.fator_alcance(autor)
+	var alc_chama: float = BALISTICA.chama[1] * mult
 	var acertou := false
 	for alvo in todos():
 		if alvo == autor or alvo.morto or Poderes.esta_fantasma(alvo):
@@ -242,7 +248,7 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 		var d: Vector3 = alvo.centro() - boca
 		var ao_longo := d.dot(direcao)
 		var perto := maxf(d.length() - RAIO_CARRO, 0.0) # ate a lataria
-		if ao_longo < 0.0 or perto > BALISTICA.chama[1]:
+		if ao_longo < 0.0 or perto > alc_chama:
 			continue
 		if (d - direcao * ao_longo).length() > RAIO_CARRO + 0.3 + ao_longo * 0.12:
 			continue
@@ -253,7 +259,7 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 		if bate and bate.collider != alvo and not inimigos.has(bate.collider):
 			continue
 		var blindagem: float = alvo.MODELOS[alvo.modelo].get("contra_fogo", 1.0) if alvo.get("modelo") != null else 1.0
-		causar(alvo, dano_a("chama", dano, perto) * blindagem, autor, NITRO_POR_FOGO, "chama")
+		causar(alvo, dano_a("chama", dano, perto, mult) * blindagem, autor, NITRO_POR_FOGO, "chama")
 		tiro_inversor(autor, alvo)
 		_arder(alvo)
 		acertou = true
@@ -290,7 +296,7 @@ func _physics_process(delta: float) -> void:
 			t.vel = t.vel.lerp(querido, 1.0 - exp(-5.0 * delta))
 		var de: Vector3 = t.pos
 		t.idade += delta
-		var queda_de: float = BALISTICA[t.tipo][0] / t.v # instante em que comeca a cair
+		var queda_de: float = (BALISTICA[t.tipo][0] * float(t.get("alcance_mult", 1.0))) / t.v # instante em que comeca a cair
 		var ate: Vector3
 		if t.tipo == "missil":
 			if t.alvo == null and t.idade > queda_de: # o teleguiado nao cai
@@ -323,7 +329,7 @@ func _physics_process(delta: float) -> void:
 			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, superficie, quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
 				metricas.acerto(t.autor)
-				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position)), t.autor, NITRO_POR_DANO, t.tipo)
+				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position), float(t.get("alcance_mult", 1.0))), t.autor, NITRO_POR_DANO, t.tipo)
 				tiro_inversor(t.autor, quem)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:

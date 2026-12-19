@@ -145,7 +145,8 @@ func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	var quer: Vector3 = _visto + _rumo * (voo + n.reacao * 0.5) * n.antecipa + _erro
 	_ponto = _ponto.lerp(quer, 1.0 - exp(-n.giro * delta))
 	_presa = n.trava >= 0.0 and dist > n.trava and _ve
-	if not _ve or dist > dados.alcance_tiro * (0.9 if arma == "chama" else 1.0):
+	var alcance_max: float = dados.alcance_tiro * Poderes.fator_alcance(carro)
+	if not _ve or dist > alcance_max * (0.9 if arma == "chama" else 1.0):
 		_travando = 0.0
 		travado = null
 		return

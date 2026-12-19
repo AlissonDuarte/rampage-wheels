@@ -501,7 +501,8 @@ func _armas(delta: float) -> void:
 	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
 		_ativa = 1 - _ativa
 
-	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro, 180.0, self)
+	var alcance_tiro: float = dados.alcance_tiro * Poderes.fator_alcance(self)
+	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, alcance_tiro, 180.0, self)
 	var angulo := 0.0
 	if alvo:
 		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
@@ -564,8 +565,10 @@ func _bicos(dados: Dictionary, alvo: Node3D) -> Array:
 func _jatos(dados: Dictionary, alvo: Node3D) -> void:
 	var b := _bicos(dados, alvo)
 	var livres := []
+	var alc_chama: float = combate.BALISTICA.chama[1] * Poderes.fator_alcance(self)
+	_chama.alcance = alc_chama
 	for i in 2:
-		livres.append(combate.livre_ate(self, b[0][i], b[1][i]))
+		livres.append(combate.livre_ate(self, b[0][i], b[1][i], alc_chama))
 		_recuo[i] = 0.03 + randf() * 0.02 # treme com a pressao
 	_chama.soprar(global_position, b[0], b[1], livres)
 

@@ -129,8 +129,9 @@ func atualizar(delta: float) -> void:
 	var antes := sob_mira
 	sob_mira = null
 	var cone := deg_to_rad(6.0 if DisplayServer.is_touchscreen_available() else 3.5)
+	var alcance_max: float = dados.alcance_tiro * Poderes.fator_alcance(carro)
 	for a in combate.inimigos:
-		if a.morto or carro.centro().distance_to(a.centro()) > dados.alcance_tiro or Poderes.oculto_para(a, carro.centro()):
+		if a.morto or carro.centro().distance_to(a.centro()) > alcance_max or Poderes.oculto_para(a, carro.centro()):
 			continue
 		var angulo := frente.angle_to(a.centro() - lugar)
 		if angulo >= cone:

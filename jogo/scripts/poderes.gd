@@ -32,7 +32,7 @@ const PODERES := {
 	# Vermelha: belicos
 	"municao_extra": {"nome": "Munição extra", "categoria": VERMELHO, "duracao": 0.0, "usos": 0, "quem": "atirador", "icone": "municao_extra", "imediato": true},
 	"recarga_rapida": {"nome": "Recarga rápida", "categoria": VERMELHO, "duracao": 15.0, "usos": 0, "quem": "atirador", "icone": "recarga_rapida"},
-	"tiro_forte": {"nome": "Tiro forte", "categoria": VERMELHO, "duracao": 15.0, "usos": 0, "quem": "atirador", "icone": "tiro_forte", "bonus_dano": 0.40},
+	"tiro_forte": {"nome": "Tiro forte", "categoria": VERMELHO, "duracao": 15.0, "usos": 0, "quem": "atirador", "icone": "tiro_forte", "bonus_dano": 0.40, "bonus_alcance": 0.35},
 	"granadas": {"nome": "Granadas", "categoria": VERMELHO, "duracao": 0.0, "usos": 3, "quem": "atirador", "icone": "granadas"},
 	# Verde: ajuda
 	"reparo": {"nome": "Reparo", "categoria": VERDE, "duracao": 0.0, "usos": 0, "quem": "motorista", "icone": "reparo", "imediato": true, "cura": 0.40},
@@ -60,6 +60,13 @@ static func poderes_da(categoria: String) -> Array:
 
 static func quem_aciona(id: String) -> String:
 	return str(PODERES.get(id, {}).get("quem", ""))
+
+## Multiplicador de alcance das armas (Tiro forte e Sobrecarga: +35% configuravel em PODERES.tiro_forte.bonus_alcance).
+static func fator_alcance(autor: Variant) -> float:
+	var p: Variant = autor.get("poder") if autor != null else null
+	if p != null and (p.ativo_id("tiro_forte") or p.ativo_id("sobrecarga")):
+		return 1.0 + float(PODERES.tiro_forte.bonus_alcance)
+	return 1.0
 
 ## O carro esta como Fantasma agora? (nao leva tiro nem bate, mas tambem nao atira)
 static func esta_fantasma(alvo: Variant) -> bool:
