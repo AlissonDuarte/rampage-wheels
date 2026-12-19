@@ -55,3 +55,9 @@ Em mobile real, a escala começa em 0,85, desce em passos de 0,05 até 0,75 apó
 - Garagem: ambiente/spotlights e materiais preservados nesta tarefa. Telemetria registra também menu, mas o ensaio de quatro situações mede arena. O custo da garagem não foi comparado separadamente.
 
 Capturas de qualidade/legibilidade: `antes/*.png` e `otimizado/*.png`; 1560×720 no PC, escala final 0,85. Não há inspeção em tela de iPhone nem ensaio térmico/sustentado.
+
+## Toque (terceiro commit)
+
+Corrigido acelerador/gatilho/nitro presos ao iOS cancelar toques, suspender o app ou perder foco. Pressionar a GUI de pausa/diagnóstico não dispara comandos no jogo atrás dela; soltar continua sendo tratado mesmo sobre uma GUI. Posição, zona morta, curva do analógico e sensibilidade de mira foram preservadas: não há evidência de aparelho para retuná-las. Entrada e redesenho de cada evento continuam imediatos; só atualização visual periódica de anéis/munição é limitada a 30 Hz (antes redesenhava todos os botões a cada frame).
+
+Teste `toque.gd`: inclui analógico, tiro/nitro simultâneos, pausa, mira, poder e seus tempos, botões sem sobreposição, cancelamento do sistema, release sobre popup e bloqueio de arma atrás do popup. Perfil depois: `toque/perfil.json`. Parado passou de 3,92 para 3,35 ms/frame, GPU 2,37→2,41 ms; combate 9,64→8,79 ms, GPU 3,03→3,42 ms. Com a interferência de CPU e estados de combate distintos, são observações, não ganho isolado atribuído ao toque. Latência ponta a ponta e conforto no iPhone não medidos.

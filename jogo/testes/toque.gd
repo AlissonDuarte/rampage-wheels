@@ -134,5 +134,33 @@ func _rodar() -> void:
 	ver(paused, "botao de pausa pausa")
 	await foto("toque_pausa")
 	jogo.get_node("Pausa").alternar()
+	# Cancelamento de toque e interrupcao do sistema nao deixam acelerador/gatilho presos.
+	dedo(10, stick, true)
+	arrastar(10, stick + Vector2(0, -100))
+	dedo(11, c.centro("atirar"), true)
+	c._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	ver(c._dedos.is_empty() and not Input.is_action_pressed("acelerar") and not Input.is_action_pressed("atirar"), "ir ao fundo libera direcao e gatilho")
+	dedo(12, c.centro("nitro"), true)
+	var cancelado := InputEventScreenTouch.new()
+	cancelado.index = 12
+	cancelado.position = c.centro("nitro")
+	cancelado.pressed = false
+	cancelado.canceled = true
+	root.push_input(cancelado, true)
+	ver(not Input.is_action_pressed("nitro") and not c._dedos.has(12), "toque cancelado libera nitro")
+	# Um popup GUI consome o toque antes dos controles da partida.
+	dedo(14, c.centro("atirar"), true)
+	var bloqueio := Control.new()
+	bloqueio.position = c.centro("atirar") - Vector2(80, 80)
+	bloqueio.size = Vector2(160, 160)
+	bloqueio.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.get_parent().add_child(bloqueio)
+	await process_frame
+	dedo(14, c.centro("atirar"), false)
+	ver(not Input.is_action_pressed("atirar"), "soltar sobre popup libera gatilho ja apertado")
+	dedo(13, c.centro("atirar"), true)
+	ver(not Input.is_action_pressed("atirar"), "toque no popup nao dispara arma por tras")
+	dedo(13, c.centro("atirar"), false)
+	bloqueio.queue_free()
 	print("FIM falhas=", falhas)
 	quit(falhas)

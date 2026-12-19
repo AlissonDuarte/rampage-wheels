@@ -26,6 +26,7 @@ var pausa: Node # so existe na partida aberta pelo menu
 var _dedos := {} # id do toque -> nome do botao, "direcao" ou "mira"
 var _base := Vector2.ZERO # onde o polegar encostou
 var _pino := Vector2.ZERO # -1..1
+var _redesenho := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,12 +67,18 @@ func peca_em(p: Vector2) -> String:
 	return achou
 
 func _input(event: InputEvent) -> void:
+	# Soltar sempre chega, mesmo se o dedo terminar em cima de um popup.
+	if event is InputEventScreenTouch and (not event.pressed or event.canceled):
+		_soltar(event.index)
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		_apertar(event.index, event.position, event.pressed)
+		_apertar(event.index, event.position, event.pressed and not event.canceled)
 	elif event is InputEventScreenDrag:
 		_arrastar(event.index, event.position, event.relative)
 
 func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
+	queue_redraw()
 	if not apertou:
 		_soltar(id)
 		return
@@ -112,6 +119,23 @@ func _soltar(id: int) -> void:
 			Input.action_release(acao)
 	elif peca != "mira" and not _dedos.values().has(peca):
 		Input.action_release(peca)
+	queue_redraw()
+
+## iOS pode cancelar toques ao abrir Central de Controle/receber chamada.
+func limpar_toques() -> void:
+	for id in _dedos.keys():
+		_soltar(id)
+	_pino = Vector2.ZERO
+	if InputMap.has_action("mirar"):
+		Input.action_release("mirar")
+	queue_redraw()
+
+func _notification(n: int) -> void:
+	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		limpar_toques()
+
+func _exit_tree() -> void:
+	limpar_toques()
 
 func _arrastar(id: int, pos: Vector2, andou: Vector2) -> void:
 	var peca: String = _dedos.get(id, "")
@@ -119,6 +143,7 @@ func _arrastar(id: int, pos: Vector2, andou: Vector2) -> void:
 		_dirigir(pos)
 	elif mira.ativa and peca in ["mira", "atirar"]: # polegar direito mira, ate atirando
 		mira.mover(andou, mira.SENS_TOQUE)
+	queue_redraw() # resposta visual no mesmo frame do toque, sem filtro/atraso novo
 
 func _dirigir(pos: Vector2) -> void:
 	_pino = ((pos - _base) / (RAIO_BASE * 0.8)).limit_length(1.0)
@@ -135,10 +160,13 @@ func _eixo(mais: String, menos: String, v: float, zona: float, cheio: float) -> 
 	else:
 		Input.action_release(vai)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _dedos.values().has("direcao"):
 		_pino = Vector2.ZERO
-	queue_redraw()
+	_redesenho -= delta
+	if _redesenho <= 0.0:
+		_redesenho = 1.0 / 30.0 # municao/aneis, inclusive sem toque; eventos redesenham imediatamente
+		queue_redraw()
 
 # ---------------------------------------------------------------- desenho
 
