@@ -1,10 +1,11 @@
-## Menu do jogo: tela inicial, garagem e janelas. A partida continua em main.tscn.
-## O que ainda nao existe (online, loja, passe, skins, pilotos) avisa "em breve".
+## Menu do jogo: tela inicial, garagem 3D (SubViewport com giro 360°, zoom e fallback PNG) e janelas.
+## A partida continua em main.tscn. O que ainda nao existe (online, loja, passe, skins, pilotos) avisa "em breve".
 extends "res://scripts/pecas.gd"
 
 const Perfil := preload("res://scripts/perfil.gd")
 const Garagem := preload("res://scripts/garagem.gd")
 const Tela := preload("res://scripts/tela.gd")
+const Mobile := preload("res://scripts/mobile.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -18,9 +19,13 @@ var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
 var janela := "" # "salas", "controles" ou nada
 var _ui: Control
+var _palco: SubViewportContainer
+var _vp: SubViewport
 var _garagem: Node3D
+var _fallback_ok := false # true se o ultimo modelo 3D falhou e usamos PNG
 var _aviso: Control
 var _arrastando := false
+var _toques := {} # id do dedo -> posicao atual (1 dedo gira, 2 dedos dao zoom de pinça)
 
 func _ready() -> void:
 	# ferramentas de linha de comando (capturas, bots) vao direto para a partida
@@ -37,6 +42,41 @@ func _ready() -> void:
 	resized.connect(montar)
 	montar()
 
+func _garantir_garagem() -> void:
+	if _palco != null:
+		return
+	var eh_mobile := Mobile.ativo()
+	_palco = SubViewportContainer.new()
+	_palco.name = "PalcoGaragem"
+	_palco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_palco.stretch = true
+	_palco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vp = SubViewport.new()
+	_vp.name = "ViewportGaragem"
+	_vp.own_world_3d = true
+	_vp.handle_input_locally = false
+	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_vp.msaa_3d = Viewport.MSAA_DISABLED if eh_mobile else Viewport.MSAA_2X
+	_vp.scaling_3d_scale = 0.80 if eh_mobile else 1.0
+	_palco.add_child(_vp)
+	_garagem = Garagem.new()
+	_vp.add_child(_garagem)
+	add_child(_palco)
+	move_child(_palco, 0)
+	_fallback_ok = not _garagem.mostrar(CARROS[vendo])
+	_palco.visible = not _fallback_ok
+
+func _liberar_garagem() -> void:
+	_arrastando = false
+	_toques.clear()
+	_fallback_ok = false
+	if _palco:
+		remove_child(_palco)
+		_palco.queue_free()
+		_palco = null
+		_vp = null
+		_garagem = null
+
 ## Refaz a tela atual (troca de tela ou de tamanho da janela).
 func montar() -> void:
 	if _ui:
@@ -48,16 +88,12 @@ func montar() -> void:
 	add_child(_ui)
 	_aviso = null
 	if tela == "inicio":
-		if _garagem:
-			_garagem.queue_free()
-			_garagem = null
+		_liberar_garagem()
 		_inicio()
 	else:
-		if not _garagem:
-			_garagem = Garagem.new()
-			add_child(_garagem)
-			move_child(_garagem, 0)
-			_garagem.mostrar(CARROS[vendo])
+		_garantir_garagem()
+		if _palco:
+			_palco.visible = not _fallback_ok
 		_tela_garagem()
 	if janela == "salas":
 		_janela_salas()
@@ -68,16 +104,31 @@ func abrir(nova: String) -> void:
 	tela = nova
 	janela = ""
 	vendo = Perfil.escolhido
+	_arrastando = false
+	_toques.clear()
+	if _garagem:
+		_garagem.definir_interagindo(false)
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
 
 func abrir_janela(qual: String) -> void:
 	janela = qual
+	_arrastando = false
+	_toques.clear()
+	if _garagem:
+		_garagem.definir_interagindo(false)
 	montar.call_deferred()
 
 func ver_carro(i: int) -> void:
 	vendo = i
-	_garagem.mostrar(CARROS[i])
+	if _garagem:
+		_fallback_ok = not _garagem.mostrar(CARROS[i])
+		if _palco:
+			_palco.visible = not _fallback_ok
 	montar.call_deferred()
+
+func resetar_vista() -> void:
+	if _garagem:
+		_garagem.resetar_vista()
 
 func equipar() -> void:
 	Perfil.escolhido = vendo
@@ -133,7 +184,7 @@ func _icone(nome: String) -> Texture2D:
 
 func _margem() -> float:
 	var base := 48.0 if size.x / size.y > 1.95 else 18.0 # celular deitado: margem segura
-	var m := Tela.margens(self) if preload("res://scripts/mobile.gd").ativo() else Vector4.ZERO
+	var m := Tela.margens(self) if Mobile.ativo() else Vector4.ZERO
 	return maxf(base, maxf(m.x, m.z)) # fora do entalhe do aparelho
 
 # ---------------------------------------------------------------- tela inicial
@@ -242,6 +293,15 @@ func _tela_garagem() -> void:
 	var H := size.y
 	var m := _margem()
 	var c: Dictionary = CARROS[vendo]
+	if _fallback_ok:
+		var fundo := TextureRect.new()
+		fundo.texture = load("res://menu/fundo.jpg")
+		fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui.add_child(fundo)
+		_foto(_ui, _icone(c.arq), Rect2(W * 0.5 - 260, H * 0.5 - 190, 520, 340))
 	_desenho(_ui, Rect2(0, 0, W, 720), _pinta_veu.bind(W))
 	_texto(_ui, "GARAGEM", Rect2(m + 4, 16, 260, 70), 36, CREME, HORIZONTAL_ALIGNMENT_LEFT)
 	var casa := Rect2(W - m - 84, 12, 84, 84)
@@ -269,7 +329,9 @@ func _tela_garagem() -> void:
 		_texto(_ui, rotulos[i], Rect2(px + 26, y, 250, 24), 18, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
 		for k in 5:
 			_barra(_ui, Rect2(px + 24 + k * 49.5, y + 26, 54, 17), k < c.b[i], Color("ffa01f"))
-	_texto(_ui, "‹  arraste para girar  ›", Rect2(px, H - 274, 300, 30), 18, APAGADO)
+	var dica := "arraste · pinça zoom" if Tela.toque() else "arraste · roda zoom"
+	_texto(_ui, dica, Rect2(px, H - 278, 300, 26), 17, APAGADO)
+	_botao(Rect2(px + 26, H - 242, 248, 56), "ciano", "↺  RESETAR VISTA", 21, resetar_vista, 16)
 
 	var esq := m + 134
 	var livre := W - m - 314 - esq
@@ -286,11 +348,40 @@ func _tela_garagem() -> void:
 	var ja := vendo == Perfil.escolhido
 	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)
 
-## Arrastar fora dos botoes gira o carro.
+## Arrastar fora dos botoes gira 360°; roda do mouse ou pinça com dois dedos dao zoom.
 func _unhandled_input(evento: InputEvent) -> void:
 	if tela != "garagem" or janela != "" or not _garagem:
 		return
-	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
-		_arrastando = evento.pressed
+	if evento is InputEventMouseButton:
+		if evento.button_index == MOUSE_BUTTON_LEFT:
+			_arrastando = evento.pressed
+			_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
+		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_garagem.dar_zoom(-1.4)
+		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_garagem.dar_zoom(1.4)
 	elif evento is InputEventMouseMotion and _arrastando:
-		_garagem.girar(evento.relative.x)
+		_garagem.girar(evento.relative.x, evento.relative.y)
+	elif evento is InputEventScreenTouch:
+		if evento.pressed and not evento.canceled:
+			_toques[evento.index] = evento.position
+		else:
+			_toques.erase(evento.index)
+		_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
+	elif evento is InputEventScreenDrag and _toques.has(evento.index):
+		var antes: Vector2 = _toques[evento.index]
+		_toques[evento.index] = evento.position
+		if _toques.size() == 1:
+			_garagem.girar(evento.relative.x, evento.relative.y)
+		elif _toques.size() >= 2:
+			var outro_id: int = -1
+			for id in _toques:
+				if id != evento.index:
+					outro_id = id
+					break
+			if outro_id >= 0:
+				var p_outro: Vector2 = _toques[outro_id]
+				var d_antes := antes.distance_to(p_outro)
+				var d_agora: float = evento.position.distance_to(p_outro)
+				if d_antes > 10.0 and d_agora > 10.0:
+					_garagem.multiplicar_zoom(d_antes / d_agora)
