@@ -199,6 +199,6 @@ Ordem pedida pelo dono (diferenças pequenas, só para dar vantagem em algumas s
 
 ## Kill feed (dono)
 
-- Abaixo do minimapa, no máximo 3 abates empilhados (o mais novo em cima), cada um por 4,5 s: quem matou, ícone da arma (míssil, escopeta, metralha, fogo, batida, dentes, granada) e quem morreu. Azul quando você mata, vermelho quando você morre, neutro entre os outros.
-- Sequência = abates seguidos sem morrer. Frases: 2 DUPLA!, 3 TRIPLA!, 4 QUÁDRUPLA!, 5 IMPARÁVEL!, 6 DOMINANDO!, 7 a 9 MASSACRE!, 10 ou mais LENDÁRIO!. A frase aparece como etiqueta no abate e, quando é o jogador, num aviso grande com "SEQUÊNCIA xN" (números e frases a aprovar).
+- Abaixo do minimapa, no máximo 3 abates empilhados (o mais novo em cima), cada um por 4,5 s: retrato, placa azul com quem matou, ícone da arma (míssil, escopeta, metralha, fogo, batida, dentes, granada), placa vermelha com quem morreu e retrato. Contorno dourado quando você mata e vermelho quando você morre.
+- Sequência = abates seguidos sem morrer. Frases: 2 DUPLA!, 3 TRIPLA!, 4 QUÁDRUPLA!, 5 IMPARÁVEL!, 6 DOMINANDO!, 7 a 9 MASSACRE!, 10 ou mais LENDÁRIO!. A frase aparece como etiqueta no abate e, quando é o jogador, num aviso grande (painel de metal com asas, raios e caveira em chamas) com a placa dourada "SEQUÊNCIA xN" (números e frases a aprovar).
 - `jogo/scripts/kill_feed.gd`; o aviso sai de `combate.abatido`. Morte sem culpado (parede, queda) não entra.

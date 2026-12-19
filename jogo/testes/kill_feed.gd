@@ -57,7 +57,7 @@ func _rodar() -> void:
 	matar(alvos[1], carro, "metralha")
 	ver(feed.entradas.size() == 2 and feed.entradas[0].tag == "DUPLA!" and feed.aviso.frase == "DUPLA!", "segundo abate seguido: DUPLA!")
 	matar(alvos[2], carro, "chama")
-	ver(feed.aviso.frase == "TRIPLA!" and feed.aviso.sub == "SEQUÊNCIA x3", "terceiro: TRIPLA! e SEQUÊNCIA x3")
+	ver(feed.aviso.frase == "TRIPLA!" and feed.aviso.n == 3, "terceiro: TRIPLA! e SEQUÊNCIA x3")
 	await _passar(0.4)
 	await foto("kill_3")
 	matar(alvos[0], carro, "granada")
