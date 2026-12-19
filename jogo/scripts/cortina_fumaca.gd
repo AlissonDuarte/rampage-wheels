@@ -1,51 +1,91 @@
-## Cortina de fumaça (dourada, 10 s): rastro de baforadas que o carro deixa para trás.
-## As baforadas ficam no mundo (local_coords falso): andando, formam uma trilha atrás do carro;
-## parado, vão se acumulando em volta dele até cobri-lo (quem vê de fora perde a silhueta).
-## Reaproveita o shader de fumaça do lança-chamas. 48 partículas no celular e 90 no PC; um
-## emissor por carro, criado só quando a cortina é usada.
+## Cortina de fumaça (dourada, 10 s): muro/domo denso estilo PUBG/DayZ conforme proposta_vfx/CORTINA_FUMACA.md.
+## Sprite sheet 2x2 pré-iluminado (fumaca_cortina.png), malha octogonal (corta ~29% de cantos transparentes),
+## shader blend_premul_alpha (compatível com Forward Mobile e Forward+), 0 luzes/sombras/depth_texture.
 extends GPUParticles3D
 
-const Chamas := preload("res://scripts/lanca_chamas.gd")
-const QUANTOS_PC := 90
-const QUANTOS_CELULAR := 48
-const VIDA := 4.0
+const SH := preload("res://shaders/cortina_fumaca.gdshader")
+const TEX := preload("res://texturas/chama_ruido.png")
+
+const QUANTOS_PC := 132
+const QUANTOS_CELULAR := 34
+const VIDA_PC := 6.4
+const VIDA_CELULAR := 5.4
+const ALCANCE_PC := 140.0
+const ALCANCE_CELULAR := 85.0
+
+static var _malha_octo: ArrayMesh
+
+static func _garantir_octogono() -> ArrayMesh:
+	if _malha_octo != null:
+		return _malha_octo
+	# Octógono unitário 1x1 m (8 lados, 6 triângulos, UV 0..1) — corta ~29% dos cantos vazios do quad.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := 0.5
+	var n := 8
+	for i in n:
+		var a0 := TAU * (i + 0.5) / n
+		var a1 := TAU * (i + 1.5) / n
+		var p0 := Vector2(cos(a0), sin(a0)) * r
+		var p1 := Vector2(cos(a1), sin(a1)) * r
+		st.set_uv(Vector2(0.5, 0.5))
+		st.add_vertex(Vector3.ZERO)
+		st.set_uv(Vector2(0.5 + p0.x, 0.5 - p0.y))
+		st.add_vertex(Vector3(p0.x, p0.y, 0.0))
+		st.set_uv(Vector2(0.5 + p1.x, 0.5 - p1.y))
+		st.add_vertex(Vector3(p1.x, p1.y, 0.0))
+	_malha_octo = st.commit()
+	return _malha_octo
 
 func _init(celular := preload("res://scripts/mobile.gd").ativo()) -> void:
 	amount = QUANTOS_CELULAR if celular else QUANTOS_PC
-	lifetime = VIDA
+	lifetime = VIDA_CELULAR if celular else VIDA_PC
 	local_coords = false
 	emitting = false
 	fixed_fps = 30
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	draw_order = GPUParticles3D.DRAW_ORDER_REVERSE_LIFETIME
-	# a trilha fica no mundo, longe do emissor: a caixa de visibilidade precisa ser grande
-	visibility_aabb = AABB(Vector3(-70.0, -5.0, -70.0), Vector3(140.0, 25.0, 140.0))
-	var placa := QuadMesh.new()
-	placa.material = Chamas._material(0.0, 0.9, 1.0)
-	draw_pass_1 = placa
+	draw_order = GPUParticles3D.DRAW_ORDER_VIEW_DEPTH
+	visibility_aabb = AABB(Vector3(-90.0, -5.0, -90.0), Vector3(180.0, 30.0, 180.0))
+	var alcance := ALCANCE_CELULAR if celular else ALCANCE_PC
+	visibility_range_end = alcance + 5.0
+	visibility_range_end_margin = 16.0
+
+	var mat := ShaderMaterial.new()
+	mat.shader = SH
+	mat.set_shader_parameter("ruido", TEX)
+	mat.set_shader_parameter("alcance_lod", alcance)
+	mat.set_shader_parameter("teto_tela", 0.60 if celular else 0.92)
+	mat.set_shader_parameter("opacidade", 0.96 if celular else 0.93)
+	mat.set_shader_parameter("tom_dourado", 0.18)
+	var malha := _garantir_octogono()
+	draw_pass_1 = malha
+	material_override = mat
+
 	var p := ParticleProcessMaterial.new()
-	p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 1.3
-	p.emission_shape_offset = Vector3(0.0, 1.0, 0.0)
-	p.direction = Vector3.UP
+	p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.5, 0.35, 2.2)
+	p.emission_shape_offset = Vector3(0.0, 0.75, 0.45)
+	p.direction = Vector3(0.0, 0.32, 0.0)
 	p.spread = 180.0
-	p.initial_velocity_min = 0.15
-	p.initial_velocity_max = 0.55
-	p.damping_min = 0.6
-	p.damping_max = 1.0
-	p.gravity = Vector3(0.0, 0.18, 0.0)
-	# as baforadas crescem enquanto envelhecem; o shader apaga o alfa no fim da vida
+	p.flatness = 0.65
+	p.initial_velocity_min = 2.6
+	p.initial_velocity_max = 4.8
+	p.damping_min = 1.3
+	p.damping_max = 2.1
+	p.gravity = Vector3(0.0, 0.55, 0.0)
+	p.inherit_velocity_ratio = 0.16
 	var curva := Curve.new()
-	curva.max_value = 1.8
-	curva.add_point(Vector2(0.0, 0.7))
-	curva.add_point(Vector2(1.0, 1.7))
+	curva.max_value = 2.0
+	curva.add_point(Vector2(0.0, 0.60 if celular else 0.55))
+	curva.add_point(Vector2(0.38, 1.40 if celular else 1.35))
+	curva.add_point(Vector2(1.0, 1.90 if celular else 1.85))
 	var textura := CurveTexture.new()
 	textura.curve = curva
 	p.scale_curve = textura
-	p.scale_min = 2.3
-	p.scale_max = 3.6
-	p.lifetime_randomness = 0.2
-	p.color = Color("d8d3cb")
+	p.scale_min = 5.6 if celular else 4.6
+	p.scale_max = 8.0 if celular else 6.8
+	p.lifetime_randomness = 0.18
+	p.color = Color(1.0, 1.0, 1.0, 1.0)
 	process_material = p
 
 ## Começa a soltar a nuvem (ou recomeça, se já estava soltando).
