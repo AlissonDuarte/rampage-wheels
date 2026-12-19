@@ -18,6 +18,7 @@ func _desenho(pai: Control, r: Rect2, f: Callable) -> Control:
 	var d := Control.new()
 	d.position = r.position
 	d.size = r.size
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pai.add_child(d)
 	d.draw.connect(f.bind(d))
 	d.queue_redraw()
@@ -97,6 +98,7 @@ func _foto(pai: Control, tex: Texture2D, r: Rect2) -> void:
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.position = r.position
 	t.size = r.size
 	pai.add_child(t)

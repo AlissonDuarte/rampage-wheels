@@ -330,8 +330,7 @@ func _tela_garagem() -> void:
 		for k in 5:
 			_barra(_ui, Rect2(px + 24 + k * 49.5, y + 26, 54, 17), k < c.b[i], Color("ffa01f"))
 	var dica := "arraste · pinça zoom" if Tela.toque() else "arraste · roda zoom"
-	_texto(_ui, dica, Rect2(px, H - 278, 300, 26), 17, APAGADO)
-	_botao(Rect2(px + 26, H - 242, 248, 56), "ciano", "↺  RESETAR VISTA", 21, resetar_vista, 16)
+	_texto(_ui, dica, Rect2(px, H - 252, 300, 30), 18, APAGADO)
 
 	var esq := m + 134
 	var livre := W - m - 314 - esq
@@ -348,23 +347,31 @@ func _tela_garagem() -> void:
 	var ja := vendo == Perfil.escolhido
 	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)
 
-## Arrastar fora dos botoes gira 360°; roda do mouse ou pinça com dois dedos dao zoom.
-func _unhandled_input(evento: InputEvent) -> void:
+## True se o ponto esta sobre um botao real da UI (nao bloqueia em paineis decorativos).
+func _sobre_botao(pos: Vector2) -> bool:
+	if _ui == null:
+		return false
+	for filho in _ui.get_children():
+		if filho is BaseButton and filho.visible and (filho as Control).get_global_rect().has_point(pos):
+			return true
+	return false
+
+func _notification(n: int) -> void:
+	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_arrastando = false
+		_toques.clear()
+		if _garagem:
+			_garagem.definir_interagindo(false)
+
+## Trata mouse e toque direto em _input para nao depender de mouse_filter de fundos/paineis.
+## Botoes reais continuam recebendo cliques; fora deles, arrastar gira 360° e roda/pinça da zoom.
+func _input(evento: InputEvent) -> void:
 	if tela != "garagem" or janela != "" or not _garagem:
 		return
-	if evento is InputEventMouseButton:
-		if evento.button_index == MOUSE_BUTTON_LEFT:
-			_arrastando = evento.pressed
-			_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
-		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_garagem.dar_zoom(-1.4)
-		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_garagem.dar_zoom(1.4)
-	elif evento is InputEventMouseMotion and _arrastando:
-		_garagem.girar(evento.relative.x, evento.relative.y)
-	elif evento is InputEventScreenTouch:
+	if evento is InputEventScreenTouch:
 		if evento.pressed and not evento.canceled:
-			_toques[evento.index] = evento.position
+			if not _sobre_botao(evento.position):
+				_toques[evento.index] = evento.position
 		else:
 			_toques.erase(evento.index)
 		_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
@@ -372,9 +379,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		var antes: Vector2 = _toques[evento.index]
 		_toques[evento.index] = evento.position
 		if _toques.size() == 1:
-			_garagem.girar(evento.relative.x, evento.relative.y)
+			var delta_p: Vector2 = evento.relative if not evento.relative.is_zero_approx() else (evento.position - antes)
+			_garagem.girar(delta_p.x, delta_p.y)
 		elif _toques.size() >= 2:
-			var outro_id: int = -1
+			var outro_id := -1
 			for id in _toques:
 				if id != evento.index:
 					outro_id = id
@@ -385,3 +393,25 @@ func _unhandled_input(evento: InputEvent) -> void:
 				var d_agora: float = evento.position.distance_to(p_outro)
 				if d_antes > 10.0 and d_agora > 10.0:
 					_garagem.multiplicar_zoom(d_antes / d_agora)
+	elif evento is InputEventMouseButton:
+		if evento.device == InputEvent.DEVICE_ID_EMULATION and _toques.size() > 0:
+			return
+		if evento.button_index == MOUSE_BUTTON_LEFT:
+			if evento.pressed:
+				_arrastando = not _sobre_botao(evento.position)
+			else:
+				_arrastando = false
+			_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
+		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_garagem.dar_zoom(-1.4)
+		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_garagem.dar_zoom(1.4)
+	elif evento is InputEventMouseMotion:
+		if evento.device == InputEvent.DEVICE_ID_EMULATION and _toques.size() > 0:
+			return
+		if _arrastando or (evento.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			if not _arrastando and not _sobre_botao(evento.position):
+				_arrastando = true
+				_garagem.definir_interagindo(true)
+			if _arrastando:
+				_garagem.girar(evento.relative.x, evento.relative.y)

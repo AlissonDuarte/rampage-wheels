@@ -71,7 +71,7 @@ func _rodar() -> void:
 	Perfil.carregar()
 	ver(Perfil.escolhido == 3, "a escolha fica salva")
 	await _salvar("menu_garagem_razor")
-	# garagem 3D: SubViewport, rotacao com inercia, zoom (roda e pinca), reset, auto-giro e fallback PNG
+	# garagem 3D: SubViewport, mouse drag, toque 1 dedo, pinca 2 dedos, sem auto-giro, sem botao RESETAR VISTA e fallback PNG
 	var g: Node3D = menu._garagem
 	ver(g != null and menu._vp is SubViewport and bool(g.estado_vista().modelo_ok), "garagem usa SubViewport com modelo 3D carregado")
 	var todos_3d := true
@@ -81,40 +81,106 @@ func _rodar() -> void:
 		if not bool(g.estado_vista().modelo_ok):
 			todos_3d = false
 	ver(todos_3d, "todos os 4 modelos 3D carregam na garagem")
+	var tem_reset := false
+	for l in menu.find_children("*", "Label", true, false):
+		if "RESETAR" in (l as Label).text.to_upper():
+			tem_reset = true
+	ver(not tem_reset, "botao RESETAR VISTA foi removido")
+	# Arrasto real de MOUSE (caminho normal de entrada, sobre o carro)
+	var centro_carro := t * Vector2(0.5, 0.45)
 	var giro0: float = float(g.estado_vista().giro)
-	g.definir_interagindo(true)
-	g.girar(120.0, 40.0)
-	g.definir_interagindo(false)
+	var mb_on := InputEventMouseButton.new()
+	mb_on.button_index = MOUSE_BUTTON_LEFT; mb_on.pressed = true; mb_on.position = centro_carro
+	root.push_input(mb_on, true)
+	var mm := InputEventMouseMotion.new()
+	mm.position = centro_carro + Vector2(140, 24); mm.relative = Vector2(140, 24); mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(mm, true)
+	var mb_off := InputEventMouseButton.new()
+	mb_off.button_index = MOUSE_BUTTON_LEFT; mb_off.pressed = false; mb_off.position = centro_carro + Vector2(140, 24)
+	root.push_input(mb_off, true)
+	await esperar(2)
 	var giro1: float = float(g.estado_vista().giro)
-	ver(absf(giro1 - giro0) > 0.5, "arrastar gira o carro 3D")
+	ver(absf(giro1 - giro0) > 0.5, "arrasto real de mouse gira o carro 3D (delta=%.2f)" % (giro1 - giro0))
 	await esperar(8)
-	ver(absf(float(g.estado_vista().giro) - giro1) > 0.02, "inercia continua girando apos soltar")
+	ver(absf(float(g.estado_vista().giro) - giro1) > 0.02, "inercia continua girando apos soltar o mouse")
+	# Arrasto real de TOQUE 1 dedo sobre o carro e sobre a UI de atributos
+	var gt0: float = float(g.estado_vista().giro)
+	var st_on := InputEventScreenTouch.new()
+	st_on.index = 0; st_on.position = centro_carro; st_on.pressed = true
+	root.push_input(st_on, true)
+	var sd := InputEventScreenDrag.new()
+	sd.index = 0; sd.position = centro_carro + Vector2(-120, 0); sd.relative = Vector2(-120, 0)
+	root.push_input(sd, true)
+	var st_off := InputEventScreenTouch.new()
+	st_off.index = 0; st_off.position = centro_carro + Vector2(-120, 0); st_off.pressed = false
+	root.push_input(st_off, true)
+	await esperar(2)
+	var gt1: float = float(g.estado_vista().giro)
+	ver(absf(gt1 - gt0) > 0.4, "arrasto real de 1 dedo gira o carro 3D (delta=%.2f)" % (gt1 - gt0))
+	var painel_stats := Vector2(t.x - m - 150, 240.0)
+	var gp0: float = float(g.estado_vista().giro)
+	var sp_on := InputEventScreenTouch.new()
+	sp_on.index = 1; sp_on.position = painel_stats; sp_on.pressed = true
+	root.push_input(sp_on, true)
+	var spd := InputEventScreenDrag.new()
+	spd.index = 1; spd.position = painel_stats + Vector2(90, 0); spd.relative = Vector2(90, 0)
+	root.push_input(spd, true)
+	var sp_off := InputEventScreenTouch.new()
+	sp_off.index = 1; sp_off.position = painel_stats + Vector2(90, 0); sp_off.pressed = false
+	root.push_input(sp_off, true)
+	await esperar(2)
+	ver(absf(float(g.estado_vista().giro) - gp0) > 0.3, "arrasto de 1 dedo sobre painel de atributos tambem gira")
+	# Pinca real com 2 dedos aproxima o zoom
+	g.dar_zoom(999.0)
+	var d_antes: float = float(g.estado_vista().dist_alvo)
+	var p0 := InputEventScreenTouch.new()
+	p0.index = 0; p0.position = centro_carro + Vector2(-80, 0); p0.pressed = true
+	var p1 := InputEventScreenTouch.new()
+	p1.index = 1; p1.position = centro_carro + Vector2(80, 0); p1.pressed = true
+	root.push_input(p0, true)
+	root.push_input(p1, true)
+	var pd := InputEventScreenDrag.new()
+	pd.index = 1; pd.position = centro_carro + Vector2(180, 0); pd.relative = Vector2(100, 0)
+	root.push_input(pd, true)
+	var p0o := InputEventScreenTouch.new()
+	p0o.index = 0; p0o.position = p0.position; p0o.pressed = false
+	var p1o := InputEventScreenTouch.new()
+	p1o.index = 1; p1o.position = pd.position; p1o.pressed = false
+	root.push_input(p0o, true)
+	root.push_input(p1o, true)
+	ver(float(g.estado_vista().dist_alvo) < d_antes - 1.0, "pinca real com 2 dedos aproxima a camera")
+	# Limites de pitch e zoom
 	g.girar(0.0, 9999.0)
 	ver(float(g.estado_vista().pitch) <= g.PITCH_MAX + 0.001, "pitch superior limitado")
 	g.girar(0.0, -9999.0)
 	ver(float(g.estado_vista().pitch) >= g.PITCH_MIN - 0.001, "pitch inferior limitado")
-	g.dar_zoom(-999.0)
-	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MIN), "zoom minimo limitado")
-	g.dar_zoom(999.0)
-	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MAX), "zoom maximo limitado")
-	# pinca com dois dedos no celular
-	var d_antes: float = float(g.estado_vista().dist_alvo)
-	g.multiplicar_zoom(0.7)
-	ver(float(g.estado_vista().dist_alvo) < d_antes, "zoom de pinca aproxima a camera")
-	await clicar(Vector2(t.x - m - 150, t.y - 214)) # RESETAR VISTA
-	await esperar(35)
-	ver(absf(float(g.estado_vista().dist) - g.DIST_PADRAO) < 0.8 and absf(float(g.estado_vista().pitch) - g.PITCH_PADRAO) < 0.08, "botao RESETAR VISTA volta ao angulo e zoom padrao")
+	for _k in 20:
+		var mw_up := InputEventMouseButton.new()
+		mw_up.button_index = MOUSE_BUTTON_WHEEL_UP; mw_up.pressed = true; mw_up.position = centro_carro
+		root.push_input(mw_up, true)
+		var mw_up_r := InputEventMouseButton.new()
+		mw_up_r.button_index = MOUSE_BUTTON_WHEEL_UP; mw_up_r.pressed = false; mw_up_r.position = centro_carro
+		root.push_input(mw_up_r, true)
+	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MIN), "zoom minimo limitado via roda do mouse")
+	for _k in 20:
+		var mw_dn := InputEventMouseButton.new()
+		mw_dn.button_index = MOUSE_BUTTON_WHEEL_DOWN; mw_dn.pressed = true; mw_dn.position = centro_carro
+		root.push_input(mw_dn, true)
+		var mw_dn_r := InputEventMouseButton.new()
+		mw_dn_r.button_index = MOUSE_BUTTON_WHEEL_DOWN; mw_dn_r.pressed = false; mw_dn_r.position = centro_carro
+		root.push_input(mw_dn_r, true)
+	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MAX), "zoom maximo limitado via roda do mouse")
 	var ok_fb: bool = g.mostrar({"arq": "modelo_inexistente_teste", "esc": 1.0})
 	ver(not ok_fb, "modelo ausente retorna false para fallback PNG")
 	menu.ver_carro(3)
 	await esperar(2)
-	# volta ao carro 3 equipado e checa auto-giro
-	g._ocioso = g.ESPERA_AUTO_GIRO + 0.5
+	# Sem giro automatico quando parado (mesmo depois de 2.5 s)
 	g._vel_giro = 0.0
+	g._vel_pitch = 0.0
 	g._resetando = false
-	var giro_auto0: float = float(g.estado_vista().giro)
-	await esperar(10)
-	ver(float(g.estado_vista().giro) > giro_auto0 + 0.005, "giro automatico lento roda quando parado")
+	var giro_parado: float = float(g.estado_vista().giro)
+	await esperar(150)
+	ver(absf(float(g.estado_vista().giro) - giro_parado) < 0.001, "sem giro automatico quando parado")
 	await clicar(Vector2(t.x - m - 42, 54)) # casa
 	await esperar()
 	ver(menu.tela == "inicio", "casa volta ao inicio")

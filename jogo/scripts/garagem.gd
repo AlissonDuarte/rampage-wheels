@@ -14,8 +14,6 @@ const DIST_PADRAO := 17.3
 const DIST_MIN := 8.0
 const DIST_MAX := 24.0
 const ALVO := Vector3(0.0, 0.55, 0.0)
-const AUTO_GIRO_VEL := 0.20 # rad/s quando parado
-const ESPERA_AUTO_GIRO := 2.2 # s apos ultima interacao
 const ATRITO := 4.8 # desaceleracao da inercia
 
 var mats := {}
@@ -29,7 +27,6 @@ var _dist := DIST_PADRAO
 var _dist_alvo := DIST_PADRAO
 var _vel_giro := 0.0
 var _vel_pitch := 0.0
-var _ocioso := 0.0
 var _resetando := false
 var _modelo_ok := false
 var _interagindo := false
@@ -62,7 +59,6 @@ func _process(delta: float) -> void:
 	_dist = lerpf(_dist, _dist_alvo, kd)
 
 	if not _interagindo:
-		_ocioso += delta
 		var deca := exp(-ATRITO * delta)
 		_giro += _vel_giro * delta
 		_pitch = clampf(_pitch + _vel_pitch * delta, PITCH_MIN, PITCH_MAX)
@@ -72,8 +68,6 @@ func _process(delta: float) -> void:
 			_vel_giro = 0.0
 		if absf(_vel_pitch) < 0.005:
 			_vel_pitch = 0.0
-		if _ocioso >= ESPERA_AUTO_GIRO and _vel_giro == 0.0:
-			_giro += AUTO_GIRO_VEL * delta
 
 	_aplicar_vista()
 
@@ -110,7 +104,6 @@ func mostrar(c: Dictionary) -> bool:
 
 func girar(dx: float, dy := 0.0) -> void:
 	_resetando = false
-	_ocioso = 0.0
 	var dg := dx * 0.008
 	var dp := dy * 0.005
 	_giro += dg
@@ -123,23 +116,19 @@ func girar(dx: float, dy := 0.0) -> void:
 func definir_interagindo(ativo: bool) -> void:
 	_interagindo = ativo
 	if ativo:
-		_ocioso = 0.0
 		_resetando = false
 
 func dar_zoom(delta_dist: float) -> void:
 	_resetando = false
-	_ocioso = 0.0
 	_dist_alvo = clampf(_dist_alvo + delta_dist, DIST_MIN, DIST_MAX)
 
 func multiplicar_zoom(fator: float) -> void:
 	_resetando = false
-	_ocioso = 0.0
 	_dist_alvo = clampf(_dist_alvo * fator, DIST_MIN, DIST_MAX)
 
 func resetar_vista() -> void:
 	_vel_giro = 0.0
 	_vel_pitch = 0.0
-	_ocioso = 0.0
 	_resetando = true
 
 func estado_vista() -> Dictionary:
@@ -148,7 +137,6 @@ func estado_vista() -> Dictionary:
 		"pitch": _pitch,
 		"dist": _dist,
 		"dist_alvo": _dist_alvo,
-		"auto_ativo": (not _interagindo and not _resetando and _ocioso >= ESPERA_AUTO_GIRO and _vel_giro == 0.0),
 		"modelo_ok": _modelo_ok,
 	}
 
