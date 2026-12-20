@@ -38,7 +38,12 @@ func _rodar() -> void:
 		main.camera.look_at(p + Vector3(0, 2.0, 0))
 		await _q(6)
 		await _foto("urutu_partida_" + k)
-	var bocas: Array = carro.bocas_e_direcoes()[0] if carro.has_method("bocas_e_direcoes") else []
-	print("BOCAS ", bocas)
+	carro._torre.rotation.y = 1.0
+	for i in 2:
+		print("BOCA ", i, carro._torre.global_transform * carro._bocas_skin[i])
+	main.camera.global_position = p + Vector3(7.0, 6.0, 8.0)
+	main.camera.look_at(p + Vector3(0, 2.5, 0))
+	await _q(6)
+	await _foto("urutu_partida_torre")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Perfil.arquivo))
 	quit()

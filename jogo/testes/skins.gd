@@ -84,21 +84,25 @@ func _rodar() -> void:
 	var tanque: Node3D = cena_u.instantiate()
 	root.add_child(tanque)
 	var nos_ok := true
-	for nome in ["chassi", "torre", "arma_e", "arma_d", "elo", "roda_e0", "roda_e5", "roda_d0", "roda_d5"]:
+	for nome in ["chassi", "torre", "arma_e", "arma_d"]:
 		if tanque.find_child(nome, true, false) == null:
 			nos_ok = false
 			print("   falta no ", nome)
-	ver(nos_ok, "Urutu-X tem chassi, torre, armas, esteira e rodas")
+	ver(nos_ok, "Urutu-X tem chassi, torre e armas")
 	var arma := tanque.find_child("arma_e", true, false)
 	ver(arma != null and arma.get_parent() == tanque.find_child("torre", true, false), "armas giram junto com a torre")
 	var cor_ok := false
 	var chassi := tanque.find_child("chassi", true, false) as MeshInstance3D
 	if chassi != null:
-		var arr := chassi.mesh.surface_get_arrays(0)
-		cor_ok = arr[Mesh.ARRAY_COLOR] != null and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 10000
-	ver(cor_ok, "chassi da Urutu-X carrega as cores por vertice")
+		var mat := chassi.get_active_material(0)
+		cor_ok = mat is BaseMaterial3D and (mat as BaseMaterial3D).albedo_texture != null and chassi.mesh.get_faces().size() / 3 > 20000
+	ver(cor_ok, "chassi da Urutu-X tem textura e malha detalhada (>20 mil triangulos)")
 	var bocas: Array = Skins.ajuste("tanque", "bocas", [], "urutu_x")
 	ver(bocas.size() == 2 and Skins.ajuste("tanque", "bocas", [1], "padrao") == [1], "bocas da Urutu-X sao proprias; padrao usa as do carro")
+	var total := 0
+	for mi in tanque.find_children("*", "MeshInstance3D", true, false):
+		total += (mi as MeshInstance3D).mesh.get_faces().size() / 3
+	ver(total < 90000, "Urutu-X dentro do orcamento de triangulos (%d)" % total)
 	tanque.queue_free()
 	ver(Perfil.skin_de("carro") == "padrao", "sem escolha: padrao")
 	Perfil.skins["carro"] = "neon_roxo"

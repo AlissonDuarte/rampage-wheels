@@ -13,10 +13,10 @@ const LISTA := {
 	],
 	"tanque": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
-		# modelo proprio (tanque_urutu.glb): cores e marcas da foto de referencia em cor por vertice; bocas/fogo sao do desenho novo
+		# modelo proprio (tanque_urutu.glb, de tank_3d_skin_v2: malha reduzida a ~70 mil triangulos com a textura original); esteira fixa no casco; bocas/fogo sao do desenho novo
 		{"id": "urutu_x", "nome": "URUTU-X", "tex": "", "cena": "res://modelos/tanque_urutu.glb", "icone": "skins/tanque_urutu_x", "preco": 0,
-			"bocas": [Vector3(-0.289, 0.516, -3.95), Vector3(0.309, 0.517, -3.95)],
-			"fogo": [Vector3(-1.1, 3.25, 2.44), Vector3(0.94, 3.34, 2.24)]},
+			"bocas": [Vector3(-0.27, 0.50, -3.3), Vector3(0.273, 0.50, -3.3)],
+			"fogo": [Vector3(-0.98, 2.8, 2.8)]},
 	],
 }
 static var _cache := {}

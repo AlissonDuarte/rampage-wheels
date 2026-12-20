@@ -244,11 +244,15 @@ func _montar() -> void:
 	Escapes.abrir(no, str(dados.cena.resource_path.get_file().get_basename()))
 	_rodas_base.clear()
 	for nome in dados.rodas:
-		_rodas.append(no.find_child(nome, true, false))
-		_rodas_base.append(_rodas[-1].position)
+		var roda := no.find_child(nome, true, false) as Node3D
+		if roda == null: # skin com modelo proprio, de esteira fixa no casco: nao ha roda para girar
+			continue
+		_rodas.append(roda)
+		_rodas_base.append(roda.position)
 	_elos.clear()
-	if dados.esteira:
-		_montar_esteiras(no.find_child("elo", true, false))
+	var elo_no := no.find_child("elo", true, false) as MeshInstance3D
+	if dados.esteira and elo_no != null:
+		_montar_esteiras(elo_no)
 	var dados_fogo := dados
 	if piloto == null:
 		dados_fogo = dados.duplicate()
