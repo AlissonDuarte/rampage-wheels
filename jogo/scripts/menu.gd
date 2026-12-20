@@ -7,6 +7,7 @@ const Garagem := preload("res://scripts/garagem.gd")
 const Tela := preload("res://scripts/tela.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 const Skins := preload("res://scripts/skins.gd")
+const Online := preload("res://scripts/online.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -26,6 +27,7 @@ var _vp: SubViewport
 var _garagem: Node3D
 var _fallback_ok := false # true se o ultimo modelo 3D falhou e usamos PNG
 var _aviso: Control
+var _online: Node # cliente do backend (login, fila, lobby)
 var _arrastando := false
 var _car_pos := 0.0 # posicao (em skins) do carrossel; fica entre rebuilds para deslizar
 var _car_arq := ""
@@ -45,6 +47,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Perfil.carregar()
+	_online = Online.new()
+	add_child(_online)
+	_online.mudou.connect(_ao_online)
 	vendo = Perfil.escolhido
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -125,6 +130,8 @@ func abrir(nova: String) -> void:
 
 func abrir_janela(qual: String) -> void:
 	janela = qual
+	if qual == "salas":
+		_online.verificar()
 	_arrastando = false
 	_toques.clear()
 	if _garagem:
@@ -161,6 +168,8 @@ func equipar() -> void:
 	montar.call_deferred()
 
 func jogar() -> void:
+	if _online.estado == "fila":
+		_online.cancelar()
 	Perfil.do_menu = true
 	var veu := ColorRect.new()
 	veu.color = Color(0.02, 0.03, 0.07, 0.94)
@@ -272,7 +281,7 @@ func _inicio() -> void:
 	# jogar e salas
 	var bx := W - m - 340
 	_botao(Rect2(bx + 20, H - 358, 320, 90), "ciano", "CRIAR SALA", 32, em_breve.bind("Criar sala"))
-	_botao(Rect2(bx + 20, H - 256, 320, 90), "ciano", "ENTRAR EM SALA", 32, abrir_janela.bind("salas"))
+	_botao(Rect2(bx + 20, H - 256, 320, 90), "ciano", "JOGAR ONLINE", 32, abrir_janela.bind("salas"))
 	var jr := Rect2(bx, H - 152, 340, 138)
 	_chapa(_ui, jr, "verde", 34, true)
 	_texto(_ui, "JOGAR", Rect2(bx, jr.position.y, 340, 102), 64)
@@ -291,14 +300,64 @@ func _moldura(titulo: String, tam: Vector2) -> Vector2:
 	_botao(Rect2(o + Vector2(tam.x - 98, 14), Vector2(82, 82)), "ciano", "X", 40, abrir_janela.bind(""), 18)
 	return o
 
+func _ao_online() -> void:
+	if tela == "inicio" and janela == "salas":
+		montar.call_deferred()
+
 func _janela_salas() -> void:
-	var o := _moldura("ENTRAR EM UMA SALA", Vector2(760, 420))
-	var campo := Rect2(o + Vector2(40, 122), Vector2(440, 86))
-	_chapa(_ui, campo, "vidro", 18)
-	_texto(_ui, "Código da sala", campo, 27, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-	_botao(Rect2(o + Vector2(500, 122), Vector2(220, 86)), "vidro", "ENTRAR", 32, em_breve.bind("Salas online"), 20)
-	_texto(_ui, "O modo online ainda não chegou.", Rect2(o + Vector2(0, 250), Vector2(760, 40)), 27)
-	_texto(_ui, "Por enquanto, use JOGAR para uma partida contra bots.", Rect2(o + Vector2(0, 296), Vector2(760, 36)), 21, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+	var o := _moldura("PARTIDA ONLINE", Vector2(760, 560))
+	var st: String = _online.estado
+	var ocupado := st == "conectando" or st == "fila"
+	_bolinha(_ui, o + Vector2(54, 112), 8, Color("4dff94") if _online.servidor_ok else Color("ff5a4d"))
+	_texto(_ui, String(_online.url).replace("https://", "").replace("http://", ""), Rect2(o + Vector2(72, 96), Vector2(460, 32)), 20, APAGADO, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_texto(_ui, "servidor no ar" if _online.servidor_ok else "sem resposta", Rect2(o + Vector2(520, 96), Vector2(200, 32)), 20, APAGADO, HORIZONTAL_ALIGNMENT_RIGHT, false)
+	var titulo := "Pronto para jogar online"
+	var sub := "Você entra na fila e o servidor forma a partida."
+	var cor := CREME
+	match st:
+		"conectando":
+			titulo = "Conectando…"
+			sub = ""
+		"fila":
+			titulo = "Procurando jogadores…"
+			sub = "Se faltar gente, bots completam a partida em cerca de 30 s."
+		"pareado":
+			titulo = "Partida encontrada!"
+			sub = ""
+			cor = Color("4dff94")
+		"erro":
+			titulo = "Não deu para entrar"
+			sub = String(_online.mensagem)
+			cor = Color("ff7a6b")
+	if st == "parado" and String(_online.mensagem) != "":
+		sub = String(_online.mensagem)
+	_texto(_ui, titulo, Rect2(o + Vector2(0, 140), Vector2(760, 46)), 34, cor)
+	if sub != "":
+		_texto(_ui, sub, Rect2(o + Vector2(20, 188), Vector2(720, 34)), 21, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+	if st == "pareado":
+		var gente: Array = _online.partida.get("participants", [])
+		for i in mini(gente.size(), 5):
+			var p: Dictionary = gente[i]
+			var quem := "você" if str(p.get("user_id", "")) == String(_online.meu_id) else ("bot" if p.get("is_bot", false) else "jogador")
+			var papel := "MOTORISTA" if str(p.get("role", "")) == "driver" else "ATIRADOR"
+			_texto(_ui, "Carro %d  ·  %s  ·  %s" % [int(p.get("car_index", i)) + 1, papel, quem], Rect2(o + Vector2(0, 232 + i * 28), Vector2(760, 28)), 21, CREME if quem == "você" else APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+		_texto(_ui, "O servidor de partida ainda não existe: jogar online chega na próxima etapa.", Rect2(o + Vector2(20, 376), Vector2(720, 28)), 18, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+		_botao(Rect2(o + Vector2(40, 416), Vector2(330, 84)), "ciano", "JOGAR OFFLINE", 28, jogar, 20)
+		_botao(Rect2(o + Vector2(390, 416), Vector2(330, 84)), "vidro", "OK", 32, _online.cancelar, 20)
+	elif ocupado:
+		_botao(Rect2(o + Vector2(190, 416), Vector2(380, 84)), "vidro", "CANCELAR", 32, _online.cancelar, 20)
+	else:
+		_botao(Rect2(o + Vector2(190, 280), Vector2(380, 100)), "verde", "BUSCAR PARTIDA", 34, _online.buscar.bind("solo"), 24)
+		var campo := LineEdit.new()
+		campo.text = String(_online.url)
+		campo.position = o + Vector2(40, 452)
+		campo.size = Vector2(500, 56)
+		campo.add_theme_font_override("font", fonte)
+		campo.add_theme_font_size_override("font_size", 22)
+		campo.placeholder_text = "endereço do servidor"
+		campo.text_submitted.connect(func(t: String): _online.usar_url(t))
+		_ui.add_child(campo)
+		_botao(Rect2(o + Vector2(560, 452), Vector2(160, 56)), "vidro", "USAR", 24, func(): _online.usar_url(campo.text), 14)
 
 func _janela_controles() -> void:
 	var o := _moldura("CONTROLES", Vector2(760, 600))
