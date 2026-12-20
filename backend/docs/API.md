@@ -88,8 +88,10 @@ Apenas o **líder** inicia o duo. Party suporta exatamente 2 jogadores
     "participants":[{"user_id":"...","car_index":0,"role":"driver","is_bot":false}, ...]}}
 ```
 
-O `server_addr` + `server_token` são o **handoff stub** para o servidor de
-partida (a simulação real está fora desta entrega).
+O `server_addr` + `server_token` são o **handoff** para o servidor de partida.
+O `server_token` é **por assento** (cada jogador recebe só o seu, no
+`room_ready` e no `status`); o `server_addr` é o stub `MATCH_SERVER_ADDR` ou o
+endereço real quando o alocador (Fase 2) está ligado.
 
 ## Partidas (histórico)
 

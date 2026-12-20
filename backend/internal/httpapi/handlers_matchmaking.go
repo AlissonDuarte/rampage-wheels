@@ -77,9 +77,20 @@ func (s *Server) handleMatchmakingStatus(w http.ResponseWriter, r *http.Request)
 			writeStoreError(w, err)
 			return
 		}
+		// Token é por assento: devolve apenas o do próprio jogador.
+		m.ServerToken = seatTokenFor(m, uid)
 		resp["match"] = m
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func seatTokenFor(m domain.Match, userID string) string {
+	for _, p := range m.Participants {
+		if !p.IsBot && p.UserID == userID {
+			return p.Token
+		}
+	}
+	return ""
 }
 
 func (s *Server) handleListMatches(w http.ResponseWriter, r *http.Request) {

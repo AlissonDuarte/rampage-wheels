@@ -14,6 +14,7 @@ import (
 	"github.com/clashofcars/backend/internal/config"
 	"github.com/clashofcars/backend/internal/httpapi"
 	"github.com/clashofcars/backend/internal/logging"
+	"github.com/clashofcars/backend/internal/matchalloc"
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/store/pg"
 )
@@ -49,11 +50,49 @@ func main() {
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	authSvc := auth.NewService(st, tokens, auth.StubAppleVerifier{})
 
-	// Matchmaking.
+	// Matchmaking + alocador do servidor de partida headless (Fase 2).
 	engine := matchmaking.New(cfg.MatchSize, cfg.MatchTimeout, cfg.FillWithBots)
 	hub := httpapi.NewHub(authSvc, st, log)
-	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 500*time.Millisecond, cfg.MatchTimeout)
+	alloc := matchalloc.New(matchalloc.Config{
+		Bin:        cfg.MatchServerBin,
+		Project:    cfg.MatchServerProject,
+		Scene:      cfg.MatchServerScene,
+		PortMin:    cfg.MatchServerPortMin,
+		PortMax:    cfg.MatchServerPortMax,
+		PublicBase: cfg.MatchServerPublicBase,
+	}, func(matchID string, exitErr error) {
+		// O servidor headless saiu (qualquer código): se /finish não chegou,
+		// encerra a partida sem pontuar (idempotente).
+		abortCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := st.AbortMatchIfActive(abortCtx, matchID); err != nil {
+			log.Error("falha ao encerrar partida órfã", "match", matchID, "err", err)
+		} else {
+			log.Info("partida encerrada sem pontuar (servidor saiu)", "match", matchID, "exit", exitErr)
+		}
+	}, log)
+	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 500*time.Millisecond, cfg.MatchTimeout, alloc)
 	mm.Start(ctx)
+
+	// Sweeper de partidas órfãs: cancela partidas ativas que ficaram para trás
+	// (ex.: processo morto sem /finish, ou backend reiniciado).
+	go func() {
+		ticker := time.NewTicker(cfg.MatchSweepInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				olderThan := time.Now().Add(-cfg.MatchStaleAfter)
+				if n, err := st.AbortStaleMatches(ctx, olderThan); err != nil {
+					log.Error("sweep de partidas órfãs falhou", "err", err)
+				} else if n > 0 {
+					log.Info("partidas órfãs encerradas", "count", n)
+				}
+			}
+		}
+	}()
 
 	server := httpapi.NewServer(st, authSvc, mm, hub, cfg, log)
 
@@ -78,5 +117,8 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error("shutdown incompleto", "err", err)
 	}
+	// Mata os servidores de partida ainda vivos e espera o OnExit de cada um
+	// encerrar a partida (sem pontuar).
+	alloc.Shutdown()
 	log.Info("encerrado")
 }

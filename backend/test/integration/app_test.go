@@ -120,7 +120,7 @@ func buildApp(dsn string) (*app, error) {
 	engine := matchmaking.New(cfg.MatchSize, cfg.MatchTimeout, cfg.FillWithBots)
 	hub := httpapi.NewHub(authSvc, st, log)
 	mmCtx, cancelMM := context.WithCancel(context.Background())
-	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 50*time.Millisecond, cfg.MatchTimeout)
+	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 50*time.Millisecond, cfg.MatchTimeout, nil)
 	mm.Start(mmCtx)
 
 	srv := httpapi.NewServer(st, authSvc, mm, hub, cfg, log)

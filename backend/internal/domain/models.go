@@ -180,6 +180,9 @@ type MatchParticipant struct {
 	Role     MatchRole      `json:"role"`
 	Result   string         `json:"result,omitempty"`
 	Stats    map[string]any `json:"stats,omitempty"`
+	// Token é o token por assento (nunca exposto em JSON): o cliente usa para
+	// se autenticar no servidor de partida headless. Bots não têm token.
+	Token string `json:"-"`
 }
 
 type Match struct {

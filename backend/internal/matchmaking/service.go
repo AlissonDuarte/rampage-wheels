@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/clashofcars/backend/internal/domain"
+	"github.com/clashofcars/backend/internal/matchalloc"
 	"github.com/clashofcars/backend/internal/store"
 )
 
@@ -40,17 +41,19 @@ type Service struct {
 	notify          Notifier
 	log             *slog.Logger
 	matchServerAddr string
+	alloc           *matchalloc.Allocator
 	tickInterval    time.Duration
 	timeout         time.Duration
 }
 
-func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logger, matchServerAddr string, tickInterval, timeout time.Duration) *Service {
+func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logger, matchServerAddr string, tickInterval, timeout time.Duration, alloc *matchalloc.Allocator) *Service {
 	return &Service{
 		engine:          engine,
 		store:           st,
 		notify:          notify,
 		log:             log,
 		matchServerAddr: matchServerAddr,
+		alloc:           alloc,
 		tickInterval:    tickInterval,
 		timeout:         timeout,
 	}
@@ -199,15 +202,20 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		userID   string
 		carIndex int
 		role     domain.MatchRole
+		token    string
 	}
 	var seats []seat
 
 	for i, car := range m.Cars {
 		if car.Driver != nil {
+			token, err := newHandoffToken()
+			if err != nil {
+				return err
+			}
 			participants = append(participants, domain.MatchParticipant{
-				UserID: car.Driver.UserID, IsBot: false, CarIndex: i, Role: domain.RoleDriver,
+				UserID: car.Driver.UserID, IsBot: false, CarIndex: i, Role: domain.RoleDriver, Token: token,
 			})
-			seats = append(seats, seat{car.Driver.UserID, i, domain.RoleDriver})
+			seats = append(seats, seat{car.Driver.UserID, i, domain.RoleDriver, token})
 		} else {
 			participants = append(participants, domain.MatchParticipant{
 				IsBot: true, CarIndex: i, Role: domain.RoleDriver,
@@ -215,10 +223,14 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		}
 		if m.Mode == domain.ModeDuo {
 			if car.Gunner != nil {
+				token, err := newHandoffToken()
+				if err != nil {
+					return err
+				}
 				participants = append(participants, domain.MatchParticipant{
-					UserID: car.Gunner.UserID, IsBot: false, CarIndex: i, Role: domain.RoleGunner,
+					UserID: car.Gunner.UserID, IsBot: false, CarIndex: i, Role: domain.RoleGunner, Token: token,
 				})
-				seats = append(seats, seat{car.Gunner.UserID, i, domain.RoleGunner})
+				seats = append(seats, seat{car.Gunner.UserID, i, domain.RoleGunner, token})
 			} else {
 				participants = append(participants, domain.MatchParticipant{
 					IsBot: true, CarIndex: i, Role: domain.RoleGunner,
@@ -242,11 +254,20 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		}
 	}
 
-	token, err := newHandoffToken()
-	if err != nil {
-		return err
+	// Endereço do servidor de partida: real (alocador) ou o stub de fallback.
+	addr := s.matchServerAddr
+	if s.alloc != nil && s.alloc.Enabled() {
+		allocSeats := make([]matchalloc.Seat, 0, len(seats))
+		for _, st := range seats {
+			allocSeats = append(allocSeats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
+		}
+		if realAddr, err := s.alloc.Allocate(ctx, match.ID, allocSeats); err == nil {
+			addr = realAddr
+		} else if !errors.Is(err, matchalloc.ErrDisabled) {
+			s.log.Error("alocador falhou ao subir a partida", "match", match.ID, "err", err)
+		}
 	}
-	if err := s.store.SetMatchHandoff(ctx, match.ID, s.matchServerAddr, token); err != nil {
+	if err := s.store.SetMatchHandoff(ctx, match.ID, addr); err != nil {
 		return err
 	}
 
@@ -260,13 +281,16 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		}})
 	}
 
-	// Sala pronta: entrega endereço + token do servidor de partida (stub).
+	// Sala pronta: cada jogador recebe o próprio token de assento.
+	for _, st := range seats {
+		s.notify.NotifyUsers([]string{st.userID}, Event{Type: EventRoomReady, Data: map[string]any{
+			"match_id":     match.ID,
+			"server_addr":  addr,
+			"server_token": st.token,
+		}})
+	}
+
 	userIDs := m.UserIDs()
-	s.notify.NotifyUsers(userIDs, Event{Type: EventRoomReady, Data: map[string]any{
-		"match_id":     match.ID,
-		"server_addr":  s.matchServerAddr,
-		"server_token": token,
-	}})
 	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": match.ID}})
 
 	return nil

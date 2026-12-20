@@ -39,6 +39,17 @@ type Config struct {
 	// Token de serviço para o endpoint de encerramento de partida (nunca é
 	// entregue ao cliente). Vazio = endpoint desabilitado.
 	MatchServerToken string
+	// Alocador do servidor de partida headless (Fase 2). Bin/Project vazios =
+	// alocador desligado e o fluxo do stub continua.
+	MatchServerBin        string
+	MatchServerProject    string
+	MatchServerScene      string
+	MatchServerPortMin    int
+	MatchServerPortMax    int
+	MatchServerPublicBase string
+	// Sweeper de partidas órfãs (ativas sem processo vivo).
+	MatchSweepInterval time.Duration
+	MatchStaleAfter    time.Duration
 
 	// Ponto de extensão para Sign in with Apple (não verificado ainda).
 	AppleClientID string
@@ -52,26 +63,34 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		HTTPAddr:           env("HTTP_ADDR", ":8080"),
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
-		JWTSecret:          os.Getenv("JWT_SECRET"),
-		JWTAccessTTL:       envDuration("JWT_ACCESS_TTL", 15*time.Minute),
-		JWTRefreshTTL:      envDuration("JWT_REFRESH_TTL", 30*24*time.Hour),
-		CORSAllowedOrigins: splitCSV(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		RateLimitRPS:       envFloat("RATE_LIMIT_RPS", 10),
-		RateLimitBurst:     envInt("RATE_LIMIT_BURST", 30),
-		MatchSize:          envInt("MATCH_SIZE", 5),
-		MatchTimeout:       envDuration("MATCH_TIMEOUT", 30*time.Second),
-		FillWithBots:       envBool("FILL_WITH_BOTS", true),
-		KillTarget:         envInt("KILL_TARGET", 20),
-		MatchDuration:      envDuration("MATCH_DURATION", 8*time.Minute),
-		MatchServerAddr:    env("MATCH_SERVER_ADDR", "ws://match.local:9100"),
-		MatchServerToken:   os.Getenv("MATCH_SERVER_TOKEN"),
-		AppleClientID:      os.Getenv("APPLE_CLIENT_ID"),
-		AppleTeamID:        os.Getenv("APPLE_TEAM_ID"),
-		AppleKeyID:         os.Getenv("APPLE_KEY_ID"),
-		LogLevel:           env("LOG_LEVEL", "info"),
-		ShutdownTimeout:    envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
+		HTTPAddr:              env("HTTP_ADDR", ":8080"),
+		DatabaseURL:           os.Getenv("DATABASE_URL"),
+		JWTSecret:             os.Getenv("JWT_SECRET"),
+		JWTAccessTTL:          envDuration("JWT_ACCESS_TTL", 15*time.Minute),
+		JWTRefreshTTL:         envDuration("JWT_REFRESH_TTL", 30*24*time.Hour),
+		CORSAllowedOrigins:    splitCSV(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		RateLimitRPS:          envFloat("RATE_LIMIT_RPS", 10),
+		RateLimitBurst:        envInt("RATE_LIMIT_BURST", 30),
+		MatchSize:             envInt("MATCH_SIZE", 5),
+		MatchTimeout:          envDuration("MATCH_TIMEOUT", 30*time.Second),
+		FillWithBots:          envBool("FILL_WITH_BOTS", true),
+		KillTarget:            envInt("KILL_TARGET", 20),
+		MatchDuration:         envDuration("MATCH_DURATION", 8*time.Minute),
+		MatchServerAddr:       env("MATCH_SERVER_ADDR", "ws://match.local:9100"),
+		MatchServerToken:      os.Getenv("MATCH_SERVER_TOKEN"),
+		MatchServerBin:        os.Getenv("MATCH_SERVER_BIN"),
+		MatchServerProject:    os.Getenv("MATCH_SERVER_PROJECT"),
+		MatchServerScene:      env("MATCH_SERVER_SCENE", "res://servidor/partida.tscn"),
+		MatchServerPortMin:    envInt("MATCH_SERVER_PORT_MIN", 9100),
+		MatchServerPortMax:    envInt("MATCH_SERVER_PORT_MAX", 9299),
+		MatchServerPublicBase: env("MATCH_SERVER_PUBLIC_BASE", "wss://api.rampwheel.online/match"),
+		MatchSweepInterval:    envDuration("MATCH_SWEEP_INTERVAL", time.Minute),
+		MatchStaleAfter:       envDuration("MATCH_STALE_AFTER", 30*time.Minute),
+		AppleClientID:         os.Getenv("APPLE_CLIENT_ID"),
+		AppleTeamID:           os.Getenv("APPLE_TEAM_ID"),
+		AppleKeyID:            os.Getenv("APPLE_KEY_ID"),
+		LogLevel:              env("LOG_LEVEL", "info"),
+		ShutdownTimeout:       envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 	}
 
 	if err := c.validate(); err != nil {
@@ -92,6 +111,12 @@ func (c Config) validate() error {
 	}
 	if c.MatchSize < 1 {
 		return fmt.Errorf("MATCH_SIZE deve ser >= 1")
+	}
+	if (c.MatchServerBin == "") != (c.MatchServerProject == "") {
+		return fmt.Errorf("MATCH_SERVER_BIN e MATCH_SERVER_PROJECT devem ser definidos juntos")
+	}
+	if c.MatchServerPortMin > c.MatchServerPortMax {
+		return fmt.Errorf("MATCH_SERVER_PORT_MIN deve ser <= MATCH_SERVER_PORT_MAX")
 	}
 	return nil
 }

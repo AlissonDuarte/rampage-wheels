@@ -170,10 +170,14 @@ func (s *Store) AddParticipants(ctx context.Context, matchID string, participant
 		if p.Result != "" {
 			result = p.Result
 		}
+		var token any
+		if p.Token != "" {
+			token = p.Token
+		}
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO match_participants (match_id, car_index, user_id, is_bot, role, result, stats)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-			matchID, p.CarIndex, userID, p.IsBot, string(p.Role), result, "{}"); err != nil {
+			`INSERT INTO match_participants (match_id, car_index, user_id, is_bot, role, result, stats, token)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			matchID, p.CarIndex, userID, p.IsBot, string(p.Role), result, "{}", token); err != nil {
 			return err
 		}
 	}
@@ -185,11 +189,28 @@ func (s *Store) SetMatchStatus(ctx context.Context, matchID string, status domai
 	return err
 }
 
-func (s *Store) SetMatchHandoff(ctx context.Context, matchID, serverAddr, serverToken string) error {
+func (s *Store) SetMatchHandoff(ctx context.Context, matchID, serverAddr string) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE matches SET status = 'ready', server_addr = $2, server_token = $3 WHERE id = $1`,
-		matchID, serverAddr, serverToken)
+		`UPDATE matches SET status = 'ready', server_addr = $2 WHERE id = $1`,
+		matchID, serverAddr)
 	return err
+}
+
+func (s *Store) AbortMatchIfActive(ctx context.Context, matchID string) error {
+	_, err := s.pool.Exec(ctx,
+		`UPDATE matches SET status = 'cancelled' WHERE id = $1 AND status IN ('ready','in_progress')`,
+		matchID)
+	return err
+}
+
+func (s *Store) AbortStaleMatches(ctx context.Context, olderThan time.Time) (int64, error) {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE matches SET status = 'cancelled' WHERE status IN ('ready','in_progress') AND created_at < $1`,
+		olderThan)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }
 
 func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, error) {
@@ -213,7 +234,7 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 	m.FinishedAt = finishedAt
 
 	rows, err := s.pool.Query(ctx,
-		`SELECT car_index, user_id::text, is_bot, role, result FROM match_participants
+		`SELECT car_index, user_id::text, is_bot, role, result, token FROM match_participants
 		 WHERE match_id = $1 ORDER BY car_index, role`, matchID)
 	if err != nil {
 		return domain.Match{}, err
@@ -221,8 +242,8 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 	defer rows.Close()
 	for rows.Next() {
 		var p domain.MatchParticipant
-		var userID, result *string
-		if err := rows.Scan(&p.CarIndex, &userID, &p.IsBot, &p.Role, &result); err != nil {
+		var userID, result, token *string
+		if err := rows.Scan(&p.CarIndex, &userID, &p.IsBot, &p.Role, &result, &token); err != nil {
 			return domain.Match{}, err
 		}
 		if userID != nil {
@@ -230,6 +251,9 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 		}
 		if result != nil {
 			p.Result = *result
+		}
+		if token != nil {
+			p.Token = *token
 		}
 		m.Participants = append(m.Participants, p)
 	}

@@ -107,7 +107,13 @@ type Store interface {
 	CreateMatch(ctx context.Context, m domain.Match) (domain.Match, error)
 	AddParticipants(ctx context.Context, matchID string, participants []domain.MatchParticipant) error
 	SetMatchStatus(ctx context.Context, matchID string, status domain.MatchStatus) error
-	SetMatchHandoff(ctx context.Context, matchID string, serverAddr, serverToken string) error
+	SetMatchHandoff(ctx context.Context, matchID string, serverAddr string) error
+	// AbortMatchIfActive marca a partida como cancelada apenas se ainda estiver
+	// em ready/in_progress (não pontua). Idempotente: se já terminou, no-op.
+	AbortMatchIfActive(ctx context.Context, matchID string) error
+	// AbortStaleMatches cancela partidas ativas (ready/in_progress) criadas
+	// antes de olderThan, devolvendo quantas foram marcadas.
+	AbortStaleMatches(ctx context.Context, olderThan time.Time) (int64, error)
 	GetMatch(ctx context.Context, matchID string) (domain.Match, error)
 	ListMatchHistory(ctx context.Context, userID string, limit int) ([]domain.Match, error)
 	SwapParticipantRole(ctx context.Context, matchID, userID string, role domain.MatchRole) error

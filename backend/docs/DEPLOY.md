@@ -334,9 +334,82 @@ sudo tail -f /var/log/nginx/error.log
 - [ ] Backup diário rodando e restauração testada
 - [ ] Segredos guardados fora do repositório
 
+## 15. Servidor de partida headless (Fase 2)
+
+O backend sobe **um processo Godot headless por partida** (alocador em
+`internal/matchalloc`). O binário e o projeto vêm do `.env`; se `MATCH_SERVER_BIN`
+ou `MATCH_SERVER_PROJECT` estiverem vazios, o alocador fica **desligado** e o
+fluxo do stub (`MATCH_SERVER_ADDR`) continua.
+
+Variáveis (todas em `.env.example`):
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `MATCH_SERVER_BIN` | *(vazio)* | caminho do binário `godot` |
+| `MATCH_SERVER_PROJECT` | *(vazio)* | diretório do projeto Godot (passado em `--path`) |
+| `MATCH_SERVER_SCENE` | `res://servidor/partida.tscn` | cena do servidor |
+| `MATCH_SERVER_PORT_MIN` / `MAX` | `9100` / `9299` | faixa de portas (uma por partida) |
+| `MATCH_SERVER_PUBLIC_BASE` | `wss://api.rampwheel.online/match` | base pública do `server_addr` |
+| `MATCH_SERVER_TOKEN` | *(vazio)* | token do `/finish` (distinto de `JWT_SECRET`) |
+| `MATCH_SWEEP_INTERVAL` | `1m` | frequência do sweeper de partidas órfãs |
+| `MATCH_STALE_AFTER` | `30m` | idade em que uma partida ativa vira órfã |
+
+Comportamento:
+
+- Ao formar a partida, o alocador escolhe uma porta livre, escreve um arquivo de
+  configuração JSON (com `porta`, `bind=127.0.0.1`, `match_id`, `assentos` e os
+  tempos `espera_s`/`vazio_s`/`max_s`), lança o processo e entrega
+  `server_addr = MATCH_SERVER_PUBLIC_BASE/<porta>`.
+- O token de assento é **por participante humano** (coluna
+  `match_participants.token`); cada jogador recebe só o seu em `room_ready` e em
+  `/v1/matchmaking/status` (o campo continua `server_token`).
+- Quando o processo sai (qualquer código), o backend marca a partida como
+  `cancelled` **sem pontuar**, se o `/finish` ainda não a encerrou. Um sweeper
+  periódico cobre partidas órfãs deixadas por um restart do backend.
+
+### Nginx (bloco para o dono aplicar na VPS)
+
+O servidor Godot escuta em `127.0.0.1:<porta>` (sem TLS). O Nginx termina o TLS e
+rota `/match/<porta>` para o processo certo. **O token vai na query string, então
+o access_log dessa rota é desligado** para não gravar segredos:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name api.rampwheel.online;
+    # ... blocos ssl existentes (certbot) ...
+
+    location ~ ^/match/([0-9]+) {
+        set $match_port $1;
+        proxy_pass http://127.0.0.1:$match_port$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        access_log off; # token na query: não registrar
+    }
+}
+```
+
+O servidor Godot ignora o caminho e lê só a query (`?match_id=...&token=...`),
+então o `$request_uri` com `/match/<porta>?...` não atrapalha.
+
+Atenção: as portas `9100–9299` ficam em `127.0.0.1` (o Godot binda loopback),
+então **não** abra essa faixa no `ufw` nem no security group do provedor.
+
 ## Pendências do projeto que afetam a produção
 
-- **Servidor de partida:** ainda é um stub (`MATCH_SERVER_ADDR`). O cliente recebe o endereço, mas não há quem simule a partida. Quando existir, ele precisará de portas próprias (provavelmente UDP/WebSocket) e de acesso a `/v1/service/` com o `MATCH_SERVER_TOKEN`.
+- **Servidor de partida:** o alocador (Fase 2) já sobe o processo headless e
+  entrega o `server_addr` real; o próprio servidor Godot (simulação da arena) é
+  trabalho do GODOT ENGINEER no branch `servidor-partida`.
 - **WebSocket aceita qualquer origem** (`CheckOrigin` retorna `true` no código). Para app nativo isso é aceitável, mas vale restringir se algum dia houver cliente web.
 - **Sign in with Apple** está pendente; exigência da Apple se houver login social no iOS.
 - **Rate limit** é em memória e por IP: com mais de uma instância da API ele não é compartilhado.
