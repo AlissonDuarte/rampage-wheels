@@ -11,6 +11,10 @@ const LISTA := {
 		{"id": "neon_roxo", "nome": "CYBERWAVE", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
 		{"id": "ferrugem", "nome": "WASTELAND", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
 	],
+	"tanque": [
+		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
+		{"id": "urutu_x", "nome": "URUTU-X", "tex": "res://modelos/skins/tanque_urutu_x.png", "icone": "skins/tanque_urutu_x", "preco": 0},
+	],
 }
 static var _cache := {}
 
@@ -63,8 +67,8 @@ static func aplicar(no: Node3D, arq: String, id := "") -> void:
 			continue
 		for i in malha.mesh.get_surface_count():
 			var base: Material = malha.get_active_material(i)
-			if not base is StandardMaterial3D:
-				continue
+			if not base is StandardMaterial3D or (base as StandardMaterial3D).albedo_texture == null:
+				continue # so troca peca que usa a textura do carro (borracha e ferro sao cor lisa)
 			var chave := "%s|%d" % [s.id, base.get_instance_id()]
 			if not _cache.has(chave):
 				var novo: StandardMaterial3D = (base as StandardMaterial3D).duplicate()

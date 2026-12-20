@@ -72,7 +72,28 @@ func _rodar() -> void:
 	# dados
 	var lista := Skins.do_carro("carro")
 	ver(lista.size() == 3 and lista[1].id == "neon_roxo" and lista[2].id == "ferrugem", "Buggy tem Padrao, Neon Roxo e Ferrugem")
-	ver(Skins.do_carro("tanque").size() == 1, "outros carros so tem Padrao")
+	var tk := Skins.do_carro("tanque")
+	ver(tk.size() == 2 and tk[1].id == "urutu_x" and tk[1].nome == "URUTU-X", "Tank tem Padrao e Urutu-X")
+	ver(Skins.do_carro("interceptador").size() == 1 and Skins.do_carro("razor").size() == 1, "Phantom e Razor so tem Padrao")
+	ver(ResourceLoader.exists("res://modelos/skins/tanque_urutu_x.png") and ResourceLoader.exists("res://menu/skins/tanque_urutu_x.png"), "texturas da skin Urutu-X existem")
+	# a skin so troca a textura do tanque (borracha e ferro, que sao cor lisa, ficam como estao)
+	var tanque: Node3D = load("res://modelos/tanque.glb").instantiate()
+	root.add_child(tanque)
+	Skins.aplicar(tanque, "tanque", "urutu_x")
+	var com_skin := 0
+	var lisos_ok := true
+	for mi in tanque.find_children("*", "MeshInstance3D", true, false):
+		var malha := mi as MeshInstance3D
+		for i in malha.mesh.get_surface_count():
+			var base: Material = malha.mesh.surface_get_material(i)
+			var ativo: Material = malha.get_active_material(i)
+			if base is StandardMaterial3D and (base as StandardMaterial3D).albedo_texture == null and ativo != base:
+				lisos_ok = false
+			if ativo is StandardMaterial3D and (ativo as StandardMaterial3D).albedo_texture != null and ativo.albedo_texture.resource_path.ends_with("tanque_urutu_x.png"):
+				com_skin += 1
+	ver(com_skin > 0, "Urutu-X aplica a textura no tanque (%d pecas)" % com_skin)
+	ver(lisos_ok, "pecas de cor lisa (borracha, ferro) nao recebem a textura")
+	tanque.queue_free()
 	ver(Perfil.skin_de("carro") == "padrao", "sem escolha: padrao")
 	Perfil.skins["carro"] = "neon_roxo"
 	Perfil.salvar()
