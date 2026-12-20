@@ -404,10 +404,16 @@ func salto(p: Vector2, graus: float, corrida := 45.0, pouso := 58.0) -> void:
 func _cacto(pos: Vector3, s: float) -> void:
 	_veg.plantar("saguaro", pos, s * 0.95)
 
+## No celular planta so parte do mato, sem mudar os sorteios: a arena que colide (arvores, pedras, caixotes das
+## zonas) tem de sair igual a do PC e a do servidor de partida, senao a predicao online erra.
+## testes/arena_fisica.gd confere. fica = fracao que o celular planta.
+static func _ralo(p: Vector2, fica: float) -> bool:
+	return preload("res://scripts/mobile.gd").ativo() and fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0) >= fica
+
 ## Areas verdes densas: capim por todo lado, moitas, samambaias, palmeiras e arvores.
 func _verde() -> void:
-	var movel := preload("res://scripts/mobile.gd").ativo()
-	var passo := 2.7 if movel else 1.85
+	var passo := 1.85
+	var fica := 0.47 # o celular plantava num passo de 2,7 m
 	var x := -285.0
 	while x < 40.0:
 		var z := -20.0
@@ -422,7 +428,9 @@ func _verde() -> void:
 				continue # fundo da agua
 			if y < -0.15:
 				if _rng.randf() < 0.45:
-					_veg.plantar("junco", Vector3(p.x, y - 0.1, p.y), _rng.randf_range(0.7, 1.15))
+					var esc_j := _rng.randf_range(0.7, 1.15)
+					if not _ralo(p, fica):
+						_veg.plantar("junco", Vector3(p.x, y - 0.1, p.y), esc_j)
 				continue
 			var sorte := _rng.randf()
 			var nome := "capim"
@@ -432,9 +440,11 @@ func _verde() -> void:
 				nome = "samambaia"
 			elif sorte < 0.14:
 				nome = "flor"
-			_veg.plantar(nome, Vector3(p.x, y - 0.05, p.y), _rng.randf_range(0.75, 1.35))
+			var esc := _rng.randf_range(0.75, 1.35)
+			if not _ralo(p, fica):
+				_veg.plantar(nome, Vector3(p.x, y - 0.05, p.y), esc)
 		x += passo
-	_sub_bosque(movel)
+	_sub_bosque()
 	var postos: Array[Vector2] = []
 	for tentativa in 2600:
 		if postos.size() >= 210:
@@ -461,12 +471,13 @@ func _verde() -> void:
 			_veg.plantar("cipo", Vector3(p.x, y + _rng.randf_range(2.6, 4.2) * s, p.y) + fora, s * 0.9, giro)
 
 ## Camada de baixo da selva com as plantas do pacote: samambaias, ervas, flores e trevos.
-func _sub_bosque(movel: bool) -> void:
+func _sub_bosque() -> void:
 	# [nome, chance, escala minima, escala maxima]
 	var especies := [["mato", 0.26, 1.2, 1.9], ["mato_alto", 0.16, 1.1, 1.7], ["samambaia_g", 0.2, 1.0, 2.0],
 		["erva", 0.11, 1.2, 2.2], ["trevo", 0.1, 0.9, 1.4], ["aster", 0.07, 1.0, 1.7],
 		["vara_ouro", 0.06, 1.1, 1.7], ["sumagre", 0.04, 1.8, 3.2]]
-	var passo := 4.0 if movel else 2.6
+	var passo := 2.6
+	var fica := 0.42 # o celular plantava num passo de 4 m
 	var x := -285.0
 	while x < 40.0:
 		var z := -20.0
@@ -482,7 +493,9 @@ func _sub_bosque(movel: bool) -> void:
 			for e in especies:
 				sorte -= e[1]
 				if sorte <= 0.0:
-					_veg.plantar(e[0], Vector3(p.x, y - 0.03, p.y), _rng.randf_range(e[2], e[3]))
+					var esc := _rng.randf_range(e[2], e[3])
+					if not _ralo(p, fica):
+						_veg.plantar(e[0], Vector3(p.x, y - 0.03, p.y), esc)
 					break
 		x += passo
 
@@ -499,9 +512,9 @@ func _ponto_de_deserto(p: Vector2) -> bool:
 
 ## Deserto: moitas de plantas secas (uma grande cercada de miudas) e capim dourado solto.
 func _deserto() -> void:
-	var movel := preload("res://scripts/mobile.gd").ativo()
 	var grupos: Array[Vector2] = []
-	var meta := 230 if movel else 430
+	var meta := 430
+	var fica := 0.53 # o celular fazia 230 moitas
 	for tentativa in 6000:
 		if grupos.size() >= meta:
 			break
@@ -512,7 +525,10 @@ func _deserto() -> void:
 		# uma planta grande por moita, cercada de menores
 		var sorte := _rng.randf()
 		var grande := "saguaro" if sorte < 0.22 else ("iuca" if sorte < 0.36 else ("ocotillo" if sorte < 0.5 else ("agave" if sorte < 0.72 else ("palma" if sorte < 0.9 else "barril"))))
-		_veg.plantar(grande, Vector3(p.x, altura(p.x, p.y) - 0.04, p.y), _rng.randf_range(0.95, 1.45))
+		var esc_g := _rng.randf_range(0.95, 1.45)
+		var planta := not _ralo(p, fica)
+		if planta:
+			_veg.plantar(grande, Vector3(p.x, altura(p.x, p.y) - 0.04, p.y), esc_g)
 		for i in _rng.randi_range(3, 7):
 			var q := p + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.6, 5.5)
 			if not _ponto_de_deserto(q):
@@ -520,11 +536,14 @@ func _deserto() -> void:
 			var qual := _rng.randf()
 			var nome := "mato_seco" if qual < 0.4 else ("galhada" if qual < 0.55 else ("florzinha" if qual < 0.74 else ("barril" if qual < 0.84 else ("agave" if qual < 0.93 else "palma"))))
 			var escala := _rng.randf_range(0.8, 1.4) if qual < 0.55 else (_rng.randf_range(0.9, 1.5) if qual < 0.74 else _rng.randf_range(0.55, 0.9))
-			_veg.plantar(nome, Vector3(q.x, altura(q.x, q.y) - 0.03, q.y), escala)
-	for i in (900 if movel else 2200):
+			if planta:
+				_veg.plantar(nome, Vector3(q.x, altura(q.x, q.y) - 0.03, q.y), escala)
+	for i in 2200:
 		var p := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 272.0
 		if _ponto_de_deserto(p):
-			_veg.plantar("mato_seco", Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), _rng.randf_range(0.5, 1.0))
+			var esc := _rng.randf_range(0.5, 1.0)
+			if not _ralo(p, 0.41): # o celular sorteava 900 de 2200
+				_veg.plantar("mato_seco", Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), esc)
 
 func _vegetacao() -> void:
 	_verde()
