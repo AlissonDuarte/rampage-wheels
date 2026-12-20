@@ -109,6 +109,37 @@ func _textura(no: Node) -> String:
 					return c
 	return ""
 
+func _razor_punk() -> void:
+	var skin := Skins.achar("razor", "razor_punk")
+	ver(skin.nome == "RAZOR PUNK" and skin.preco == 0, "Razor oferece Punk")
+	ver(ResourceLoader.exists("res://menu/skins/razor_punk.png"), "icone da Punk")
+	var base: PackedScene = Carro.MODELOS[3].cena
+	ver(Skins.cena_de(base, "razor", "padrao") == base, "Razor padrao preservado")
+	var cena := Skins.cena_de(base, "razor", "razor_punk")
+	ver(cena.resource_path == "res://modelos/razor_punk.glb", "Punk usa cena propria")
+	var no := cena.instantiate()
+	var total := 0
+	for parte in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := parte as MeshInstance3D
+		total += mi.mesh.get_faces().size() / 3
+		var mat := mi.get_active_material(0) as BaseMaterial3D
+		ver(mat != null and mat.albedo_texture != null and mat.roughness_texture != null, "Punk texturizada em " + mi.name)
+	ver(total > 0 and total <= 90000, "Punk dentro do limite (%d triangulos)" % total)
+	for nome in Carro.MODELOS[3].rodas:
+		var roda := no.find_child(nome, true, false) as MeshInstance3D
+		ver(roda != null and absf(roda.position.y + roda.get_aabb().position.y) < 0.015, "Punk no chao " + nome)
+	var torre := no.find_child("torre", true, false)
+	var bocas: Array = Skins.ajuste("razor", "bocas", [], "razor_punk")
+	for i in 2:
+		var arma := no.find_child(["arma_e", "arma_d"][i], true, false) as MeshInstance3D
+		var ok := arma != null and torre != null and arma.get_parent() == torre and bocas.size() == 2
+		if ok:
+			var ponta := arma.transform * Vector3(0, 0, arma.get_aabb().position.z)
+			ok = ponta.distance_to(bocas[i]) < 0.025
+		ver(ok, "bico %d no eixo da arma da Punk" % i)
+	ver(Skins.ajuste("razor", "fogo", [], "razor_punk").size() == 4, "quatro escapes da Punk")
+	no.free()
+
 func _night_city() -> void:
 	var lista := Skins.do_carro("interceptador")
 	ver(lista.size() == 2 and lista[1].id == "night_city" and lista[1].nome == "NIGHT CITY", "Phantom oferece Night City")
@@ -146,6 +177,7 @@ func _night_city() -> void:
 	no.free()
 
 func _rodar() -> void:
+	_razor_punk()
 	_night_city()
 	# dados
 	var lista := Skins.do_carro("carro")
