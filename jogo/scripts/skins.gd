@@ -25,6 +25,13 @@ const LISTA := {
 			"bocas": [Vector3(-0.27, 0.50, -3.3), Vector3(0.273, 0.50, -3.3)],
 			"fogo": [Vector3(-0.98, 2.8, 2.8)]},
 	],
+	"razor": [
+		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "razor", "preco": 0},
+		{"id": "razor_flames", "nome": "RAZOR FLAMES", "tex": "", "cena": "res://modelos/razor_flames.glb", "icone": "skins/razor_flames", "preco": 0,
+			"bocas": [Vector3(-0.312, 0.32, -1.30), Vector3(0.312, 0.32, -1.30)],
+			"fogo": [Vector3(-1.10, 1.75, 1.56), Vector3(1.10, 1.75, 1.56),
+				Vector3(-1.25, 1.645, 1.56), Vector3(1.25, 1.645, 1.56)]},
+	],
 }
 static var _cache := {}
 
@@ -59,10 +66,26 @@ static func gasolina(c: Color) -> Color:
 static func do_carro(arq: String) -> Array:
 	return LISTA.get(arq, [{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": arq, "preco": 0}])
 
+# Inicia a leitura da Flames apenas ao abrir as skins do Razor. A primeira
+# instancia consome o pedido e reusa a cena nas proximas trocas e na partida.
+static var _flames: PackedScene
+static var _lendo_flames := false
+
+static func preparar_flames() -> void:
+	if _flames == null and not _lendo_flames:
+		var caminho: String = achar("razor", "razor_flames").cena
+		if ResourceLoader.exists(caminho):
+			_lendo_flames = ResourceLoader.load_threaded_request(caminho, "PackedScene") == OK
+
 ## Cena do carro: a da skin equipada (ou `id`) se ela tiver modelo proprio; senao a base.
 static func cena_de(base: PackedScene, arq: String, id := "") -> PackedScene:
 	var c := str(achar(arq, id if id != "" else Perfil.skin_de(arq)).get("cena", ""))
 	if c != "" and ResourceLoader.exists(c):
+		if arq == "razor" and c == achar("razor", "razor_flames").cena:
+			if _flames == null:
+				_flames = ResourceLoader.load_threaded_get(c) if _lendo_flames else load(c)
+				_lendo_flames = false
+			return _flames if _flames != null else base
 		return load(c)
 	return base
 

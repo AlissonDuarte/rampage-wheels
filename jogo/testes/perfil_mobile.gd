@@ -21,6 +21,12 @@ func _initialize() -> void:
 	Perfil.arquivo = "user://perfil_benchmark.cfg"
 	Perfil.do_menu = true
 	Perfil.escolhido = clampi(int(argumento("--modelo", "0")), 0, 3)
+	var skin := argumento("--skin", "padrao")
+	if skin != "padrao":
+		var dados: Dictionary = preload("res://scripts/carro.gd").MODELOS[Perfil.escolhido]
+		var arq := str(dados.cena.resource_path.get_file().get_basename())
+		Perfil.skins[arq] = skin
+	relatorio.skin = skin
 	Tela.forcar_toque = true
 	seed(20261219)
 	pasta = argumento("--saida", "user://perfil_mobile")
@@ -41,6 +47,7 @@ func _rodar() -> void:
 	jogo = load("res://main.tscn").instantiate()
 	root.add_child(jogo)
 	current_scene = jogo
+	relatorio.modelo_visual = jogo.carro._visual.get_child(0).scene_file_path
 	await quadros(120)
 	var bots: Node = jogo.get_node("Bots")
 	bots.mudar("treino")

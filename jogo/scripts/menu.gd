@@ -450,6 +450,8 @@ func _tela_garagem() -> void:
 ## Carrossel de skins (estilo selecao de campeao): a escolhida fica maior, com moldura dourada;
 ## as vizinhas encolhem e esmaecem. Trocar de skin desliza a fileira em vez de pular.
 func _carrossel(arq: String, cx: float, largura: float, H: float) -> void:
+	if arq == "razor":
+		Skins.preparar_flames()
 	var lista := Skins.do_carro(arq)
 	var n := lista.size()
 	var alvo := 0

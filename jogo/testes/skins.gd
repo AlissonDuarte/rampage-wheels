@@ -23,6 +23,47 @@ func esperar(n := 4) -> void:
 	for i in n:
 		await process_frame
 
+func _razor_flames() -> void:
+	var lista := Skins.do_carro("razor")
+	ver(lista.size() == 2 and lista[1].id == "razor_flames" and lista[1].nome == "RAZOR FLAMES", "Razor oferece Flames")
+	ver(ResourceLoader.exists("res://menu/skins/razor_flames.png"), "icone da Flames")
+	var base: PackedScene = Carro.MODELOS[3].cena
+	ver(Skins.cena_de(base, "razor", "padrao") == base and Skins._flames == null, "Razor padrao nao carrega a Flames")
+	Skins.preparar_flames()
+	var cena := Skins.cena_de(base, "razor", "razor_flames")
+	ver(cena.resource_path == "res://modelos/razor_flames.glb" and cena == Skins.cena_de(base, "razor", "razor_flames"), "cena Flames em cache")
+	var no := cena.instantiate()
+	var original := base.instantiate()
+	var total := 0
+	var emissao := false
+	var sombras := true
+	for parte in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := parte as MeshInstance3D
+		total += mi.mesh.get_faces().size() / 3
+		sombras = sombras and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			emissao = emissao or (mat != null and mat.emission_enabled and mat.emission_texture != null)
+	ver(emissao and sombras and total > 0 and total <= 35000, "emissao, sombras e orcamento da Flames (%d triangulos)" % total)
+	ver(no.find_children("*", "CollisionObject3D", true, false).is_empty() and no.find_children("*", "CollisionShape3D", true, false).is_empty(), "Flames nao adiciona colisao")
+	for nome in Carro.MODELOS[3].rodas:
+		var roda := no.find_child(nome, true, false) as Node3D
+		var ref := original.find_child(nome, true, false) as Node3D
+		ver(roda != null and roda.position.is_equal_approx(ref.position), "%s usa o pivo original" % nome)
+	var torre := no.find_child("torre", true, false) as Node3D
+	var bocas: Array = Skins.ajuste("razor", "bocas", [], "razor_flames")
+	ver(bocas.size() == 2 and Skins.ajuste("razor", "fogo", [], "razor_flames").size() == 4, "duas bocas e quatro escapes")
+	for i in 2:
+		var arma := no.find_child(["arma_e", "arma_d"][i], true, false) as MeshInstance3D
+		var ok := arma != null and torre != null and arma.get_parent() == torre and bocas.size() == 2
+		if ok:
+			var ponta := arma.transform * arma.get_aabb()
+			print("   ", arma.name, " ", ponta, " boca ", bocas[i])
+			ok = ponta.grow(0.09).has_point(bocas[i]) and absf(ponta.position.z - bocas[i].z) < 0.1
+		ver(ok, "boca %d acompanha a ponta do dragao" % i)
+	original.free()
+	no.free()
+
 func _centro(menu: Control, i: int) -> Vector2:
 	var b: Button = menu._car_itens[i].botao
 	return b.global_position + b.size * 0.5
@@ -149,6 +190,7 @@ func _rodar() -> void:
 	ver(Perfil.skin_de("carro") == "neon_roxo", "a skin equipada e salva e lida de volta")
 	for sk in ["neon_roxo", "ferrugem"]:
 		ver(ResourceLoader.exists("res://modelos/skins/carro_%s.png" % sk) and ResourceLoader.exists("res://menu/skins/carro_%s.png" % sk), "texturas da skin %s existem" % sk)
+	_razor_flames()
 	# partida: o Buggy sai com a skin
 	var main: Node3D = load("res://main.tscn").instantiate()
 	root.add_child(main)
