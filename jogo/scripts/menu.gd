@@ -187,7 +187,8 @@ func entrar_na_arena() -> void:
 	for p in _online.partida.get("participants", []):
 		if str(p.get("user_id", "")) == String(_online.meu_id):
 			meu = int(p.get("car_index", 0))
-	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token()}
+	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token(),
+		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", ""))}
 	jogar()
 
 func em_breve(oque: String) -> void:

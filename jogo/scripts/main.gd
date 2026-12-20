@@ -18,6 +18,7 @@ const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
 const RedePartida := preload("res://scripts/rede_partida.gd")
+const VoltarBase := preload("res://scripts/voltar_base.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -143,6 +144,10 @@ func _interface() -> void:
 	if Tela.toque():
 		controles.carro = carro
 	tela.add_child(controles)
+	var base := VoltarBase.new()
+	base.name = "VoltarBase"
+	base.carro = carro
+	tela.add_child(base)
 	if Tela.toque(): # o minimapa sai de baixo do entalhe
 		var margem := Tela.margens(minimapa)
 		minimapa.offset_left -= margem.z - 12.0
@@ -176,7 +181,7 @@ func _seguir(delta: float, imediato: bool) -> void:
 	var frente := -carro.global_transform.basis.z
 	if _cam_voltando:
 		frente = Vector3(-sin(_rumo_cam), 0.0, -cos(_rumo_cam))
-	var olhar := carro.global_position + Vector3(0, 2.0, 0)
+	var olhar: Vector3 = carro.global_position + carro.desvio_visual + Vector3(0, 2.0, 0) # online: segue a carroceria, nao a correcao
 	var recuo: Vector2 = carro.MODELOS[carro.modelo].camera # carros maiores pedem camera mais longe
 	var alvo := olhar - frente * recuo.x + Vector3(0, recuo.y, 0)
 	# nao deixa a camera entrar nas rochas

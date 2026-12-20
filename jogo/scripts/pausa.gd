@@ -80,10 +80,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _para_base() -> void:
 	alternar()
-	Input.action_press("reiniciar")
-	for i in 2:
-		await get_tree().physics_frame
-	Input.action_release("reiniciar")
+	var base := get_tree().current_scene.find_child("VoltarBase", true, false)
+	if base: # pelo menu nao precisa segurar
+		base.agora()
 
 func _sair() -> void:
 	get_tree().paused = false

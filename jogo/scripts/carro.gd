@@ -120,6 +120,11 @@ var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
 var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
+var sem_dano := false # partida no servidor de movimento (fase 2): o dano local fica desligado
+var pedido_base := false # o jogador local pediu "voltar a base" (voltar_base.gd); vale no proximo passo
+var desvio_visual := Vector3.ZERO # online: a carroceria fica onde estava e alcanca a correcao do servidor aos poucos
+const ESPERA_BASE := 2.5 # segundos entre duas voltas a base
+var _espera_base := 0.0
 var piloto: Node # quem aperta os botoes no lugar do teclado/toque (bot); null = jogador deste aparelho
 var vida_max := 0.0
 var _cadencia := 0.0
@@ -475,6 +480,8 @@ func acelerado() -> bool:
 	return turbo > 0.0 or usando_nitro
 
 func receber(dano: float) -> void:
+	if sem_dano:
+		return
 	vida -= dano
 	if vida <= 0.0:
 		vida = 0.0
@@ -754,6 +761,7 @@ func _physics_process(delta: float) -> void:
 	if remoto:
 		return
 	_tempo_fis += delta
+	_espera_base = maxf(_espera_base - delta, 0.0)
 	impacto_pouso = 0.0
 	estouro_escape = false
 	var acel_in := _forca("acelerar")
@@ -855,14 +863,69 @@ func _physics_process(delta: float) -> void:
 	if _apertou("trocar"):
 		trocar_modelo()
 
-	if _apertou("reiniciar") or (piloto and _segura("reiniciar")) or global_position.y < -20.0:
-		global_transform = partida
-		velocity = Vector3.ZERO
-		velocidade = 0.0
-		turbo = 0.0
-		_zerar_fisica()
-		_mola_y = 0.0
-		_vel_mola = 0.0
+	# voltar a base: o jogador segura R ou o botao (voltar_base.gd); no servidor vem no input ("voltar")
+	var voltar: bool = pedido_base or (piloto != null and piloto.forca("voltar") > 0.5)
+	pedido_base = false
+	if voltar and pode_voltar_base():
+		_espera_base = ESPERA_BASE
+		_ir_para_base()
+	elif (piloto and _segura("reiniciar")) or global_position.y < -20.0: # bot encalhado ou caiu do mapa
+		_ir_para_base()
+
+## Estado escondido que o proximo passo de fisica usa, alem de pose e velocidades. O servidor de partida manda o
+## do proprio carro a cada snapshot, para a predicao do cliente nao seguir errando depois de uma correcao
+## (marcha com histerese, ondulacao do piso pelo relogio, volante progressivo, rodopio, esperas).
+const ESTADO_FISICO := ["_volante", "_ax", "_ay", "marcha", "corte_troca", "_pausa_re", "_no_chao", "_subida", "_lancamento",
+	"_rodando", "_rodopio", "_rodou", "_imune", "_espera_base", "_espera_batida", "_tempo_fis", "_tempo_invertido", "floor_snap_length"]
+
+func estado_fisico() -> Array:
+	var lista := []
+	for nome in ESTADO_FISICO:
+		lista.append(get(nome))
+	return lista
+
+## Soma ao estado atual a diferenca entre o servidor e o previsto para o mesmo passo (texto da rede: numeros
+## podem chegar como float).
+func corrigir_estado_fisico(servidor: Array, previsto: Array) -> void:
+	if servidor.size() != ESTADO_FISICO.size() or previsto.size() != ESTADO_FISICO.size():
+		return
+	for i in ESTADO_FISICO.size():
+		var nome: String = ESTADO_FISICO[i]
+		var atual: Variant = get(nome)
+		if atual is bool:
+			if bool(servidor[i]) != bool(previsto[i]):
+				set(nome, bool(servidor[i]))
+		elif atual is int:
+			set(nome, clampi(atual + int(servidor[i]) - int(previsto[i]), 1, 6) if nome == "marcha" else atual + int(servidor[i]) - int(previsto[i]))
+		else:
+			set(nome, float(atual) + float(servidor[i]) - float(previsto[i]))
+
+## Pode voltar a base agora: vivo, fora da espera entre duas voltas e sem estar no ar (preso em pedras vale).
+func pode_voltar_base() -> bool:
+	return not morto and _espera_base <= 0.0 and not no_ar()
+
+## No ar de verdade: sem chao e sem nada a 2 m abaixo do carro (saltos e quedas, nao um carro encalhado).
+func no_ar() -> bool:
+	if is_on_floor():
+		return false
+	var consulta := PhysicsRayQueryParameters3D.create(centro(), centro() + Vector3.DOWN * (MODELOS[modelo].raio_corpo + 2.0))
+	consulta.exclude = [get_rid()]
+	consulta.hit_from_inside = true # encalhado numa pedra o raio nasce dentro dela
+	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
+
+## Segundos que faltam para poder voltar a base de novo.
+func espera_base() -> float:
+	return _espera_base
+
+## Na base de partida, virado para a frente e parado.
+func _ir_para_base() -> void:
+	global_transform = partida
+	velocity = Vector3.ZERO
+	velocidade = 0.0
+	turbo = 0.0
+	_zerar_fisica()
+	_mola_y = 0.0
+	_vel_mola = 0.0
 
 func _zerar_fisica() -> void:
 	_volante = 0.0
@@ -1265,7 +1328,7 @@ func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vec
 	_arremesso = clampf(_arremesso + _vel_arremesso * delta, -0.16, 0.16)
 	_vel_adern += ((alvo_aderna - _adernamento) * w * w - _vel_adern * amort) * delta
 	_adernamento = clampf(_adernamento + _vel_adern * delta, -0.16, 0.16)
-	_visual.position.y = _mola_y
+	_visual.position = global_basis.inverse() * desvio_visual + Vector3(0.0, _mola_y, 0.0)
 
 	var lado := frente.cross(cima).normalized()
 	var alvo_base := Basis(lado, cima, lado.cross(cima)).orthonormalized()

@@ -1,5 +1,12 @@
-## Partida online (fase 1): manda a posicao do meu carro ao backend (20 vezes por segundo) e mostra os
-## carros dos outros jogadores, suavizados. Ainda sem dano nem tiros entre jogadores: o backend so repassa.
+## Partida online. Dois modos:
+## - "servidor" (fase 2): o servidor de partida (jogo/servidor) e a autoridade do movimento. Este aparelho manda
+##   os botoes de cada passo de fisica (20 mensagens por segundo, 3 passos cada), simula o proprio carro na hora
+##   (predicao) e, a cada snapshot, compara com o que tinha previsto para o mesmo passo (ack) e corrige a diferenca.
+##   A carroceria alcanca a correcao aos poucos (carro.desvio_visual). Sem dano nesta fase.
+## - "relay" (fase 1): manda a posicao do meu carro ao backend e ele repassa. Vale quando a partida nao tem
+##   servidor (server_addr vazio ou o stub) ou quando ele nao atende.
+## Os carros dos outros jogadores sao mostrados ATRASO no passado, interpolados, nos dois modos.
+## Protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao 9.
 extends Node
 
 const Carro := preload("res://scripts/carro.gd")
@@ -7,8 +14,16 @@ const Etiqueta := preload("res://scripts/etiqueta.gd")
 
 const ENVIO := 0.05          # 20 Hz
 const ATRASO := 0.12         # os outros carros sao mostrados 120 ms no passado, para suavizar
+const ATRASO_SERVIDOR := 0.1 # servidor: 100 ms atras do relogio do servidor (2 snapshots)
+const EXTRAPOLA_MAX := 0.3   # s: sem snapshot novo (perda no TCP), segue a velocidade por ate isso
 const SEM_NOTICIA := 4.0     # segundos sem receber de um jogador: some do mapa
 const TENTATIVAS := 5
+const PASSOS_POR_ENVIO := 3  # servidor: 60 passos por segundo, 20 mensagens
+const TELEPORTE := 4.0       # m: erro maior que isso nao e suavizado, o carro vai direto para onde o servidor diz
+const SUAVE := 10.0          # 1/s: quao rapido a carroceria alcanca a correcao
+const DESVIO_MAX := 2.5      # m
+const ESPERA_SERVIDOR := 5.0 # s tentando o servidor antes de cair para o relay
+const SEM_VOLTA := [4401, 4404, 4409] # o servidor recusou: nao adianta reconectar
 
 ## Piloto que nao aperta nada: o carro remoto so obedece ao que chega pela rede.
 class PilotoParado extends Node:
@@ -17,13 +32,32 @@ class PilotoParado extends Node:
 
 var combate: Node3D
 var carro: CharacterBody3D   # meu carro
-var dados := {}              # Perfil.online: url, match_id, car, token, apelido
+var dados := {}              # Perfil.online: url, match_id, car, token, servidor, token_servidor
+var modo := "relay"          # "servidor" ou "relay"
 var estado := "conectando"   # conectando, online, caiu
 var meu_car := -1
 var ping_ms := -1.0
 var remotos := {}            # indice do carro -> {"no", "buf", "ultimo", "nome"}
 var recebidos := 0           # mensagens "state" recebidas (para testes)
 var enviados := 0
+# predicao (modo servidor)
+var seq := 0                 # ultimo passo simulado e enviado
+var ack := 0                 # ultimo passo confirmado pelo servidor
+var estat := {"snaps": 0, "erros": PackedFloat32Array(), "teleportes": 0, "passo_visual_max": 0.0, "sincronias": 0, "voltas_base": 0}
+var _volta_seq := 0 # seq em que pedimos "voltar a base": o salto vem do servidor, nao e previsto aqui
+var pose_servidor := Vector3.INF # ultima posicao do meu carro segundo o servidor (testes)
+var _hist := {}              # seq -> estado previsto do meu carro depois daquele passo
+var _a_enviar: Array = []
+var _sincronizado := false
+var _t_conectando := 0.0
+var _abriu := false
+var _relogio := -INF         # relogio do servidor menos o daqui, pelo snapshot que chegou mais rapido
+
+## Grava o estado do meu carro depois de cada passo (roda depois do carro).
+class Depois extends Node:
+	var rede: Node
+	func _physics_process(_d: float) -> void:
+		rede._gravar_passo()
 
 var _ws := WebSocketPeer.new()
 var _aberto := false
@@ -34,6 +68,14 @@ var _t_retomar := 0.0
 var _rotulo := Label.new()
 
 func _ready() -> void:
+	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
+	modo = "servidor" if _tem_servidor() else "relay"
+	if carro:
+		carro.sem_dano = modo == "servidor"
+	var depois := Depois.new()
+	depois.rede = self
+	depois.process_physics_priority = 10
+	add_child(depois)
 	var tela := CanvasLayer.new()
 	tela.layer = 5
 	add_child(tela)
@@ -50,12 +92,33 @@ func _exit_tree() -> void:
 	if _aberto:
 		_ws.close()
 
+## A partida tem servidor de verdade? O stub do backend (match.local) nao conta.
+func _tem_servidor() -> bool:
+	var s := str(dados.get("servidor", ""))
+	return s.begins_with("ws") and str(dados.get("token_servidor", "")) != "" and not "match.local" in s and not "match.test" in s
+
 func _conectar() -> void:
-	var base := str(dados.get("url", "")).replace("https://", "wss://").replace("http://", "ws://")
 	_ws = WebSocketPeer.new()
-	var alvo := "%s/v1/match/ws?match_id=%s&token=%s" % [base, str(dados.get("match_id", "")), str(dados.get("token", ""))]
+	var alvo := ""
+	if modo == "servidor":
+		var s := str(dados.get("servidor", ""))
+		alvo = "%s%smatch_id=%s&token=%s&modelo=%d" % [s, "&" if "?" in s else "?", str(dados.get("match_id", "")).uri_encode(),
+			str(dados.get("token_servidor", "")).uri_encode(), carro.modelo if carro else 0]
+	else:
+		var base := str(dados.get("url", "")).replace("https://", "wss://").replace("http://", "ws://")
+		alvo = "%s/v1/match/ws?match_id=%s&token=%s" % [base, str(dados.get("match_id", "")), str(dados.get("token", ""))]
 	_aberto = _ws.connect_to_url(alvo) == OK
+	_t_conectando = 0.0
 	estado = "conectando"
+
+## O servidor de partida nao atendeu: segue pelo relay do backend (fase 1).
+func _cair_para_relay() -> void:
+	modo = "relay"
+	if carro:
+		carro.sem_dano = false
+		carro.desvio_visual = Vector3.ZERO
+	_tentativa = 0
+	_conectar()
 
 func _physics_process(delta: float) -> void:
 	if _aberto:
@@ -64,16 +127,29 @@ func _physics_process(delta: float) -> void:
 		if s == WebSocketPeer.STATE_OPEN:
 			if estado != "online":
 				estado = "online"
+				_abriu = true
 				_tentativa = 0
+				_recomecar_predicao()
 				_escrever()
 			while _ws.get_available_packet_count() > 0:
 				_receber(_ws.get_packet().get_string_from_utf8())
 			_enviar(delta)
+			if modo == "servidor":
+				_passo_de_input()
 		elif s == WebSocketPeer.STATE_CLOSED:
 			_aberto = false
 			estado = "caiu"
 			_t_retomar = 2.0
+			if modo == "servidor" and not _abriu:
+				_cair_para_relay() # nunca abriu: o servidor nao existe ou nao responde
+			elif modo == "servidor" and _ws.get_close_code() in SEM_VOLTA:
+				_tentativa = TENTATIVAS
 			_escrever()
+		elif modo == "servidor" and not _abriu:
+			_t_conectando += delta
+			if _t_conectando > ESPERA_SERVIDOR:
+				_ws.close()
+				_cair_para_relay()
 	elif estado == "caiu" and _tentativa < TENTATIVAS:
 		_t_retomar -= delta
 		if _t_retomar <= 0.0:
@@ -87,7 +163,7 @@ func _enviar(delta: float) -> void:
 	if _t_ping >= 2.0:
 		_t_ping = 0.0
 		_ws.send_text(JSON.stringify({"type": "ping", "data": {"t": Time.get_ticks_msec()}}))
-	if _t_envio < ENVIO or carro == null or not is_instance_valid(carro):
+	if modo == "servidor" or _t_envio < ENVIO or carro == null or not is_instance_valid(carro):
 		return
 	_t_envio = 0.0
 	var q := Quaternion(carro.global_transform.basis.orthonormalized())
@@ -112,7 +188,10 @@ func _receber(txt: String) -> void:
 		"welcome":
 			meu_car = int(d.get("car", -1))
 		"peer_left":
-			_tirar(int(d.get("car", -1)))
+			if modo == "relay": # no servidor o carro de quem saiu continua na arena
+				_tirar(int(d.get("car", -1)))
+		"snap":
+			_snapshot(d)
 		"pong":
 			ping_ms = float(Time.get_ticks_msec() - int(d.get("t", 0)))
 			_escrever()
@@ -123,7 +202,210 @@ func _receber(txt: String) -> void:
 			_guardar(idx, d.get("d", {}))
 			recebidos += 1
 
-func _guardar(idx: int, d) -> void:
+# ---------------------------------------------------------------- predicao (modo servidor)
+
+func _recomecar_predicao() -> void:
+	seq = 0 # o servidor recomeca a contagem a cada conexao
+	ack = 0
+	_hist.clear()
+	_a_enviar.clear()
+	_sincronizado = false
+	_relogio = -INF
+	_volta_seq = 0
+
+## Botoes deste passo: os mesmos que o carro vai ler logo depois (carro._forca, sem piloto).
+func _passo_de_input() -> void:
+	if carro == null or carro.remoto:
+		return
+	seq += 1
+	var bits := (1 if Input.is_action_pressed("derrapar") else 0) | (2 if Input.is_action_pressed("nitro") else 0)
+	if carro.pedido_base:
+		# a volta a base e um comando: o servidor decide (pode estar no ar ou na recarga la) e o carro salta quando
+		# o snapshot chegar. Prever o salto aqui faria dois teleportes quando o servidor aplica um passo depois.
+		bits |= 4
+		carro.pedido_base = false
+		_volta_seq = seq
+	_a_enviar.append([snappedf(Input.get_action_strength("acelerar"), 0.001), snappedf(Input.get_action_strength("frear"), 0.001),
+		snappedf(Input.get_action_strength("direita") - Input.get_action_strength("esquerda"), 0.001), bits])
+	if _a_enviar.size() >= PASSOS_POR_ENVIO:
+		_ws.send_text(JSON.stringify({"type": "input", "data": {"seq": seq, "l": _a_enviar.slice(-30)}}))
+		_a_enviar.clear()
+		enviados += 1
+
+func _gravar_passo() -> void:
+	if modo != "servidor" or estado != "online" or seq == 0 or _hist.has(seq) or carro == null:
+		return
+	_hist[seq] = {"p": carro.global_position, "yaw": carro.global_rotation.y, "lv": carro.velocity, "v": carro.velocidade,
+		"g": carro._guinada, "n": carro.nitro, "tb": carro.turbo, "e": carro.estado_fisico()}
+	if _hist.size() > 240: # 4 s sem confirmacao: algo esta muito errado, nao guarda para sempre
+		_hist.erase(_hist.keys().min())
+
+func _snapshot(d: Dictionary) -> void:
+	estat.snaps += 1
+	var t_srv := float(d.get("tick", 0)) / 60.0
+	# a estimativa so cresce com um snapshot mais rapido; desce 10 ms por segundo se a rede ficar mais lenta
+	# segue o snapshot mais rapido, mas sem pulos: adiantar o relogio de uma vez faz os outros carros darem um salto
+	var alvo := t_srv - Time.get_ticks_msec() / 1000.0
+	if _relogio == -INF or absf(alvo - _relogio) > 0.5:
+		_relogio = alvo
+	elif alvo > _relogio:
+		_relogio = minf(alvo, _relogio + 0.002)
+	else:
+		_relogio -= 0.0005
+	for c in d.get("carros", []):
+		if not c is Dictionary:
+			continue
+		var idx := int(c.get("car", -1))
+		if idx == meu_car:
+			_reconciliar(c, int(d.get("ack", 0)), d.get("e", []) if d.get("e") is Array else [])
+		elif idx >= 0:
+			_guardar(idx, c, t_srv)
+			recebidos += 1
+	if d.get("qb") is Array:
+		_caixotes(d.qb)
+
+## Caixotes e tambores como o servidor diz. Os que este carro acabou de partir (a predicao chega antes do
+## snapshot) ficam partidos ate o servidor confirmar.
+func _caixotes(quebrados: Array) -> void:
+	var arena: Node = combate.arena if combate else null
+	if arena == null or not "_quebraveis" in arena:
+		return
+	var lista: Array = arena._quebraveis
+	var partido := {}
+	for i in quebrados:
+		if (i is float or i is int) and int(i) >= 0 and int(i) < lista.size():
+			partido[int(i)] = true
+	var agora := Time.get_ticks_msec() / 1000.0
+	var folga := 0.5 + maxf(ping_ms, 0.0) / 1000.0
+	for i in lista.size():
+		var q: Array = lista[i]
+		if partido.has(i) and q[0].visible:
+			q[0].visible = false
+			q[2] = agora + 20.0
+			arena._estilhacar(q[0].position)
+		elif not partido.has(i) and not q[0].visible and agora - (float(q[2]) - 20.0) > folga:
+			q[0].visible = true
+
+static func _vetor(a: Variant) -> Vector3:
+	return Vector3(a[0], a[1], a[2]) if a is Array and a.size() >= 3 else Vector3.ZERO
+
+## Compara o que o servidor diz do passo "ack" com o que este aparelho previu para o mesmo passo e leva a
+## diferenca para o estado atual (os passos ainda nao confirmados andam juntos). A carroceria fica para tras
+## e alcanca aos poucos.
+func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
+	if carro == null or not c.get("q") is Array or c.q.size() < 4:
+		return
+	var p := _vetor(c.get("p"))
+	var q: Array = c.q
+	var yaw := Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized()).get_euler().y
+	if novo_ack < ack:
+		return
+	ack = novo_ack
+	pose_servidor = p
+	var h: Dictionary = _hist.get(ack, {})
+	if h.is_empty():
+		# antes do primeiro input confirmado: so acerta se estiver longe (comeco da partida, outra base)
+		if not _sincronizado and carro.global_position.distance_to(p) > 1.0:
+			_sincronizar(c, p, yaw)
+			carro.corrigir_estado_fisico(escondido, carro.estado_fisico())
+		_sincronizado = true
+		return
+	_sincronizado = true
+	var dp := p - (h.p as Vector3)
+	if _volta_seq > 0 and ack >= _volta_seq and dp.length() > TELEPORTE and p.distance_to(carro.partida.origin) < 3.0:
+		estat.voltas_base += 1 # o servidor levou o carro para a base, como pedido
+		_volta_seq = 0
+		_sincronizar(c, p, yaw)
+		carro.corrigir_estado_fisico(escondido, carro.estado_fisico())
+		return
+	if _volta_seq > 0 and ack >= _volta_seq + 120:
+		_volta_seq = 0 # 2 s depois o servidor nao levou: recusou (no ar, recarga)
+	estat.erros.append(dp.length())
+	if dp.length() > 0.1 and estat.get("grandes", []).size() < 300: # para os testes acharem a causa
+		if not estat.has("grandes"):
+			estat.grandes = []
+		estat.grandes.append([ack, snappedf(dp.length(), 0.01), (h.p as Vector3).snapped(Vector3.ONE * 0.1), p.snapped(Vector3.ONE * 0.1), snappedf(float(h.v), 0.1)])
+	if dp.length() > TELEPORTE:
+		estat.teleportes += 1
+		print("rede: correcao grande de %.1f m no passo %d (previsto %s, servidor %s)" % [dp.length(), ack, h.p, p])
+		_sincronizar(c, p, yaw)
+		carro.corrigir_estado_fisico(escondido, carro.estado_fisico())
+		return
+	var dyaw := angle_difference(float(h.yaw), yaw)
+	var dlv := _vetor(c.get("lv")) - (h.lv as Vector3)
+	var dv := float(c.get("v", 0.0)) - float(h.v)
+	var dg := float(c.get("g", 0.0)) - float(h.g)
+	var dn := float(c.get("n", 0.0)) - float(h.n)
+	var dtb := float(c.get("tb", 0.0)) - float(h.tb)
+	if dp.length() > 0.0005 or absf(dyaw) > 0.0005:
+		# anda ate a pose corrigida em vez de pular: um pulo para dentro do chao ou de uma pedra faz o motor
+		# empurrar o carro para fora no passo seguinte, e esse empurrao vira velocidade de subida (o carro decola).
+		# O que ficar faltando (bloqueado) volta como erro no proximo snapshot.
+		var antes := carro.global_position
+		carro.global_basis = Basis(Vector3.UP, dyaw) * carro.global_basis
+		var resto := dp
+		for i in 4: # desliza pelo chao e pelas paredes como o motor faz, sem entrar nelas
+			var bateu := carro.move_and_collide(resto)
+			if bateu == null:
+				break
+			resto = bateu.get_remainder().slide(bateu.get_normal())
+			if resto.length() < 0.001:
+				break
+		carro.move_and_collide(Vector3.ZERO) # girar pode encostar a ponta numa pedra: sai dela ja, fora do passo
+		dp = carro.global_position - antes
+		carro.desvio_visual = (carro.desvio_visual - dp).limit_length(DESVIO_MAX)
+	carro.velocity += dlv
+	carro.velocidade += dv
+	carro._guinada += dg
+	carro.nitro = clampf(carro.nitro + dn, 0.0, 100.0)
+	carro.turbo = maxf(carro.turbo + dtb, 0.0)
+	var e_prev: Array = h.e
+	carro.corrigir_estado_fisico(escondido, e_prev)
+	for k in _hist.keys():
+		if k <= ack:
+			_hist.erase(k)
+		else:
+			var e: Dictionary = _hist[k]
+			e.p += dp
+			e.yaw += dyaw
+			e.lv += dlv
+			e.v += dv
+			e.g += dg
+			e.n += dn
+			e.tb += dtb
+			if escondido.size() == e_prev.size(): # o previsto dos passos seguintes leva a mesma correcao
+				var futuro: Array = e.e
+				for i in futuro.size():
+					if futuro[i] is bool:
+						if bool(escondido[i]) != bool(e_prev[i]):
+							futuro[i] = bool(escondido[i])
+					else:
+						futuro[i] += escondido[i] - e_prev[i]
+
+## Vai direto para o estado do servidor (comeco da partida ou erro grande demais para suavizar).
+func _sincronizar(c: Dictionary, p: Vector3, yaw: float) -> void:
+	estat.sincronias += 1
+	carro.global_transform = Transform3D(Basis(Vector3.UP, yaw), p)
+	carro.velocity = _vetor(c.get("lv"))
+	carro.velocidade = float(c.get("v", 0.0))
+	carro._guinada = float(c.get("g", 0.0))
+	carro.nitro = float(c.get("n", 0.0))
+	carro.turbo = float(c.get("tb", 0.0))
+	carro.desvio_visual = Vector3.ZERO
+	_hist.clear()
+
+func _process(delta: float) -> void:
+	if carro and carro.desvio_visual != Vector3.ZERO:
+		var antes: Vector3 = carro.desvio_visual
+		carro.desvio_visual *= exp(-SUAVE * delta)
+		if carro.desvio_visual.length() < 0.002:
+			carro.desvio_visual = Vector3.ZERO
+		estat.passo_visual_max = maxf(estat.passo_visual_max, antes.distance_to(carro.desvio_visual))
+
+# ---------------------------------------------------------------- carros dos outros
+
+## t_servidor: instante do snapshot no relogio do servidor; sem ele (relay), vale a hora da chegada.
+func _guardar(idx: int, d, t_servidor := -1.0) -> void:
 	if not d is Dictionary or not d.get("p") is Array or not d.get("q") is Array:
 		return
 	var p: Array = d.p
@@ -136,7 +418,8 @@ func _guardar(idx: int, d) -> void:
 		_escrever()
 	var r: Dictionary = remotos[idx]
 	r.ultimo = agora
-	r.buf.append({"t": agora, "p": Vector3(p[0], p[1], p[2]), "q": Quaternion(q[0], q[1], q[2], q[3]).normalized(), "v": float(d.get("v", 0.0)), "torre": float(d.get("t", 0.0))})
+	r.buf.append({"t": t_servidor if t_servidor >= 0.0 else agora, "p": Vector3(p[0], p[1], p[2]), "q": Quaternion(q[0], q[1], q[2], q[3]).normalized(),
+		"v": float(d.get("v", 0.0)), "torre": float(d.get("t", 0.0)), "lv": _vetor(d.get("lv"))})
 	while r.buf.size() > 12:
 		r.buf.pop_front()
 
@@ -171,6 +454,8 @@ func _tirar(idx: int) -> void:
 func _mostrar_remotos(delta: float) -> void:
 	var agora := Time.get_ticks_msec() / 1000.0
 	var quando := agora - ATRASO
+	if modo == "servidor":
+		quando = agora + _relogio - ATRASO_SERVIDOR
 	for idx in remotos.keys():
 		var r: Dictionary = remotos[idx]
 		if agora - float(r.ultimo) > SEM_NOTICIA:
@@ -191,6 +476,22 @@ func _mostrar_remotos(delta: float) -> void:
 			f = clampf((quando - float(a.t)) / (float(b.t) - float(a.t)), 0.0, 1.0)
 		var pos: Vector3 = (a.p as Vector3).lerp(b.p, f)
 		var rot: Quaternion = (a.q as Quaternion).slerp(b.q, f)
+		if modo == "servidor" and quando > float(b.t) and b == buf[buf.size() - 1]: # snapshot atrasado: segue em frente
+			pos += (b.lv as Vector3) * minf(quando - float(b.t), EXTRAPOLA_MAX)
+		if modo == "servidor":
+			# depois de um buraco nos snapshots (TCP segura tudo atras de um pacote perdido) o alvo pula:
+			# o carro mostrado absorve o pulo e chega nele em ~0,2 s, sem teletransporte (salvo pulos enormes)
+			var esperado: Vector3 = r.get("mostrado", pos) + (b.lv as Vector3) * delta
+			var desvio: Vector3 = r.get("desvio", Vector3.ZERO)
+			var pulo := esperado - (pos + desvio)
+			if pulo.length() > 0.25 and pulo.length() < TELEPORTE * 2.0:
+				desvio += pulo
+			elif pulo.length() >= TELEPORTE * 2.0:
+				desvio = Vector3.ZERO # volta a base, renasceu: vai direto
+			desvio *= exp(-SUAVE * delta)
+			r.desvio = desvio
+			pos += desvio
+			r.mostrado = pos
 		(r.no as Node3D).call("pose_remota", Transform3D(Basis(rot), pos), lerpf(float(a.v), float(b.v), f), lerp_angle(float(a.torre), float(b.torre), f), delta)
 
 func _escrever() -> void:
