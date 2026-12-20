@@ -43,6 +43,7 @@ var _fogos := {} # carro -> labaredas
 var _batida := {} # par de carros -> descanso entre duas batidas
 const Metricas := preload("res://scripts/metricas.gd")
 var metricas := Metricas.new()
+var telemetria: Object = null # gancho opcional usado apenas por testes/precisao_armas.gd
 
 func _ready() -> void:
 	metricas.combate = self
@@ -132,8 +133,11 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 	var queda := _gravidade_da_queda(de, direcao, velocidade, x_queda, y_max)
 	duracao = minf(duracao * mult, y_max * 1.15 / velocidade) # alcance maximo (cresce junto com Tiro aprimorado/Sobrecarga)
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(x_queda, queda))
-	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
-		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult})
+	var tiro_d := {"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
+		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult}
+	_tiros.append(tiro_d)
+	if telemetria:
+		telemetria.registrar_tiro(tiro_d)
 
 ## Gravidade que, ligada a partir de X metros, faz o tiro tocar o chao por volta de Y metros.
 func _gravidade_da_queda(de: Vector3, dir: Vector3, v: float, x: float, y: float) -> float:
@@ -167,6 +171,8 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO, a
 	alvo.receber(real)
 	if alvo.morto and real > 0.0:
 		abatido.emit(autor, alvo, arma)
+		if telemetria:
+			telemetria.registrar_morte(autor, alvo, arma)
 	metricas.dano(autor, alvo, real)
 	if alvo == carro and real > 0.0:
 		atingido.emit(autor, real)
@@ -259,12 +265,16 @@ func soprar(autor: CollisionObject3D, boca: Vector3, direcao: Vector3, dano: flo
 		if bate and bate.collider != alvo and not inimigos.has(bate.collider):
 			continue
 		var blindagem: float = alvo.MODELOS[alvo.modelo].get("contra_fogo", 1.0) if alvo.get("modelo") != null else 1.0
-		causar(alvo, dano_a("chama", dano, perto, mult) * blindagem, autor, NITRO_POR_FOGO, "chama")
+		var dano_f := causar(alvo, dano_a("chama", dano, perto, mult) * blindagem, autor, NITRO_POR_FOGO, "chama")
 		tiro_inversor(autor, alvo)
 		_arder(alvo)
 		acertou = true
+		if telemetria:
+			telemetria.registrar_sopro_acerto(autor, perto, dano_f)
 	if acertou:
 		metricas.acerto(autor)
+	if telemetria:
+		telemetria.registrar_sopro(autor, acertou)
 
 ## Labaredas presas na lataria de quem esta sendo queimado; apagam sozinhas.
 func _arder(alvo: Node3D) -> void:
@@ -315,6 +325,8 @@ func _physics_process(delta: float) -> void:
 				if isca:
 					t.alvo = isca # o missil muda para a isca mais perto do alvo
 			if t.alvo != null and is_instance_valid(t.alvo) and t.alvo.get("eh_isca") and t.alvo.centro().distance_to(ate) < 1.8:
+				if telemetria:
+					telemetria.registrar_impacto(t, {"position": ate, "normal": Vector3.UP, "collider": t.alvo}, false, 0.0, true)
 				foguete_acertou(t.alvo.centro(), false)
 				t.alvo.gastar()
 				vfx.acabar(t.rastro)
@@ -329,13 +341,19 @@ func _physics_process(delta: float) -> void:
 			vfx.impacto(t.tipo, t.rastro, bate.position, bate.normal, superficie, quem if veiculo else null, t.autor if is_instance_valid(t.autor) else null)
 			if veiculo and is_instance_valid(t.autor):
 				metricas.acerto(t.autor)
-				causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position), float(t.get("alcance_mult", 1.0))), t.autor, NITRO_POR_DANO, t.tipo)
+				var dano_real := causar(quem, dano_a(t.tipo, t.dano, t.de.distance_to(bate.position), float(t.get("alcance_mult", 1.0))), t.autor, NITRO_POR_DANO, t.tipo)
 				tiro_inversor(t.autor, quem)
+				if telemetria:
+					telemetria.registrar_impacto(t, bate, true, dano_real)
+			elif telemetria:
+				telemetria.registrar_impacto(t, bate, false, 0.0)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)
 		if bate or t.resta <= 0.0:
 			if not bate:
+				if telemetria:
+					telemetria.registrar_expirado(t)
 				vfx.acabar(t.rastro)
 			_tiros.remove_at(i)
 		else:
