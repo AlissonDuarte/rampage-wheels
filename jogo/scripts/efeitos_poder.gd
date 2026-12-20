@@ -17,6 +17,8 @@ const GRANADA_DANO := 75.0
 const GRANADA_RAIO := 7.5
 const GRANADA_VEL := 22.0 # m/s horizontal maximo do arremesso
 const GRANADA_QUEDA := 22.0
+const GRANADA_ESCALA := 3.8 # modelo real tem 9.12 cm -> ~35 cm legivel em voo
+const GRANADA_GLB := "res://modelos/granada.glb"
 const SOBRECARGA_GRANADA := 4.0 # segundos entre granadas automaticas
 const RECARGA_EXTRA := 1.0 # recarga rapida: passa a correr em dobro (1 s a mais por segundo)
 const ISCA_ENTRE := 1.6
@@ -41,6 +43,9 @@ var _granadas: Array = []
 var _espera_bot := {}
 var _sons := {} # nome -> AudioStream
 var _ultimo_som := {} # nome -> instante (nao empilha o mesmo som)
+static var _malha_granada: Mesh
+static var _mat_granada: Material
+static var _granada_tentada := false
 
 # ---------------------------------------------------------------- som
 
@@ -379,6 +384,41 @@ func _boca(car: Node3D) -> Vector3:
 	var t: Variant = car.get("_torre")
 	return (t.global_position if t != null else car.global_position) + Vector3(0, 1.2, 0)
 
+static func _garantir_granada() -> void:
+	if _granada_tentada:
+		return
+	_granada_tentada = true
+	if ResourceLoader.exists(GRANADA_GLB):
+		var rec := load(GRANADA_GLB)
+		if rec is PackedScene:
+			var inst: Node = (rec as PackedScene).instantiate()
+			var mi := inst.find_child("Granada", true, false) as MeshInstance3D
+			if mi == null:
+				var lista := inst.find_children("*", "MeshInstance3D", true, false)
+				if not lista.is_empty():
+					mi = lista[0] as MeshInstance3D
+			if mi != null and mi.mesh != null:
+				_malha_granada = mi.mesh
+				var mat_base := mi.mesh.surface_get_material(0)
+				if mat_base is StandardMaterial3D:
+					var copia := (mat_base as StandardMaterial3D).duplicate()
+					copia.emission_enabled = true
+					copia.emission = Color("4a5412")
+					copia.emission_energy_multiplier = 0.18
+					_mat_granada = copia
+			inst.free()
+	if _malha_granada == null:
+		var esfera := SphereMesh.new()
+		esfera.radius = 0.08
+		esfera.height = 0.16
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.18, 0.22, 0.16)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.42, 0.1)
+		m.emission_energy_multiplier = 0.9
+		esfera.material = m
+		_malha_granada = esfera
+
 func _lancar_granada(car: Node3D) -> void:
 	var de := _boca(car)
 	var frente: Vector3 = -(car.get("_torre") if car.get("_torre") != null else car).global_basis.z
@@ -391,17 +431,14 @@ func _lancar_granada(car: Node3D) -> void:
 		vel = Vector3(falta.x, 0, falta.z) / tempo + Vector3(0, falta.y / tempo + 0.5 * GRANADA_QUEDA * tempo, 0)
 	else:
 		vel = frente * 17.0 + Vector3(0, 8.5, 0)
+	_garantir_granada()
 	var malha := MeshInstance3D.new()
-	var esfera := SphereMesh.new()
-	esfera.radius = 0.2
-	esfera.height = 0.4
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.18, 0.22, 0.16)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.42, 0.1)
-	m.emission_energy_multiplier = 0.9
-	esfera.material = m
-	malha.mesh = esfera
+	malha.mesh = _malha_granada
+	if _mat_granada != null:
+		malha.material_override = _mat_granada
+	malha.scale = Vector3.ONE * GRANADA_ESCALA
+	malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	malha.visibility_range_end = 95.0 if preload("res://scripts/mobile.gd").ativo() else 140.0
 	combate.add_child(malha)
 	malha.global_position = de
 	_granadas.append({"no": malha, "vel": vel + car.velocity * 0.5, "autor": car, "idade": 0.0})
@@ -428,6 +465,8 @@ func _granadas_passo(delta: float) -> void:
 			_granadas.remove_at(k)
 		else:
 			no.global_position = ate
+			no.rotate_x(10.0 * delta)
+			no.rotate_z(5.5 * delta)
 
 func _explodir_granada(pos: Vector3, autor: Node3D) -> void:
 	combate.explodir(pos, 1.3)

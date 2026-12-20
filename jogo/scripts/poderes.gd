@@ -148,11 +148,20 @@ static func desenhar_icone(ci: CanvasItem, id: String, c: Vector2, r: float, cor
 			for seg in [[[0.32, -0.55], [0.84, -0.9]], [[0.38, -0.2], [0.94, -0.2]], [[0.32, 0.15], [0.82, 0.46]]]:
 				ci.draw_line(_v(c, r, seg[0][0], seg[0][1]), _v(c, r, seg[1][0], seg[1][1]), cor_fig, 0.16 * r, true)
 		"granadas":
-			ci.draw_circle(_v(c, r, 0.0, 0.24), 0.58 * r, cor_fig)
-			ci.draw_rect(Rect2(_v(c, r, -0.2, -0.56), Vector2(0.4, 0.32) * r), cor_fig)
-			ci.draw_rect(Rect2(_v(c, r, -0.32, -0.72), Vector2(0.64, 0.2) * r), cor_fig)
-			ci.draw_line(_v(c, r, 0.12, -0.68), _v(c, r, 0.42, -0.94), cor_fig, 0.14 * r, true)
-			ci.draw_circle(_v(c, r, 0.48, -0.92), 0.14 * r, cor_fig)
+			# Silhueta frontal da granada de mao: gomos (grade), colarinho, alavanca a esquerda e anel a direita.
+			var oval := PackedVector2Array()
+			for i in 20:
+				var a := TAU * i / 20.0
+				oval.append(_v(c, r, cos(a) * 0.54, 0.24 + sin(a) * 0.62))
+			ci.draw_colored_polygon(oval, cor_fig)
+			for yy in [0.06, 0.42]:
+				ci.draw_line(_v(c, r, -0.58, yy), _v(c, r, 0.58, yy), FUNDO_ICONE, 0.09 * r, true)
+			for xx in [-0.20, 0.20]:
+				ci.draw_line(_v(c, r, xx, -0.34), _v(c, r, xx, 0.84), FUNDO_ICONE, 0.09 * r, true)
+			ci.draw_rect(Rect2(_v(c, r, -0.24, -0.56), Vector2(0.48, 0.22) * r), cor_fig)
+			ci.draw_rect(Rect2(_v(c, r, -0.20, -0.76), Vector2(0.44, 0.18) * r), cor_fig)
+			ci.draw_polyline(PackedVector2Array([_v(c, r, -0.18, -0.68), _v(c, r, -0.56, -0.44), _v(c, r, -0.68, 0.28)]), cor_fig, 0.16 * r, true)
+			ci.draw_arc(_v(c, r, 0.46, -0.54), 0.20 * r, 0.0, TAU, 16, cor_fig, 0.10 * r, true)
 		"reparo":
 			ci.draw_rect(Rect2(_v(c, r, -0.74, -0.23), Vector2(1.48, 0.46) * r), cor_fig)
 			ci.draw_rect(Rect2(_v(c, r, -0.23, -0.74), Vector2(0.46, 1.48) * r), cor_fig)
