@@ -1,0 +1,353 @@
+## Servidor de partida autoritativo (fase 2: movimento). Um processo por partida, sem janela:
+##   godot --headless --path jogo res://servidor/partida.tscn -- --config=partida.json
+## Contrato de lancamento e protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao "Fase 2".
+extends Node3D
+
+const Arena := preload("res://scripts/arena.gd")
+const CarroServidor := preload("res://servidor/carro_servidor.gd")
+const CombateServidor := preload("res://servidor/combate_servidor.gd")
+const PilotoRemoto := preload("res://servidor/piloto_remoto.gd")
+
+const TICK_HZ := 60
+const PASSOS_POR_SNAP := 3 # 60 Hz / 3 = 20 Hz
+const SEM_INPUT := 30 # passos (0,5 s) sem input: solta os pedais
+const MSG_MAX := 512 # bytes
+const MSG_POR_S := 60
+const FILA_MAX := 65536 # bytes parados na saida: o cliente esta lento, pula snapshots
+const APERTO_MAX_MS := 5000 # tempo para completar o handshake
+const PENDENTES_MAX := 16
+
+const SAIDA_CONFIG := 2
+const SAIDA_PORTA := 3
+# codigos de fechamento do WebSocket
+const WS_FIM := 4000
+const WS_TOKEN := 4401
+const WS_PARTIDA := 4404
+const WS_SUBSTITUIDO := 4409
+const WS_EXCESSO := 4429
+
+## Roda depois dos carros, para o snapshot sair com a pose deste mesmo passo.
+class Depois extends Node:
+	var chamar: Callable
+	func _physics_process(_d: float) -> void:
+		chamar.call()
+
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": []}
+var arena: Node3D
+var combate: Node3D
+var carros := {} # car_index -> CarroServidor
+var assentos: Array[Dictionary] = []
+var tick := 0
+
+var _srv := TCPServer.new()
+var _pendentes: Array[Dictionary] = [] # {ws, ate}
+var _saindo: Array[Dictionary] = [] # conexoes fechando: {ws, ate}
+var _alguem_entrou := false
+var _vazio_desde := 0
+var _inicio_us := 0
+var _durou: PackedInt32Array = [] # us gastos por passo
+var _bytes := 0
+var _snaps := 0
+
+func _ready() -> void:
+	Engine.max_fps = TICK_HZ # sem isto o modo headless roda solto e toma um nucleo inteiro
+	Engine.physics_ticks_per_second = TICK_HZ
+	process_physics_priority = -100 # le a rede antes de os carros andarem
+	set_physics_process(false)
+	var erro := _ler_config()
+	if erro != "":
+		printerr("SERVIDOR_ERRO config: ", erro)
+		get_tree().quit(SAIDA_CONFIG)
+		return
+	for nome in ["Mixagem", "Diagnostico", "Desempenho", "QualidadeMobile"]:
+		var no := get_node_or_null("/root/" + nome)
+		if no:
+			no.set_process(false)
+			no.set_physics_process(false)
+	_montar()
+	# a porta so abre com tudo pronto: conectar nela serve de healthcheck
+	if _srv.listen(int(cfg.porta), str(cfg.bind)) != OK:
+		printerr("SERVIDOR_ERRO porta ocupada ou invalida: ", cfg.porta)
+		get_tree().quit(SAIDA_PORTA)
+		return
+	_vazio_desde = Time.get_ticks_msec()
+	set_physics_process(true)
+	print("SERVIDOR_PRONTO ", JSON.stringify({"porta": _srv.get_local_port(), "match_id": cfg.match_id}))
+
+# ---------------------------------------------------------------- configuracao
+
+func _ler_config() -> String:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			args[a.substr(2).get_slice("=", 0)] = a.substr(a.find("=") + 1) if "=" in a else ""
+	if args.has("config"):
+		var lido: Variant = JSON.parse_string(FileAccess.get_file_as_string(args.config))
+		if not lido is Dictionary:
+			return "arquivo ausente ou JSON invalido"
+		for k in cfg:
+			if lido.has(k):
+				cfg[k] = lido[k]
+	if args.has("porta"):
+		cfg.porta = args.porta
+	if args.has("partida"):
+		cfg.match_id = args.partida
+	for k in ["bind", "espera_s", "vazio_s", "max_s", "nitro"]:
+		if args.has(k):
+			cfg[k] = args[k]
+	if args.has("tokens"): # teste a mao: um motorista por token, carros 0, 1, 2...
+		cfg.assentos = []
+		for t in str(args.tokens).split(",", false):
+			cfg.assentos.append({"car": cfg.assentos.size(), "role": "driver", "token": t})
+	if int(cfg.porta) < 1 or int(cfg.porta) > 65535:
+		return "porta invalida"
+	if str(cfg.match_id) == "":
+		return "match_id vazio"
+	if not cfg.assentos is Array or cfg.assentos.is_empty():
+		return "sem assentos"
+	var tokens := {}
+	var lugares := {}
+	for a in cfg.assentos:
+		if not a is Dictionary:
+			return "assento invalido"
+		var car := int(a.get("car", -1))
+		var papel := str(a.get("role", "driver"))
+		var token := str(a.get("token", ""))
+		var modelo := int(a.get("modelo", -1))
+		if car < 0 or car > 4 or not papel in ["driver", "gunner"] or token == "" or modelo >= CarroServidor.MODELOS.size():
+			return "assento invalido (carro %d)" % car
+		if tokens.has(token) or lugares.has([car, papel]):
+			return "token ou lugar repetido (carro %d)" % car
+		tokens[token] = true
+		lugares[[car, papel]] = true
+		assentos.append({"car": car, "role": papel, "token": token, "modelo": modelo, "ws": null, "credito": float(MSG_POR_S), "excesso": 0})
+	return ""
+
+func _montar() -> void:
+	arena = Arena.new()
+	arena.name = "Arena"
+	add_child(arena)
+	arena.set_process(false) # so anima enfeites
+	combate = CombateServidor.new()
+	combate.arena = arena
+	var bases: Array[Transform3D] = arena.pontos_de_partida()
+	for a in assentos:
+		if carros.has(a.car):
+			if a.role == "driver" and a.modelo >= 0:
+				carros[a.car].modelo = a.modelo
+			continue
+		var c := CarroServidor.new()
+		c.arena = arena
+		c.combate = combate
+		c.modelo = maxi(a.modelo, 0)
+		c.piloto = PilotoRemoto.new()
+		c.add_child(c.piloto)
+		c.transform = bases[a.car % bases.size()]
+		if a.car < cfg.bases.size(): # so para teste: carros na mesma base, um a frente do outro
+			c.transform = bases[int(cfg.bases[a.car]) % bases.size()].translated_local(Vector3(0, 0, -12.0 * a.car))
+		carros[a.car] = c
+		if combate.carro == null:
+			combate.carro = c
+		else:
+			combate.inimigos.append(c)
+	add_child(combate)
+	for c in carros.values():
+		add_child(c)
+		c.nitro = float(cfg.nitro) # so para teste: sem dano, nada enche a barra nesta fase
+	var depois := Depois.new()
+	depois.process_physics_priority = 100
+	depois.chamar = _fim_do_passo
+	add_child(depois)
+
+# ---------------------------------------------------------------- rede
+
+func _physics_process(delta: float) -> void:
+	_inicio_us = Time.get_ticks_usec()
+	tick += 1
+	_aceitar()
+	for a in assentos:
+		if a.ws != null:
+			_atender(a, delta)
+	for c in carros.values():
+		c.piloto.sem_input += 1
+		if c.piloto.sem_input > SEM_INPUT:
+			c.piloto.soltar()
+
+func _aceitar() -> void:
+	var agora := Time.get_ticks_msec()
+	while _srv.is_connection_available():
+		var tcp := _srv.take_connection()
+		if _pendentes.size() >= PENDENTES_MAX:
+			tcp.disconnect_from_host()
+			continue
+		tcp.set_no_delay(true)
+		var ws := WebSocketPeer.new()
+		ws.inbound_buffer_size = 16384
+		ws.outbound_buffer_size = FILA_MAX * 2
+		if ws.accept_stream(tcp) == OK:
+			_pendentes.append({"ws": ws, "ate": agora + APERTO_MAX_MS})
+	for p in _pendentes.duplicate():
+		p.ws.poll()
+		var st: int = p.ws.get_ready_state()
+		if st == WebSocketPeer.STATE_OPEN:
+			_pendentes.erase(p)
+			_identificar(p.ws)
+		elif st == WebSocketPeer.STATE_CLOSED or agora > p.ate:
+			_pendentes.erase(p)
+	for s in _saindo.duplicate():
+		s.ws.poll()
+		if s.ws.get_ready_state() == WebSocketPeer.STATE_CLOSED or agora > s.ate:
+			_saindo.erase(s)
+
+func _fechar(ws: WebSocketPeer, codigo: int, motivo: String) -> void:
+	ws.close(codigo, motivo)
+	_saindo.append({"ws": ws, "ate": Time.get_ticks_msec() + 2000})
+
+func _identificar(ws: WebSocketPeer) -> void:
+	var q := {}
+	for par in ws.get_requested_url().get_slice("?", 1).split("&", false):
+		q[par.get_slice("=", 0)] = par.substr(par.find("=") + 1).uri_decode()
+	if str(q.get("match_id", "")) != str(cfg.match_id):
+		_fechar(ws, WS_PARTIDA, "partida desconhecida")
+		return
+	for a in assentos:
+		if a.token != str(q.get("token", "")):
+			continue
+		var voltou: bool = a.ws != null
+		if voltou: # mesmo jogador em outra conexao: vale a nova
+			_fechar(a.ws, WS_SUBSTITUIDO, "conectado em outro lugar")
+		a.ws = ws
+		a.credito = float(MSG_POR_S)
+		a.excesso = 0
+		_alguem_entrou = true
+		var c: CharacterBody3D = carros[a.car]
+		if a.role == "driver":
+			c.piloto.seq = 0 # cada conexao recomeca a contagem
+			c.piloto.soltar()
+			var pedido := str(q.get("modelo", ""))
+			if a.modelo < 0 and pedido.is_valid_int(): # a config nao disse qual carro: vale a primeira escolha
+				a.modelo = clampi(int(pedido), 0, CarroServidor.MODELOS.size() - 1)
+				if a.modelo != c.modelo:
+					c.modelo = a.modelo
+					c._montar()
+					c.nitro = float(cfg.nitro)
+		var outros := []
+		for o in assentos:
+			if o != a and o.ws != null:
+				outros.append({"car": o.car, "role": o.role, "bot": false})
+		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros})
+		if not voltou:
+			_avisar(a, "peer_joined")
+		return
+	_fechar(ws, WS_TOKEN, "token invalido")
+
+func _atender(a: Dictionary, delta: float) -> void:
+	var ws: WebSocketPeer = a.ws
+	ws.poll()
+	a.credito = minf(a.credito + MSG_POR_S * delta, MSG_POR_S)
+	while ws.get_available_packet_count() > 0:
+		var pacote := ws.get_packet()
+		if a.credito < 1.0:
+			a.excesso += 1
+			if a.excesso > MSG_POR_S * 5:
+				_soltar_assento(a)
+				_fechar(ws, WS_EXCESSO, "mensagens demais")
+				return
+			continue
+		a.credito -= 1.0
+		if pacote.size() > MSG_MAX or not ws.was_string_packet():
+			continue
+		var json := JSON.new() # parse_string sujaria o log a cada mensagem ruim
+		if json.parse(pacote.get_string_from_utf8()) != OK or not json.data is Dictionary:
+			continue
+		match json.data.get("type"):
+			"input":
+				if a.role == "driver": # o atirador so assiste nesta fase
+					carros[a.car].piloto.aplicar(json.data.get("data"))
+			"ping":
+				var d: Variant = json.data.get("data")
+				_mandar(ws, "pong", {"t": d.get("t") if d is Dictionary else null})
+	if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		_soltar_assento(a)
+
+## O carro fica na arena, sem ninguem nos pedais; o mesmo token volta para ele.
+func _soltar_assento(a: Dictionary) -> void:
+	a.ws = null
+	if a.role == "driver":
+		carros[a.car].piloto.soltar()
+	_avisar(a, "peer_left")
+
+func _avisar(a: Dictionary, tipo: String) -> void:
+	for o in assentos:
+		if o != a and o.ws != null:
+			_mandar(o.ws, tipo, {"car": a.car, "role": a.role})
+
+func _mandar(ws: WebSocketPeer, tipo: String, dados: Dictionary) -> void:
+	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		ws.send_text(JSON.stringify({"type": tipo, "data": dados}))
+
+# ---------------------------------------------------------------- snapshot e fim
+
+func _fim_do_passo() -> void:
+	if not is_physics_processing():
+		return
+	if tick % PASSOS_POR_SNAP == 0:
+		_enviar_snapshot()
+	_durou.append(Time.get_ticks_usec() - _inicio_us)
+	if tick % TICK_HZ == 0:
+		_ver_se_acabou()
+
+func _enviar_snapshot() -> void:
+	var lista := []
+	for i in carros:
+		lista.append(_pose(i, carros[i]))
+	var corpo := JSON.stringify(lista) # igual para todos; so o ack muda
+	for a in assentos:
+		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
+			continue
+		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"carros":%s}}' % [tick, ack, corpo]
+		a.ws.send_text(txt)
+		_bytes += txt.length()
+		_snaps += 1
+
+func _pose(i: int, c: CharacterBody3D) -> Dictionary:
+	var p := c.global_position
+	var q := c.global_basis.get_rotation_quaternion()
+	var v := c.velocity
+	return {"car": i, "m": c.modelo,
+		"p": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
+		"q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
+		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],
+		"v": snappedf(c.velocidade, 0.01), "t": snappedf(c._torre.rotation.y, 0.001),
+		# estado escondido que a predicao do cliente precisa para repetir a conta
+		"g": snappedf(c._guinada, 0.001), "n": snappedf(c.nitro, 0.1), "tb": snappedf(c.turbo, 0.01)}
+
+func _ver_se_acabou() -> void:
+	var agora := Time.get_ticks_msec()
+	for a in assentos:
+		if a.ws != null:
+			_vazio_desde = agora
+	var vazio := (agora - _vazio_desde) / 1000.0
+	if tick >= float(cfg.max_s) * TICK_HZ:
+		_encerrar("tempo")
+	elif not _alguem_entrou and vazio >= float(cfg.espera_s):
+		_encerrar("ninguem_entrou")
+	elif _alguem_entrou and vazio >= float(cfg.vazio_s):
+		_encerrar("vazio")
+
+func _encerrar(motivo: String) -> void:
+	set_physics_process(false)
+	_srv.stop()
+	for a in assentos:
+		if a.ws != null:
+			a.ws.close(WS_FIM, motivo)
+	_durou.sort()
+	var soma := 0
+	for us in _durou:
+		soma += us
+	print("SERVIDOR_FIM ", JSON.stringify({"motivo": motivo, "ticks": tick,
+		"passo_ms_medio": snappedf(soma / 1000.0 / _durou.size(), 0.001), "passo_ms_p99": _durou[int(_durou.size() * 0.99)] / 1000.0,
+		"snap_bytes": _bytes / maxi(_snaps, 1), "memoria_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1)}))
+	await get_tree().create_timer(0.3).timeout # deixa o aviso de fechamento sair
+	get_tree().quit(0)

@@ -298,6 +298,10 @@ pronto e testado. **Pendente: o cliente Godot** (por conta do GODOT ENGINEER).
   "teleporte" visível, saída de um não derruba o outro.
 
 ### Fase 2 — Autoridade de movimento + predição
+
+**Status: servidor em protótipo ✅** (`jogo/servidor/`; contrato, protocolo, medições e levantamento da fase 3
+na §9). **Pendente:** predição no cliente e alocador no backend.
+
 - **Match server (Godot headless):** passa a rodar a **física dos carros** como
   autoridade. Clientes enviam **input** (acelerar/frear/virar/derrapar/nitro) em
   vez de transform; o servidor devolve snapshots autoritativos.
@@ -348,3 +352,152 @@ medida.
 - **20 Hz de snapshot**, 60 Hz de simulação no servidor, 60 fps de render.
 - **Reaproveitar o `bot.gd` existente** como bots server-side, em vez de manter bots
   no cliente em partida online.
+
+---
+
+## 9. Fase 2: servidor de movimento (implementado em `jogo/servidor/`)
+
+Estado: protótipo funcionando e testado em localhost, no branch `servidor-partida`.
+Falta a predição no cliente e o alocador no backend. Nada publicado.
+
+| Arquivo | Papel |
+| --- | --- |
+| `partida.tscn` / `partida.gd` | processo da partida: config, WebSocket, assentos, snapshots, encerramento |
+| `carro_servidor.gd` | estende `scripts/carro.gd`; desliga som, aura, esteira desenhada, marcas de pneu e dano |
+| `combate_servidor.gd` | estende `scripts/combate.gd`; só batidas (empurrão e rodopio), dano sempre 0 |
+| `piloto_remoto.gd` | guarda o último input válido e responde `forca(acao)`, como o bot |
+
+Nenhum arquivo existente do jogo foi alterado.
+
+### 9.1 Contrato de lançamento
+
+```
+godot --headless --path <pasta do jogo> res://servidor/partida.tscn -- --config=<arquivo.json absoluto>
+```
+
+```json
+{"porta": 9101, "bind": "127.0.0.1", "match_id": "<uuid>",
+ "assentos": [{"car": 0, "role": "driver", "token": "<token deste jogador>", "modelo": 0}],
+ "espera_s": 60, "vazio_s": 30, "max_s": 900}
+```
+
+- `assentos`: só humanos; `car` de 0 a 4; `role` = `driver` ou `gunner`; cada token e cada lugar aparecem uma vez.
+- `modelo` é opcional: 0 Buggy, 1 Mini Tanque, 2 Interceptador, 3 Razor. Sem ele vale o
+  `&modelo=` da primeira conexão do motorista; sem os dois, 0.
+- Teste à mão: `--porta=9101 --partida=x --tokens=a,b` (motoristas dos carros 0, 1...) e `--bind=0.0.0.0`
+  para outro aparelho na rede local. Em produção use o arquivo: argumentos aparecem na lista de
+  processos. O arquivo contém tokens: permissão 600, e apague depois do PRONTO.
+- `nitro` e `bases` na config existem só para os testes.
+
+**Pronto:** linha `SERVIDOR_PRONTO {"porta":9101,"match_id":"..."}` no stdout. A porta só abre com a arena
+carregada, então conectar em TCP também serve de healthcheck.
+
+**Fim:** o processo sai sozinho e imprime `SERVIDOR_FIM {...}` (motivo, passos, tempo por passo).
+
+| Código de saída | Quando |
+| --- | --- |
+| 0 | `ninguem_entrou` (`espera_s`), `vazio` (`vazio_s`) ou `tempo` (`max_s`) |
+| 2 | config inválida (motivo no stderr) |
+| 3 | porta ocupada |
+
+Pode ser morto a qualquer momento: não há estado a salvar. **Nesta fase o servidor não chama `/finish`**:
+sem placar, gravaria estatísticas falsas. O alocador encerra sem pontuar a partida cujo processo saiu.
+
+**Token por jogador:** antes o `server_token` era um só por partida, o que deixaria um jogador dirigir o
+carro do outro. O backend passa a gerar um por participante humano; o formato das respostas não muda.
+
+### 9.2 Protocolo
+
+Conexão: `<server_addr>?match_id=<id>&token=<server_token>[&modelo=0..3]`. O caminho da URL é ignorado (o Nginx
+pode rotear por `/match/<porta>`). O token vai na query: não grave a query no access_log dessa rota.
+
+Cliente → servidor (texto, até 512 bytes, até 60 mensagens/s):
+
+| Tipo | `data` |
+| --- | --- |
+| `input` | `{"seq":int, "a":0..1, "f":0..1, "d":-1..1 (positivo = direita), "derrapar":bool, "nitro":bool}` a 20 Hz |
+| `ping` | `{"t":<ms>}` → `pong` com o mesmo `t` |
+
+- É o estado dos botões, não eventos; vale até o próximo. Sem input por 0,5 s o servidor solta tudo.
+- `seq` começa em 1 **a cada conexão** e sempre cresce; repetido ou menor é ignorado.
+- Campo ausente vale 0/false; valor fora da faixa é cortado; tipo errado descarta a mensagem.
+
+Servidor → cliente:
+
+| Tipo | `data` |
+| --- | --- |
+| `welcome` | `{car, role, tick, tick_hz:60, snap_hz:20, peers:[{car, role, bot}]}` |
+| `peer_joined` / `peer_left` | `{car, role}`. O carro de quem saiu **continua na arena**, sem comando |
+| `snap` | `{tick, ack, carros:[{car, m, p, q, lv, v, t, g, n, tb}]}` a 20 Hz |
+
+- `ack` = último `seq` já aplicado na física deste `tick`. Para o atirador é sempre 0.
+- Acrescentados ao desenho original, porque a predição precisa deles: `g` = giro do chassi (rad/s,
+  positivo = direita), `n` = nitro (0..100), `tb` = segundos restantes do turbo das setas.
+- `carros` traz todos os assentos, inclusive quem ainda não conectou.
+
+| Fechamento | Motivo |
+| --- | --- |
+| 4000 | a partida acabou |
+| 4401 / 4404 | token inválido / `match_id` de outra partida: não tente de novo |
+| 4409 | o mesmo token conectou em outro lugar: não tente de novo |
+| 4429 | mensagens demais |
+
+Outra queda: reconecte com o mesmo token; o carro segue onde estava.
+
+Para quem fizer a predição:
+
+- A direção do servidor é a de `carro.gd`, sem cópia: com os mesmos comandos, jogo e servidor deram o mesmo
+  trajeto até a primeira batida (diferença máxima de 0,14 mm em ~1.300 m, na mesma máquina).
+- **Encostando em parede o próprio jogo não repete o trajeto**: o jogo contra ele mesmo diferiu 3 mm, e contra o
+  servidor até 11 cm, em 15 s. Corrija com suavidade depois de batidas, não espere igualdade.
+- Não há dano, então a batida na parede não explode o carro no servidor; o cliente precisa desligar o dano local.
+- Sem dano nada enche o nitro: a barra fica em 0 nesta fase, embora o botão funcione.
+- Caixotes e tambores quebrados não vão no snapshot; cada lado calcula os seus.
+- O botão de voltar à base (R) não existe no protocolo. Carro preso fica preso; cair do mapa ainda reposiciona.
+
+### 9.3 Medições
+
+Ryzen 7 5700X, Windows, Godot 4.6.1 do editor (não o export), todos os carros dirigindo, 30 s por medida:
+
+| Carros | CPU (de um núcleo) | Scripts por passo: média / p99 | Memória | Saída por cliente |
+| --- | --- | --- | --- | --- |
+| 1 | 17–20% | 1,1 / 2,0 ms | 330 MB | 3,8 KB/s |
+| 2 | 22–25% | 2,3 / 3,5 ms | 331 MB | 6,5 KB/s |
+| 5 | 40–42% | 5,1 / 8,1 ms | 331 MB | 14,8 KB/s |
+
+Passos por segundo: 60 em todos os casos. Carregar a arena leva ~4,6 s: o alocador deve contar com isso.
+
+O VPS **não foi medido**. Se cada vCPU render metade deste núcleo, uma partida de 2 carros gasta ~0,5 vCPU e
+uma de 5, ~0,85. Meça com `testes/servidor.gd -- --cpu` lá antes de fixar o limite de partidas.
+
+### 9.4 Testes
+
+```
+godot --headless --path jogo --script res://testes/servidor.gd                  # rede, ack, lixo, queda e volta
+godot --headless --path jogo --script res://testes/servidor.gd -- --batida      # batida, nitro, códigos de saída
+godot --headless --path jogo --script res://testes/servidor.gd -- --cpu --carros=2
+godot --headless --fixed-fps 60 --path jogo --script res://testes/servidor_paridade.gd
+```
+
+### 9.5 Levantamento para a fase 3 (combate autoritativo)
+
+O que mistura simulação com desenho, HUD ou áudio. Esforço: P = até meio dia, M = 1 a 2 dias, G = 3 a 5 dias
+de uma pessoa (estimativa por leitura do código, não medida).
+
+| Arquivo | O que está misturado | O que separar | Esforço |
+| --- | --- | --- | --- |
+| `carro.gd` | `_armas`, `_soprar`, `_atirar`: munição, cadência e recarga junto de `combate.som`, `combate.vfx`, recuo e jato. A boca do tiro depende de `_torre`, filha de `_visual`, que a suspensão visual inclina. `receber`/`_renascer`: vida e morte junto de destroços, explosão e `_visual.visible`. `_bater`: física junto de faíscas e tremor de câmera. `_montar`: atributos junto de malhas, chamas e partículas | sinais `disparou`, `recarregou`, `morreu`, `renasceu`; efeitos ouvindo os sinais; estado de armas num objeto próprio | G |
+| `combate.gd` | `_physics_process` dos tiros move, testa acerto, causa dano e toca som/efeito no mesmo laço; `disparar` guarda o rastro visual no tiro. `carro` = "o jogador deste aparelho" em `todos`, `causar` (`atingido`), `_som_passando` e `foguete_acertou` | lista única de carros sem "o jogador"; eventos `tiro`, `impacto`, `explosao`, `abate`; som e câmera só no cliente | G |
+| `main.gd` | cria simulação, câmera, HUD, controles e testes no mesmo `_ready` | quase nada para o servidor, que já não usa `main.gd`. No cliente: modo online sem simulação de combate | P |
+| `mira.gd` | `atualizar` calcula alvo, trava do foguete e ponto mirado **a partir da câmera**; `travada` lê `Input`; dispersão e coice usam `randf` | parte sem câmera que receba `yaw`, `pitch` e "mirar" pela rede; o input ganha esses campos | M |
+| `efeitos_poder.gd` | regra dos 18 poderes junto de bolha, transparência, sons e malha da granada | regra no servidor, eventos de início/fim no cliente | G |
+| `esferas_poder.gd` | coleta e sorteio junto de efeito e de `_hud_aviso`, que procura a HUD na cena | sinais `coletou` e `recusou`; estado das esferas no snapshot | P |
+| `bot.gd` / `bots.gd` | o bot já decide sem câmera; `bots.gd` mistura criação com rótulos e teclas | função de criar bots sem interface | P |
+| `metricas.gd` | quase pronto; falta o formato do `/finish` | exportar os números por assento | P |
+
+Armadilha que atravessa os arquivos: **`piloto != null` hoje quer dizer "é bot"**. No servidor todo humano tem piloto.
+Se `efeitos_poder.gd` entrar como está, `_bot_decide` usará os poderes pelo jogador. Troque por um campo explícito
+(`eh_bot`) antes de começar; afeta `carro`, `esferas_poder`, `efeitos_poder`, `metricas` e `motor`.
+
+Ordem sugerida: `eh_bot` e lista única de carros → `carro.gd` + `combate.gd` → `mira.gd` e input de mira → esferas e
+poderes → bots → `/finish`. Total aproximado: 3 a 4 semanas de uma pessoa, sem contar o cliente.
