@@ -357,17 +357,20 @@ medida.
 
 ## 9. Fase 2: servidor de movimento (implementado em `jogo/servidor/`)
 
-Estado: protótipo funcionando e testado em localhost, no branch `servidor-partida`.
-Falta a predição no cliente e o alocador no backend. Nada publicado.
+Estado: servidor e cliente (predição, reconciliação, interpolação e "voltar à base") funcionando e testados em
+localhost com rede simulada, no branch `cliente-fase2`. Alocador no backend: commit b06ec98. Nada publicado.
 
 | Arquivo | Papel |
 | --- | --- |
 | `partida.tscn` / `partida.gd` | processo da partida: config, WebSocket, assentos, snapshots, encerramento |
 | `carro_servidor.gd` | estende `scripts/carro.gd`; desliga som, aura, esteira desenhada, marcas de pneu e dano |
 | `combate_servidor.gd` | estende `scripts/combate.gd`; só batidas (empurrão e rodopio), dano sempre 0 |
-| `piloto_remoto.gd` | guarda o último input válido e responde `forca(acao)`, como o bot |
+| `piloto_remoto.gd` | fila de inputs por passo (seq); responde `forca(acao)`, como o bot |
+| `scripts/rede_partida.gd` (cliente) | modo `servidor`: inputs, predição, reconciliação, carros remotos, caixotes |
+| `scripts/voltar_base.gd` (cliente) | segurar R / botão "BASE" 1,5 s; barra e motivo quando não pode |
 
-Nenhum arquivo existente do jogo foi alterado.
+Mudanças no jogo para a fase 2: `carro.gd` (`sem_dano`, `pedido_base`, `estado_fisico()`, `desvio_visual`,
+`no_ar()`), `arena.gd` (o celular passou a ter a mesma física do PC; ver 9.2), `main.gd`, `pausa.gd`, `menu.gd`.
 
 ### 9.1 Contrato de lançamento
 
@@ -415,12 +418,20 @@ Cliente → servidor (texto, até 512 bytes, até 60 mensagens/s):
 
 | Tipo | `data` |
 | --- | --- |
-| `input` | `{"seq":int, "a":0..1, "f":0..1, "d":-1..1 (positivo = direita), "derrapar":bool, "nitro":bool}` a 20 Hz |
+| `input` | `{"seq":S, "l":[[a,f,d,bits], ...]}`: um item **por passo de física** (60 Hz), o último é o passo `S`; o cliente manda 3 por mensagem (20 Hz) e até 30 |
+| `input` (antigo, ainda aceito) | `{"seq":int, "a", "f", "d", "derrapar", "nitro"}`: vale até o próximo |
 | `ping` | `{"t":<ms>}` → `pong` com o mesmo `t` |
 
-- É o estado dos botões, não eventos; vale até o próximo. Sem input por 0,5 s o servidor solta tudo.
+- `a` acelerar 0..1, `f` frear 0..1, `d` -1..1 (positivo = direita); `bits`: 1 derrapar, 2 nitro, 4 voltar à base.
+- O servidor consome **um seq por passo**. Se o seq do passo ainda não chegou, repete o último real (sem o bit 4)
+  e o real, quando chega, é descartado. Um "voltar" atrasado vale no passo seguinte. A cada 60 passos a fila se
+  ajusta: guarda 0 a 2 passos de folga conforme a chegada (rede ruim = um pouco mais de atraso, menos palpites).
+- Sem input por 0,5 s o servidor solta tudo.
 - `seq` começa em 1 **a cada conexão** e sempre cresce; repetido ou menor é ignorado.
 - Campo ausente vale 0/false; valor fora da faixa é cortado; tipo errado descarta a mensagem.
+- **Voltar à base** (bit 4): o servidor decide com `carro.pode_voltar_base()` (vivo, fora da recarga de 2,5 s e
+  não no ar: chão a até ~2 m abaixo). Leva à base de partida, virado para a frente, parado. O cliente não prevê o
+  salto: espera o snapshot (≈ 1 ida e volta).
 
 Servidor → cliente:
 
@@ -428,9 +439,13 @@ Servidor → cliente:
 | --- | --- |
 | `welcome` | `{car, role, tick, tick_hz:60, snap_hz:20, peers:[{car, role, bot}]}` |
 | `peer_joined` / `peer_left` | `{car, role}`. O carro de quem saiu **continua na arena**, sem comando |
-| `snap` | `{tick, ack, carros:[{car, m, p, q, lv, v, t, g, n, tb}]}` a 20 Hz |
+| `snap` | `{tick, ack, e:[...], carros:[{car, m, p, q, lv, v, t, g, n, tb}], qb:[...]}` a 20 Hz |
 
 - `ack` = último `seq` já aplicado na física deste `tick`. Para o atirador é sempre 0.
+- `e` = estado escondido do próprio carro na ordem de `carro.gd` `ESTADO_FISICO` (volante, marcha, rodopio,
+  esperas, relógio da ondulação do piso...). Sem ele a predição continua errando depois de cada correção.
+  Vazio para o atirador. Se mudar a lista, cliente e servidor mudam juntos.
+- `qb` = índices de `arena._quebraveis` (caixotes e tambores) quebrados agora.
 - Acrescentados ao desenho original, porque a predição precisa deles: `g` = giro do chassi (rad/s,
   positivo = direita), `n` = nitro (0..100), `tb` = segundos restantes do turbo das setas.
 - `carros` traz todos os assentos, inclusive quem ainda não conectou.
@@ -452,8 +467,21 @@ Para quem fizer a predição:
   servidor até 11 cm, em 15 s. Corrija com suavidade depois de batidas, não espere igualdade.
 - Não há dano, então a batida na parede não explode o carro no servidor; o cliente precisa desligar o dano local.
 - Sem dano nada enche o nitro: a barra fica em 0 nesta fase, embora o botão funcione.
-- Caixotes e tambores quebrados não vão no snapshot; cada lado calcula os seus.
-- O botão de voltar à base (R) não existe no protocolo. Carro preso fica preso; cair do mapa ainda reposiciona.
+- Caixotes e tambores: o cliente quebra na hora (prevê) e segue `qb`; um caixote que o servidor diz inteiro volta.
+- **A arena do celular tem que ter a mesma física do PC.** Antes desta fase o celular sorteava outra decoração
+  (743 de 1.621 corpos diferentes); agora só deixa de plantar parte dela. `testes/arena_fisica.gd` confere.
+
+Como o cliente faz (`rede_partida.gd`, modo `servidor`; com `server_addr` vazio continua o relay da fase 1):
+
+- Cada passo: lê os botões (prioridade de física -10), o carro anda com eles e o resultado vai para um histórico
+  por `seq` (prioridade +10). O dano local fica desligado e o nitro em 0.
+- Snapshot: `erro = servidor(ack) − previsto(ack)`; soma o erro à física atual e ao histórico ainda não
+  confirmado (posição, giro, velocidades, nitro, turbo e `e`). A posição anda até o lugar certo deslizando
+  (`move_and_collide`): pular para dentro do chão faz o motor empurrar o carro para cima no passo seguinte, e o
+  carro decola. Só a carroceria desenhada fica para trás (`desvio_visual`) e alcança em ~0,1 s.
+- Erro acima de 4 m: vai direto para o estado do servidor (contado como teleporte; a volta à base não conta).
+- Outros carros: relógio do servidor (`tick`/60), mostrados 100 ms atrás, interpolados; snapshot atrasado
+  segue em frente pela velocidade até 0,3 s; o pulo depois de um buraco é absorvido em ~0,2 s.
 
 ### 9.3 Medições
 
@@ -477,7 +505,13 @@ godot --headless --path jogo --script res://testes/servidor.gd                  
 godot --headless --path jogo --script res://testes/servidor.gd -- --batida      # batida, nitro, códigos de saída
 godot --headless --path jogo --script res://testes/servidor.gd -- --cpu --carros=2
 godot --headless --fixed-fps 60 --path jogo --script res://testes/servidor_paridade.gd
+godot --headless --path jogo --script res://testes/cliente_online.gd -- --ida_volta=200 --perda=3 --segundos=40
+godot --headless --path jogo --script res://testes/arena_fisica.gd                # e de novo com -- --perfil-mobile
 ```
+
+`cliente_online.gd`: servidor local + 2 clientes reais (`main.tscn`) atrás de um proxy TCP com atraso e perda
+(perda = pacote segurado por mais 2× o atraso, em ordem, como o TCP faz). Dirigem, batem em parede, testam
+"voltar à base" e medem erro da predição, teleportes, tremor da carroceria e saltos dos carros remotos.
 
 ### 9.5 Levantamento para a fase 3 (combate autoritativo)
 

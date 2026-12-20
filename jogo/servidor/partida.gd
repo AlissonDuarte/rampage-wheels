@@ -153,6 +153,7 @@ func _montar() -> void:
 	add_child(combate)
 	for c in carros.values():
 		add_child(c)
+		c.set_physics_process(false) # quem chama o passo e _physics_process daqui, pelo piloto
 		c.nitro = float(cfg.nitro) # so para teste: sem dano, nada enche a barra nesta fase
 	var depois := Depois.new()
 	depois.process_physics_priority = 100
@@ -168,10 +169,14 @@ func _physics_process(delta: float) -> void:
 	for a in assentos:
 		if a.ws != null:
 			_atender(a, delta)
+	# cada carro anda pelo seu piloto: um passo por input, na ordem em que o cliente simulou
 	for c in carros.values():
 		c.piloto.sem_input += 1
 		if c.piloto.sem_input > SEM_INPUT:
 			c.piloto.soltar()
+		for i in c.piloto.passos_neste_tick():
+			c.piloto.proximo()
+			c._physics_process(delta)
 
 func _aceitar() -> void:
 	var agora := Time.get_ticks_msec()
@@ -222,8 +227,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 		_alguem_entrou = true
 		var c: CharacterBody3D = carros[a.car]
 		if a.role == "driver":
-			c.piloto.seq = 0 # cada conexao recomeca a contagem
-			c.piloto.soltar()
+			c.piloto.recomecar() # cada conexao recomeca a contagem em 1
 			var pedido := str(q.get("modelo", ""))
 			if a.modelo < 0 and pedido.is_valid_int(): # a config nao disse qual carro: vale a primeira escolha
 				a.modelo = clampi(int(pedido), 0, CarroServidor.MODELOS.size() - 1)
@@ -301,12 +305,17 @@ func _enviar_snapshot() -> void:
 	var lista := []
 	for i in carros:
 		lista.append(_pose(i, carros[i]))
-	var corpo := JSON.stringify(lista) # igual para todos; so o ack muda
+	var quebrados := [] # caixotes e tambores partidos agora (indice em arena._quebraveis)
+	for i in arena._quebraveis.size():
+		if not arena._quebraveis[i][0].visible:
+			quebrados.append(i)
+	var corpo := '%s,"qb":%s' % [JSON.stringify(lista), JSON.stringify(quebrados)] # igual para todos; so o ack muda
 	for a in assentos:
 		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 			continue
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"carros":%s}}' % [tick, ack, corpo]
+		var eu := JSON.stringify(carros[a.car].estado_fisico()) if a.role == "driver" else "[]"
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s}}' % [tick, ack, eu, corpo]
 		a.ws.send_text(txt)
 		_bytes += txt.length()
 		_snaps += 1

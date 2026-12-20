@@ -55,6 +55,7 @@ func _andar(arena: Node3D, carro_gd: String, combate_gd: String, modelo: int, ba
 		var t := i % 300
 		piloto.aplicar({"seq": i + 1, "a": 0.0 if t > 260 else 1.0, "f": 1.0 if t > 260 else 0.0,
 			"d": 0.8 if t > 90 and t < 130 else (-0.6 if t > 170 and t < 230 else 0.0), "derrapar": t > 110 and t < 130, "nitro": t > 20 and t < 80})
+		piloto.proximo()
 		await physics_frame
 		if c.is_on_wall():
 			break
