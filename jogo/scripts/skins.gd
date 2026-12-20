@@ -11,6 +11,13 @@ const LISTA := {
 		{"id": "neon_roxo", "nome": "CYBERWAVE", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
 		{"id": "ferrugem", "nome": "WASTELAND", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
 	],
+	"interceptador": [
+		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "interceptador", "preco": 0},
+		{"id": "night_city", "nome": "NIGHT CITY", "tex": "", "cena": "res://modelos/phantom_night_city.glb", "icone": "skins/phantom_night_city", "preco": 0,
+			"bocas": [Vector3(0, 0.3724, -1.26)],
+			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
+				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
+	],
 	"tanque": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
 		# modelo proprio (tanque_urutu.glb): cores e marcas da foto de referencia em cor por vertice; bocas/fogo sao do desenho novo
