@@ -8,8 +8,8 @@ const Perfil := preload("res://scripts/perfil.gd")
 const LISTA := {
 	"carro": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "carro", "preco": 0},
-		{"id": "neon_roxo", "nome": "NEON ROXO", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
-		{"id": "ferrugem", "nome": "FERRUGEM", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
+		{"id": "neon_roxo", "nome": "CYBERWAVE", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
+		{"id": "ferrugem", "nome": "WASTELAND", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
 	],
 }
 static var _cache := {}

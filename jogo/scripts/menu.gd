@@ -27,6 +27,13 @@ var _garagem: Node3D
 var _fallback_ok := false # true se o ultimo modelo 3D falhou e usamos PNG
 var _aviso: Control
 var _arrastando := false
+var _car_pos := 0.0 # posicao (em skins) do carrossel; fica entre rebuilds para deslizar
+var _car_arq := ""
+var _car_tw: Tween
+var _car_itens: Array = []
+var _car_cx := 0.0
+var _car_cy := 0.0
+var _car_meia := 300.0
 var _toques := {} # id do dedo -> posicao atual (1 dedo gira, 2 dedos dao zoom de pinça)
 
 func _ready() -> void:
@@ -81,6 +88,9 @@ func _liberar_garagem() -> void:
 
 ## Refaz a tela atual (troca de tela ou de tamanho da janela).
 func montar() -> void:
+	if _car_tw and _car_tw.is_valid():
+		_car_tw.kill()
+	_car_itens.clear()
 	if _ui:
 		remove_child(_ui)
 		_ui.queue_free()
@@ -142,7 +152,7 @@ func equipar_skin(arq: String, id: String) -> void:
 	Perfil.skins[arq] = id
 	Perfil.salvar()
 	if _garagem:
-		_fallback_ok = not _garagem.mostrar(CARROS[vendo])
+		_fallback_ok = not _garagem.mostrar(CARROS[vendo], true)
 	montar.call_deferred()
 
 func equipar() -> void:
@@ -355,18 +365,7 @@ func _tela_garagem() -> void:
 	var larg := minf(196.0, (livre - 3 * 14) / 4.0)
 	var x0 := esq + (livre - (4 * larg + 3 * 14)) * 0.5
 	if aba == "skins":
-		var lista := Skins.do_carro(c.arq)
-		var n := lista.size()
-		var lw := minf(196.0, (livre - (n - 1) * 14) / maxf(n, 1))
-		var lx := esq + (livre - (n * lw + (n - 1) * 14)) * 0.5
-		for i in n:
-			var sk: Dictionary = lista[i]
-			var sel: bool = sk.id == Perfil.skin_de(c.arq)
-			var r := Rect2(lx + i * (lw + 14), H - (164 if sel else 148), lw, 150 if sel else 134)
-			_chapa(_ui, r, "ouro" if sel else "vidro", 20)
-			_foto(_ui, _icone(sk.icone), Rect2(r.position + Vector2(10, 8), Vector2(lw - 20, r.size.y - 46)))
-			_texto(_ui, sk.nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(lw, 30)), 21)
-			_toque(r, equipar_skin.bind(c.arq, sk.id))
+		_carrossel(c.arq, esq + livre * 0.5, livre, H)
 	else:
 		for i in 4:
 			var sel := i == vendo
@@ -378,6 +377,90 @@ func _tela_garagem() -> void:
 
 	var ja := vendo == Perfil.escolhido
 	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)
+
+## Carrossel de skins (estilo selecao de campeao): a escolhida fica maior, com moldura dourada;
+## as vizinhas encolhem e esmaecem. Trocar de skin desliza a fileira em vez de pular.
+func _carrossel(arq: String, cx: float, largura: float, H: float) -> void:
+	var lista := Skins.do_carro(arq)
+	var n := lista.size()
+	var alvo := 0
+	for i in n:
+		if lista[i].id == Perfil.skin_de(arq):
+			alvo = i
+	if _car_arq != arq:
+		_car_arq = arq
+		_car_pos = float(alvo)
+	_car_cx = cx
+	_car_cy = H - 84.0
+	_car_meia = largura * 0.5
+	_texto(_ui, lista[alvo].nome.to_upper(), Rect2(cx - 220, H - 214, 440, 40), 32, OURO)
+	for k in n:
+		var pt := _desenho(_ui, Rect2(cx + (k - (n - 1) * 0.5) * 22 - 7, H - 170, 14, 14), _pinta_ponto.bind(k == alvo))
+		pt.name = "Ponto%d" % k
+	_car_itens.clear()
+	for i in n:
+		var sk: Dictionary = lista[i]
+		var no := Control.new()
+		no.size = Vector2(150, 108)
+		no.pivot_offset = no.size * 0.5
+		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui.add_child(no)
+		_chapa(no, Rect2(Vector2.ZERO, no.size), "vidro", 16)
+		var ouro := _chapa(no, Rect2(Vector2.ZERO, no.size), "ouro", 16)
+		_foto(no, _icone(sk.icone), Rect2(8, 6, 134, 96))
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for estado in ["normal", "hover", "pressed", "disabled", "focus"]:
+			b.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
+		b.pressed.connect(equipar_skin.bind(arq, sk.id))
+		_ui.add_child(b)
+		_car_itens.append({"no": no, "ouro": ouro, "botao": b})
+	# setas
+	for lado in [-1, 1]:
+		var r := Rect2(cx + lado * (largura * 0.5 - 14) - 22, _car_cy - 30, 44, 60)
+		var fim: bool = (alvo + lado < 0) or (alvo + lado >= n)
+		_desenho(_ui, r, _pinta_seta.bind(lado, fim))
+		if not fim:
+			_toque(r, equipar_skin.bind(arq, lista[alvo + lado].id))
+	_car_aplicar(_car_pos)
+	if absf(_car_pos - alvo) > 0.001:
+		_car_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_car_tw.tween_method(_car_aplicar, _car_pos, float(alvo), 0.4)
+
+func _car_aplicar(p: float) -> void:
+	_car_pos = p
+	for i in _car_itens.size():
+		var it: Dictionary = _car_itens[i]
+		var no: Control = it.no
+		if not is_instance_valid(no):
+			return
+		var d := i - p
+		var ad := absf(d)
+		var esc := lerpf(1.32, 0.88, clampf(ad, 0.0, 1.0))
+		var x := _car_cx + d * 152.0 + clampf(d, -1.0, 1.0) * 24.0
+		var borda := clampf((_car_meia + 30.0 - (absf(x - _car_cx) + 75.0 * esc)) / 60.0, 0.0, 1.0)
+		no.scale = Vector2.ONE * esc
+		no.position = Vector2(x - 75, _car_cy - 54)
+		no.modulate.a = clampf(1.0 - ad * 0.28, 0.4, 1.0) * borda
+		(it.ouro as Control).modulate.a = 1.0 - clampf(ad, 0.0, 1.0)
+		var b: Button = it.botao
+		b.size = no.size * esc
+		b.position = Vector2(x, _car_cy) - b.size * 0.5
+		b.visible = borda > 0.3
+
+func _pinta_ponto(d: Control, sel: bool) -> void:
+	var c := d.size * 0.5
+	d.draw_circle(c, 6.5 if sel else 4.5, BORDA)
+	d.draw_circle(c, 5.0 if sel else 3.0, OURO if sel else Color("8b94a8"))
+
+func _pinta_seta(d: Control, lado: int, apagada: bool) -> void:
+	var c := d.size * 0.5
+	var cor := Color(OURO, 0.25) if apagada else OURO
+	var pts := PackedVector2Array([c + Vector2(-lado * 9, -20), c + Vector2(lado * 11, 0), c + Vector2(-lado * 9, 20), c + Vector2(-lado * 3, 0)])
+	d.draw_colored_polygon(pts, cor)
+	d.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), BORDA, 2.0, true)
 
 ## True se o ponto esta sobre um botao real da UI (nao bloqueia em paineis decorativos).
 func _sobre_botao(pos: Vector2) -> bool:

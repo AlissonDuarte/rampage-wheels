@@ -23,6 +23,10 @@ func esperar(n := 4) -> void:
 	for i in n:
 		await process_frame
 
+func _centro(menu: Control, i: int) -> Vector2:
+	var b: Button = menu._car_itens[i].botao
+	return b.global_position + b.size * 0.5
+
 func _salvar(nome: String) -> void:
 	if not foto:
 		return
@@ -184,6 +188,7 @@ func _rodar() -> void:
 	await esperar(5)
 	# garagem: aba SKINS
 	Perfil.skins.clear()
+	Perfil.salvar()
 	change_scene_to_file("res://menu.tscn")
 	await esperar(10)
 	var menu: Control = current_scene
@@ -196,25 +201,41 @@ func _rodar() -> void:
 	await esperar(10)
 	ver(menu.aba == "skins", "categoria SKINS abre a lista de skins")
 	await _salvar("skin_garagem_aba")
-	var livre: float = t.x - m - 314 - (m + 134)
-	var n: int = Skins.do_carro("carro").size()
-	var lw: float = minf(196.0, (livre - (n - 1) * 14) / n)
-	var lx: float = (m + 134) + (livre - (n * lw + (n - 1) * 14)) * 0.5
-	await clicar(Vector2(lx + 1 * (lw + 14) + lw * 0.5, t.y - 80)) # Neon Roxo
-	await esperar(12)
-	ver(Perfil.skin_de("carro") == "neon_roxo", "tocar no cartao equipa a skin")
-	ver(_textura(menu._garagem) .ends_with("carro_neon_roxo.png"), "o carro do palco 3D troca para a skin")
+	ver(menu._car_itens.size() == Skins.do_carro("carro").size(), "carrossel tem um item por skin")
+	var sel0: Control = menu._car_itens[0].no
+	var viz: Control = menu._car_itens[1].no
+	ver(sel0.scale.x > viz.scale.x + 0.2, "a skin escolhida fica maior que a vizinha")
+	await clicar(_centro(menu, 1)) # Neon Roxo
+	await esperar(10)
+	if foto:
+		await _salvar_rapido("skin_fusao")
+	ver(menu._garagem._fantasmas.size() == 1, "troca de skin: o carro antigo ainda aparece em fusao")
+	ver(menu._car_pos > 0.05 and menu._car_pos < 0.99, "o carrossel esta deslizando (pos=%.2f)" % menu._car_pos)
+	await esperar(50)
+	ver(Perfil.skin_de("carro") == "neon_roxo", "tocar no item equipa a skin")
+	ver(menu._garagem._fantasmas.size() == 0, "a fusao termina e o carro antigo some")
+	ver(absf(menu._car_pos - 1.0) < 0.01, "o carrossel parou na skin 1")
+	ver(_textura(menu._garagem).ends_with("carro_neon_roxo.png"), "o carro do palco 3D troca para a skin")
 	await _salvar("skin_garagem_neon")
-	await clicar(Vector2(lx + lw * 0.5, t.y - 80)) # Padrao
-	await esperar(12)
+	await clicar(_centro(menu, 0)) # Padrao
+	await esperar(60)
 	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "voltar ao Padrao tira a skin")
-	await clicar(Vector2(lx + 2 * (lw + 14) + lw * 0.5, t.y - 80)) # Ferrugem
-	await esperar(12)
+	await clicar(_centro(menu, 2)) # Ferrugem (pula uma)
+	await esperar(60)
 	ver(Perfil.skin_de("carro") == "ferrugem" and _textura(menu._garagem).ends_with("carro_ferrugem.png"), "tocar na Ferrugem equipa e mostra no palco 3D")
 	await _salvar("skin_garagem_ferrugem")
-	await clicar(Vector2(lx + 0.5 * lw, t.y - 80)) # Padrao de novo
-	await esperar(12)
-	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "voltar ao Padrao de novo tira a Ferrugem")
+	# cliques rapidos no meio da fusao nao deixam carro duplicado
+	await clicar(_centro(menu, 1))
+	await esperar(5)
+	await clicar(_centro(menu, 0))
+	await esperar(70)
+	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "cliques rapidos terminam na ultima skin")
+	var carros := 0
+	for f in menu._garagem._suporte.get_children():
+		if not f.is_queued_for_deletion():
+			carros += 1
+	ver(carros == 1, "so um carro no palco depois da fusao (%d)" % carros)
+	ver(Perfil.skin_de("carro") == "padrao", "perfil guarda a ultima skin")
 	DirAccess.remove_absolute(Perfil.arquivo)
 	print("FIM falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)

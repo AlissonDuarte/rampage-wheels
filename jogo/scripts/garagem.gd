@@ -32,6 +32,9 @@ var _vel_pitch := 0.0
 var _resetando := false
 var _modelo_ok := false
 var _interagindo := false
+var _fantasmas: Array = []
+var _fusao: Tween
+var _esc_novo := Vector3.ONE
 
 func _ready() -> void:
 	_mobile = Mobile.ativo()
@@ -81,9 +84,22 @@ func _aplicar_vista() -> void:
 	_camera.look_at(ALVO)
 
 ## Troca o carro na plataforma. Retorna false se o .glb falhar (menu mostra o PNG de fallback).
-func mostrar(c: Dictionary) -> bool:
+## Com suave=true o carro anterior some em fusao enquanto o novo (outra skin) aparece.
+func mostrar(c: Dictionary, suave := false) -> bool:
+	if _fusao and _fusao.is_valid():
+		_fusao.kill()
+	for f in _fantasmas:
+		if is_instance_valid(f):
+			f.queue_free()
+	_fantasmas.clear()
+	var antigos: Array = []
 	for f in _suporte.get_children():
-		f.queue_free()
+		if f.is_queued_for_deletion():
+			continue
+		if suave and _modelo_ok:
+			antigos.append(f)
+		else:
+			f.queue_free()
 	_modelo_ok = false
 	var arq := str(c.get("arq", ""))
 	var caminho := "res://modelos/%s.glb" % arq
@@ -104,7 +120,31 @@ func mostrar(c: Dictionary) -> bool:
 	Escapes.abrir(inst as Node3D, arq)
 	_suporte.rotation.y = _giro
 	_modelo_ok = true
+	if antigos.size() > 0:
+		_fantasmas = antigos
+		_fusao = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_fusao.tween_method(_fundir.bind(inst as Node3D), 0.0, 1.0, 0.5)
+		_fusao.tween_callback(_fim_fusao)
 	return true
+
+## t=0: so o carro antigo; t=1: so o novo. (a transparencia por instancia faz a fusao)
+func _fundir(t: float, novo: Node3D) -> void:
+	for f in _fantasmas:
+		if is_instance_valid(f):
+			_transp(f, t)
+	if is_instance_valid(novo):
+		_transp(novo, (1.0 - t) if t < 1.0 else 0.0)
+		novo.scale = _esc_novo * lerpf(0.97, 1.0, t)
+
+func _transp(raiz: Node, v: float) -> void:
+	for g in raiz.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).transparency = v
+
+func _fim_fusao() -> void:
+	for f in _fantasmas:
+		if is_instance_valid(f):
+			f.queue_free()
+	_fantasmas.clear()
 
 func girar(dx: float, dy := 0.0) -> void:
 	_resetando = false
