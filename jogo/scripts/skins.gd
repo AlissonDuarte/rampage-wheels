@@ -11,13 +11,6 @@ const LISTA := {
 		{"id": "neon_roxo", "nome": "CYBERWAVE", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
 		{"id": "ferrugem", "nome": "WASTELAND", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
 	],
-	"razor": [
-		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "razor", "preco": 0},
-		{"id": "razor_punk", "nome": "RAZOR PUNK", "tex": "", "cena": "res://modelos/razor_punk.glb", "icone": "skins/razor_punk", "preco": 0,
-			"bocas": [Vector3(-0.203, 0.332, -1.095), Vector3(0.203, 0.332, -1.095)],
-			"fogo": [Vector3(-0.822, 1.746, 1.467), Vector3(0.822, 1.746, 1.467),
-				Vector3(-0.84, 1.586, 1.585), Vector3(0.84, 1.586, 1.585)]},
-	],
 	"interceptador": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "interceptador", "preco": 0},
 		{"id": "night_city", "nome": "NIGHT CITY", "tex": "", "cena": "res://modelos/phantom_night_city.glb", "icone": "skins/phantom_night_city", "preco": 0,
@@ -38,6 +31,10 @@ const LISTA := {
 			"bocas": [Vector3(-0.312, 0.32, -1.30), Vector3(0.312, 0.32, -1.30)],
 			"fogo": [Vector3(-1.10, 1.75, 1.56), Vector3(1.10, 1.75, 1.56),
 				Vector3(-1.25, 1.645, 1.56), Vector3(1.25, 1.645, 1.56)]},
+		{"id": "razor_punk", "nome": "RAZOR PUNK", "tex": "", "cena": "res://modelos/razor_punk.glb", "icone": "skins/razor_punk", "preco": 0,
+			"bocas": [Vector3(-0.203, 0.332, -1.095), Vector3(0.203, 0.332, -1.095)],
+			"fogo": [Vector3(-0.822, 1.746, 1.467), Vector3(0.822, 1.746, 1.467),
+				Vector3(-0.84, 1.586, 1.585), Vector3(0.84, 1.586, 1.585)]},
 	],
 }
 static var _cache := {}

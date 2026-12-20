@@ -25,7 +25,7 @@ func esperar(n := 4) -> void:
 
 func _razor_flames() -> void:
 	var lista := Skins.do_carro("razor")
-	ver(lista.size() == 2 and lista[1].id == "razor_flames" and lista[1].nome == "RAZOR FLAMES", "Razor oferece Flames")
+	ver(lista.size() >= 2 and lista[1].id == "razor_flames" and lista[1].nome == "RAZOR FLAMES", "Razor oferece Flames")
 	ver(ResourceLoader.exists("res://menu/skins/razor_flames.png"), "icone da Flames")
 	var base: PackedScene = Carro.MODELOS[3].cena
 	ver(Skins.cena_de(base, "razor", "padrao") == base and Skins._flames == null, "Razor padrao nao carrega a Flames")
