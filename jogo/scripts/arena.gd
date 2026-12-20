@@ -320,31 +320,34 @@ func _paredoes() -> void:
 		_pedra(Vector3(q.x, altura(q.x, q.y) - 0.6, q.y), Vector3(t, t * 1.6, t))
 
 func _obstaculos() -> void:
-	for c in [Vector2(30, -34), Vector2(-33, -30), Vector2(50, 14), Vector2(-50, -15), Vector2(-8, 50), Vector2(22, 52), Vector2(84, 30), Vector2(-86, 18), Vector2(-60, -62), Vector2(62, -60), Vector2(-28, 84), Vector2(50, 74)]:
+	for c in [Vector2(30, -34), Vector2(-33, -30), Vector2(50, 14), Vector2(-50, -15), Vector2(-18, 50), Vector2(22, 60), Vector2(84, 30), Vector2(-86, 18), Vector2(-60, -62), Vector2(62, -60), Vector2(-28, 84), Vector2(50, 74)]:
 		for i in 3:
 			var p: Vector2 = c + Vector2(_rng.randf_range(-3.5, 3.5), _rng.randf_range(-3.5, 3.5))
 			var s := _rng.randf_range(2.4, 3.2) if i == 0 else _rng.randf_range(0.9, 1.8)
 			_pedra(Vector3(p.x, altura(p.x, p.y) - 0.35 * s * 0.5, p.y), Vector3(s, s * _rng.randf_range(0.8, 1.25), s))
-	for c in [Vector2(12, -52), Vector2(-44, -44), Vector2(56, -18), Vector2(-20, 58), Vector2(80, -12), Vector2(-14, -40), Vector2(40, 16), Vector2(-58, 8), Vector2(6, 82), Vector2(74, -40)]:
+	for c in [Vector2(12, -52), Vector2(-44, -44), Vector2(56, -18), Vector2(-20, 58), Vector2(80, -12), Vector2(-14, -40), Vector2(40, 16), Vector2(-58, 16), Vector2(16, 82), Vector2(74, -40)]:
 		for i in 3:
 			quebravel(c + Vector2((i - 1) * 2.3, _rng.randf_range(-1.0, 1.0)), c.x > 0.0)
 
 func _saltos() -> void:
-	# 8 rampas estrategicas com corredor reto plano (>= 40 m) de aceleracao e pouso livre
+	# 6 rampas reconciliadas com proposta_vfx/RAMPAS.md (sem rampa em SO nem NE).
+	# [centro, graus, corrida antes do pe, pouso apos a ponta]
 	for d in [
-		[Vector2(104, 14), 135],
-		[Vector2(122, 104), 135],
-		[Vector2(50, 122), 0],
-		[Vector2(-22, 158), 90],
-		[Vector2(-130, 68), 45],
-		[Vector2(-148, -22), 0],
-		[Vector2(-76, -94), 135],
-		[Vector2(14, -202), 45],
+		[Vector2(118, 0), 90, 46.5, 70.0],      # E1 Eixo Leste
+		[Vector2(0, 122), 0, 42.5, 70.0],       # E2 Eixo Sul
+		[Vector2(-118, 0), 270, 46.5, 70.0],    # E3 Eixo Oeste
+		[Vector2(70, -94), 280, 25.0, 58.0],    # M  Mirante (descida de 42 m)
+		[Vector2(-128, -58), 300, 50.0, 58.0],  # NO Noroeste
+		[Vector2(80, 46), 270, 50.0, 58.0],     # SE Sudeste
 	]:
-		salto(d[0], d[1])
+		salto(d[0], d[1], d[2], d[3])
+	# Faixas de setas 21,5 m antes do pe dos 3 eixos (saltos grandes)
+	turbo(Vector2(146, 0), PI)
+	turbo(Vector2(0, 150), -PI * 0.5)
+	turbo(Vector2(-146, 0), 0.0)
 
 ## Rampa de madeira curva (lanca mais alto); sobe no sentido -Z antes do giro (em graus).
-func salto(p: Vector2, graus: float) -> void:
+func salto(p: Vector2, graus: float, corrida := 45.0, pouso := 58.0) -> void:
 	const LARGURA := 8.0
 	const ALTO := 5.6
 	const COMPRIDO := 16.0
@@ -393,8 +396,8 @@ func salto(p: Vector2, graus: float) -> void:
 	Formas.corpo(self, forma)
 	var sobe := -Vector2(sin(deg_to_rad(graus)), cos(deg_to_rad(graus)))
 	_pontas.append([p + sobe * COMPRIDO * 0.5, sobe, 1.65 * ALTO / COMPRIDO, o.base.origin.y + ALTO])
-	_corredores_rampas.append([p - sobe * 45.0, p + sobe * 45.0])
-	marca(p, 4.8, Color("c9824a"))
+	_corredores_rampas.append([p - sobe * (COMPRIDO * 0.5 + corrida), p + sobe * (COMPRIDO * 0.5 + pouso)])
+	marca(p, 6.0, Color("ff9f2e"))
 
 # ---------------------------------------------------------------- vegetacao
 
@@ -824,7 +827,7 @@ func interagir(carro: CharacterBody3D) -> void:
 			var antes := d.dot(r[1])
 			var embalo := plana.dot(r[1])
 			if antes > -2.2 and antes < 1.2 and absf(d.cross(r[1])) < 4.5 and embalo > 7.5 and absf(carro.global_position.y - r[3]) < 1.6:
-				carro.lancar(minf(embalo * r[2] * 1.18, 22.0))
+				carro.lancar(minf(embalo * r[2] * 1.18, 18.0))
 
 func _estilhacar(pos: Vector3) -> void:
 	var mat := Formas.mat(Color("c98a48"))

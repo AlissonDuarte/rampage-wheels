@@ -143,6 +143,4 @@ static func dinamica(a: Node3D) -> void:
 	# plataformas de mola: atalhos por cima das paredes
 	for p in [Vector2(-138, -112), Vector2(-192, -4), Vector2(120, -152), Vector2(-30, 110), Vector2(105, 60), Vector2(-105, -30)]:
 		a.mola(p)
-	# saltos novos: [posicao, giro]
-	for d in [[Vector2(0, 186), 0], [Vector2(96, 232), 180], [Vector2(36, 212), 90], [Vector2(-36, 224), -90], [Vector2(182, 14), 80], [Vector2(246, -10), -100], [Vector2(140, 118), 135], [Vector2(178, 170), -45], [Vector2(-118, 40), 90], [Vector2(112, -40), -90], [Vector2(-60, 130), 30], [Vector2(-200, 40), 0]]:
-		a.salto(d[0], d[1])
+	# As 6 rampas oficiais agora vivem em arena.gd::_saltos() (proposta_vfx/RAMPAS.md).

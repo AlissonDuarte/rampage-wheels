@@ -68,8 +68,10 @@ func _rodar() -> void:
 		await physics_frame
 	var alvo: Node3D = main.combate.inimigos[1]
 	alvo._espera = 1e9
-	var rumo := alvo.global_basis.x
-	por(Transform3D(Basis.looking_at(rumo), alvo.global_position - rumo * 12.0 + Vector3(0, 0.1, 0)), 22.0)
+	var y_asfalto: float = main.arena.altura(0.0, 165.0)
+	alvo.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, y_asfalto + 0.05, 165.0))
+	var rumo := Vector3(-1.0, 0.0, 0.0)
+	por(Transform3D(Basis.looking_at(rumo), Vector3(12.0, y_asfalto + 0.15, 165.0)), 22.0)
 	var antes: float = alvo.vida
 	await andar(60)
 	ver(alvo.vida < antes and c.vida < vida, "bater no outro carro machuca os dois (%.0f e %.0f)" % [antes - alvo.vida, vida - c.vida])

@@ -32,6 +32,8 @@ var _destino := Vector3.ZERO
 var _ciclo := 0.0
 var _parado := 0.0
 var _re := 0.0
+var _rampa_alvo: Array = [] # [ponta, sobe, ...] enquanto o bot acelera reto por uma rampa
+var _rampa_decisao := {} # indice da rampa -> bool (sorteio 30% no medio)
 var _encalhes := 0
 var _desvio := Vector3.ZERO # ponto de contorno depois de encalhar
 var _desvio_t := 0.0
@@ -220,6 +222,42 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				meta = pos + ate
 				break
 
+	# uso de rampas em caminho longo (RAMPAS.md §7): facil nunca, medio 30%, dificil/ultra sempre
+	var na_rampa := false
+	if nivel != "facil" and carro.vida >= carro.vida_max * 0.40 and (travado == null or dist >= 25.0):
+		var p2 := Vector2(pos.x, pos.z)
+		if not _rampa_alvo.is_empty():
+			var d_ponta: float = (p2 - _rampa_alvo[0]).dot(_rampa_alvo[1])
+			var lat: float = absf((p2 - _rampa_alvo[0]).cross(_rampa_alvo[1]))
+			if d_ponta > 4.0 or lat > 9.0 or d_ponta < -55.0:
+				_rampa_alvo = []
+			else:
+				var alvo_pt: Vector2 = _rampa_alvo[0] if d_ponta < 0.0 else _rampa_alvo[0] + _rampa_alvo[1] * 8.0
+				meta = Vector3(alvo_pt.x, pos.y, alvo_pt.y)
+				na_rampa = true
+		elif pos.distance_to(meta) > 60.0:
+			var meta2 := Vector2(meta.x, meta.z)
+			for idx in combate.arena._pontas.size():
+				var r: Array = combate.arena._pontas[idx]
+				var pe: Vector2 = r[0] - r[1] * 16.0
+				var dist_pe := p2.distance_to(pe)
+				if dist_pe > 45.0:
+					continue
+				var dir_ponta: Vector2 = (r[0] - p2).normalized()
+				if dir_ponta.angle_to(r[1]) > deg_to_rad(12.0) or (meta2 - r[0]).dot(r[1]) <= 0.0:
+					continue
+				if nivel == "medio":
+					if not _rampa_decisao.has(idx):
+						_rampa_decisao[idx] = randf() < 0.30
+					if not _rampa_decisao[idx]:
+						continue
+				_rampa_alvo = r
+				meta = Vector3(pe.x, pos.y, pe.y)
+				na_rampa = true
+				break
+	else:
+		_rampa_alvo = []
+
 	# encalhado: contorna por um ponto ao lado; sem sair do lugar por muito tempo, volta a base (tecla R)
 	if _desvio_t > 0.0:
 		_desvio_t -= delta
@@ -237,11 +275,14 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 	var giro := clampf(ang * 2.2, -1.0, 1.0)
 	var gas: float = n.gas
 
-	# desvio: entre varias direcoes, a mais livre e mais perto da que leva a meta
+	# desvio: entre varias direcoes, a mais livre e mais perto da que leva a meta (reto na rampa)
 	var alcance := clampf(6.0 + vel * (0.3 if nivel == "facil" else 0.6), 7.0, 26.0)
 	var meio := _livre(0.0, alcance)
 	var quer_graus := clampf(rad_to_deg(ang), -90.0, 90.0)
-	if meio < alcance or (absf(quer_graus) > 8.0 and _livre(quer_graus, alcance) < alcance):
+	if na_rampa:
+		gas = 1.0
+		giro = clampf(ang * 1.6, -0.35, 0.35)
+	elif meio < alcance or (absf(quer_graus) > 8.0 and _livre(quer_graus, alcance) < alcance):
 		var melhor := -INF
 		var escolha := 0.0
 		for graus in [-90.0, -60.0, -35.0, -16.0, 0.0, 16.0, 35.0, 60.0, 90.0]:
