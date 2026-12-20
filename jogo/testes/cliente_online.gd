@@ -2,6 +2,8 @@
 ## (main.tscn com predicao), cada um num processo, dirigindo por um roteiro que bate em pedras e volta a base.
 ## godot --headless --path jogo --script res://testes/cliente_online.gd [-- --ida_volta=200 --perda=3 --segundos=40]
 ## Saida: uma linha MEDIDA por jogador e as checagens. (~60 s)
+## Capturas: -- --fotos=<pasta> [--tela=1280x720] [--toque]: o jogador 0 abre numa janela (sem foco, fora da tela:
+## ponha antes um override.cfg com window/size/no_focus=true) e fotografa os dois carros e o "voltar a base".
 ## O proxy imita TCP numa rede ruim: cada pedaco atrasa metade da ida e volta; um pedaco "perdido" chega uma ida e
 ## volta depois (retransmissao) e segura os que vem atras (fila em ordem, como o TCP).
 extends SceneTree
@@ -90,12 +92,13 @@ func _orquestrar() -> void:
 	var ida_volta := float(_arg("ida_volta", "200")) / 1000.0
 	var perda := float(_arg("perda", "3")) / 100.0
 	var seg := _arg("segundos", "40")
+	var fotos := _arg("fotos", "")
 	var porta := 21000 + OS.get_process_id() % 20000
 	var pasta := OS.get_user_data_dir()
 	var cfg := pasta.path_join("cliente_online_%d.json" % porta)
 	var log_srv := pasta.path_join("cliente_online_%d.log" % porta)
 	var f := FileAccess.open(cfg, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 3, "espera_s": 90,
+	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
 		"assentos": [{"car": 0, "role": "driver", "token": "tok-0"}, {"car": 1, "role": "driver", "token": "tok-1"}]}))
 	f.close()
 	var exe := OS.get_executable_path()
@@ -113,9 +116,17 @@ func _orquestrar() -> void:
 		var saida := pasta.path_join("cliente_online_%d_%d.json" % [porta, i])
 		DirAccess.remove_absolute(saida)
 		saidas.append(saida)
-		pids.append(OS.create_process(exe, ["--headless", "--path", proj, "--log-file", saida + ".log", "--script", "res://testes/cliente_online.gd", "--",
+		var janela := ["--headless"]
+		var extra := []
+		if fotos != "":
+			extra = ["--fotos=" + fotos]
+			if i == 0:
+				janela = ["--position", "-4000,-4000", "--resolution", _arg("tela", "1280x720")]
+				if "--toque" in OS.get_cmdline_user_args():
+					extra.append("--toque")
+		pids.append(OS.create_process(exe, janela + ["--path", proj, "--log-file", saida + ".log", "--script", "res://testes/cliente_online.gd", "--",
 			"--papel=cliente", "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
-			"--segundos=" + seg, "--saida=" + saida]))
+			"--segundos=" + seg, "--saida=" + saida] + extra))
 	var limite := Time.get_ticks_msec() + (float(seg) + 60.0) * 1000.0
 	while Time.get_ticks_msec() < limite and pids.any(func(p): return OS.is_process_running(p)):
 		await process_frame
@@ -128,6 +139,12 @@ func _orquestrar() -> void:
 	if OS.is_process_running(srv):
 		OS.kill(srv)
 	print("proxy: %d pedacos, %d perdidos (%.1f%%)" % [proxy.pedacos, proxy.perdidos, 100.0 * proxy.perdidos / maxi(proxy.pedacos, 1)])
+	if fotos != "":
+		DirAccess.remove_absolute(cfg)
+		print("log do servidor: ", log_srv)
+		print("FIM fotos")
+		quit(0)
+		return
 	var resultados := []
 	for i in 2:
 		var r: Variant = JSON.parse_string(FileAccess.get_file_as_string(saidas[i]))
@@ -201,6 +218,50 @@ func _medir_quadro() -> void:
 				_remoto_saltos += 1
 		_remoto_ant[idx] = no.global_position
 
+func _foto(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	var pasta := _arg("fotos", "")
+	DirAccess.make_dir_recursive_absolute(pasta)
+	root.get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+	print("FOTO ", pasta.path_join(nome + ".png"))
+
+## Jogador 1 anda um pouco e para a frente do 0; o 0 fotografa os dois, anda, segura R e fotografa a barra.
+func _fotos(car: int) -> void:
+	var tela := "celular" if "--toque" in OS.get_cmdline_user_args() else "pc"
+	if car == 1:
+		_botoes(0.5)
+		await _quadros(1.2)
+		_botoes(0.0, 1.0)
+		await _quadros(1.5)
+		_botoes()
+		await _quadros(14.0)
+		quit(0)
+		return
+	await _quadros(4.0)
+	await _foto("online_dois_carros_" + tela)
+	_botoes(1.0, 0.0, 0.35)
+	await _quadros(2.5)
+	_botoes(0.0, 1.0)
+	await _quadros(2.0)
+	_botoes()
+	await _quadros(0.5)
+	Input.action_press("reiniciar")
+	await _quadros(0.85)
+	await _foto("voltar_base_segurando_" + tela)
+	await _quadros(1.2)
+	Input.action_release("reiniciar")
+	var ate := Time.get_ticks_msec() + 3000
+	while rede.estat.voltas_base == 0 and Time.get_ticks_msec() < ate:
+		await process_frame
+	await _quadros(0.3)
+	print("TESTE: base a %.1f m, espera %.2f s, voltas %d, seq %d ack %d fps %d servidor %s partida %s" % [carro.global_position.distance_to(carro.partida.origin), carro.espera_base(), rede.estat.voltas_base, rede.seq, rede.ack, Engine.get_frames_per_second(), rede.pose_servidor, carro.partida.origin])
+	await _foto("voltar_base_recarga_" + tela)
+	Input.action_press("reiniciar")
+	await _quadros(0.4)
+	await _foto("voltar_base_aguarde_" + tela)
+	Input.action_release("reiniciar")
+	quit(0)
+
 func _cliente() -> void:
 	var car := int(_arg("car", "0"))
 	var seg := float(_arg("segundos", "40"))
@@ -220,9 +281,9 @@ func _cliente() -> void:
 	while rede.estado != "online" and Time.get_ticks_msec() < fim:
 		await process_frame
 	await _quadros(1.5)
-	for no in jogo.find_children("*", "CollisionObject3D", true, false):
-		if not jogo.get_node("Arena").is_ancestor_of(no) if jogo.has_node("Arena") else true:
-			print("CORPO ", no.get_path(), " ", no.get_class(), " ", no.global_position.snapped(Vector3.ONE * 0.1), " camada ", no.collision_layer)
+	if _arg("fotos", "") != "":
+		await _fotos(car)
+		return
 	var lado := 1.0 if car == 0 else -1.0
 	var t0 := Time.get_ticks_msec()
 	# roteiro: reto ate as pedras da montanha, curvas, re, derrapagem
