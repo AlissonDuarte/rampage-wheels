@@ -50,7 +50,7 @@ const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.53, "raio_corpo": 0.95, "comprimento": 3.6,
 		"fogo": [Vector3(-0.7, 1.78, 1.83), Vector3(0.7, 1.78, 1.83)], "largura_fogo": 0.2, "camera": Vector2(8.6, 3.1),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 0.98, "acel": 1.0, "giro": 1.0, "alcance": 2.4,
-		"vida": 180.0, "arma": "missil", "municao": 1, "reserva": 5, "dano": 42.0, "intervalo": 0.45, "recarga": 3.2, "tiro_vel": 80.0, "alcance_tiro": 105.0,
+		"vida": 180.0, "arma": "missil", "municao": 1, "reserva": 8, "dano": 42.0, "intervalo": 0.45, "recarga": 2.8, "tiro_vel": 80.0, "alcance_tiro": 105.0,
 		"pentes": 2, "bocas": [Vector3(-0.37, 0.41, -0.71), Vector3(0.37, 0.41, -0.71)]},
 	{"nome": "Mini Tanque", "cena": preload("res://modelos/tanque.glb"), "raio_roda": 0.4, "raio_corpo": 1.75, "comprimento": 6.2,
 		"fogo": [Vector3(-1.1, 3.25, 2.44), Vector3(0.94, 3.34, 2.24)], "largura_fogo": 0.24, "camera": Vector2(13.0, 6.2),
