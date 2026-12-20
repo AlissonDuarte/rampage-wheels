@@ -4,6 +4,7 @@ extends Node3D
 signal atingido(autor: Node3D, dano: float) # o carro do jogador levou dano de alguem
 signal abatido(autor: Node3D, vitima: Node3D, arma: String) # alguem destruiu um carro (arma: missil, espingarda, metralha, chama, batida, dentes, granada)
 const Explosao := preload("res://scripts/explosao.gd")
+const Skins := preload("res://scripts/skins.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
 const Som := preload("res://scripts/som.gd")
 const Destrocos := preload("res://scripts/destrocos.gd")
@@ -300,10 +301,11 @@ func _arder(alvo: Node3D) -> void:
 		_fogos[alvo] = fogo
 	fogo.atear()
 
-func explodir(pos: Vector3, tamanho: float) -> void:
+func explodir(pos: Vector3, tamanho: float, estilo := "") -> void:
 	som.distante("explosao", pos)
 	var e := Explosao.new()
 	e.tamanho = tamanho
+	e.estilo = estilo
 	e.position = pos
 	add_child(e)
 
@@ -408,7 +410,7 @@ func _physics_process(delta: float) -> void:
 			if t.alvo != null and is_instance_valid(t.alvo) and t.alvo.get("eh_isca") and t.alvo.centro().distance_to(ate) < 1.8:
 				if telemetria:
 					telemetria.registrar_impacto(t, {"position": ate, "normal": Vector3.UP, "collider": t.alvo}, false, 0.0, true)
-				foguete_acertou(t.alvo.centro(), false)
+				foguete_acertou(t.alvo.centro(), false, Skins.estilo_de(t.autor))
 				if is_instance_valid(t.autor):
 					aplicar_splash(t.alvo.centro(), Vector3.UP, FOGUETE_SPLASH_RAIO, t.dano, t.autor, "missil", null)
 				t.alvo.gastar()
@@ -432,7 +434,7 @@ func _physics_process(delta: float) -> void:
 				telemetria.registrar_impacto(t, bate, false, 0.0)
 			if t.tipo == "missil" and is_instance_valid(t.autor):
 				aplicar_splash(bate.position, bate.normal, FOGUETE_SPLASH_RAIO, t.dano, t.autor, "missil", quem if veiculo else null)
-			_som_batida(bate, superficie, t.dano)
+			_som_batida(bate, superficie, t.dano, t.autor)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)
 		if bate or t.resta <= 0.0:
@@ -446,9 +448,9 @@ func _physics_process(delta: float) -> void:
 			if t.tipo == "missil":
 				vfx.mover(t.rastro, ate, t.vel)
 
-func _som_batida(bate: Dictionary, superficie: StringName, dano: float) -> void:
+func _som_batida(bate: Dictionary, superficie: StringName, dano: float, autor: Variant = null) -> void:
 	if dano >= 10.0: # foguete explode onde bate
-		foguete_acertou(bate.position, bate.collider == carro)
+		foguete_acertou(bate.position, bate.collider == carro, Skins.estilo_de(autor))
 		return
 	if bate.collider == carro:
 		som.tocar("bala_lataria", bate.position, 0.035)
@@ -460,9 +462,10 @@ func _som_batida(bate: Dictionary, superficie: StringName, dano: float) -> void:
 		if bate.normal.y <= 0.8 and randf() < 0.25:
 			som.tocar("ricochete", bate.position, 0.2)
 
-func foguete_acertou(pos: Vector3, no_jogador: bool) -> void:
+func foguete_acertou(pos: Vector3, no_jogador: bool, estilo := "") -> void:
 	som.distante("foguete_explode", pos)
 	var e := ImpactoFoguete.new()
+	e.estilo = estilo
 	e.position = pos
 	add_child(e)
 	if no_jogador:

@@ -43,16 +43,16 @@ func _ready() -> void:
 	faisca.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	faisca.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	faisca.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	faisca.albedo_color = Color(1.0, 0.72, 0.28)
+	faisca.albedo_color = _tema(Color(1.0, 0.72, 0.28))
 	_estilhacos(90, 0.55, Vector3(0.05, 1.1, 0.05), faisca, 18.0, 36.0, -16.0)
 	var ferro := StandardMaterial3D.new()
-	ferro.albedo_color = Color(0.09, 0.08, 0.08)
+	ferro.albedo_color = _tema(Color(0.09, 0.08, 0.08))
 	ferro.metallic = 0.7
 	ferro.roughness = 0.45
 	_estilhacos(46, 1.7, Vector3(0.2, 0.46, 0.07), ferro, 8.0, 21.0, -24.0)
 
 	_luz.position = Vector3(0, 1.6, 0)
-	_luz.light_color = Color("ffb050")
+	_luz.light_color = _tema(Color("ffb050"))
 	_luz.omni_range = 22.0
 	add_child(_luz)
 	_queimado(0.45)

@@ -8,10 +8,28 @@ const Perfil := preload("res://scripts/perfil.gd")
 const LISTA := {
 	"carro": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "carro", "preco": 0},
-		{"id": "neon_roxo", "nome": "NEON ROXO", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0},
+		{"id": "neon_roxo", "nome": "NEON ROXO", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
 	],
 }
 static var _cache := {}
+
+## Estilo das explosoes do carro `no` ("" = fogo normal, "neon" = roxo-azul cyberpunk). So o carro do jogador
+## (sem piloto) usa skin; bots e alvos ficam com o fogo normal.
+static func estilo_de(no: Variant) -> String:
+	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null or no.get("piloto") != null:
+		return ""
+	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
+	return str(achar(arq, Perfil.skin_de(arq)).get("explosao", ""))
+
+## Cor de fogo (vermelho -> amarelo) vira roxo-azul neon: vermelho = violeta, laranja = azul eletrico,
+## amarelo/branco = ciano claro. Cinzas (fumaca, ferro) ficam azul-violeta escuros.
+static func neon(c: Color) -> Color:
+	if c.s < 0.22:
+		return Color.from_hsv(0.72, 0.55 if c.v < 0.7 else 0.12, c.v, c.a)
+	var t := clampf(c.h / 0.15, 0.0, 1.0)
+	var h := lerpf(0.80, 0.53, t)
+	var s := c.s * (1.0 - 0.30 * clampf((c.v - 0.85) / 0.15, 0.0, 1.0))
+	return Color.from_hsv(h, clampf(s, 0.0, 1.0), minf(c.v * 1.05, 1.0), c.a)
 
 static func do_carro(arq: String) -> Array:
 	return LISTA.get(arq, [{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": arq, "preco": 0}])

@@ -233,7 +233,8 @@ func _montar() -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	var no: Node3D = dados.cena.instantiate()
 	_visual.add_child(no)
-	Skins.aplicar(no, str(dados.cena.resource_path.get_file().get_basename()))
+	if piloto == null: # a skin equipada e so do carro do jogador
+		Skins.aplicar(no, str(dados.cena.resource_path.get_file().get_basename()))
 	_rodas_base.clear()
 	for nome in dados.rodas:
 		_rodas.append(no.find_child(nome, true, false))
@@ -463,7 +464,7 @@ func receber(dano: float) -> void:
 			_chama.parar()
 		renasce = combate.RENASCE
 		combate.destrocos.soltar(_visual)
-		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4)
+		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4, Skins.estilo_de(self))
 		_visual.visible = false
 		turbo = 0.0
 

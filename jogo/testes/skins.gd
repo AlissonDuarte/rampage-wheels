@@ -32,6 +32,12 @@ func _salvar(nome: String) -> void:
 	DirAccess.make_dir_recursive_absolute(pasta)
 	root.get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
 
+func _salvar_rapido(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	var pasta := ProjectSettings.globalize_path("res://").path_join("../capturas")
+	DirAccess.make_dir_recursive_absolute(pasta)
+	root.get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
+
 func clicar(p: Vector2) -> void:
 	var mexeu := InputEventMouseMotion.new()
 	mexeu.position = p
@@ -85,6 +91,45 @@ func _rodar() -> void:
 	carro.trocar_modelo(); carro.trocar_modelo(); carro.trocar_modelo()
 	await esperar(5)
 	ver(carro.modelo == 0 and _textura(carro._visual).ends_with("carro_neon_roxo.png"), "voltando ao Buggy a skin continua")
+	# explosoes no estilo da skin
+	var laranja := Skins.neon(Color("ff762a"))
+	ver(laranja.h > 0.55 and laranja.h < 0.85 and laranja.b > laranja.r, "fogo laranja vira azul-violeta (matiz %.2f)" % laranja.h)
+	var branco := Skins.neon(Color("fff1b3"))
+	ver(branco.v > 0.9 and branco.s < 0.5 and branco.b > branco.r, "miolo claro vira ciano-branco")
+	ver(Skins.estilo_de(carro) == "neon", "carro do jogador com Neon Roxo: explosao neon")
+	var antes: int = main.combate.get_child_count()
+	main.combate.explodir(Vector3(0, 5, 0), 1.0, "neon")
+	main.combate.foguete_acertou(Vector3(3, 5, 0), false, "neon")
+	await esperar(3)
+	var neons := 0
+	for f in main.combate.get_children():
+		if f.get("estilo") == "neon":
+			neons += 1
+	ver(main.combate.get_child_count() >= antes + 2 and neons == 2, "explodir e foguete_acertou carregam o estilo neon (%d)" % neons)
+	var bots_ok := true
+	for b in main.combate.inimigos:
+		bots_ok = bots_ok and Skins.estilo_de(b) == ""
+	ver(Skins.estilo_de(null) == "" and bots_ok, "alvos, bots e null: fogo normal")
+	if foto:
+		var pe := Vector3(90, main.arena.altura(90, 150) + 0.15, 150)
+		for e in main.combate.get_children():
+			if e.get("estilo") != null:
+				e.queue_free()
+		carro.global_position = pe + Vector3(0, 0, 80)
+		main._camera_livre = true
+		main.combate.explodir(pe + Vector3(-7, 0, 0), 1.4, "neon")
+		main.combate.explodir(pe + Vector3(9, 0, 0), 1.4, "")
+		await create_timer(0.45).timeout
+		main.camera.global_position = pe + Vector3(0, 5, 26)
+		main.camera.look_at(pe + Vector3(0, 2, 0))
+		await _salvar_rapido("skin_explosao")
+		await create_timer(0.6).timeout
+		await _salvar_rapido("skin_explosao2")
+		await create_timer(2.0).timeout
+		main.combate.foguete_acertou(pe + Vector3(-3, 1, 5), false, "neon")
+		main.combate.foguete_acertou(pe + Vector3(5, 1, 5), false, "")
+		await create_timer(0.14).timeout
+		await _salvar_rapido("skin_foguete")
 	if foto:
 		var p := Vector3(90, main.arena.altura(90, 150) + 0.15, 150)
 		main._camera_livre = true

@@ -9,6 +9,7 @@ const DURA := 9.0
 static var _nuvem: ImageTexture
 
 var tamanho := 1.4
+var estilo := "" # "" = fogo; "neon" = roxo-azul cyberpunk (skin Neon Roxo)
 var _luz := OmniLight3D.new()
 var _idade := 0.0
 var _marca: StandardMaterial3D
@@ -68,7 +69,7 @@ func _ready() -> void:
 	brasas.gravity = Vector3(0, -14.0, 0)
 
 	_luz.position = Vector3(0, 2.0, 0)
-	_luz.light_color = Color("ff8a30")
+	_luz.light_color = _tema(Color("ff8a30"))
 	_luz.omni_range = 18.0 * t
 	_luz.light_energy = 12.0
 	add_child(_luz)
@@ -82,12 +83,28 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 	e.one_shot = true
 	# a animacao do pacote vem em loop e explodia de novo a cada 2,6 s
 	e.get_node("AnimationPlayer").get_animation("main").loop_mode = Animation.LOOP_NONE
+	# os materiais do pacote sao compartilhados entre todas as copias da cena: cada explosao leva os seus,
+	# senao a cor de uma (ex.: neon) vaza para as que explodem ao mesmo tempo
+	for no in e.get_children():
+		if no is GeometryInstance3D and no.material_override != null:
+			no.material_override = no.material_override.duplicate()
 	e.position = pos
 	e.scale = Vector3.ONE * escala
 	add_child(e)
-	e.primary_color = Color(1.0, 0.45, 0.06)
-	e.secondary_color = Color(0.85, 0.1, 0.0)
-	e.tertiary_color = Color(0.035, 0.03, 0.03)
+	if estilo == "neon":
+		# o pacote soma luz (emissao alta): cores saturadas, senao tudo estoura em branco
+		e.primary_color = Color(0.22, 0.45, 1.0) # azul eletrico
+		e.secondary_color = Color(0.62, 0.1, 0.95) # violeta
+		e.tertiary_color = Color(0.05, 0.03, 0.12)
+		e.light_color = Color("7a5cff")
+	else:
+		e.primary_color = Color(1.0, 0.45, 0.06)
+		e.secondary_color = Color(0.85, 0.1, 0.0)
+		e.tertiary_color = Color(0.035, 0.03, 0.03)
+
+## Cor da explosao no estilo atual (fogo normal ou neon).
+func _tema(c: Color) -> Color:
+	return preload("res://scripts/skins.gd").neon(c) if estilo == "neon" else c
 
 ## Textura de nuvem (ruido com borda macia), gerada uma vez.
 static func nuvem() -> ImageTexture:
@@ -141,7 +158,7 @@ func _particulas(quantas: int, vida: float, junto: float, brilha: bool, lado: fl
 	proc.scale_curve = curva
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array(pontos)
-	g.colors = PackedColorArray(cores)
+	g.colors = PackedColorArray(Array(cores).map(_tema))
 	var rampa := GradientTexture1D.new()
 	rampa.gradient = g
 	proc.color_ramp = rampa

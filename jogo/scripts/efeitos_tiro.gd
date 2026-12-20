@@ -12,6 +12,7 @@
 extends Node3D
 
 const Arte := preload("res://scripts/tiro_arte.gd")
+const Skins := preload("res://scripts/skins.gd")
 const ATLAS := preload("res://texturas/tiro_atlas.png")
 const MUZZLUX := "res://scripts/impacto_muzzlux.gd" # opcional: sem a pasta do pacote, usa so os efeitos proprios
 const SH_RAJADA := preload("res://shaders/tiro_rajada.gdshader")
@@ -276,7 +277,7 @@ func impacto(tipo: String, id: int, pos: Vector3, normal: Vector3, superficie: S
 	match tipo:
 		"missil":
 			_contato(pos, n, superficie, 1.0, alvo, false)
-			_explosao(pos, n)
+			_explosao(pos, n, Skins.estilo_de(autor))
 		"chumbo":
 			if _cabe_no_tiro(id, pos, superficie, alvo):
 				_contato(pos, n, superficie, Arte.CHUMBO_ESCALA, alvo, importa)
@@ -534,8 +535,11 @@ func _contato(pos: Vector3, n: Vector3, superficie: StringName, escala: float, a
 		var k := 3.0 / dura
 		_pedaco(pos + dir * 0.05, dir * longe * k * 1.05 + vel, dura, larg * randf_range(0.8, 1.25), 0.7, k, 9.0, d.frag, fl.x / larg, 1 if risco else 0, 2.0, d.cor_frag)
 
-func _explosao(pos: Vector3, n: Vector3) -> void:
-	var e := Arte.EXPLOSAO
+func _explosao(pos: Vector3, n: Vector3, estilo := "") -> void:
+	var e: Dictionary = Arte.EXPLOSAO.duplicate()
+	if estilo == "neon": # skin Neon Roxo: o fogo vira roxo-azul
+		for k in ["nucleo", "lobulo", "tufo"]:
+			e[k] = Skins.neon(e[k])
 	var meio := pos + n * 0.45
 	for i in e.tufos[perfil]:
 		var dir := (n * 0.5 + _solto()).normalized()
