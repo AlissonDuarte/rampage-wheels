@@ -61,13 +61,13 @@ const MODELOS := [
 	{"nome": "Interceptador", "cena": preload("res://modelos/interceptador.glb"), "raio_roda": 0.51, "raio_corpo": 1.15, "comprimento": 5.0,
 		"fogo": [Vector3(-0.25, 0.56, 2.45), Vector3(0.25, 0.56, 2.45)], "largura_fogo": 0.22, "camera": Vector2(10.0, 4.0),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.04, "acel": 0.85, "giro": 0.9, "alcance": 2.8, "calmo": true,
-		"vida": 250.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.5, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
+		"vida": 250.0, "arma": "metralha", "municao": 50, "reserva": 300, "dano": 2.9, "intervalo": 0.05, "recarga": 3.0, "tiro_vel": 170.0, "alcance_tiro": 70.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.55, -1.34)]},
 	# dentes = o bico crava no alvo e o faz derrapar (combate.gd, dentada); municao = decimos de segundo de fogo
 	{"nome": "Razor", "cena": preload("res://modelos/razor.glb"), "raio_roda": 0.54, "raio_corpo": 1.1, "comprimento": 5.4,
 		"fogo": [Vector3(-1.04, 2.01, 1.54), Vector3(1.04, 2.01, 1.54)], "largura_fogo": 0.2, "camera": Vector2(9.6, 3.6),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
-		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 9.0, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
+		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 10.4, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py
