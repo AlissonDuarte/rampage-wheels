@@ -68,13 +68,50 @@ func _textura(no: Node) -> String:
 					return c
 	return ""
 
+func _night_city() -> void:
+	var lista := Skins.do_carro("interceptador")
+	ver(lista.size() == 2 and lista[1].id == "night_city" and lista[1].nome == "NIGHT CITY", "Phantom oferece Night City")
+	ver(ResourceLoader.exists("res://menu/skins/phantom_night_city.png"), "icone Night City")
+	var base: PackedScene = Carro.MODELOS[2].cena
+	ver(Skins.cena_de(base, "interceptador", "padrao") == base, "Phantom padrao preservado")
+	var cena := Skins.cena_de(base, "interceptador", "night_city")
+	ver(cena.resource_path == "res://modelos/phantom_night_city.glb", "Night City usa cena propria")
+	var no := cena.instantiate()
+	var total := 0
+	var luz := false
+	var cor := false
+	for parte in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := parte as MeshInstance3D
+		total += mi.mesh.get_faces().size() / 3
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			luz = luz or (mat != null and mat.emission_enabled)
+			if mi.name == "chassi" and mat != null and mat.vertex_color_use_as_albedo:
+				cor = cor or mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR] != null
+	ver(cor and luz and total > 0 and total <= 80000, "Night City tem cor por vertice e neon (%d triangulos)" % total)
+	for nome in Carro.MODELOS[2].rodas:
+		var roda := no.find_child(nome, true, false) as MeshInstance3D
+		ver(roda != null and absf(roda.position.y + roda.get_aabb().position.y) < 0.015, "%s encosta no chao" % nome)
+	var torre := no.find_child("torre", true, false) as Node3D
+	var arma := no.find_child("arma_d", true, false) as Node3D
+	var canos := no.find_child("canos", true, false) as MeshInstance3D
+	var hierarquia := torre != null and arma != null and canos != null and arma.get_parent() == torre and canos.get_parent() == arma
+	ver(hierarquia, "torre gira com arma_d e canos")
+	var bocas: Array = Skins.ajuste("interceptador", "bocas", [], "night_city")
+	if hierarquia:
+		var ponta := arma.transform * canos.transform * Vector3(0, 0, canos.get_aabb().position.z)
+		ver(bocas.size() == 1 and ponta.distance_to(bocas[0]) < 0.015, "boca no eixo da metralhadora")
+	ver(Skins.ajuste("interceptador", "fogo", [], "night_city").size() == 4, "dois pares de escapes laterais")
+	no.free()
+
 func _rodar() -> void:
+	_night_city()
 	# dados
 	var lista := Skins.do_carro("carro")
 	ver(lista.size() == 3 and lista[1].id == "neon_roxo" and lista[2].id == "ferrugem", "Buggy tem Padrao, Neon Roxo e Ferrugem")
 	var tk := Skins.do_carro("tanque")
 	ver(tk.size() == 2 and tk[1].id == "urutu_x" and tk[1].nome == "URUTU-X", "Tank tem Padrao e Urutu-X")
-	ver(Skins.do_carro("interceptador").size() == 1 and Skins.do_carro("razor").size() == 1, "Phantom e Razor so tem Padrao")
+	ver(Skins.do_carro("interceptador")[0].id == "padrao" and Skins.do_carro("razor")[0].id == "padrao", "Phantom e Razor mantem Padrao como primeira opcao")
 	ver(ResourceLoader.exists("res://modelos/tanque_urutu.glb") and ResourceLoader.exists("res://menu/skins/tanque_urutu_x.png"), "modelo e icone da skin Urutu-X existem")
 	# a Urutu-X tem modelo proprio (cores da foto em cor por vertice) e mantem os nos que o jogo anima
 	var base_tk: PackedScene = load("res://modelos/tanque.glb")
