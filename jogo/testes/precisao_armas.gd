@@ -152,6 +152,12 @@ class Telemetria extends RefCounted:
 		st["expirado_vida_soma_s"] = float(st["expirado_vida_soma_s"]) + float(tiro_d.get("idade", 0.0))
 		st["expirado_qtd"] = int(st["expirado_qtd"]) + 1
 
+	func registrar_splash(autor: Node3D, dano_real: float) -> void:
+		if autor == null or not slots.has(autor.get_instance_id()):
+			return
+		var s := int(slots[autor.get_instance_id()])
+		stats[s]["dano_splash"] = float(stats[s]["dano_splash"]) + dano_real
+
 	func registrar_sopro_acerto(autor: Node3D, dist: float, dano_real: float) -> void:
 		if autor == null or not slots.has(autor.get_instance_id()):
 			return
@@ -327,7 +333,7 @@ func _serializar_bot(c: Node3D, i: int, d: Dictionary, st: Dictionary, op: Dicti
 		"saldo": 2 * k - mo,
 		"dano_causado": snappedf(float(d.get("dano_causado", 0.0)), 0.1),
 		"dano_direto": snappedf(dano_dir, 0.1),
-		"dano_splash": 0.0,
+		"dano_splash": snappedf(float(st["dano_splash"]), 0.1),
 		"dano_batida": snappedf(float(d.get("dano_batida", 0.0)), 0.1),
 		"dano_recebido": snappedf(float(d.get("dano_recebido", 0.0)), 0.1),
 		"dano_por_acerto": snappedf(dano_dir / float(acert) if acert > 0 else 0.0, 0.2),

@@ -10,6 +10,12 @@ const ROXO := "roxo"
 const DOURADO := "dourado"
 ## Cortina de fumaça: bots e mira/torre automatica so escolhem o carro oculto a esta distancia ou menos (m).
 const RAIO_FUMACA := 12.0
+## Pesos do sorteio da esfera vermelha (BALANCEAMENTO_BUGGY.md §1): mais Munição extra.
+const PESOS_VERMELHO := {"municao_extra": 50, "recarga_rapida": 18, "tiro_forte": 17, "granadas": 15}
+const PESOS_VERMELHO_PIEDADE := {"municao_extra": 85, "recarga_rapida": 6, "tiro_forte": 5, "granadas": 4}
+const LIMIAR_PIEDADE_MUNICAO := 0.40
+## Teto de alcance do foguete com Tiro aprimorado / Sobrecarga (105 * 1,35 = 142 -> 130 m).
+const TETO_ALCANCE_MISSIL := 130.0
 
 ## Cor de cada categoria (a mesma das esferas da arena) e os poderes que ela pode sortear.
 const CATEGORIAS := {
@@ -85,10 +91,22 @@ static func oculto_para(alvo: Variant, de: Vector3) -> bool:
 	return (alvo.centro() as Vector3).distance_to(de) > RAIO_FUMACA
 
 ## Sorteia um poder da categoria da esfera. Sem rng usa o gerador global.
-static func sortear(categoria: String, rng: RandomNumberGenerator = null) -> String:
+## Para esferas vermelhas usa pesos (mais Munição extra; com piedade_municao=true sobe para 85%).
+static func sortear(categoria: String, rng: RandomNumberGenerator = null, piedade_municao := false) -> String:
 	var lista: Array = poderes_da(categoria)
 	if lista.is_empty():
 		return ""
+	if categoria == VERMELHO:
+		var tabela: Dictionary = PESOS_VERMELHO_PIEDADE if piedade_municao else PESOS_VERMELHO
+		var soma := 0
+		for id in lista:
+			soma += int(tabela.get(id, 25))
+		var r: int = rng.randi_range(0, soma - 1) if rng != null else randi_range(0, soma - 1)
+		var acc := 0
+		for id in lista:
+			acc += int(tabela.get(id, 25))
+			if r < acc:
+				return str(id)
 	var i: int = rng.randi() % lista.size() if rng != null else randi() % lista.size()
 	return str(lista[i])
 

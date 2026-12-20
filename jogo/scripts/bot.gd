@@ -7,16 +7,17 @@ extends "res://scripts/mira.gd"
 # (-1 nunca); antecipa = quanto compensa o movimento do alvo; foge = vida em que recua; esquiva = zigue-zague
 const NIVEIS := {
 	"facil": {"nome": "Fácil", "cor": Color("7ee081"), "reacao": 0.75, "erro": 7.0, "giro": 2.0, "gas": 0.65, "visao": 55.0, "folga": 14.0,
-		"rajada": [0.7, 1.0], "trava": -1.0, "antecipa": 0.0, "nitro": false, "mao": false, "setas": false, "minimapa": false, "foge": 0.0, "esquiva": 0.0},
+		"rajada": [0.7, 1.0], "trava": -1.0, "trava_t": 99.0, "trava_tol": 0.0, "trava_cone": 0.0, "busca_mun": 0.0, "antecipa": 0.0, "nitro": false, "mao": false, "setas": false, "minimapa": false, "foge": 0.0, "esquiva": 0.0},
 	"medio": {"nome": "Médio", "cor": Color("ffd23f"), "reacao": 0.42, "erro": 3.5, "giro": 4.0, "gas": 0.85, "visao": 75.0, "folga": 9.0,
-		"rajada": [1.3, 0.55], "trava": 25.0, "antecipa": 0.5, "nitro": true, "mao": false, "setas": false, "minimapa": true, "foge": 0.2, "esquiva": 0.0},
+		"rajada": [1.3, 0.55], "trava": 25.0, "trava_t": 0.8, "trava_tol": 0.25, "trava_cone": 4.0, "busca_mun": 0.25, "antecipa": 0.5, "nitro": true, "mao": false, "setas": false, "minimapa": true, "foge": 0.2, "esquiva": 0.0},
 	"dificil": {"nome": "Difícil", "cor": Color("ff8a3d"), "reacao": 0.22, "erro": 1.5, "giro": 8.0, "gas": 1.0, "visao": 95.0, "folga": 6.0,
-		"rajada": [2.2, 0.25], "trava": 14.0, "antecipa": 0.85, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.28, "esquiva": 0.35},
+		"rajada": [2.2, 0.25], "trava": 14.0, "trava_t": 0.5, "trava_tol": 0.35, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 0.85, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.28, "esquiva": 0.35},
 	"ultra": {"nome": "Ultra", "cor": Color("ff3b6b"), "reacao": 0.08, "erro": 0.4, "giro": 16.0, "gas": 1.0, "visao": 130.0, "folga": 4.0,
-		"rajada": [99.0, 0.0], "trava": 8.0, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7},
+		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7},
 }
 # distancia de luta que cada arma prefere (m)
-const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 30.0}
+const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0}
+const BOTS_BUSCAM_MUNICAO := true # liga/desliga busca de esfera vermelha com pouca municao
 
 var nivel := "medio"
 var alvo: Node3D
@@ -40,6 +41,7 @@ var _desvio_t := 0.0
 var _marco := Vector3.ZERO # onde estava ha alguns segundos, para saber se saiu do lugar
 var _marco_t := 0.0
 var _travando := 0.0
+var _trav_tol_bot := 0.0
 var _relogio := 0.0
 var _vida_antes := 0.0
 var _apanhando := 0.0
@@ -148,20 +150,33 @@ func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	_ponto = _ponto.lerp(quer, 1.0 - exp(-n.giro * delta))
 	_presa = n.trava >= 0.0 and dist > n.trava and _ve
 	var alcance_max: float = dados.alcance_tiro * Poderes.fator_alcance(carro)
+	if arma == "missil":
+		alcance_max = minf(alcance_max, Poderes.TETO_ALCANCE_MISSIL)
 	if not _ve or dist > alcance_max * (0.9 if arma == "chama" else 1.0):
 		_travando = 0.0
+		_trav_tol_bot = 0.0
 		travado = null
 		return
 	var cano: Vector3 = -carro._torre.global_basis.z
 	var para: Vector3 = _ponto - carro.centro()
 	var erro_cano := rad_to_deg(Vector2(cano.x, cano.z).angle_to(Vector2(para.x, para.z)))
-	# foguete: a mesma trava por tempo do jogador
-	if arma == "missil" and absf(erro_cano) < 3.5:
-		_travando += delta
-		if _travando >= TEMPO_TRAVA and n.trava >= 0.0:
-			travado = alvo
-	elif arma == "missil":
+	# foguete: trava justa por nivel (cone, tempo e tolerancia em NIVEIS)
+	if arma == "missil" and float(n.trava) >= 0.0:
+		if absf(erro_cano) < float(n.trava_cone):
+			_travando += delta
+			_trav_tol_bot = float(n.trava_tol)
+			if _travando >= float(n.trava_t):
+				travado = alvo
+		elif travado != null:
+			_trav_tol_bot -= delta
+			if _trav_tol_bot <= 0.0:
+				_travando = 0.0
+				travado = null
+		else:
+			_travando = 0.0
+	else:
 		_travando = 0.0
+		_trav_tol_bot = 0.0
 		travado = null
 	_ciclo = fposmod(_ciclo + delta, n.rajada[0] + n.rajada[1])
 	var folga: float = n.folga * (2.5 if arma == "chama" or arma == "espingarda" else 1.0)
@@ -213,6 +228,24 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (Relevo.RAIO_PAREDAO - 40.0)
 	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0:
 		_vagar()
+
+	# busca esfera vermelha ativa se municao baixa e nenhum rival a <= 40 m (BALANCEAMENTO_BUGGY.md §1)
+	if BOTS_BUSCAM_MUNICAO and float(n.busca_mun) > 0.0 and not foge and dist > 40.0 and carro.poder != null and carro.poder.vazio():
+		var dm: Dictionary = carro.MODELOS[carro.modelo]
+		var total_max: float = float((int(dm.municao) + int(dm.reserva)) * int(dm.pentes))
+		if total_max > 0.0 and float(int(carro.municao) + carro.reserva_total()) / total_max <= float(n.busca_mun):
+			var esf_node: Node = get_tree().current_scene.get("esferas_poder") if get_tree() and get_tree().current_scene else null
+			if esf_node != null:
+				var melhor_pos := Vector3.ZERO
+				var menor_d := 150.0
+				for orb in esf_node.esferas:
+					if orb.ativa and str(orb.categoria) == Poderes.VERMELHO:
+						var od: float = pos.distance_to((orb.no as Node3D).global_position)
+						if od < menor_d:
+							menor_d = od
+							melhor_pos = (orb.no as Node3D).global_position
+				if menor_d < 150.0:
+					meta = melhor_pos
 
 	# caminho longo: passa por uma faixa de setas que esteja na frente
 	if n.setas and carro.turbo <= 0.0 and pos.distance_to(meta) > 55.0:

@@ -203,7 +203,7 @@ func _rodar() -> void:
 		if absf(no.position.x - orb.base.x) > 0.001 or absf(no.position.z - orb.base.z) > 0.001:
 			todas = false
 	ver(esf.esferas.size() == 25 and esf.ativas() == 25, "25 esferas registradas, todas ativas e visiveis (sem particulas novas)")
-	ver(int(contagem.get("azul", 0)) == 6 and int(contagem.get("vermelho", 0)) == 6 and int(contagem.get("verde", 0)) == 6 and int(contagem.get("roxo", 0)) == 6 and int(contagem.get("dourado", 0)) == 1, "24 coloridas (6 de cada) + 1 dourada")
+	ver(int(contagem.get("azul", 0)) == 5 and int(contagem.get("vermelho", 0)) == 8 and int(contagem.get("verde", 0)) == 6 and int(contagem.get("roxo", 0)) == 5 and int(contagem.get("dourado", 0)) == 1, "24 coloridas (5 azuis, 8 vermelhas, 6 verdes, 5 roxas) + 1 dourada")
 	ver(todas, "cada esfera comeca na cor da categoria e no lugar")
 	var dourada: Dictionary = esf.esferas[24]
 	ver(dourada.categoria == "dourado" and is_equal_approx(dourada.base.y, main.arena.ALTURA_MESA + 3.2) and is_equal_approx(float(dourada.raio), 1.5), "dourada e a do topo da montanha (raio 1,5 m)")

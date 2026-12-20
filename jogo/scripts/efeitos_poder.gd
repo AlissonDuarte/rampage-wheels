@@ -13,8 +13,8 @@ const GRAV_BAIXA := 0.62 # fracao da gravidade que some no ar com Baixa gravidad
 const CHAMAS_RAIO := 5.5 # m ao redor do carro em chamas
 const CHAMAS_DANO := 11.0 # por segundo
 const CHAMAS_EMPURRA := 0.9 # m/s somados a cada estalo (5 por segundo)
-const GRANADA_DANO := 75.0
-const GRANADA_RAIO := 7.5
+const GRANADA_DANO := 60.0
+const GRANADA_RAIO := 6.0 # medido ate a lataria (BALANCEAMENTO_BUGGY.md §2)
 const GRANADA_VEL := 22.0 # m/s horizontal maximo do arremesso
 const GRANADA_QUEDA := 22.0
 const GRANADA_ESCALA := 3.8 # modelo real tem 9.12 cm -> ~35 cm legivel em voo
@@ -457,7 +457,7 @@ func _granadas_passo(delta: float) -> void:
 			rq.exclude = [g.autor.get_rid()] + rids_fantasmas()
 		var bate := espaco.intersect_ray(rq)
 		if bate:
-			_explodir_granada(bate.position + bate.normal * 0.3, g.autor)
+			_explodir_granada(bate.position + bate.normal * 0.3, g.autor, bate.normal)
 			no.queue_free()
 			_granadas.remove_at(k)
 		elif g.idade > 4.0:
@@ -468,15 +468,9 @@ func _granadas_passo(delta: float) -> void:
 			no.rotate_x(10.0 * delta)
 			no.rotate_z(5.5 * delta)
 
-func _explodir_granada(pos: Vector3, autor: Node3D) -> void:
+func _explodir_granada(pos: Vector3, autor: Node3D, normal := Vector3.UP) -> void:
 	combate.explodir(pos, 1.3)
-	for a in combate.todos():
-		if a.morto or fantasma(a):
-			continue
-		var d: float = a.centro().distance_to(pos)
-		if d > GRANADA_RAIO:
-			continue
-		combate.causar(a, maxf(GRANADA_DANO * (1.0 - d / GRANADA_RAIO), 12.0), autor, combate.NITRO_POR_DANO, "granada")
+	combate.aplicar_splash(pos, normal, GRANADA_RAIO, GRANADA_DANO, autor, "granada", null)
 
 # ---------------------------------------------------------------- sobrecarga
 
@@ -515,7 +509,10 @@ func _bot_decide(bot: Node3D, delta: float) -> void:
 		"em_chamas":
 			usa = perto < 6.0
 		"municao_extra":
-			usa = bot.municao < 3
+			var d_m: Dictionary = bot.MODELOS[bot.modelo]
+			var max_m: float = float((int(d_m.municao) + int(d_m.reserva)) * int(d_m.pentes))
+			var frac_m: float = float(int(bot.municao) + bot.reserva_total()) / maxf(max_m, 1.0)
+			usa = bot.municao < 3 or frac_m <= Poderes.LIMIAR_PIEDADE_MUNICAO
 		"recarga_rapida", "tiro_forte", "tiro_inversor", "sobrecarga", "granadas", "iscas":
 			usa = perto < 40.0
 		"reparo", "reforco":

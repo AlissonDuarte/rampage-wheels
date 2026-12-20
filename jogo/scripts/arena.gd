@@ -734,7 +734,8 @@ func _baloes_magicos() -> void:
 			Relevo.CANION + Vector2(-20, -18), Relevo.CANION + Vector2(14, 34), Relevo.CIDADE, Relevo.PATIO + Vector2(7, 3),
 			Relevo.OASIS, Relevo.TUNEL, Relevo.PLANALTO, Relevo.LAMA, Relevo.NEVE, Relevo.DUNAS,
 			Vector2(165, 4), Vector2(4, 165), Vector2(-165, 4), Vector2(200, -70), Vector2(-200, 100), Vector2(70, 130), Vector2(-60, -200), Vector2(120, 30)]:
-		var cat: String = cats[i % 4]
+		# Recolore i=4 (34, 22) e i=19 (200, -70) para vermelha (8 vermelhas, 5 azuis, 6 verdes, 5 roxas).
+		var cat: String = Poderes.VERMELHO if (i == 4 or i == 19) else cats[i % 4]
 		_balao_poder(Vector3(p.x, altura(p.x, p.y) + 2.4, p.y), Poderes.cor(cat), 0.9, cat)
 		i += 1
 	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Poderes.cor(Poderes.DOURADO), 1.5, Poderes.DOURADO)

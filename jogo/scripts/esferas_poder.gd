@@ -7,6 +7,7 @@ const Poderes := preload("res://scripts/poderes.gd")
 const EfeitoColeta := preload("res://scripts/efeito_coleta.gd")
 
 const ESPERA := 25.0 # segundos (GDD) para a esfera voltar ao mesmo lugar
+const ESPERA_VERMELHO := 15.0 # esferas vermelhas (belicas/municao) voltam mais cedo (BALANCEAMENTO_BUGGY.md)
 const RAIO_EXTRA := 1.9 # folga entre o centro do carro e o centro da esfera, alem do raio dela
 
 var combate: Node3D
@@ -98,11 +99,17 @@ func _physics_process(delta: float) -> void:
 						_hud_aviso("animar_recusa")
 					print("[esferas] %s ignorou a esfera %s: ja guarda %s" % [_nome(car), orb.categoria, str(pc.id)])
 				continue
-			var sorteado := Poderes.sortear(str(orb.categoria), rng)
+			var piedade := false
+			if str(orb.categoria) == Poderes.VERMELHO and car.get("MODELOS") != null:
+				var dc: Dictionary = car.MODELOS[car.modelo]
+				var total_max: float = float((int(dc.municao) + int(dc.reserva)) * int(dc.pentes))
+				if total_max > 0.0:
+					piedade = float(int(car.municao) + car.reserva_total()) / total_max <= Poderes.LIMIAR_PIEDADE_MUNICAO
+			var sorteado := Poderes.sortear(str(orb.categoria), rng, piedade)
 			if not pc.guardar(sorteado):
 				continue
 			orb.ativa = false
-			orb.resta = ESPERA
+			orb.resta = ESPERA_VERMELHO if str(orb.categoria) == Poderes.VERMELHO else ESPERA
 			no.visible = false
 			coletas += 1
 			ultima_coleta = {"carro": car, "esfera": no, "poder": sorteado, "categoria": orb.categoria}

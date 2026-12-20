@@ -6,11 +6,12 @@ const Poderes := preload("res://scripts/poderes.gd")
 const SENS_MOUSE := 0.0028 # radianos por pixel
 const SENS_TOQUE := 0.009
 const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0, "chama": 5.0} # rad/s
-const TEMPO_TRAVA := 0.8
+const TEMPO_TRAVA := 0.5
+const TOLERANCIA_TRAVA := 0.35 # segundos mantendo a trava ao sair brevemente do cone
 # dispersao em graus (meio angulo do cone): sem mirar, com a mira travada e quanto o movimento atrapalha.
 # A mira travada aperta o cone, mas nunca zera.
 const DISPERSAO := {
-	"Buggy": {"solta": 3.2, "travada": 1.2, "balanco": 1.0},
+	"Buggy": {"solta": 2.4, "travada": 0.8, "balanco": 0.7},
 	"Mini Tanque": {"solta": 2.8, "travada": 1.1, "balanco": 0.85},
 	"Interceptador": {"solta": 1.7, "travada": 0.5, "balanco": 0.25},
 	"Razor": {"solta": 3.0, "travada": 1.4, "balanco": 1.0}, # lanca-chamas nao usa
@@ -29,6 +30,7 @@ var sob_mira: Node3D # alvo dentro da ajuda de mira
 var travado: Node3D # alvo preso pelo foguete
 var aviso := 0.0 # segundos mostrando em que lugar se esta
 var _trava := 0.0
+var _trava_tol := 0.0
 var _estava_morto := false
 var zoom := 0.0 # 0 solta, 1 com a mira travada
 var _coice := 0.0
@@ -128,8 +130,12 @@ func atualizar(delta: float) -> void:
 
 	var antes := sob_mira
 	sob_mira = null
-	var cone := deg_to_rad(6.0 if DisplayServer.is_touchscreen_available() else 3.5)
+	var toque_disp := DisplayServer.is_touchscreen_available()
+	var cone_base := (8.0 if toque_disp else 5.0) if dados.arma == "missil" else (6.0 if toque_disp else 3.5)
+	var cone := deg_to_rad(cone_base)
 	var alcance_max: float = dados.alcance_tiro * Poderes.fator_alcance(carro)
+	if dados.arma == "missil":
+		alcance_max = minf(alcance_max, Poderes.TETO_ALCANCE_MISSIL)
 	for a in combate.inimigos:
 		if a.morto or carro.centro().distance_to(a.centro()) > alcance_max or Poderes.oculto_para(a, carro.centro()):
 			continue
@@ -143,13 +149,28 @@ func atualizar(delta: float) -> void:
 			continue # atras de uma parede
 		cone = angulo
 		sob_mira = a
-	if sob_mira == null or sob_mira != antes:
+	if dados.arma != "missil":
 		_trava = 0.0
+		_trava_tol = 0.0
 		travado = null
-	elif dados.arma == "missil":
+	elif sob_mira != null and sob_mira == antes:
 		_trava += delta
+		_trava_tol = TOLERANCIA_TRAVA
 		if _trava >= TEMPO_TRAVA:
 			travado = sob_mira
+	elif sob_mira != null and sob_mira != antes:
+		_trava = 0.0
+		_trava_tol = 0.0
+		travado = null
+	elif travado != null and is_instance_valid(travado) and not travado.morto and carro.centro().distance_to(travado.centro()) <= alcance_max:
+		_trava_tol -= delta
+		if _trava_tol <= 0.0:
+			_trava = 0.0
+			travado = null
+	else:
+		_trava = 0.0
+		_trava_tol = 0.0
+		travado = null
 
 ## Ponto que a arma persegue: a mira, puxada um pouco para o alvo que esta sob ela.
 func destino() -> Vector3:

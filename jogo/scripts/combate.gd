@@ -22,9 +22,21 @@ var som := Som.new()
 const BALISTICA := {
 	"metralha": [70.0, 110.0, 25.0, 0.35],
 	"chumbo": [42.0, 60.0, 12.0, 0.3],
-	"missil": [70.0, 120.0, 0.0, 1.0],
+	"missil": [105.0, 170.0, 0.0, 1.0],
 	"chama": [0.0, 10.0, 5.0, 0.4], # nao e projetil: Y e o alcance do fogo
 }
+# Splash (dano por proximidade, BALANCEAMENTO_BUGGY.md §2): constantes ajustaveis.
+const SPLASH_NUCLEO := 0.25 # fracao do raio com 100% do dano (medida ate a lataria)
+const SPLASH_BORDA := 0.70 # fracao do dano na borda do raio (queda linear a partir do nucleo)
+const SPLASH_ESCALA := 1.0 # multiplicador global de ajuste fino
+const SPLASH_AUTODANO := 0.0 # 0 = sem autodano para quem atirou
+const FOGUETE_SPLASH_RAIO := 2.5 # m medidos ate a lataria
+# Teleguiado do foguete (BALANCEAMENTO_BUGGY.md §3).
+const HOMING_GIRO_RAD := 3.2 # rad/s maximo (~183 graus/s, raio ~25 m a 80 m/s)
+const HOMING_SAIDA_RETA := 0.12 # s saindo reto antes de curvar
+const HOMING_CONE_COS := 0.1736 # cos(80 graus): perde trava se sair do cone
+const HOMING_PERDA_VISAO := 0.5 # s sem linha de visao para perder trava
+const HOMING_VISAO_INTERVALO := 1.0 / 15.0 # 15 Hz (barato no mobile)
 const ImpactoFoguete := preload("res://scripts/impacto_foguete.gd")
 const Susto := preload("res://scripts/susto.gd")
 const Faiscas := preload("res://scripts/faiscas.gd")
@@ -130,11 +142,14 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 	var mult := Poderes.fator_alcance(autor)
 	var x_queda: float = b[0] * mult
 	var y_max: float = b[1] * mult
+	if tipo == "missil" and x_queda > Poderes.TETO_ALCANCE_MISSIL:
+		x_queda = Poderes.TETO_ALCANCE_MISSIL
+		y_max = minf(y_max, Poderes.TETO_ALCANCE_MISSIL * 1.35)
 	var queda := _gravidade_da_queda(de, direcao, velocidade, x_queda, y_max)
 	duracao = minf(duracao * mult, y_max * 1.15 / velocidade) # alcance maximo (cresce junto com Tiro aprimorado/Sobrecarga)
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(x_queda, queda))
 	var tiro_d := {"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
-		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult}
+		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult, "sem_visao": 0.0, "visao_cd": 0.0}
 	_tiros.append(tiro_d)
 	if telemetria:
 		telemetria.registrar_tiro(tiro_d)
@@ -292,6 +307,45 @@ func explodir(pos: Vector3, tamanho: float) -> void:
 	e.position = pos
 	add_child(e)
 
+## Aplica dano por proximidade (splash) com curva 100% ate SPLASH_NUCLEO e queda linear ate SPLASH_BORDA na borda.
+## Distancia medida ate a lataria (max(dist_centro - raio_corpo, 0)). Exclui o alvo de acerto direto.
+## Passa por causar(), respeitando Escudo/Fantasma/Reforco/Tiro forte e bloqueio por paredes.
+func aplicar_splash(pos: Vector3, normal: Vector3, raio_base: float, dano_base: float, autor: Node3D, arma: String, excluido: Node3D = null) -> void:
+	if raio_base <= 0.0 or dano_base <= 0.0 or SPLASH_ESCALA <= 0.0:
+		return
+	var espaco := get_world_3d().direct_space_state
+	var raio_ef: float = raio_base * sqrt(Poderes.fator_alcance(autor))
+	var origem := pos + normal.normalized() * 0.5 if normal.length_squared() > 0.01 else pos + Vector3.UP * 0.5
+	for a in todos():
+		if a == null or not is_instance_valid(a) or a.morto or a == excluido or Poderes.esta_fantasma(a):
+			continue
+		var eh_auto: bool = (a == autor)
+		if eh_auto and SPLASH_AUTODANO <= 0.0:
+			continue
+		var raio_corpo: float = float(a.MODELOS[a.modelo].raio_corpo) if a.get("modelo") != null and a.get("MODELOS") != null else RAIO_CARRO
+		var dist_lat := maxf(a.centro().distance_to(pos) - raio_corpo, 0.0)
+		if dist_lat > raio_ef:
+			continue
+		# Linha de visao barata (no maximo 1 raio por carro vivo dentro do raio da explosao).
+		var rq := PhysicsRayQueryParameters3D.create(origem, a.centro())
+		if is_instance_valid(autor):
+			rq.exclude = [autor.get_rid()]
+		var bate_parede := espaco.intersect_ray(rq)
+		if bate_parede and bate_parede.collider != a:
+			continue
+		var nucleo: float = raio_ef * SPLASH_NUCLEO
+		var fator := 1.0 if dist_lat <= nucleo else lerpf(1.0, SPLASH_BORDA, clampf((dist_lat - nucleo) / maxf(raio_ef - nucleo, 0.001), 0.0, 1.0))
+		var dano_s: float = dano_base * fator * SPLASH_ESCALA * (SPLASH_AUTODANO if eh_auto else 1.0)
+		if eh_auto:
+			var real_auto := minf(dano_s, a.vida)
+			a.receber(real_auto)
+			if a.morto and real_auto > 0.0:
+				abatido.emit(autor, a, arma)
+		else:
+			var real_s := causar(a, dano_s, autor, NITRO_POR_DANO, arma)
+			if telemetria and telemetria.has_method("registrar_splash"):
+				telemetria.registrar_splash(autor, real_s)
+
 func _physics_process(delta: float) -> void:
 	for par in _batida.keys():
 		_batida[par] -= delta
@@ -300,13 +354,40 @@ func _physics_process(delta: float) -> void:
 	var espaco := get_world_3d().direct_space_state
 	for i in range(_tiros.size() - 1, -1, -1):
 		var t: Dictionary = _tiros[i]
-		# o missil persegue o alvo travado
-		if t.alvo != null and is_instance_valid(t.alvo) and not t.alvo.morto:
-			var querido: Vector3 = (t.alvo.centro() - t.pos).normalized() * t.vel.length()
-			t.vel = t.vel.lerp(querido, 1.0 - exp(-5.0 * delta))
-		var de: Vector3 = t.pos
 		t.idade += delta
-		var queda_de: float = (BALISTICA[t.tipo][0] * float(t.get("alcance_mult", 1.0))) / t.v # instante em que comeca a cair
+		# o missil persegue o alvo travado (apos HOMING_SAIDA_RETA, com limite de giro, cone e LoS a 15 Hz)
+		if t.tipo == "missil" and t.alvo != null and is_instance_valid(t.alvo):
+			if t.alvo.morto or Poderes.esta_fantasma(t.alvo):
+				t.alvo = null
+			elif t.idade >= HOMING_SAIDA_RETA:
+				var dif: Vector3 = t.alvo.centro() - t.pos
+				var dir_alvo := dif.normalized()
+				var vel_dir: Vector3 = t.vel.normalized()
+				if vel_dir.dot(dir_alvo) < HOMING_CONE_COS:
+					t.alvo = null
+				else:
+					t.visao_cd = float(t.get("visao_cd", 0.0)) - delta
+					if t.visao_cd <= 0.0 and not t.alvo.get("eh_isca"):
+						t.visao_cd = HOMING_VISAO_INTERVALO
+						var rq_v := PhysicsRayQueryParameters3D.create(t.pos, t.alvo.centro())
+						if is_instance_valid(t.autor):
+							rq_v.exclude = [t.autor.get_rid()]
+						var bate_v := espaco.intersect_ray(rq_v)
+						if bate_v and bate_v.collider != t.alvo:
+							t.sem_visao = float(t.get("sem_visao", 0.0)) + HOMING_VISAO_INTERVALO
+						else:
+							t.sem_visao = 0.0
+					if float(t.get("sem_visao", 0.0)) > HOMING_PERDA_VISAO:
+						t.alvo = null
+					else:
+						var ang := vel_dir.angle_to(dir_alvo)
+						if ang > 0.001:
+							var eixo := vel_dir.cross(dir_alvo)
+							if eixo.length_squared() > 0.00001:
+								var passo_ang := minf(ang, HOMING_GIRO_RAD * delta)
+								t.vel = vel_dir.rotated(eixo.normalized(), passo_ang) * t.vel.length()
+		var de: Vector3 = t.pos
+		var queda_de: float = (minf(BALISTICA[t.tipo][0] * float(t.get("alcance_mult", 1.0)), Poderes.TETO_ALCANCE_MISSIL) if t.tipo == "missil" else BALISTICA[t.tipo][0] * float(t.get("alcance_mult", 1.0))) / t.v # instante em que comeca a cair
 		var ate: Vector3
 		if t.tipo == "missil":
 			if t.alvo == null and t.idade > queda_de: # o teleguiado nao cai
@@ -328,6 +409,8 @@ func _physics_process(delta: float) -> void:
 				if telemetria:
 					telemetria.registrar_impacto(t, {"position": ate, "normal": Vector3.UP, "collider": t.alvo}, false, 0.0, true)
 				foguete_acertou(t.alvo.centro(), false)
+				if is_instance_valid(t.autor):
+					aplicar_splash(t.alvo.centro(), Vector3.UP, FOGUETE_SPLASH_RAIO, t.dano, t.autor, "missil", null)
 				t.alvo.gastar()
 				vfx.acabar(t.rastro)
 				_tiros.remove_at(i)
@@ -347,6 +430,8 @@ func _physics_process(delta: float) -> void:
 					telemetria.registrar_impacto(t, bate, true, dano_real)
 			elif telemetria:
 				telemetria.registrar_impacto(t, bate, false, 0.0)
+			if t.tipo == "missil" and is_instance_valid(t.autor):
+				aplicar_splash(bate.position, bate.normal, FOGUETE_SPLASH_RAIO, t.dano, t.autor, "missil", quem if veiculo else null)
 			_som_batida(bate, superficie, t.dano)
 		elif t.autor != carro and not t.passou:
 			_som_passando(t, de, ate)
