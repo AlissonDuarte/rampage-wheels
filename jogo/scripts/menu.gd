@@ -47,6 +47,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Perfil.carregar()
+	Perfil.online = {}
 	_online = Online.new()
 	add_child(_online)
 	_online.mudou.connect(_ao_online)
@@ -179,6 +180,15 @@ func jogar() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	get_tree().change_scene_to_file("res://main.tscn")
+
+## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
+func entrar_na_arena() -> void:
+	var meu := 0
+	for p in _online.partida.get("participants", []):
+		if str(p.get("user_id", "")) == String(_online.meu_id):
+			meu = int(p.get("car_index", 0))
+	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token()}
+	jogar()
 
 func em_breve(oque: String) -> void:
 	if _aviso:
@@ -341,8 +351,8 @@ func _janela_salas() -> void:
 			var quem := "você" if str(p.get("user_id", "")) == String(_online.meu_id) else ("bot" if p.get("is_bot", false) else "jogador")
 			var papel := "MOTORISTA" if str(p.get("role", "")) == "driver" else "ATIRADOR"
 			_texto(_ui, "Carro %d  ·  %s  ·  %s" % [int(p.get("car_index", i)) + 1, papel, quem], Rect2(o + Vector2(0, 232 + i * 28), Vector2(760, 28)), 21, CREME if quem == "você" else APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_texto(_ui, "O servidor de partida ainda não existe: jogar online chega na próxima etapa.", Rect2(o + Vector2(20, 376), Vector2(720, 28)), 18, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_botao(Rect2(o + Vector2(40, 416), Vector2(330, 84)), "ciano", "JOGAR OFFLINE", 28, jogar, 20)
+		_texto(_ui, "Fase de teste: você vê os outros jogadores, mas ainda não dá para atirar neles.", Rect2(o + Vector2(20, 376), Vector2(720, 28)), 18, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
+		_botao(Rect2(o + Vector2(40, 416), Vector2(330, 84)), "verde", "ENTRAR NA ARENA", 28, entrar_na_arena, 20)
 		_botao(Rect2(o + Vector2(390, 416), Vector2(330, 84)), "vidro", "OK", 32, _online.cancelar, 20)
 	elif ocupado:
 		_botao(Rect2(o + Vector2(190, 416), Vector2(380, 84)), "vidro", "CANCELAR", 32, _online.cancelar, 20)

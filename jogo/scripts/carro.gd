@@ -119,6 +119,7 @@ var morto := false
 var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
+var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
 var piloto: Node # quem aperta os botoes no lugar do teclado/toque (bot); null = jogador deste aparelho
 var vida_max := 0.0
 var _cadencia := 0.0
@@ -270,6 +271,17 @@ func _montar() -> void:
 	if dados.arma == "chama":
 		_chama = LancaChamas.new()
 		add_child(_chama)
+
+## Carro de outro jogador: aplica a pose recebida (a rede ja suavizou) e gira rodas e torre.
+func pose_remota(t: Transform3D, vel: float, torre: float, delta: float) -> void:
+	global_transform = t
+	velocidade = vel
+	if _torre:
+		_torre.rotation.y = torre
+	var dados: Dictionary = MODELOS[modelo]
+	_giro_roda = fposmod(_giro_roda - vel * delta / float(dados.raio_roda), TAU)
+	for r in _rodas:
+		r.rotation = Vector3(_giro_roda, 0.0, 0.0)
 
 ## Velocidade atual, para quem bate medir a pancada relativa (os alvos de treino tambem tem).
 func deslocamento() -> Vector3:
@@ -727,6 +739,8 @@ func lancar(forca: float) -> void:
 	_lancamento = forca
 
 func _physics_process(delta: float) -> void:
+	if remoto:
+		return
 	_tempo_fis += delta
 	impacto_pouso = 0.0
 	estouro_escape = false

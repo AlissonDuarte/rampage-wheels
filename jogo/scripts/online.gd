@@ -66,6 +66,10 @@ func usar_url(nova: String) -> void:
 	salvar()
 	mudou.emit()
 
+## Token de acesso atual (a partida usa o mesmo para entrar no WebSocket dela).
+func token() -> String:
+	return _acesso
+
 # ---------------------------------------------------------------- HTTP
 ## Devolve {"ok": bool, "codigo": int, "dados": Variant}. codigo 0 = sem conexao.
 func _http(metodo: int, rota: String, corpo = null) -> Dictionary:

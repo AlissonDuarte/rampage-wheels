@@ -17,6 +17,7 @@ const Tela := preload("res://scripts/tela.gd")
 const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
+const RedePartida := preload("res://scripts/rede_partida.gd")
 
 @onready var arena: Node3D = $Arena
 var carro: CharacterBody3D
@@ -30,7 +31,9 @@ func _ready() -> void:
 	_acoes()
 	carro = Carro.new()
 	carro.arena = arena
-	carro.transform = arena.pontos_de_partida()[0]
+	var online: bool = not Perfil.online.is_empty()
+	var bases: Array[Transform3D] = arena.pontos_de_partida()
+	carro.transform = bases[(int(Perfil.online.get("car", 0)) if online else 0) % bases.size()]
 	combate.carro = carro
 	combate.arena = arena
 	carro.combate = combate
@@ -60,15 +63,17 @@ func _ready() -> void:
 	_interface()
 	# os testes de direcao rodam sem alvos no caminho
 	if not "--captura" in OS.get_cmdline_user_args():
-		combate.criar_alvos()
+		if not online:
+			combate.criar_alvos()
 		# no celular comeca com a mira automatica: a camera acompanha o carro
 		mira.sentar(not Tela.toque())
 		var bots := Bots.new()
 		bots.name = "Bots"
 		bots.combate = combate
 		add_child(bots)
-		if Perfil.do_menu: # partida rapida do menu ja comeca com adversarios
-			bots.mudar.call_deferred("medio")
+		if Perfil.do_menu: # partida rapida do menu ja comeca com adversarios (online: so os outros jogadores)
+			if not online:
+				bots.mudar.call_deferred("medio")
 			var pausa := Pausa.new()
 			pausa.name = "Pausa"
 			pausa.controles = find_child("Controles", true, false)
@@ -76,6 +81,13 @@ func _ready() -> void:
 			var c: Control = find_child("Controles", true, false)
 			if Tela.toque():
 				c.pausa = pausa
+	if online:
+		var rede := RedePartida.new()
+		rede.name = "Rede"
+		rede.combate = combate
+		rede.carro = carro
+		rede.dados = Perfil.online
+		add_child(rede)
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()

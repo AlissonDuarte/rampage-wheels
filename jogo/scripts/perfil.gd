@@ -4,6 +4,7 @@ extends RefCounted
 static var arquivo := "user://perfil.cfg"
 static var escolhido := 0 # carro equipado, na ordem de Carro.MODELOS
 static var skins := {} # arq do carro -> id da skin equipada
+static var online := {} # partida online escolhida no menu: url, match_id, car, token (vazio = partida local)
 static var do_menu := false # a partida foi aberta pelo menu (e nao por testes ou ferramentas)
 
 static func carregar() -> void:
