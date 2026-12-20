@@ -224,6 +224,8 @@ func _ready() -> void:
 	partida = global_transform
 
 ## Os modelos vem de arte/carro.py, tanque.py e interceptador.py (Blender).
+var _bocas_skin: Array = []
+
 func _montar() -> void:
 	poder.limpar() # trocou de carro (ou primeiro monte): comeca sem poder
 	_tempo_invertido = 0.0
@@ -233,7 +235,9 @@ func _montar() -> void:
 	_chamas.clear()
 	_fumaca_pneus.clear()
 	var dados: Dictionary = MODELOS[modelo]
-	var no: Node3D = dados.cena.instantiate()
+	var arq_base := str(dados.cena.resource_path.get_file().get_basename())
+	var no: Node3D = (Skins.cena_de(dados.cena, arq_base) if piloto == null else dados.cena).instantiate()
+	_bocas_skin = Skins.ajuste(arq_base, "bocas", dados.bocas) if piloto == null else dados.bocas
 	_visual.add_child(no)
 	if piloto == null: # a skin equipada e so do carro do jogador
 		Skins.aplicar(no, str(dados.cena.resource_path.get_file().get_basename()))
@@ -245,7 +249,11 @@ func _montar() -> void:
 	_elos.clear()
 	if dados.esteira:
 		_montar_esteiras(no.find_child("elo", true, false))
-	_montar_escapes_e_pneus(dados)
+	var dados_fogo := dados
+	if piloto == null:
+		dados_fogo = dados.duplicate()
+		dados_fogo.fogo = Skins.ajuste(arq_base, "fogo", dados.get("fogo", []))
+	_montar_escapes_e_pneus(dados_fogo)
 	var forma := CapsuleShape3D.new()
 	forma.radius = dados.raio_corpo
 	forma.height = dados.comprimento
@@ -568,7 +576,7 @@ func _bicos(dados: Dictionary, alvo: Node3D) -> Array:
 	var bocas := []
 	var direcoes := []
 	for i in 2:
-		var boca: Vector3 = _torre.global_transform * dados.bocas[i]
+		var boca: Vector3 = _torre.global_transform * _bocas_skin[i]
 		var d: Vector3 = -_torre.global_basis.z
 		if mira and mira.ativa:
 			d = direcao_manual(boca)
@@ -593,7 +601,7 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	_cadencia = dados.intervalo
 	_pente[_ativa] -= 1
 	var lado := _ativa # com duas armas, cada uma dispara do seu lado
-	var boca: Vector3 = _torre.global_transform * dados.bocas[lado]
+	var boca: Vector3 = _torre.global_transform * _bocas_skin[lado]
 	var direcao: Vector3 = (alvo.centro() - boca).normalized() if alvo else -_torre.global_basis.z
 	if mira and mira.ativa:
 		direcao = direcao_manual(boca)
@@ -652,7 +660,7 @@ func direcao_manual(boca: Vector3) -> Vector3:
 
 ## Ponto onde os canos estao apontando agora, a mesma distancia da mira.
 func ponto_dos_canos() -> Vector3:
-	var boca: Vector3 = _torre.global_transform * Vector3(0, MODELOS[modelo].bocas[0].y, MODELOS[modelo].bocas[0].z)
+	var boca: Vector3 = _torre.global_transform * Vector3(0, _bocas_skin[0].y, _bocas_skin[0].z)
 	return boca + direcao_manual(boca) * boca.distance_to(mira.destino())
 
 func _som_recarga(lado: int, dados: Dictionary) -> void:
@@ -663,7 +671,7 @@ func _som_recarga(lado: int, dados: Dictionary) -> void:
 	var s := _sons_recarga[lado]
 	combate.som.ajustar(s, _nome_recarga[dados.arma])
 	s.pitch_scale = 1.0 # o tempo tem de bater com a recarga
-	s.position = Vector3(dados.bocas[lado].x, 1.5, 0)
+	s.position = Vector3(_bocas_skin[lado].x, 1.5, 0)
 	s.play()
 
 func _calar_recargas() -> void:

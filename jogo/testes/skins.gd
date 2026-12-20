@@ -75,24 +75,30 @@ func _rodar() -> void:
 	var tk := Skins.do_carro("tanque")
 	ver(tk.size() == 2 and tk[1].id == "urutu_x" and tk[1].nome == "URUTU-X", "Tank tem Padrao e Urutu-X")
 	ver(Skins.do_carro("interceptador").size() == 1 and Skins.do_carro("razor").size() == 1, "Phantom e Razor so tem Padrao")
-	ver(ResourceLoader.exists("res://modelos/skins/tanque_urutu_x.png") and ResourceLoader.exists("res://menu/skins/tanque_urutu_x.png"), "texturas da skin Urutu-X existem")
-	# a skin so troca a textura do tanque (borracha e ferro, que sao cor lisa, ficam como estao)
-	var tanque: Node3D = load("res://modelos/tanque.glb").instantiate()
+	ver(ResourceLoader.exists("res://modelos/tanque_urutu.glb") and ResourceLoader.exists("res://menu/skins/tanque_urutu_x.png"), "modelo e icone da skin Urutu-X existem")
+	# a Urutu-X tem modelo proprio (cores da foto em cor por vertice) e mantem os nos que o jogo anima
+	var base_tk: PackedScene = load("res://modelos/tanque.glb")
+	ver(Skins.cena_de(base_tk, "tanque", "padrao") == base_tk, "skin padrao usa o modelo base do Tank")
+	var cena_u := Skins.cena_de(base_tk, "tanque", "urutu_x")
+	ver(cena_u != base_tk and cena_u.resource_path.ends_with("tanque_urutu.glb"), "Urutu-X usa modelo proprio")
+	var tanque: Node3D = cena_u.instantiate()
 	root.add_child(tanque)
-	Skins.aplicar(tanque, "tanque", "urutu_x")
-	var com_skin := 0
-	var lisos_ok := true
-	for mi in tanque.find_children("*", "MeshInstance3D", true, false):
-		var malha := mi as MeshInstance3D
-		for i in malha.mesh.get_surface_count():
-			var base: Material = malha.mesh.surface_get_material(i)
-			var ativo: Material = malha.get_active_material(i)
-			if base is StandardMaterial3D and (base as StandardMaterial3D).albedo_texture == null and ativo != base:
-				lisos_ok = false
-			if ativo is StandardMaterial3D and (ativo as StandardMaterial3D).albedo_texture != null and ativo.albedo_texture.resource_path.ends_with("tanque_urutu_x.png"):
-				com_skin += 1
-	ver(com_skin > 0, "Urutu-X aplica a textura no tanque (%d pecas)" % com_skin)
-	ver(lisos_ok, "pecas de cor lisa (borracha, ferro) nao recebem a textura")
+	var nos_ok := true
+	for nome in ["chassi", "torre", "arma_e", "arma_d", "elo", "roda_e0", "roda_e5", "roda_d0", "roda_d5"]:
+		if tanque.find_child(nome, true, false) == null:
+			nos_ok = false
+			print("   falta no ", nome)
+	ver(nos_ok, "Urutu-X tem chassi, torre, armas, esteira e rodas")
+	var arma := tanque.find_child("arma_e", true, false)
+	ver(arma != null and arma.get_parent() == tanque.find_child("torre", true, false), "armas giram junto com a torre")
+	var cor_ok := false
+	var chassi := tanque.find_child("chassi", true, false) as MeshInstance3D
+	if chassi != null:
+		var arr := chassi.mesh.surface_get_arrays(0)
+		cor_ok = arr[Mesh.ARRAY_COLOR] != null and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 10000
+	ver(cor_ok, "chassi da Urutu-X carrega as cores por vertice")
+	var bocas: Array = Skins.ajuste("tanque", "bocas", [], "urutu_x")
+	ver(bocas.size() == 2 and Skins.ajuste("tanque", "bocas", [1], "padrao") == [1], "bocas da Urutu-X sao proprias; padrao usa as do carro")
 	tanque.queue_free()
 	ver(Perfil.skin_de("carro") == "padrao", "sem escolha: padrao")
 	Perfil.skins["carro"] = "neon_roxo"

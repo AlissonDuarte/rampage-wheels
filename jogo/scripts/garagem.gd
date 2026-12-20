@@ -110,7 +110,7 @@ func mostrar(c: Dictionary, suave := false) -> bool:
 	if not rec is PackedScene:
 		push_warning("Garagem: falha ao carregar %s, usando fallback PNG." % caminho)
 		return false
-	var inst: Node = (rec as PackedScene).instantiate()
+	var inst: Node = Skins.cena_de(rec as PackedScene, arq).instantiate()
 	if not inst is Node3D:
 		if inst:
 			inst.free()

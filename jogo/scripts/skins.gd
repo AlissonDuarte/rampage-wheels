@@ -13,7 +13,10 @@ const LISTA := {
 	],
 	"tanque": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
-		{"id": "urutu_x", "nome": "URUTU-X", "tex": "res://modelos/skins/tanque_urutu_x.png", "icone": "skins/tanque_urutu_x", "preco": 0},
+		# modelo proprio (tanque_urutu.glb): cores e marcas da foto de referencia em cor por vertice; bocas/fogo sao do desenho novo
+		{"id": "urutu_x", "nome": "URUTU-X", "tex": "", "cena": "res://modelos/tanque_urutu.glb", "icone": "skins/tanque_urutu_x", "preco": 0,
+			"bocas": [Vector3(-0.289, 0.516, -3.95), Vector3(0.309, 0.517, -3.95)],
+			"fogo": [Vector3(-1.1, 3.25, 2.44), Vector3(0.94, 3.34, 2.24)]},
 	],
 }
 static var _cache := {}
@@ -48,6 +51,20 @@ static func gasolina(c: Color) -> Color:
 
 static func do_carro(arq: String) -> Array:
 	return LISTA.get(arq, [{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": arq, "preco": 0}])
+
+## Cena do carro: a da skin equipada (ou `id`) se ela tiver modelo proprio; senao a base.
+static func cena_de(base: PackedScene, arq: String, id := "") -> PackedScene:
+	var c := str(achar(arq, id if id != "" else Perfil.skin_de(arq)).get("cena", ""))
+	if c != "" and ResourceLoader.exists(c):
+		return load(c)
+	return base
+
+## Valor de ajuste do desenho da skin (bocas, fogo); `padrao` se a skin usa o modelo base.
+static func ajuste(arq: String, chave: String, padrao: Variant, id := "") -> Variant:
+	var s := achar(arq, id if id != "" else Perfil.skin_de(arq))
+	if str(s.get("cena", "")) == "":
+		return padrao
+	return s.get(chave, padrao)
 
 static func achar(arq: String, id: String) -> Dictionary:
 	for s in do_carro(arq):
