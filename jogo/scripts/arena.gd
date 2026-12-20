@@ -22,6 +22,7 @@ const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color(
 
 var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
 var _pontas: Array = [] # pontas das rampas: [posicao, sentido da subida, inclinacao]
+var _corredores_rampas: Array = [] # [inicio, fim] livre para aceleracao e pouso
 var _quebraveis: Array = [] # [no, posicao, volta em]
 var _turbos: Array = [] # [posicao, direcao]
 var _mat_setas: Array[StandardMaterial3D] = []
@@ -59,8 +60,8 @@ func _ready() -> void:
 	_agua()
 	_ponte()
 	_paredoes()
-	_obstaculos()
 	_saltos()
+	_obstaculos()
 	_vegetacao()
 	Zonas.canion(self)
 	Zonas.cidade(self)
@@ -329,15 +330,25 @@ func _obstaculos() -> void:
 			quebravel(c + Vector2((i - 1) * 2.3, _rng.randf_range(-1.0, 1.0)), c.x > 0.0)
 
 func _saltos() -> void:
-	for d in [[Vector2(38, -20), 40], [Vector2(-40, -20), -40], [Vector2(14, 46), 180], [Vector2(-18, -82), 90], [Vector2(78, 6), 0], [Vector2(-80, -6), 180], [Vector2(-52, 66), 55]]:
+	# 8 rampas estrategicas com corredor reto plano (>= 40 m) de aceleracao e pouso livre
+	for d in [
+		[Vector2(104, 14), 135],
+		[Vector2(122, 104), 135],
+		[Vector2(50, 122), 0],
+		[Vector2(-22, 158), 90],
+		[Vector2(-130, 68), 45],
+		[Vector2(-148, -22), 0],
+		[Vector2(-76, -94), 135],
+		[Vector2(14, -202), 45],
+	]:
 		salto(d[0], d[1])
 
 ## Rampa de madeira curva (lanca mais alto); sobe no sentido -Z antes do giro (em graus).
 func salto(p: Vector2, graus: float) -> void:
 	const LARGURA := 8.0
-	const ALTO := 4.4
-	const COMPRIDO := 13.0
-	const GOMOS := 10
+	const ALTO := 5.6
+	const COMPRIDO := 16.0
+	const GOMOS := 12
 	var o := Construcoes.Obra.new(self, Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), deg_to_rad(graus))
 	var tabua := Formas.mat(Color("c9824a"))
 	var tabua2 := Formas.mat(Color("b06d38"))
@@ -347,7 +358,7 @@ func salto(p: Vector2, graus: float) -> void:
 	var pontos: Array[Vector2] = [] # (z, altura)
 	for k in GOMOS + 1:
 		var t := float(k) / GOMOS
-		pontos.append(Vector2(COMPRIDO * (0.5 - t), ALTO * pow(t, 1.55)))
+		pontos.append(Vector2(COMPRIDO * (0.5 - t), ALTO * pow(t, 1.65)))
 	var w := LARGURA * 0.5
 	var faces := PackedVector3Array()
 	for k in GOMOS:
@@ -381,8 +392,9 @@ func salto(p: Vector2, graus: float) -> void:
 	forma.set_faces(faces)
 	Formas.corpo(self, forma)
 	var sobe := -Vector2(sin(deg_to_rad(graus)), cos(deg_to_rad(graus)))
-	_pontas.append([p + sobe * COMPRIDO * 0.5, sobe, 1.55 * ALTO / COMPRIDO, o.base.origin.y + ALTO])
-	marca(p, 4.5, Color("c9824a"))
+	_pontas.append([p + sobe * COMPRIDO * 0.5, sobe, 1.65 * ALTO / COMPRIDO, o.base.origin.y + ALTO])
+	_corredores_rampas.append([p - sobe * 45.0, p + sobe * 45.0])
+	marca(p, 4.8, Color("c9824a"))
 
 # ---------------------------------------------------------------- vegetacao
 
@@ -742,6 +754,9 @@ func livre(p: Vector2, folga: float) -> bool:
 	# rampa do mirante desimpedida
 	if p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(0, -94), Vector2(52, -94))) < 14.0:
 		return false
+	for seg in _corredores_rampas:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])) < 11.0 + folga:
+			return false
 	for q in Relevo.PARTIDAS:
 		if p.distance_to(q) < 30.0:
 			return false
@@ -808,8 +823,8 @@ func interagir(carro: CharacterBody3D) -> void:
 			var d: Vector2 = p - r[0]
 			var antes := d.dot(r[1])
 			var embalo := plana.dot(r[1])
-			if antes > -1.6 and antes < 0.6 and absf(d.cross(r[1])) < 4.4 and embalo > 8.0 and absf(carro.global_position.y - r[3]) < 1.0:
-				carro.lancar(minf(embalo * r[2] * 0.9, 15.0))
+			if antes > -2.2 and antes < 1.2 and absf(d.cross(r[1])) < 4.5 and embalo > 7.5 and absf(carro.global_position.y - r[3]) < 1.6:
+				carro.lancar(minf(embalo * r[2] * 1.18, 22.0))
 
 func _estilhacar(pos: Vector3) -> void:
 	var mat := Formas.mat(Color("c98a48"))

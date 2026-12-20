@@ -808,7 +808,7 @@ func _physics_process(delta: float) -> void:
 		_guinada *= exp(-3.0 * delta)
 	# mantem o embalo vertical ao sair de uma rampa
 	if _no_chao and not is_on_floor() and _subida > 2.0:
-		velocity.y = _subida
+		velocity.y = maxf(velocity.y, _subida)
 	# detecta pouso para comprimir a suspensao e avisar o audio
 	var pousou := not _no_chao and is_on_floor()
 	if pousou and _vel_y_ant < -3.2:
