@@ -1,0 +1,13 @@
+﻿conjunto;nivel;n_bots_partidas;fonte;tempo_vivo_medio_s;fuga_pct_vida_medio;fuga_qualquer_pct;fuga_vencedores_pct_vida;fuga_nao_vencedores_pct_vida;lento_pct_vida_medio;lento_qualquer_pct;lento_vencedores_pct_vida;lento_nao_vencedores_pct_vida;evasivo_proxy_pct;campeiro_proxy_pct
+misto;facil;100;campos_do_harness;828.8;0.0;0.0;;0.0;30.26;100.0;;30.26;;
+misto;medio;100;campos_do_harness;843.2;5.73;100.0;6.22;5.67;20.16;100.0;17.3;20.51;;
+misto;dificil;100;campos_do_harness;856.4;6.55;100.0;6.67;6.48;22.49;100.0;21.6;22.96;;
+misto;ultra;100;campos_do_harness;861.6;6.2;100.0;6.05;6.28;23.0;100.0;21.37;23.84;;
+misto;todos;400;campos_do_harness;847.5;4.62;75.0;6.34;4.19;23.98;100.0;20.91;24.74;;
+ultra;ultra;100;campos_do_harness;834.6;7.35;100.0;7.42;7.33;22.87;100.0;20.64;23.43;;
+ultra;todos;100;campos_do_harness;834.6;7.35;100.0;7.42;7.33;22.87;100.0;20.64;23.43;;
+todos;facil;100;campos_do_harness;828.8;0.0;0.0;;0.0;30.26;100.0;;30.26;;
+todos;medio;100;campos_do_harness;843.2;5.73;100.0;6.22;5.67;20.16;100.0;17.3;20.51;;
+todos;dificil;100;campos_do_harness;856.4;6.55;100.0;6.67;6.48;22.49;100.0;21.6;22.96;;
+todos;ultra;200;campos_do_harness;848.1;6.78;100.0;6.56;6.86;22.94;100.0;21.1;23.61;;
+todos;todos;500;campos_do_harness;844.9;5.17;80.0;6.56;4.82;23.76;100.0;20.86;24.48;;

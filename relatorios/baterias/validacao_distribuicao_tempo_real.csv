@@ -1,0 +1,9 @@
+﻿metrica;n_acelerado;media_acelerado;dp_acelerado;mediana_acelerado;min_acelerado;max_acelerado;n_tempo_real;media_tempo_real;dp_tempo_real;mediana_tempo_real;min_tempo_real;max_tempo_real;dif_medias_acel_menos_rt;ic95_dif_low;ic95_dif_high;p_permutacao_bicaudal;significativo_alfa_0_05
+abates_180;100;10.41;3.251;10.0;4;19;20;9.25;3.596;10.0;3;16;1.16;-0.42;2.83;0.1694;False
+primeiro_abate_cens_180;100;23.338;11.051;21.425;9.93;70.75;20;24.354;11.222;21.89;10.07;54.72;-1.016;-6.761;3.747;0.7117;False
+sem_abate_180;100;0.0;0.0;0.0;0.0;0.0;20;0.0;0.0;0.0;0.0;0.0;0.0;0.0;0.0;1.0;False
+spread_180;100;9.06;3.703;9.0;2.0;19.0;20;9.55;5.216;9.0;2.0;21.0;-0.49;-2.91;1.79;0.6251;False
+gap12_180;100;2.7;2.6;2.0;0.0;9.0;20;3.05;3.818;2.0;0.0;17.0;-0.35;-2.22;1.15;0.6413;False
+trocas_180;100;1.67;1.64;1.0;0.0;10.0;20;1.7;1.49;1.5;0.0;4.0;-0.03;-0.72;0.69;1.0;False
+distancia_total_180_m;100;10792.183;880.985;10907.6;8190.3;12649.2;20;10984.2;722.945;10959.5;9653.5;12350.4;-192.017;-553.899;175.52;0.3609;False
+empate_saldo_180;100;0.21;0.409;0.0;0.0;1.0;20;0.15;0.366;0.0;0.0;1.0;0.06;-0.13;0.22;0.7586;False

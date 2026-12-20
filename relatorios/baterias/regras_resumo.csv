@@ -1,0 +1,1801 @@
+partida,modo,regra,dur_s,encerrou,vencedor,v_nivel,v_carro,v_pts,gap_final,virada_ult2,trocas_lider,clinch,empate,snowball,negativos,travada_fim
+misto_00,misto,A_8m,480.0,True,1,medio,Mini Tanque,11,3,True,6,0.117,False,True,2,False
+misto_00,misto,A_10m,600.0,True,2,dificil,Interceptador,15,2,True,6,0.017,False,True,1,False
+misto_00,misto,A_12m,720.0,True,2,dificil,Interceptador,22,5,True,8,0.092,False,True,2,False
+misto_00,misto,A_15m,900.0,True,2,dificil,Interceptador,25,4,False,8,0.274,False,True,2,False
+misto_00,misto,B_20,661.8,True,2,dificil,Interceptador,20,3,True,8,0.012,False,True,2,False
+misto_00,misto,B_30,900.0,False,2,dificil,Interceptador,25,4,False,8,0.274,False,True,2,False
+misto_00,misto,B_40,900.0,False,2,dificil,Interceptador,25,4,False,8,0.274,False,True,2,False
+misto_00,misto,B_50,900.0,False,2,dificil,Interceptador,25,4,False,8,0.274,False,True,2,False
+misto_00,misto,C_backend,480.0,True,1,medio,Mini Tanque,11,3,True,6,0.117,False,True,2,False
+misto_00,misto,D_20_8m,480.0,False,1,medio,Mini Tanque,11,3,True,6,0.117,False,True,2,False
+misto_00,misto,D_20_10m,600.0,False,2,dificil,Interceptador,15,2,True,6,0.017,False,True,1,False
+misto_00,misto,D_20_12m,661.8,True,2,dificil,Interceptador,20,3,True,8,0.012,False,True,2,False
+misto_00,misto,D_30_8m,480.0,False,1,medio,Mini Tanque,11,3,True,6,0.117,False,True,2,False
+misto_00,misto,D_30_10m,600.0,False,2,dificil,Interceptador,15,2,True,6,0.017,False,True,1,False
+misto_00,misto,D_30_12m,720.0,False,2,dificil,Interceptador,22,5,True,8,0.092,False,True,2,False
+misto_00,misto,D_40_8m,480.0,False,1,medio,Mini Tanque,11,3,True,6,0.117,False,True,2,False
+misto_00,misto,D_40_10m,600.0,False,2,dificil,Interceptador,15,2,True,6,0.017,False,True,1,False
+misto_00,misto,D_40_12m,720.0,False,2,dificil,Interceptador,22,5,True,8,0.092,False,True,2,False
+misto_01,misto,A_8m,480.0,True,1,dificil,Interceptador,9,4,False,0,0.873,False,True,1,False
+misto_01,misto,A_10m,600.0,True,1,dificil,Interceptador,11,4,False,0,0.898,False,True,1,False
+misto_01,misto,A_12m,720.0,True,1,dificil,Interceptador,19,9,False,0,0.915,False,True,1,False
+misto_01,misto,A_15m,900.0,True,1,dificil,Interceptador,21,8,False,0,0.932,False,True,1,False
+misto_01,misto,B_20,751.18,True,1,dificil,Interceptador,21,11,False,0,0.919,False,True,1,False
+misto_01,misto,B_30,900.0,False,1,dificil,Interceptador,21,8,False,0,0.932,False,True,1,False
+misto_01,misto,B_40,900.0,False,1,dificil,Interceptador,21,8,False,0,0.932,False,True,1,False
+misto_01,misto,B_50,900.0,False,1,dificil,Interceptador,21,8,False,0,0.932,False,True,1,False
+misto_01,misto,C_backend,480.0,True,1,dificil,Interceptador,9,4,False,0,0.873,False,True,1,False
+misto_01,misto,D_20_8m,480.0,False,1,dificil,Interceptador,9,4,False,0,0.873,False,True,1,False
+misto_01,misto,D_20_10m,600.0,False,1,dificil,Interceptador,11,4,False,0,0.898,False,True,1,False
+misto_01,misto,D_20_12m,720.0,False,1,dificil,Interceptador,19,9,False,0,0.915,False,True,1,False
+misto_01,misto,D_30_8m,480.0,False,1,dificil,Interceptador,9,4,False,0,0.873,False,True,1,False
+misto_01,misto,D_30_10m,600.0,False,1,dificil,Interceptador,11,4,False,0,0.898,False,True,1,False
+misto_01,misto,D_30_12m,720.0,False,1,dificil,Interceptador,19,9,False,0,0.915,False,True,1,False
+misto_01,misto,D_40_8m,480.0,False,1,dificil,Interceptador,9,4,False,0,0.873,False,True,1,False
+misto_01,misto,D_40_10m,600.0,False,1,dificil,Interceptador,11,4,False,0,0.898,False,True,1,False
+misto_01,misto,D_40_12m,720.0,False,1,dificil,Interceptador,19,9,False,0,0.915,False,True,1,False
+misto_02,misto,A_8m,480.0,True,0,dificil,Interceptador,13,9,False,1,0.833,False,True,1,False
+misto_02,misto,A_10m,600.0,True,0,dificil,Interceptador,13,4,False,1,0.866,False,True,1,False
+misto_02,misto,A_12m,720.0,True,0,dificil,Interceptador,17,9,False,1,0.889,False,True,1,False
+misto_02,misto,A_15m,900.0,True,1,ultra,Razor,20,3,True,2,0.014,False,False,1,False
+misto_02,misto,B_20,894.03,True,1,ultra,Razor,20,3,True,2,0.007,False,False,1,False
+misto_02,misto,B_30,900.0,False,1,ultra,Razor,20,3,True,2,0.014,False,False,1,False
+misto_02,misto,B_40,900.0,False,1,ultra,Razor,20,3,True,2,0.014,False,False,1,False
+misto_02,misto,B_50,900.0,False,1,ultra,Razor,20,3,True,2,0.014,False,False,1,False
+misto_02,misto,C_backend,480.0,True,0,dificil,Interceptador,13,9,False,1,0.833,False,True,1,False
+misto_02,misto,D_20_8m,480.0,False,0,dificil,Interceptador,13,9,False,1,0.833,False,True,1,False
+misto_02,misto,D_20_10m,600.0,False,0,dificil,Interceptador,13,4,False,1,0.866,False,True,1,False
+misto_02,misto,D_20_12m,720.0,False,0,dificil,Interceptador,17,9,False,1,0.889,False,True,1,False
+misto_02,misto,D_30_8m,480.0,False,0,dificil,Interceptador,13,9,False,1,0.833,False,True,1,False
+misto_02,misto,D_30_10m,600.0,False,0,dificil,Interceptador,13,4,False,1,0.866,False,True,1,False
+misto_02,misto,D_30_12m,720.0,False,0,dificil,Interceptador,17,9,False,1,0.889,False,True,1,False
+misto_02,misto,D_40_8m,480.0,False,0,dificil,Interceptador,13,9,False,1,0.833,False,True,1,False
+misto_02,misto,D_40_10m,600.0,False,0,dificil,Interceptador,13,4,False,1,0.866,False,True,1,False
+misto_02,misto,D_40_12m,720.0,False,0,dificil,Interceptador,17,9,False,1,0.889,False,True,1,False
+misto_03,misto,A_8m,480.0,True,3,medio,Mini Tanque,19,8,False,0,0.83,False,True,1,False
+misto_03,misto,A_10m,600.0,True,3,medio,Mini Tanque,16,1,False,0,0.864,False,True,1,False
+misto_03,misto,A_12m,720.0,True,3,medio,Mini Tanque,22,7,False,0,0.886,False,True,1,False
+misto_03,misto,A_15m,900.0,True,3,medio,Mini Tanque,21,4,False,0,0.909,False,True,1,False
+misto_03,misto,B_20,676.42,True,3,medio,Mini Tanque,20,5,False,0,0.879,False,True,1,False
+misto_03,misto,B_30,900.0,False,3,medio,Mini Tanque,21,4,False,0,0.909,False,True,1,False
+misto_03,misto,B_40,900.0,False,3,medio,Mini Tanque,21,4,False,0,0.909,False,True,1,False
+misto_03,misto,B_50,900.0,False,3,medio,Mini Tanque,21,4,False,0,0.909,False,True,1,False
+misto_03,misto,C_backend,480.0,True,3,medio,Mini Tanque,19,8,False,0,0.83,False,True,1,False
+misto_03,misto,D_20_8m,480.0,False,3,medio,Mini Tanque,19,8,False,0,0.83,False,True,1,False
+misto_03,misto,D_20_10m,600.0,False,3,medio,Mini Tanque,16,1,False,0,0.864,False,True,1,False
+misto_03,misto,D_20_12m,676.42,True,3,medio,Mini Tanque,20,5,False,0,0.879,False,True,1,False
+misto_03,misto,D_30_8m,480.0,False,3,medio,Mini Tanque,19,8,False,0,0.83,False,True,1,False
+misto_03,misto,D_30_10m,600.0,False,3,medio,Mini Tanque,16,1,False,0,0.864,False,True,1,False
+misto_03,misto,D_30_12m,720.0,False,3,medio,Mini Tanque,22,7,False,0,0.886,False,True,1,False
+misto_03,misto,D_40_8m,480.0,False,3,medio,Mini Tanque,19,8,False,0,0.83,False,True,1,False
+misto_03,misto,D_40_10m,600.0,False,3,medio,Mini Tanque,16,1,False,0,0.864,False,True,1,False
+misto_03,misto,D_40_12m,720.0,False,3,medio,Mini Tanque,22,7,False,0,0.886,False,True,1,False
+misto_04,misto,A_8m,480.0,True,3,dificil,Razor,11,6,False,2,0.801,False,True,0,False
+misto_04,misto,A_10m,600.0,True,3,dificil,Razor,15,10,False,2,0.841,False,True,0,False
+misto_04,misto,A_12m,720.0,True,3,dificil,Razor,17,12,False,2,0.868,False,True,0,False
+misto_04,misto,A_15m,900.0,True,3,dificil,Razor,17,8,False,2,0.894,False,True,0,False
+misto_04,misto,B_20,900.0,False,3,dificil,Razor,17,8,False,2,0.894,False,True,0,False
+misto_04,misto,B_30,900.0,False,3,dificil,Razor,17,8,False,2,0.894,False,True,0,False
+misto_04,misto,B_40,900.0,False,3,dificil,Razor,17,8,False,2,0.894,False,True,0,False
+misto_04,misto,B_50,900.0,False,3,dificil,Razor,17,8,False,2,0.894,False,True,0,False
+misto_04,misto,C_backend,480.0,True,3,dificil,Razor,11,6,False,2,0.801,False,True,0,False
+misto_04,misto,D_20_8m,480.0,False,3,dificil,Razor,11,6,False,2,0.801,False,True,0,False
+misto_04,misto,D_20_10m,600.0,False,3,dificil,Razor,15,10,False,2,0.841,False,True,0,False
+misto_04,misto,D_20_12m,720.0,False,3,dificil,Razor,17,12,False,2,0.868,False,True,0,False
+misto_04,misto,D_30_8m,480.0,False,3,dificil,Razor,11,6,False,2,0.801,False,True,0,False
+misto_04,misto,D_30_10m,600.0,False,3,dificil,Razor,15,10,False,2,0.841,False,True,0,False
+misto_04,misto,D_30_12m,720.0,False,3,dificil,Razor,17,12,False,2,0.868,False,True,0,False
+misto_04,misto,D_40_8m,480.0,False,3,dificil,Razor,11,6,False,2,0.801,False,True,0,False
+misto_04,misto,D_40_10m,600.0,False,3,dificil,Razor,15,10,False,2,0.841,False,True,0,False
+misto_04,misto,D_40_12m,720.0,False,3,dificil,Razor,17,12,False,2,0.868,False,True,0,False
+misto_05,misto,A_8m,480.0,True,4,medio,Mini Tanque,16,11,False,0,0.73,False,True,2,False
+misto_05,misto,A_10m,600.0,True,4,medio,Mini Tanque,17,7,False,0,0.784,False,True,2,False
+misto_05,misto,A_12m,720.0,True,4,medio,Mini Tanque,19,9,False,0,0.82,False,True,2,False
+misto_05,misto,A_15m,900.0,True,4,medio,Mini Tanque,19,9,False,0,0.856,False,True,1,False
+misto_05,misto,B_20,900.0,False,4,medio,Mini Tanque,19,9,False,0,0.856,False,True,1,False
+misto_05,misto,B_30,900.0,False,4,medio,Mini Tanque,19,9,False,0,0.856,False,True,1,False
+misto_05,misto,B_40,900.0,False,4,medio,Mini Tanque,19,9,False,0,0.856,False,True,1,False
+misto_05,misto,B_50,900.0,False,4,medio,Mini Tanque,19,9,False,0,0.856,False,True,1,False
+misto_05,misto,C_backend,480.0,True,4,medio,Mini Tanque,16,11,False,0,0.73,False,True,2,False
+misto_05,misto,D_20_8m,480.0,False,4,medio,Mini Tanque,16,11,False,0,0.73,False,True,2,False
+misto_05,misto,D_20_10m,600.0,False,4,medio,Mini Tanque,17,7,False,0,0.784,False,True,2,False
+misto_05,misto,D_20_12m,720.0,False,4,medio,Mini Tanque,19,9,False,0,0.82,False,True,2,False
+misto_05,misto,D_30_8m,480.0,False,4,medio,Mini Tanque,16,11,False,0,0.73,False,True,2,False
+misto_05,misto,D_30_10m,600.0,False,4,medio,Mini Tanque,17,7,False,0,0.784,False,True,2,False
+misto_05,misto,D_30_12m,720.0,False,4,medio,Mini Tanque,19,9,False,0,0.82,False,True,2,False
+misto_05,misto,D_40_8m,480.0,False,4,medio,Mini Tanque,16,11,False,0,0.73,False,True,2,False
+misto_05,misto,D_40_10m,600.0,False,4,medio,Mini Tanque,17,7,False,0,0.784,False,True,2,False
+misto_05,misto,D_40_12m,720.0,False,4,medio,Mini Tanque,19,9,False,0,0.82,False,True,2,False
+misto_06,misto,A_8m,480.0,True,3,dificil,Mini Tanque,23,12,False,0,0.902,False,True,2,False
+misto_06,misto,A_10m,600.0,True,3,dificil,Mini Tanque,29,18,False,0,0.922,False,True,2,False
+misto_06,misto,A_12m,720.0,True,3,dificil,Mini Tanque,35,17,False,0,0.935,False,True,2,False
+misto_06,misto,A_15m,900.0,True,3,dificil,Mini Tanque,38,19,False,0,0.948,False,True,2,False
+misto_06,misto,B_20,367.13,True,3,dificil,Mini Tanque,20,13,False,0,0.872,False,True,2,False
+misto_06,misto,B_30,607.28,True,3,dificil,Mini Tanque,31,20,False,0,0.923,False,True,2,False
+misto_06,misto,B_40,900.0,False,3,dificil,Mini Tanque,38,19,False,0,0.948,False,True,2,False
+misto_06,misto,B_50,900.0,False,3,dificil,Mini Tanque,38,19,False,0,0.948,False,True,2,False
+misto_06,misto,C_backend,480.0,True,3,dificil,Mini Tanque,23,12,False,0,0.902,False,True,2,False
+misto_06,misto,D_20_8m,367.13,True,3,dificil,Mini Tanque,20,13,False,0,0.872,False,True,2,False
+misto_06,misto,D_20_10m,367.13,True,3,dificil,Mini Tanque,20,13,False,0,0.872,False,True,2,False
+misto_06,misto,D_20_12m,367.13,True,3,dificil,Mini Tanque,20,13,False,0,0.872,False,True,2,False
+misto_06,misto,D_30_8m,480.0,False,3,dificil,Mini Tanque,23,12,False,0,0.902,False,True,2,False
+misto_06,misto,D_30_10m,600.0,False,3,dificil,Mini Tanque,29,18,False,0,0.922,False,True,2,False
+misto_06,misto,D_30_12m,607.28,True,3,dificil,Mini Tanque,31,20,False,0,0.923,False,True,2,False
+misto_06,misto,D_40_8m,480.0,False,3,dificil,Mini Tanque,23,12,False,0,0.902,False,True,2,False
+misto_06,misto,D_40_10m,600.0,False,3,dificil,Mini Tanque,29,18,False,0,0.922,False,True,2,False
+misto_06,misto,D_40_12m,720.0,False,3,dificil,Mini Tanque,35,17,False,0,0.935,False,True,2,False
+misto_07,misto,A_8m,480.0,True,2,ultra,Mini Tanque,21,4,True,0,0.237,False,True,3,False
+misto_07,misto,A_10m,600.0,True,2,ultra,Mini Tanque,29,13,False,0,0.39,False,True,2,False
+misto_07,misto,A_12m,720.0,True,2,ultra,Mini Tanque,29,9,False,0,0.491,False,True,2,False
+misto_07,misto,A_15m,900.0,True,2,ultra,Mini Tanque,33,12,False,0,0.593,False,True,2,False
+misto_07,misto,B_20,446.52,True,2,ultra,Mini Tanque,20,3,True,0,0.18,False,True,3,False
+misto_07,misto,B_30,880.98,True,2,ultra,Mini Tanque,31,10,False,0,0.584,False,True,2,False
+misto_07,misto,B_40,900.0,False,2,ultra,Mini Tanque,33,12,False,0,0.593,False,True,2,False
+misto_07,misto,B_50,900.0,False,2,ultra,Mini Tanque,33,12,False,0,0.593,False,True,2,False
+misto_07,misto,C_backend,480.0,True,2,ultra,Mini Tanque,21,4,True,0,0.237,False,True,3,False
+misto_07,misto,D_20_8m,446.52,True,2,ultra,Mini Tanque,20,3,True,0,0.18,False,True,3,False
+misto_07,misto,D_20_10m,446.52,True,2,ultra,Mini Tanque,20,3,True,0,0.18,False,True,3,False
+misto_07,misto,D_20_12m,446.52,True,2,ultra,Mini Tanque,20,3,True,0,0.18,False,True,3,False
+misto_07,misto,D_30_8m,480.0,False,2,ultra,Mini Tanque,21,4,True,0,0.237,False,True,3,False
+misto_07,misto,D_30_10m,600.0,False,2,ultra,Mini Tanque,29,13,False,0,0.39,False,True,2,False
+misto_07,misto,D_30_12m,720.0,False,2,ultra,Mini Tanque,29,9,False,0,0.491,False,True,2,False
+misto_07,misto,D_40_8m,480.0,False,2,ultra,Mini Tanque,21,4,True,0,0.237,False,True,3,False
+misto_07,misto,D_40_10m,600.0,False,2,ultra,Mini Tanque,29,13,False,0,0.39,False,True,2,False
+misto_07,misto,D_40_12m,720.0,False,2,ultra,Mini Tanque,29,9,False,0,0.491,False,True,2,False
+misto_08,misto,A_8m,480.0,True,0,ultra,Mini Tanque,20,5,False,1,0.358,False,True,2,False
+misto_08,misto,A_10m,600.0,True,0,ultra,Mini Tanque,22,7,False,1,0.486,False,True,2,False
+misto_08,misto,A_12m,720.0,True,0,ultra,Mini Tanque,30,11,False,1,0.572,False,True,2,False
+misto_08,misto,A_15m,900.0,True,0,ultra,Mini Tanque,35,7,False,1,0.657,False,True,2,False
+misto_08,misto,B_20,372.75,True,0,ultra,Mini Tanque,20,7,True,1,0.173,False,True,2,False
+misto_08,misto,B_30,709.55,True,0,ultra,Mini Tanque,30,11,False,1,0.565,False,True,2,False
+misto_08,misto,B_40,900.0,False,0,ultra,Mini Tanque,35,7,False,1,0.657,False,True,2,False
+misto_08,misto,B_50,900.0,False,0,ultra,Mini Tanque,35,7,False,1,0.657,False,True,2,False
+misto_08,misto,C_backend,480.0,True,0,ultra,Mini Tanque,20,5,False,1,0.358,False,True,2,False
+misto_08,misto,D_20_8m,372.75,True,0,ultra,Mini Tanque,20,7,True,1,0.173,False,True,2,False
+misto_08,misto,D_20_10m,372.75,True,0,ultra,Mini Tanque,20,7,True,1,0.173,False,True,2,False
+misto_08,misto,D_20_12m,372.75,True,0,ultra,Mini Tanque,20,7,True,1,0.173,False,True,2,False
+misto_08,misto,D_30_8m,480.0,False,0,ultra,Mini Tanque,20,5,False,1,0.358,False,True,2,False
+misto_08,misto,D_30_10m,600.0,False,0,ultra,Mini Tanque,22,7,False,1,0.486,False,True,2,False
+misto_08,misto,D_30_12m,709.55,True,0,ultra,Mini Tanque,30,11,False,1,0.565,False,True,2,False
+misto_08,misto,D_40_8m,480.0,False,0,ultra,Mini Tanque,20,5,False,1,0.358,False,True,2,False
+misto_08,misto,D_40_10m,600.0,False,0,ultra,Mini Tanque,22,7,False,1,0.486,False,True,2,False
+misto_08,misto,D_40_12m,720.0,False,0,ultra,Mini Tanque,30,11,False,1,0.572,False,True,2,False
+misto_09,misto,A_8m,480.0,True,4,ultra,Mini Tanque,23,18,False,0,0.646,False,True,1,False
+misto_09,misto,A_10m,600.0,True,4,ultra,Mini Tanque,29,26,False,0,0.717,False,True,1,False
+misto_09,misto,A_12m,720.0,True,4,ultra,Mini Tanque,31,25,False,0,0.764,False,True,2,False
+misto_09,misto,A_15m,900.0,True,4,ultra,Mini Tanque,34,25,False,0,0.811,False,True,1,False
+misto_09,misto,B_20,403.0,True,4,ultra,Mini Tanque,21,15,False,0,0.579,False,True,3,False
+misto_09,misto,B_30,623.75,True,4,ultra,Mini Tanque,31,29,False,0,0.728,False,True,1,False
+misto_09,misto,B_40,900.0,False,4,ultra,Mini Tanque,34,25,False,0,0.811,False,True,1,False
+misto_09,misto,B_50,900.0,False,4,ultra,Mini Tanque,34,25,False,0,0.811,False,True,1,False
+misto_09,misto,C_backend,480.0,True,4,ultra,Mini Tanque,23,18,False,0,0.646,False,True,1,False
+misto_09,misto,D_20_8m,403.0,True,4,ultra,Mini Tanque,21,15,False,0,0.579,False,True,3,False
+misto_09,misto,D_20_10m,403.0,True,4,ultra,Mini Tanque,21,15,False,0,0.579,False,True,3,False
+misto_09,misto,D_20_12m,403.0,True,4,ultra,Mini Tanque,21,15,False,0,0.579,False,True,3,False
+misto_09,misto,D_30_8m,480.0,False,4,ultra,Mini Tanque,23,18,False,0,0.646,False,True,1,False
+misto_09,misto,D_30_10m,600.0,False,4,ultra,Mini Tanque,29,26,False,0,0.717,False,True,1,False
+misto_09,misto,D_30_12m,623.75,True,4,ultra,Mini Tanque,31,29,False,0,0.728,False,True,1,False
+misto_09,misto,D_40_8m,480.0,False,4,ultra,Mini Tanque,23,18,False,0,0.646,False,True,1,False
+misto_09,misto,D_40_10m,600.0,False,4,ultra,Mini Tanque,29,26,False,0,0.717,False,True,1,False
+misto_09,misto,D_40_12m,720.0,False,4,ultra,Mini Tanque,31,25,False,0,0.764,False,True,2,False
+misto_10,misto,A_8m,480.0,True,3,ultra,Mini Tanque,16,8,False,0,0.603,False,True,1,False
+misto_10,misto,A_10m,600.0,True,3,ultra,Mini Tanque,22,11,False,0,0.683,False,True,1,False
+misto_10,misto,A_12m,720.0,True,3,ultra,Mini Tanque,28,17,False,0,0.735,False,True,1,False
+misto_10,misto,A_15m,900.0,True,3,ultra,Mini Tanque,37,26,False,0,0.788,False,True,1,False
+misto_10,misto,B_20,488.55,True,3,ultra,Mini Tanque,20,12,False,0,0.61,False,True,1,False
+misto_10,misto,B_30,720.77,True,3,ultra,Mini Tanque,30,19,False,0,0.736,False,True,1,False
+misto_10,misto,B_40,900.0,False,3,ultra,Mini Tanque,37,26,False,0,0.788,False,True,1,False
+misto_10,misto,B_50,900.0,False,3,ultra,Mini Tanque,37,26,False,0,0.788,False,True,1,False
+misto_10,misto,C_backend,480.0,True,3,ultra,Mini Tanque,16,8,False,0,0.603,False,True,1,False
+misto_10,misto,D_20_8m,480.0,False,3,ultra,Mini Tanque,16,8,False,0,0.603,False,True,1,False
+misto_10,misto,D_20_10m,488.55,True,3,ultra,Mini Tanque,20,12,False,0,0.61,False,True,1,False
+misto_10,misto,D_20_12m,488.55,True,3,ultra,Mini Tanque,20,12,False,0,0.61,False,True,1,False
+misto_10,misto,D_30_8m,480.0,False,3,ultra,Mini Tanque,16,8,False,0,0.603,False,True,1,False
+misto_10,misto,D_30_10m,600.0,False,3,ultra,Mini Tanque,22,11,False,0,0.683,False,True,1,False
+misto_10,misto,D_30_12m,720.0,False,3,ultra,Mini Tanque,28,17,False,0,0.735,False,True,1,False
+misto_10,misto,D_40_8m,480.0,False,3,ultra,Mini Tanque,16,8,False,0,0.603,False,True,1,False
+misto_10,misto,D_40_10m,600.0,False,3,ultra,Mini Tanque,22,11,False,0,0.683,False,True,1,False
+misto_10,misto,D_40_12m,720.0,False,3,ultra,Mini Tanque,28,17,False,0,0.735,False,True,1,False
+misto_11,misto,A_8m,480.0,True,0,medio,Razor,18,4,False,1,0.693,False,True,1,False
+misto_11,misto,A_10m,600.0,True,0,medio,Razor,21,2,False,1,0.754,False,True,1,False
+misto_11,misto,A_12m,720.0,True,0,medio,Razor,23,2,True,1,0.009,False,True,1,False
+misto_11,misto,A_15m,900.0,True,2,ultra,Mini Tanque,31,9,True,1,0.109,False,False,1,False
+misto_11,misto,B_20,484.93,True,0,medio,Razor,20,6,False,1,0.696,False,True,1,False
+misto_11,misto,B_30,858.02,True,2,ultra,Mini Tanque,31,8,True,1,0.066,False,False,1,False
+misto_11,misto,B_40,900.0,False,2,ultra,Mini Tanque,31,9,True,1,0.109,False,False,1,False
+misto_11,misto,B_50,900.0,False,2,ultra,Mini Tanque,31,9,True,1,0.109,False,False,1,False
+misto_11,misto,C_backend,480.0,True,0,medio,Razor,18,4,False,1,0.693,False,True,1,False
+misto_11,misto,D_20_8m,480.0,False,0,medio,Razor,18,4,False,1,0.693,False,True,1,False
+misto_11,misto,D_20_10m,484.93,True,0,medio,Razor,20,6,False,1,0.696,False,True,1,False
+misto_11,misto,D_20_12m,484.93,True,0,medio,Razor,20,6,False,1,0.696,False,True,1,False
+misto_11,misto,D_30_8m,480.0,False,0,medio,Razor,18,4,False,1,0.693,False,True,1,False
+misto_11,misto,D_30_10m,600.0,False,0,medio,Razor,21,2,False,1,0.754,False,True,1,False
+misto_11,misto,D_30_12m,720.0,False,0,medio,Razor,23,2,True,1,0.009,False,True,1,False
+misto_11,misto,D_40_8m,480.0,False,0,medio,Razor,18,4,False,1,0.693,False,True,1,False
+misto_11,misto,D_40_10m,600.0,False,0,medio,Razor,21,2,False,1,0.754,False,True,1,False
+misto_11,misto,D_40_12m,720.0,False,0,medio,Razor,23,2,True,1,0.009,False,True,1,False
+misto_12,misto,A_8m,480.0,True,0,dificil,Mini Tanque,23,10,False,0,0.731,False,True,2,False
+misto_12,misto,A_10m,600.0,True,0,dificil,Mini Tanque,28,15,False,0,0.785,False,True,3,False
+misto_12,misto,A_12m,720.0,True,0,dificil,Mini Tanque,37,20,False,0,0.821,False,True,3,False
+misto_12,misto,A_15m,900.0,True,0,dificil,Mini Tanque,46,23,False,0,0.857,False,True,2,False
+misto_12,misto,B_20,373.47,True,0,dificil,Mini Tanque,21,12,False,0,0.655,False,True,2,False
+misto_12,misto,B_30,601.15,True,0,dificil,Mini Tanque,30,18,False,0,0.786,False,True,3,False
+misto_12,misto,B_40,737.63,True,0,dificil,Mini Tanque,41,25,False,0,0.825,False,True,3,False
+misto_12,misto,B_50,900.0,False,0,dificil,Mini Tanque,46,23,False,0,0.857,False,True,2,False
+misto_12,misto,C_backend,480.0,True,0,dificil,Mini Tanque,23,10,False,0,0.731,False,True,2,False
+misto_12,misto,D_20_8m,373.47,True,0,dificil,Mini Tanque,21,12,False,0,0.655,False,True,2,False
+misto_12,misto,D_20_10m,373.47,True,0,dificil,Mini Tanque,21,12,False,0,0.655,False,True,2,False
+misto_12,misto,D_20_12m,373.47,True,0,dificil,Mini Tanque,21,12,False,0,0.655,False,True,2,False
+misto_12,misto,D_30_8m,480.0,False,0,dificil,Mini Tanque,23,10,False,0,0.731,False,True,2,False
+misto_12,misto,D_30_10m,600.0,False,0,dificil,Mini Tanque,28,15,False,0,0.785,False,True,3,False
+misto_12,misto,D_30_12m,601.15,True,0,dificil,Mini Tanque,30,18,False,0,0.786,False,True,3,False
+misto_12,misto,D_40_8m,480.0,False,0,dificil,Mini Tanque,23,10,False,0,0.731,False,True,2,False
+misto_12,misto,D_40_10m,600.0,False,0,dificil,Mini Tanque,28,15,False,0,0.785,False,True,3,False
+misto_12,misto,D_40_12m,720.0,False,0,dificil,Mini Tanque,37,20,False,0,0.821,False,True,3,False
+misto_13,misto,A_8m,480.0,True,0,ultra,Interceptador,15,1,False,2,0.497,False,False,2,False
+misto_13,misto,A_10m,600.0,True,4,dificil,Mini Tanque,17,2,True,2,0.115,False,False,2,False
+misto_13,misto,A_12m,720.0,True,4,dificil,Mini Tanque,17,3,False,2,0.263,False,False,1,False
+misto_13,misto,A_15m,900.0,True,4,dificil,Mini Tanque,23,0,True,4,0.0,False,False,2,False
+misto_13,misto,B_20,773.07,True,4,dificil,Mini Tanque,21,3,True,4,0.006,False,False,1,False
+misto_13,misto,B_30,900.0,False,4,dificil,Mini Tanque,23,0,True,4,0.0,False,False,2,False
+misto_13,misto,B_40,900.0,False,4,dificil,Mini Tanque,23,0,True,4,0.0,False,False,2,False
+misto_13,misto,B_50,900.0,False,4,dificil,Mini Tanque,23,0,True,4,0.0,False,False,2,False
+misto_13,misto,C_backend,480.0,True,0,ultra,Interceptador,15,1,False,2,0.497,False,False,2,False
+misto_13,misto,D_20_8m,480.0,False,0,ultra,Interceptador,15,1,False,2,0.497,False,False,2,False
+misto_13,misto,D_20_10m,600.0,False,4,dificil,Mini Tanque,17,2,True,2,0.115,False,False,2,False
+misto_13,misto,D_20_12m,720.0,False,4,dificil,Mini Tanque,17,3,False,2,0.263,False,False,1,False
+misto_13,misto,D_30_8m,480.0,False,0,ultra,Interceptador,15,1,False,2,0.497,False,False,2,False
+misto_13,misto,D_30_10m,600.0,False,4,dificil,Mini Tanque,17,2,True,2,0.115,False,False,2,False
+misto_13,misto,D_30_12m,720.0,False,4,dificil,Mini Tanque,17,3,False,2,0.263,False,False,1,False
+misto_13,misto,D_40_8m,480.0,False,0,ultra,Interceptador,15,1,False,2,0.497,False,False,2,False
+misto_13,misto,D_40_10m,600.0,False,4,dificil,Mini Tanque,17,2,True,2,0.115,False,False,2,False
+misto_13,misto,D_40_12m,720.0,False,4,dificil,Mini Tanque,17,3,False,2,0.263,False,False,1,False
+misto_14,misto,A_8m,480.0,True,0,dificil,Razor,23,10,False,1,0.579,False,False,2,False
+misto_14,misto,A_10m,600.0,True,0,dificil,Razor,23,8,False,1,0.663,False,False,1,False
+misto_14,misto,A_12m,720.0,True,0,dificil,Razor,28,3,False,1,0.719,False,False,2,False
+misto_14,misto,A_15m,900.0,True,0,dificil,Razor,36,12,False,1,0.775,False,False,1,False
+misto_14,misto,B_20,312.52,True,0,dificil,Razor,20,12,True,1,0.353,False,False,2,False
+misto_14,misto,B_30,809.93,True,0,dificil,Razor,30,5,False,1,0.75,False,False,1,False
+misto_14,misto,B_40,900.0,False,0,dificil,Razor,36,12,False,1,0.775,False,False,1,False
+misto_14,misto,B_50,900.0,False,0,dificil,Razor,36,12,False,1,0.775,False,False,1,False
+misto_14,misto,C_backend,480.0,True,0,dificil,Razor,23,10,False,1,0.579,False,False,2,False
+misto_14,misto,D_20_8m,312.52,True,0,dificil,Razor,20,12,True,1,0.353,False,False,2,False
+misto_14,misto,D_20_10m,312.52,True,0,dificil,Razor,20,12,True,1,0.353,False,False,2,False
+misto_14,misto,D_20_12m,312.52,True,0,dificil,Razor,20,12,True,1,0.353,False,False,2,False
+misto_14,misto,D_30_8m,480.0,False,0,dificil,Razor,23,10,False,1,0.579,False,False,2,False
+misto_14,misto,D_30_10m,600.0,False,0,dificil,Razor,23,8,False,1,0.663,False,False,1,False
+misto_14,misto,D_30_12m,720.0,False,0,dificil,Razor,28,3,False,1,0.719,False,False,2,False
+misto_14,misto,D_40_8m,480.0,False,0,dificil,Razor,23,10,False,1,0.579,False,False,2,False
+misto_14,misto,D_40_10m,600.0,False,0,dificil,Razor,23,8,False,1,0.663,False,False,1,False
+misto_14,misto,D_40_12m,720.0,False,0,dificil,Razor,28,3,False,1,0.719,False,False,2,False
+misto_15,misto,A_8m,480.0,True,4,ultra,Razor,17,9,False,0,0.576,False,True,1,False
+misto_15,misto,A_10m,600.0,True,4,ultra,Razor,20,10,False,0,0.661,False,True,1,False
+misto_15,misto,A_12m,720.0,True,4,ultra,Razor,21,5,False,0,0.717,False,True,1,False
+misto_15,misto,A_15m,900.0,True,4,ultra,Razor,22,1,True,1,0.003,False,True,1,False
+misto_15,misto,B_20,587.5,True,4,ultra,Razor,20,10,False,0,0.653,False,True,1,False
+misto_15,misto,B_30,900.0,False,4,ultra,Razor,22,1,True,1,0.003,False,True,1,False
+misto_15,misto,B_40,900.0,False,4,ultra,Razor,22,1,True,1,0.003,False,True,1,False
+misto_15,misto,B_50,900.0,False,4,ultra,Razor,22,1,True,1,0.003,False,True,1,False
+misto_15,misto,C_backend,480.0,True,4,ultra,Razor,17,9,False,0,0.576,False,True,1,False
+misto_15,misto,D_20_8m,480.0,False,4,ultra,Razor,17,9,False,0,0.576,False,True,1,False
+misto_15,misto,D_20_10m,587.5,True,4,ultra,Razor,20,10,False,0,0.653,False,True,1,False
+misto_15,misto,D_20_12m,587.5,True,4,ultra,Razor,20,10,False,0,0.653,False,True,1,False
+misto_15,misto,D_30_8m,480.0,False,4,ultra,Razor,17,9,False,0,0.576,False,True,1,False
+misto_15,misto,D_30_10m,600.0,False,4,ultra,Razor,20,10,False,0,0.661,False,True,1,False
+misto_15,misto,D_30_12m,720.0,False,4,ultra,Razor,21,5,False,0,0.717,False,True,1,False
+misto_15,misto,D_40_8m,480.0,False,4,ultra,Razor,17,9,False,0,0.576,False,True,1,False
+misto_15,misto,D_40_10m,600.0,False,4,ultra,Razor,20,10,False,0,0.661,False,True,1,False
+misto_15,misto,D_40_12m,720.0,False,4,ultra,Razor,21,5,False,0,0.717,False,True,1,False
+misto_16,misto,A_8m,480.0,True,0,medio,Mini Tanque,12,0,True,0,0.0,False,False,2,False
+misto_16,misto,A_10m,600.0,True,0,medio,Mini Tanque,17,0,True,3,0.0,False,False,2,False
+misto_16,misto,A_12m,720.0,True,0,medio,Mini Tanque,24,8,True,3,0.128,False,False,2,False
+misto_16,misto,A_15m,900.0,True,0,medio,Mini Tanque,26,2,False,3,0.302,False,False,2,False
+misto_16,misto,B_20,640.52,True,0,medio,Mini Tanque,21,4,True,3,0.019,False,False,2,False
+misto_16,misto,B_30,900.0,False,0,medio,Mini Tanque,26,2,False,3,0.302,False,False,2,False
+misto_16,misto,B_40,900.0,False,0,medio,Mini Tanque,26,2,False,3,0.302,False,False,2,False
+misto_16,misto,B_50,900.0,False,0,medio,Mini Tanque,26,2,False,3,0.302,False,False,2,False
+misto_16,misto,C_backend,480.0,True,0,medio,Mini Tanque,12,0,True,0,0.0,False,False,2,False
+misto_16,misto,D_20_8m,480.0,False,0,medio,Mini Tanque,12,0,True,0,0.0,False,False,2,False
+misto_16,misto,D_20_10m,600.0,False,0,medio,Mini Tanque,17,0,True,3,0.0,False,False,2,False
+misto_16,misto,D_20_12m,640.52,True,0,medio,Mini Tanque,21,4,True,3,0.019,False,False,2,False
+misto_16,misto,D_30_8m,480.0,False,0,medio,Mini Tanque,12,0,True,0,0.0,False,False,2,False
+misto_16,misto,D_30_10m,600.0,False,0,medio,Mini Tanque,17,0,True,3,0.0,False,False,2,False
+misto_16,misto,D_30_12m,720.0,False,0,medio,Mini Tanque,24,8,True,3,0.128,False,False,2,False
+misto_16,misto,D_40_8m,480.0,False,0,medio,Mini Tanque,12,0,True,0,0.0,False,False,2,False
+misto_16,misto,D_40_10m,600.0,False,0,medio,Mini Tanque,17,0,True,3,0.0,False,False,2,False
+misto_16,misto,D_40_12m,720.0,False,0,medio,Mini Tanque,24,8,True,3,0.128,False,False,2,False
+misto_17,misto,A_8m,480.0,True,0,dificil,Interceptador,14,9,False,2,0.397,False,True,1,True
+misto_17,misto,A_10m,600.0,True,0,dificil,Interceptador,16,10,False,2,0.518,False,True,1,False
+misto_17,misto,A_12m,720.0,True,0,dificil,Interceptador,18,13,False,2,0.598,False,True,1,False
+misto_17,misto,A_15m,900.0,True,0,dificil,Interceptador,24,17,False,2,0.678,False,True,1,False
+misto_17,misto,B_20,728.3,True,0,dificil,Interceptador,20,12,False,2,0.603,False,True,1,False
+misto_17,misto,B_30,900.0,False,0,dificil,Interceptador,24,17,False,2,0.678,False,True,1,False
+misto_17,misto,B_40,900.0,False,0,dificil,Interceptador,24,17,False,2,0.678,False,True,1,False
+misto_17,misto,B_50,900.0,False,0,dificil,Interceptador,24,17,False,2,0.678,False,True,1,False
+misto_17,misto,C_backend,480.0,True,0,dificil,Interceptador,14,9,False,2,0.397,False,True,1,True
+misto_17,misto,D_20_8m,480.0,False,0,dificil,Interceptador,14,9,False,2,0.397,False,True,1,True
+misto_17,misto,D_20_10m,600.0,False,0,dificil,Interceptador,16,10,False,2,0.518,False,True,1,False
+misto_17,misto,D_20_12m,720.0,False,0,dificil,Interceptador,18,13,False,2,0.598,False,True,1,False
+misto_17,misto,D_30_8m,480.0,False,0,dificil,Interceptador,14,9,False,2,0.397,False,True,1,True
+misto_17,misto,D_30_10m,600.0,False,0,dificil,Interceptador,16,10,False,2,0.518,False,True,1,False
+misto_17,misto,D_30_12m,720.0,False,0,dificil,Interceptador,18,13,False,2,0.598,False,True,1,False
+misto_17,misto,D_40_8m,480.0,False,0,dificil,Interceptador,14,9,False,2,0.397,False,True,1,True
+misto_17,misto,D_40_10m,600.0,False,0,dificil,Interceptador,16,10,False,2,0.518,False,True,1,False
+misto_17,misto,D_40_12m,720.0,False,0,dificil,Interceptador,18,13,False,2,0.598,False,True,1,False
+misto_18,misto,A_8m,480.0,True,3,medio,Mini Tanque,16,4,False,5,0.327,False,True,1,False
+misto_18,misto,A_10m,600.0,True,3,medio,Mini Tanque,15,0,True,5,0.0,False,True,1,False
+misto_18,misto,A_12m,720.0,True,3,medio,Mini Tanque,19,3,True,6,0.07,False,True,1,False
+misto_18,misto,A_15m,900.0,True,3,medio,Mini Tanque,23,1,True,6,0.025,False,True,1,False
+misto_18,misto,B_20,687.32,True,3,medio,Mini Tanque,20,4,True,6,0.025,False,True,1,False
+misto_18,misto,B_30,900.0,False,3,medio,Mini Tanque,23,1,True,6,0.025,False,True,1,False
+misto_18,misto,B_40,900.0,False,3,medio,Mini Tanque,23,1,True,6,0.025,False,True,1,False
+misto_18,misto,B_50,900.0,False,3,medio,Mini Tanque,23,1,True,6,0.025,False,True,1,False
+misto_18,misto,C_backend,480.0,True,3,medio,Mini Tanque,16,4,False,5,0.327,False,True,1,False
+misto_18,misto,D_20_8m,480.0,False,3,medio,Mini Tanque,16,4,False,5,0.327,False,True,1,False
+misto_18,misto,D_20_10m,600.0,False,3,medio,Mini Tanque,15,0,True,5,0.0,False,True,1,False
+misto_18,misto,D_20_12m,687.32,True,3,medio,Mini Tanque,20,4,True,6,0.025,False,True,1,False
+misto_18,misto,D_30_8m,480.0,False,3,medio,Mini Tanque,16,4,False,5,0.327,False,True,1,False
+misto_18,misto,D_30_10m,600.0,False,3,medio,Mini Tanque,15,0,True,5,0.0,False,True,1,False
+misto_18,misto,D_30_12m,720.0,False,3,medio,Mini Tanque,19,3,True,6,0.07,False,True,1,False
+misto_18,misto,D_40_8m,480.0,False,3,medio,Mini Tanque,16,4,False,5,0.327,False,True,1,False
+misto_18,misto,D_40_10m,600.0,False,3,medio,Mini Tanque,15,0,True,5,0.0,False,True,1,False
+misto_18,misto,D_40_12m,720.0,False,3,medio,Mini Tanque,19,3,True,6,0.07,False,True,1,False
+misto_19,misto,A_8m,480.0,True,2,medio,Mini Tanque,16,6,False,5,0.415,False,False,1,False
+misto_19,misto,A_10m,600.0,True,2,medio,Mini Tanque,14,0,True,5,0.0,False,False,1,False
+misto_19,misto,A_12m,720.0,True,4,ultra,Razor,15,2,True,5,0.065,False,True,1,False
+misto_19,misto,A_15m,900.0,True,3,dificil,Interceptador,20,5,False,6,0.135,False,False,1,False
+misto_19,misto,B_20,889.68,True,3,dificil,Interceptador,20,5,True,6,0.124,False,False,1,False
+misto_19,misto,B_30,900.0,False,3,dificil,Interceptador,20,5,False,6,0.135,False,False,1,False
+misto_19,misto,B_40,900.0,False,3,dificil,Interceptador,20,5,False,6,0.135,False,False,1,False
+misto_19,misto,B_50,900.0,False,3,dificil,Interceptador,20,5,False,6,0.135,False,False,1,False
+misto_19,misto,C_backend,480.0,True,2,medio,Mini Tanque,16,6,False,5,0.415,False,False,1,False
+misto_19,misto,D_20_8m,480.0,False,2,medio,Mini Tanque,16,6,False,5,0.415,False,False,1,False
+misto_19,misto,D_20_10m,600.0,False,2,medio,Mini Tanque,14,0,True,5,0.0,False,False,1,False
+misto_19,misto,D_20_12m,720.0,False,4,ultra,Razor,15,2,True,5,0.065,False,True,1,False
+misto_19,misto,D_30_8m,480.0,False,2,medio,Mini Tanque,16,6,False,5,0.415,False,False,1,False
+misto_19,misto,D_30_10m,600.0,False,2,medio,Mini Tanque,14,0,True,5,0.0,False,False,1,False
+misto_19,misto,D_30_12m,720.0,False,4,ultra,Razor,15,2,True,5,0.065,False,True,1,False
+misto_19,misto,D_40_8m,480.0,False,2,medio,Mini Tanque,16,6,False,5,0.415,False,False,1,False
+misto_19,misto,D_40_10m,600.0,False,2,medio,Mini Tanque,14,0,True,5,0.0,False,False,1,False
+misto_19,misto,D_40_12m,720.0,False,4,ultra,Razor,15,2,True,5,0.065,False,True,1,False
+misto_20,misto,A_8m,480.0,True,2,dificil,Razor,8,1,True,7,0.11,False,True,1,False
+misto_20,misto,A_10m,600.0,True,2,dificil,Razor,15,8,False,7,0.288,False,True,1,False
+misto_20,misto,A_12m,720.0,True,2,dificil,Razor,18,11,False,7,0.407,False,True,1,False
+misto_20,misto,A_15m,900.0,True,2,dificil,Razor,17,5,False,7,0.525,False,True,1,False
+misto_20,misto,B_20,900.0,False,2,dificil,Razor,17,5,False,7,0.525,False,True,1,False
+misto_20,misto,B_30,900.0,False,2,dificil,Razor,17,5,False,7,0.525,False,True,1,False
+misto_20,misto,B_40,900.0,False,2,dificil,Razor,17,5,False,7,0.525,False,True,1,False
+misto_20,misto,B_50,900.0,False,2,dificil,Razor,17,5,False,7,0.525,False,True,1,False
+misto_20,misto,C_backend,480.0,True,2,dificil,Razor,8,1,True,7,0.11,False,True,1,False
+misto_20,misto,D_20_8m,480.0,False,2,dificil,Razor,8,1,True,7,0.11,False,True,1,False
+misto_20,misto,D_20_10m,600.0,False,2,dificil,Razor,15,8,False,7,0.288,False,True,1,False
+misto_20,misto,D_20_12m,720.0,False,2,dificil,Razor,18,11,False,7,0.407,False,True,1,False
+misto_20,misto,D_30_8m,480.0,False,2,dificil,Razor,8,1,True,7,0.11,False,True,1,False
+misto_20,misto,D_30_10m,600.0,False,2,dificil,Razor,15,8,False,7,0.288,False,True,1,False
+misto_20,misto,D_30_12m,720.0,False,2,dificil,Razor,18,11,False,7,0.407,False,True,1,False
+misto_20,misto,D_40_8m,480.0,False,2,dificil,Razor,8,1,True,7,0.11,False,True,1,False
+misto_20,misto,D_40_10m,600.0,False,2,dificil,Razor,15,8,False,7,0.288,False,True,1,False
+misto_20,misto,D_40_12m,720.0,False,2,dificil,Razor,18,11,False,7,0.407,False,True,1,False
+misto_21,misto,A_8m,480.0,True,1,dificil,Razor,11,6,False,1,0.253,False,False,1,False
+misto_21,misto,A_10m,600.0,True,1,dificil,Razor,11,2,False,1,0.403,False,False,1,False
+misto_21,misto,A_12m,720.0,True,1,dificil,Razor,16,0,True,1,0.0,False,False,1,False
+misto_21,misto,A_15m,900.0,True,1,dificil,Razor,16,0,False,1,0.0,False,False,1,True
+misto_21,misto,B_20,900.0,False,1,dificil,Razor,16,0,False,1,0.0,False,False,1,True
+misto_21,misto,B_30,900.0,False,1,dificil,Razor,16,0,False,1,0.0,False,False,1,True
+misto_21,misto,B_40,900.0,False,1,dificil,Razor,16,0,False,1,0.0,False,False,1,True
+misto_21,misto,B_50,900.0,False,1,dificil,Razor,16,0,False,1,0.0,False,False,1,True
+misto_21,misto,C_backend,480.0,True,1,dificil,Razor,11,6,False,1,0.253,False,False,1,False
+misto_21,misto,D_20_8m,480.0,False,1,dificil,Razor,11,6,False,1,0.253,False,False,1,False
+misto_21,misto,D_20_10m,600.0,False,1,dificil,Razor,11,2,False,1,0.403,False,False,1,False
+misto_21,misto,D_20_12m,720.0,False,1,dificil,Razor,16,0,True,1,0.0,False,False,1,False
+misto_21,misto,D_30_8m,480.0,False,1,dificil,Razor,11,6,False,1,0.253,False,False,1,False
+misto_21,misto,D_30_10m,600.0,False,1,dificil,Razor,11,2,False,1,0.403,False,False,1,False
+misto_21,misto,D_30_12m,720.0,False,1,dificil,Razor,16,0,True,1,0.0,False,False,1,False
+misto_21,misto,D_40_8m,480.0,False,1,dificil,Razor,11,6,False,1,0.253,False,False,1,False
+misto_21,misto,D_40_10m,600.0,False,1,dificil,Razor,11,2,False,1,0.403,False,False,1,False
+misto_21,misto,D_40_12m,720.0,False,1,dificil,Razor,16,0,True,1,0.0,False,False,1,False
+misto_22,misto,A_8m,480.0,True,2,dificil,Mini Tanque,15,6,False,3,0.549,False,False,2,False
+misto_22,misto,A_10m,600.0,True,2,dificil,Mini Tanque,24,15,False,3,0.639,False,False,2,False
+misto_22,misto,A_12m,720.0,True,2,dificil,Mini Tanque,25,14,False,3,0.699,False,False,2,False
+misto_22,misto,A_15m,900.0,True,2,dificil,Mini Tanque,32,19,False,3,0.76,False,False,2,False
+misto_22,misto,B_20,524.17,True,2,dificil,Mini Tanque,21,12,False,3,0.587,False,False,2,False
+misto_22,misto,B_30,784.27,True,2,dificil,Mini Tanque,30,18,False,3,0.724,False,False,2,False
+misto_22,misto,B_40,900.0,False,2,dificil,Mini Tanque,32,19,False,3,0.76,False,False,2,False
+misto_22,misto,B_50,900.0,False,2,dificil,Mini Tanque,32,19,False,3,0.76,False,False,2,False
+misto_22,misto,C_backend,480.0,True,2,dificil,Mini Tanque,15,6,False,3,0.549,False,False,2,False
+misto_22,misto,D_20_8m,480.0,False,2,dificil,Mini Tanque,15,6,False,3,0.549,False,False,2,False
+misto_22,misto,D_20_10m,524.17,True,2,dificil,Mini Tanque,21,12,False,3,0.587,False,False,2,False
+misto_22,misto,D_20_12m,524.17,True,2,dificil,Mini Tanque,21,12,False,3,0.587,False,False,2,False
+misto_22,misto,D_30_8m,480.0,False,2,dificil,Mini Tanque,15,6,False,3,0.549,False,False,2,False
+misto_22,misto,D_30_10m,600.0,False,2,dificil,Mini Tanque,24,15,False,3,0.639,False,False,2,False
+misto_22,misto,D_30_12m,720.0,False,2,dificil,Mini Tanque,25,14,False,3,0.699,False,False,2,False
+misto_22,misto,D_40_8m,480.0,False,2,dificil,Mini Tanque,15,6,False,3,0.549,False,False,2,False
+misto_22,misto,D_40_10m,600.0,False,2,dificil,Mini Tanque,24,15,False,3,0.639,False,False,2,False
+misto_22,misto,D_40_12m,720.0,False,2,dificil,Mini Tanque,25,14,False,3,0.699,False,False,2,False
+misto_23,misto,A_8m,480.0,True,4,dificil,Razor,22,6,True,4,0.203,False,True,2,False
+misto_23,misto,A_10m,600.0,True,1,ultra,Mini Tanque,26,3,True,5,0.054,False,False,2,False
+misto_23,misto,A_12m,720.0,True,1,ultra,Mini Tanque,31,9,False,5,0.212,False,False,2,False
+misto_23,misto,A_15m,900.0,True,1,ultra,Mini Tanque,38,16,False,5,0.369,False,False,1,False
+misto_23,misto,B_20,419.38,True,4,dificil,Razor,21,6,True,4,0.088,False,True,1,False
+misto_23,misto,B_30,673.83,True,1,ultra,Mini Tanque,30,8,True,5,0.158,False,False,2,False
+misto_23,misto,B_40,900.0,False,1,ultra,Mini Tanque,38,16,False,5,0.369,False,False,1,False
+misto_23,misto,B_50,900.0,False,1,ultra,Mini Tanque,38,16,False,5,0.369,False,False,1,False
+misto_23,misto,C_backend,480.0,True,4,dificil,Razor,22,6,True,4,0.203,False,True,2,False
+misto_23,misto,D_20_8m,419.38,True,4,dificil,Razor,21,6,True,4,0.088,False,True,1,False
+misto_23,misto,D_20_10m,419.38,True,4,dificil,Razor,21,6,True,4,0.088,False,True,1,False
+misto_23,misto,D_20_12m,419.38,True,4,dificil,Razor,21,6,True,4,0.088,False,True,1,False
+misto_23,misto,D_30_8m,480.0,False,4,dificil,Razor,22,6,True,4,0.203,False,True,2,False
+misto_23,misto,D_30_10m,600.0,False,1,ultra,Mini Tanque,26,3,True,5,0.054,False,False,2,False
+misto_23,misto,D_30_12m,673.83,True,1,ultra,Mini Tanque,30,8,True,5,0.158,False,False,2,False
+misto_23,misto,D_40_8m,480.0,False,4,dificil,Razor,22,6,True,4,0.203,False,True,2,False
+misto_23,misto,D_40_10m,600.0,False,1,ultra,Mini Tanque,26,3,True,5,0.054,False,False,2,False
+misto_23,misto,D_40_12m,720.0,False,1,ultra,Mini Tanque,31,9,False,5,0.212,False,False,2,False
+misto_24,misto,A_8m,480.0,True,2,medio,Razor,19,0,True,0,0.0,False,False,1,False
+misto_24,misto,A_10m,600.0,True,4,ultra,Mini Tanque,31,12,True,0,0.103,False,True,2,False
+misto_24,misto,A_12m,720.0,True,4,ultra,Mini Tanque,33,10,False,0,0.252,False,True,2,False
+misto_24,misto,A_15m,900.0,True,4,ultra,Mini Tanque,38,16,False,0,0.402,False,True,1,False
+misto_24,misto,B_20,480.32,True,2,medio,Razor,21,2,True,0,0.0,False,False,1,False
+misto_24,misto,B_30,582.3,True,4,ultra,Mini Tanque,31,12,True,0,0.076,False,True,2,False
+misto_24,misto,B_40,900.0,False,4,ultra,Mini Tanque,38,16,False,0,0.402,False,True,1,False
+misto_24,misto,B_50,900.0,False,4,ultra,Mini Tanque,38,16,False,0,0.402,False,True,1,False
+misto_24,misto,C_backend,480.0,True,2,medio,Razor,19,0,True,0,0.0,False,False,1,False
+misto_24,misto,D_20_8m,480.0,False,2,medio,Razor,19,0,True,0,0.0,False,False,1,False
+misto_24,misto,D_20_10m,480.32,True,2,medio,Razor,21,2,True,0,0.0,False,False,1,False
+misto_24,misto,D_20_12m,480.32,True,2,medio,Razor,21,2,True,0,0.0,False,False,1,False
+misto_24,misto,D_30_8m,480.0,False,2,medio,Razor,19,0,True,0,0.0,False,False,1,False
+misto_24,misto,D_30_10m,582.3,True,4,ultra,Mini Tanque,31,12,True,0,0.076,False,True,2,False
+misto_24,misto,D_30_12m,582.3,True,4,ultra,Mini Tanque,31,12,True,0,0.076,False,True,2,False
+misto_24,misto,D_40_8m,480.0,False,2,medio,Razor,19,0,True,0,0.0,False,False,1,False
+misto_24,misto,D_40_10m,600.0,False,4,ultra,Mini Tanque,31,12,True,0,0.103,False,True,2,False
+misto_24,misto,D_40_12m,720.0,False,4,ultra,Mini Tanque,33,10,False,0,0.252,False,True,2,False
+misto_25,misto,A_8m,480.0,True,3,ultra,Mini Tanque,26,16,False,1,0.719,False,True,2,False
+misto_25,misto,A_10m,600.0,True,3,ultra,Mini Tanque,29,16,False,1,0.775,False,True,2,False
+misto_25,misto,A_12m,720.0,True,3,ultra,Mini Tanque,36,24,False,1,0.812,False,True,2,False
+misto_25,misto,A_15m,900.0,True,3,ultra,Mini Tanque,44,28,False,1,0.85,False,True,1,False
+misto_25,misto,B_20,430.38,True,3,ultra,Mini Tanque,20,10,False,1,0.686,False,True,2,False
+misto_25,misto,B_30,648.2,True,3,ultra,Mini Tanque,31,18,False,1,0.792,False,True,2,False
+misto_25,misto,B_40,752.85,True,3,ultra,Mini Tanque,40,26,False,1,0.821,False,True,2,False
+misto_25,misto,B_50,900.0,False,3,ultra,Mini Tanque,44,28,False,1,0.85,False,True,1,False
+misto_25,misto,C_backend,480.0,True,3,ultra,Mini Tanque,26,16,False,1,0.719,False,True,2,False
+misto_25,misto,D_20_8m,430.38,True,3,ultra,Mini Tanque,20,10,False,1,0.686,False,True,2,False
+misto_25,misto,D_20_10m,430.38,True,3,ultra,Mini Tanque,20,10,False,1,0.686,False,True,2,False
+misto_25,misto,D_20_12m,430.38,True,3,ultra,Mini Tanque,20,10,False,1,0.686,False,True,2,False
+misto_25,misto,D_30_8m,480.0,False,3,ultra,Mini Tanque,26,16,False,1,0.719,False,True,2,False
+misto_25,misto,D_30_10m,600.0,False,3,ultra,Mini Tanque,29,16,False,1,0.775,False,True,2,False
+misto_25,misto,D_30_12m,648.2,True,3,ultra,Mini Tanque,31,18,False,1,0.792,False,True,2,False
+misto_25,misto,D_40_8m,480.0,False,3,ultra,Mini Tanque,26,16,False,1,0.719,False,True,2,False
+misto_25,misto,D_40_10m,600.0,False,3,ultra,Mini Tanque,29,16,False,1,0.775,False,True,2,False
+misto_25,misto,D_40_12m,720.0,False,3,ultra,Mini Tanque,36,24,False,1,0.812,False,True,2,False
+misto_26,misto,A_8m,480.0,True,2,ultra,Mini Tanque,18,11,False,5,0.608,False,True,1,False
+misto_26,misto,A_10m,600.0,True,2,ultra,Mini Tanque,25,14,False,5,0.686,False,True,1,False
+misto_26,misto,A_12m,720.0,True,2,ultra,Mini Tanque,29,15,False,5,0.739,False,True,1,False
+misto_26,misto,A_15m,900.0,True,2,ultra,Mini Tanque,33,18,False,5,0.791,False,True,1,False
+misto_26,misto,B_20,482.8,True,2,ultra,Mini Tanque,20,13,False,5,0.61,False,True,1,False
+misto_26,misto,B_30,745.9,True,2,ultra,Mini Tanque,31,17,False,5,0.748,False,True,1,False
+misto_26,misto,B_40,900.0,False,2,ultra,Mini Tanque,33,18,False,5,0.791,False,True,1,False
+misto_26,misto,B_50,900.0,False,2,ultra,Mini Tanque,33,18,False,5,0.791,False,True,1,False
+misto_26,misto,C_backend,480.0,True,2,ultra,Mini Tanque,18,11,False,5,0.608,False,True,1,False
+misto_26,misto,D_20_8m,480.0,False,2,ultra,Mini Tanque,18,11,False,5,0.608,False,True,1,False
+misto_26,misto,D_20_10m,482.8,True,2,ultra,Mini Tanque,20,13,False,5,0.61,False,True,1,False
+misto_26,misto,D_20_12m,482.8,True,2,ultra,Mini Tanque,20,13,False,5,0.61,False,True,1,False
+misto_26,misto,D_30_8m,480.0,False,2,ultra,Mini Tanque,18,11,False,5,0.608,False,True,1,False
+misto_26,misto,D_30_10m,600.0,False,2,ultra,Mini Tanque,25,14,False,5,0.686,False,True,1,False
+misto_26,misto,D_30_12m,720.0,False,2,ultra,Mini Tanque,29,15,False,5,0.739,False,True,1,False
+misto_26,misto,D_40_8m,480.0,False,2,ultra,Mini Tanque,18,11,False,5,0.608,False,True,1,False
+misto_26,misto,D_40_10m,600.0,False,2,ultra,Mini Tanque,25,14,False,5,0.686,False,True,1,False
+misto_26,misto,D_40_12m,720.0,False,2,ultra,Mini Tanque,29,15,False,5,0.739,False,True,1,False
+misto_27,misto,A_8m,480.0,True,2,ultra,Interceptador,13,5,False,1,0.69,False,True,1,False
+misto_27,misto,A_10m,600.0,True,2,ultra,Interceptador,17,3,False,1,0.752,False,True,1,False
+misto_27,misto,A_12m,720.0,True,2,ultra,Interceptador,19,1,True,3,0.017,False,True,1,False
+misto_27,misto,A_15m,900.0,True,1,ultra,Mini Tanque,29,7,True,6,0.045,False,False,1,False
+misto_27,misto,B_20,759.35,True,1,ultra,Mini Tanque,20,2,True,4,0.0,False,False,1,False
+misto_27,misto,B_30,900.0,False,1,ultra,Mini Tanque,29,7,True,6,0.045,False,False,1,False
+misto_27,misto,B_40,900.0,False,1,ultra,Mini Tanque,29,7,True,6,0.045,False,False,1,False
+misto_27,misto,B_50,900.0,False,1,ultra,Mini Tanque,29,7,True,6,0.045,False,False,1,False
+misto_27,misto,C_backend,480.0,True,2,ultra,Interceptador,13,5,False,1,0.69,False,True,1,False
+misto_27,misto,D_20_8m,480.0,False,2,ultra,Interceptador,13,5,False,1,0.69,False,True,1,False
+misto_27,misto,D_20_10m,600.0,False,2,ultra,Interceptador,17,3,False,1,0.752,False,True,1,False
+misto_27,misto,D_20_12m,720.0,False,2,ultra,Interceptador,19,1,True,3,0.017,False,True,1,False
+misto_27,misto,D_30_8m,480.0,False,2,ultra,Interceptador,13,5,False,1,0.69,False,True,1,False
+misto_27,misto,D_30_10m,600.0,False,2,ultra,Interceptador,17,3,False,1,0.752,False,True,1,False
+misto_27,misto,D_30_12m,720.0,False,2,ultra,Interceptador,19,1,True,3,0.017,False,True,1,False
+misto_27,misto,D_40_8m,480.0,False,2,ultra,Interceptador,13,5,False,1,0.69,False,True,1,False
+misto_27,misto,D_40_10m,600.0,False,2,ultra,Interceptador,17,3,False,1,0.752,False,True,1,False
+misto_27,misto,D_40_12m,720.0,False,2,ultra,Interceptador,19,1,True,3,0.017,False,True,1,False
+misto_28,misto,A_8m,480.0,True,4,dificil,Mini Tanque,16,11,False,0,0.646,False,True,2,False
+misto_28,misto,A_10m,600.0,True,4,dificil,Mini Tanque,16,2,False,0,0.717,False,True,2,False
+misto_28,misto,A_12m,720.0,True,4,dificil,Mini Tanque,24,6,False,0,0.764,False,True,2,False
+misto_28,misto,A_15m,900.0,True,4,dificil,Mini Tanque,28,10,False,0,0.811,False,True,2,False
+misto_28,misto,B_20,649.7,True,4,dificil,Mini Tanque,20,7,False,0,0.738,False,True,2,False
+misto_28,misto,B_30,900.0,False,4,dificil,Mini Tanque,28,10,False,0,0.811,False,True,2,False
+misto_28,misto,B_40,900.0,False,4,dificil,Mini Tanque,28,10,False,0,0.811,False,True,2,False
+misto_28,misto,B_50,900.0,False,4,dificil,Mini Tanque,28,10,False,0,0.811,False,True,2,False
+misto_28,misto,C_backend,480.0,True,4,dificil,Mini Tanque,16,11,False,0,0.646,False,True,2,False
+misto_28,misto,D_20_8m,480.0,False,4,dificil,Mini Tanque,16,11,False,0,0.646,False,True,2,False
+misto_28,misto,D_20_10m,600.0,False,4,dificil,Mini Tanque,16,2,False,0,0.717,False,True,2,False
+misto_28,misto,D_20_12m,649.7,True,4,dificil,Mini Tanque,20,7,False,0,0.738,False,True,2,False
+misto_28,misto,D_30_8m,480.0,False,4,dificil,Mini Tanque,16,11,False,0,0.646,False,True,2,False
+misto_28,misto,D_30_10m,600.0,False,4,dificil,Mini Tanque,16,2,False,0,0.717,False,True,2,False
+misto_28,misto,D_30_12m,720.0,False,4,dificil,Mini Tanque,24,6,False,0,0.764,False,True,2,False
+misto_28,misto,D_40_8m,480.0,False,4,dificil,Mini Tanque,16,11,False,0,0.646,False,True,2,False
+misto_28,misto,D_40_10m,600.0,False,4,dificil,Mini Tanque,16,2,False,0,0.717,False,True,2,False
+misto_28,misto,D_40_12m,720.0,False,4,dificil,Mini Tanque,24,6,False,0,0.764,False,True,2,False
+misto_29,misto,A_8m,480.0,True,4,ultra,Interceptador,14,3,True,4,0.055,False,False,2,False
+misto_29,misto,A_10m,600.0,True,3,dificil,Mini Tanque,20,1,True,6,0.009,False,False,1,False
+misto_29,misto,A_12m,720.0,True,3,dificil,Mini Tanque,25,3,True,8,0.008,False,False,2,False
+misto_29,misto,A_15m,900.0,True,3,dificil,Mini Tanque,32,9,False,8,0.207,False,False,2,False
+misto_29,misto,B_20,582.28,True,4,ultra,Interceptador,20,2,True,5,0.0,False,False,1,False
+misto_29,misto,B_30,854.95,True,3,dificil,Mini Tanque,30,8,False,8,0.165,False,False,2,False
+misto_29,misto,B_40,900.0,False,3,dificil,Mini Tanque,32,9,False,8,0.207,False,False,2,False
+misto_29,misto,B_50,900.0,False,3,dificil,Mini Tanque,32,9,False,8,0.207,False,False,2,False
+misto_29,misto,C_backend,480.0,True,4,ultra,Interceptador,14,3,True,4,0.055,False,False,2,False
+misto_29,misto,D_20_8m,480.0,False,4,ultra,Interceptador,14,3,True,4,0.055,False,False,2,False
+misto_29,misto,D_20_10m,582.28,True,4,ultra,Interceptador,20,2,True,5,0.0,False,False,1,False
+misto_29,misto,D_20_12m,582.28,True,4,ultra,Interceptador,20,2,True,5,0.0,False,False,1,False
+misto_29,misto,D_30_8m,480.0,False,4,ultra,Interceptador,14,3,True,4,0.055,False,False,2,False
+misto_29,misto,D_30_10m,600.0,False,3,dificil,Mini Tanque,20,1,True,6,0.009,False,False,1,False
+misto_29,misto,D_30_12m,720.0,False,3,dificil,Mini Tanque,25,3,True,8,0.008,False,False,2,False
+misto_29,misto,D_40_8m,480.0,False,4,ultra,Interceptador,14,3,True,4,0.055,False,False,2,False
+misto_29,misto,D_40_10m,600.0,False,3,dificil,Mini Tanque,20,1,True,6,0.009,False,False,1,False
+misto_29,misto,D_40_12m,720.0,False,3,dificil,Mini Tanque,25,3,True,8,0.008,False,False,2,False
+misto_30,misto,A_8m,480.0,True,2,dificil,Mini Tanque,17,7,False,2,0.776,False,True,1,False
+misto_30,misto,A_10m,600.0,True,2,dificil,Mini Tanque,23,9,False,2,0.821,False,True,1,False
+misto_30,misto,A_12m,720.0,True,2,dificil,Mini Tanque,22,6,False,2,0.851,False,True,1,False
+misto_30,misto,A_15m,900.0,True,2,dificil,Mini Tanque,30,9,False,2,0.881,False,True,1,False
+misto_30,misto,B_20,519.2,True,2,dificil,Mini Tanque,20,10,False,2,0.793,False,True,1,False
+misto_30,misto,B_30,876.83,True,2,dificil,Mini Tanque,30,9,False,2,0.878,False,True,1,False
+misto_30,misto,B_40,900.0,False,2,dificil,Mini Tanque,30,9,False,2,0.881,False,True,1,False
+misto_30,misto,B_50,900.0,False,2,dificil,Mini Tanque,30,9,False,2,0.881,False,True,1,False
+misto_30,misto,C_backend,480.0,True,2,dificil,Mini Tanque,17,7,False,2,0.776,False,True,1,False
+misto_30,misto,D_20_8m,480.0,False,2,dificil,Mini Tanque,17,7,False,2,0.776,False,True,1,False
+misto_30,misto,D_20_10m,519.2,True,2,dificil,Mini Tanque,20,10,False,2,0.793,False,True,1,False
+misto_30,misto,D_20_12m,519.2,True,2,dificil,Mini Tanque,20,10,False,2,0.793,False,True,1,False
+misto_30,misto,D_30_8m,480.0,False,2,dificil,Mini Tanque,17,7,False,2,0.776,False,True,1,False
+misto_30,misto,D_30_10m,600.0,False,2,dificil,Mini Tanque,23,9,False,2,0.821,False,True,1,False
+misto_30,misto,D_30_12m,720.0,False,2,dificil,Mini Tanque,22,6,False,2,0.851,False,True,1,False
+misto_30,misto,D_40_8m,480.0,False,2,dificil,Mini Tanque,17,7,False,2,0.776,False,True,1,False
+misto_30,misto,D_40_10m,600.0,False,2,dificil,Mini Tanque,23,9,False,2,0.821,False,True,1,False
+misto_30,misto,D_40_12m,720.0,False,2,dificil,Mini Tanque,22,6,False,2,0.851,False,True,1,False
+misto_31,misto,A_8m,480.0,True,2,ultra,Interceptador,16,6,False,0,0.891,False,True,1,False
+misto_31,misto,A_10m,600.0,True,2,ultra,Interceptador,18,4,False,0,0.913,False,True,1,False
+misto_31,misto,A_12m,720.0,True,2,ultra,Interceptador,23,5,False,0,0.928,False,True,1,False
+misto_31,misto,A_15m,900.0,True,2,ultra,Interceptador,25,7,False,0,0.942,False,True,1,False
+misto_31,misto,B_20,613.67,True,2,ultra,Interceptador,20,6,False,0,0.915,False,True,1,False
+misto_31,misto,B_30,900.0,False,2,ultra,Interceptador,25,7,False,0,0.942,False,True,1,False
+misto_31,misto,B_40,900.0,False,2,ultra,Interceptador,25,7,False,0,0.942,False,True,1,False
+misto_31,misto,B_50,900.0,False,2,ultra,Interceptador,25,7,False,0,0.942,False,True,1,False
+misto_31,misto,C_backend,480.0,True,2,ultra,Interceptador,16,6,False,0,0.891,False,True,1,False
+misto_31,misto,D_20_8m,480.0,False,2,ultra,Interceptador,16,6,False,0,0.891,False,True,1,False
+misto_31,misto,D_20_10m,600.0,False,2,ultra,Interceptador,18,4,False,0,0.913,False,True,1,False
+misto_31,misto,D_20_12m,613.67,True,2,ultra,Interceptador,20,6,False,0,0.915,False,True,1,False
+misto_31,misto,D_30_8m,480.0,False,2,ultra,Interceptador,16,6,False,0,0.891,False,True,1,False
+misto_31,misto,D_30_10m,600.0,False,2,ultra,Interceptador,18,4,False,0,0.913,False,True,1,False
+misto_31,misto,D_30_12m,720.0,False,2,ultra,Interceptador,23,5,False,0,0.928,False,True,1,False
+misto_31,misto,D_40_8m,480.0,False,2,ultra,Interceptador,16,6,False,0,0.891,False,True,1,False
+misto_31,misto,D_40_10m,600.0,False,2,ultra,Interceptador,18,4,False,0,0.913,False,True,1,False
+misto_31,misto,D_40_12m,720.0,False,2,ultra,Interceptador,23,5,False,0,0.928,False,True,1,False
+misto_32,misto,A_8m,480.0,True,4,medio,Mini Tanque,12,1,False,0,0.694,False,True,2,False
+misto_32,misto,A_10m,600.0,True,4,medio,Mini Tanque,14,2,True,0,0.126,False,True,1,False
+misto_32,misto,A_12m,720.0,True,4,medio,Mini Tanque,18,4,True,0,0.034,False,True,2,False
+misto_32,misto,A_15m,900.0,True,1,ultra,Razor,22,4,True,0,0.057,False,False,2,False
+misto_32,misto,B_20,848.52,True,1,ultra,Razor,20,2,True,0,0.0,False,False,2,False
+misto_32,misto,B_30,900.0,False,1,ultra,Razor,22,4,True,0,0.057,False,False,2,False
+misto_32,misto,B_40,900.0,False,1,ultra,Razor,22,4,True,0,0.057,False,False,2,False
+misto_32,misto,B_50,900.0,False,1,ultra,Razor,22,4,True,0,0.057,False,False,2,False
+misto_32,misto,C_backend,480.0,True,4,medio,Mini Tanque,12,1,False,0,0.694,False,True,2,False
+misto_32,misto,D_20_8m,480.0,False,4,medio,Mini Tanque,12,1,False,0,0.694,False,True,2,False
+misto_32,misto,D_20_10m,600.0,False,4,medio,Mini Tanque,14,2,True,0,0.126,False,True,1,False
+misto_32,misto,D_20_12m,720.0,False,4,medio,Mini Tanque,18,4,True,0,0.034,False,True,2,False
+misto_32,misto,D_30_8m,480.0,False,4,medio,Mini Tanque,12,1,False,0,0.694,False,True,2,False
+misto_32,misto,D_30_10m,600.0,False,4,medio,Mini Tanque,14,2,True,0,0.126,False,True,1,False
+misto_32,misto,D_30_12m,720.0,False,4,medio,Mini Tanque,18,4,True,0,0.034,False,True,2,False
+misto_32,misto,D_40_8m,480.0,False,4,medio,Mini Tanque,12,1,False,0,0.694,False,True,2,False
+misto_32,misto,D_40_10m,600.0,False,4,medio,Mini Tanque,14,2,True,0,0.126,False,True,1,False
+misto_32,misto,D_40_12m,720.0,False,4,medio,Mini Tanque,18,4,True,0,0.034,False,True,2,False
+misto_33,misto,A_8m,480.0,True,0,ultra,Razor,11,6,False,2,0.284,False,False,1,False
+misto_33,misto,A_10m,600.0,True,0,ultra,Razor,11,3,False,2,0.427,False,False,1,False
+misto_33,misto,A_12m,720.0,True,0,ultra,Razor,16,6,True,2,0.122,False,False,1,False
+misto_33,misto,A_15m,900.0,True,3,medio,Mini Tanque,19,3,True,2,0.058,False,True,1,False
+misto_33,misto,B_20,900.0,False,3,medio,Mini Tanque,19,3,True,2,0.058,False,True,1,False
+misto_33,misto,B_30,900.0,False,3,medio,Mini Tanque,19,3,True,2,0.058,False,True,1,False
+misto_33,misto,B_40,900.0,False,3,medio,Mini Tanque,19,3,True,2,0.058,False,True,1,False
+misto_33,misto,B_50,900.0,False,3,medio,Mini Tanque,19,3,True,2,0.058,False,True,1,False
+misto_33,misto,C_backend,480.0,True,0,ultra,Razor,11,6,False,2,0.284,False,False,1,False
+misto_33,misto,D_20_8m,480.0,False,0,ultra,Razor,11,6,False,2,0.284,False,False,1,False
+misto_33,misto,D_20_10m,600.0,False,0,ultra,Razor,11,3,False,2,0.427,False,False,1,False
+misto_33,misto,D_20_12m,720.0,False,0,ultra,Razor,16,6,True,2,0.122,False,False,1,False
+misto_33,misto,D_30_8m,480.0,False,0,ultra,Razor,11,6,False,2,0.284,False,False,1,False
+misto_33,misto,D_30_10m,600.0,False,0,ultra,Razor,11,3,False,2,0.427,False,False,1,False
+misto_33,misto,D_30_12m,720.0,False,0,ultra,Razor,16,6,True,2,0.122,False,False,1,False
+misto_33,misto,D_40_8m,480.0,False,0,ultra,Razor,11,6,False,2,0.284,False,False,1,False
+misto_33,misto,D_40_10m,600.0,False,0,ultra,Razor,11,3,False,2,0.427,False,False,1,False
+misto_33,misto,D_40_12m,720.0,False,0,ultra,Razor,16,6,True,2,0.122,False,False,1,False
+misto_34,misto,A_8m,480.0,True,3,dificil,Interceptador,10,4,False,0,0.585,False,True,1,False
+misto_34,misto,A_10m,600.0,True,3,dificil,Interceptador,14,5,False,0,0.668,False,True,1,False
+misto_34,misto,A_12m,720.0,True,3,dificil,Interceptador,18,4,False,0,0.723,False,True,1,False
+misto_34,misto,A_15m,900.0,True,3,dificil,Interceptador,25,13,False,0,0.779,False,True,1,False
+misto_34,misto,B_20,770.13,True,3,dificil,Interceptador,21,9,False,0,0.741,False,True,1,False
+misto_34,misto,B_30,900.0,False,3,dificil,Interceptador,25,13,False,0,0.779,False,True,1,False
+misto_34,misto,B_40,900.0,False,3,dificil,Interceptador,25,13,False,0,0.779,False,True,1,False
+misto_34,misto,B_50,900.0,False,3,dificil,Interceptador,25,13,False,0,0.779,False,True,1,False
+misto_34,misto,C_backend,480.0,True,3,dificil,Interceptador,10,4,False,0,0.585,False,True,1,False
+misto_34,misto,D_20_8m,480.0,False,3,dificil,Interceptador,10,4,False,0,0.585,False,True,1,False
+misto_34,misto,D_20_10m,600.0,False,3,dificil,Interceptador,14,5,False,0,0.668,False,True,1,False
+misto_34,misto,D_20_12m,720.0,False,3,dificil,Interceptador,18,4,False,0,0.723,False,True,1,False
+misto_34,misto,D_30_8m,480.0,False,3,dificil,Interceptador,10,4,False,0,0.585,False,True,1,False
+misto_34,misto,D_30_10m,600.0,False,3,dificil,Interceptador,14,5,False,0,0.668,False,True,1,False
+misto_34,misto,D_30_12m,720.0,False,3,dificil,Interceptador,18,4,False,0,0.723,False,True,1,False
+misto_34,misto,D_40_8m,480.0,False,3,dificil,Interceptador,10,4,False,0,0.585,False,True,1,False
+misto_34,misto,D_40_10m,600.0,False,3,dificil,Interceptador,14,5,False,0,0.668,False,True,1,False
+misto_34,misto,D_40_12m,720.0,False,3,dificil,Interceptador,18,4,False,0,0.723,False,True,1,False
+misto_35,misto,A_8m,480.0,True,3,ultra,Razor,9,3,False,1,0.416,False,True,1,False
+misto_35,misto,A_10m,600.0,True,3,ultra,Razor,11,2,False,1,0.533,False,True,1,False
+misto_35,misto,A_12m,720.0,True,1,medio,Mini Tanque,13,2,True,5,0.007,False,False,1,False
+misto_35,misto,A_15m,900.0,True,1,medio,Mini Tanque,13,1,False,5,0.206,False,False,1,False
+misto_35,misto,B_20,900.0,False,1,medio,Mini Tanque,13,1,False,5,0.206,False,False,1,False
+misto_35,misto,B_30,900.0,False,1,medio,Mini Tanque,13,1,False,5,0.206,False,False,1,False
+misto_35,misto,B_40,900.0,False,1,medio,Mini Tanque,13,1,False,5,0.206,False,False,1,False
+misto_35,misto,B_50,900.0,False,1,medio,Mini Tanque,13,1,False,5,0.206,False,False,1,False
+misto_35,misto,C_backend,480.0,True,3,ultra,Razor,9,3,False,1,0.416,False,True,1,False
+misto_35,misto,D_20_8m,480.0,False,3,ultra,Razor,9,3,False,1,0.416,False,True,1,False
+misto_35,misto,D_20_10m,600.0,False,3,ultra,Razor,11,2,False,1,0.533,False,True,1,False
+misto_35,misto,D_20_12m,720.0,False,1,medio,Mini Tanque,13,2,True,5,0.007,False,False,1,False
+misto_35,misto,D_30_8m,480.0,False,3,ultra,Razor,9,3,False,1,0.416,False,True,1,False
+misto_35,misto,D_30_10m,600.0,False,3,ultra,Razor,11,2,False,1,0.533,False,True,1,False
+misto_35,misto,D_30_12m,720.0,False,1,medio,Mini Tanque,13,2,True,5,0.007,False,False,1,False
+misto_35,misto,D_40_8m,480.0,False,3,ultra,Razor,9,3,False,1,0.416,False,True,1,False
+misto_35,misto,D_40_10m,600.0,False,3,ultra,Razor,11,2,False,1,0.533,False,True,1,False
+misto_35,misto,D_40_12m,720.0,False,1,medio,Mini Tanque,13,2,True,5,0.007,False,False,1,False
+misto_36,misto,A_8m,480.0,True,1,dificil,Razor,15,11,False,2,0.813,False,True,1,False
+misto_36,misto,A_10m,600.0,True,1,dificil,Razor,15,11,False,2,0.85,False,True,1,False
+misto_36,misto,A_12m,720.0,True,1,dificil,Razor,17,13,False,2,0.875,False,True,0,False
+misto_36,misto,A_15m,900.0,True,1,dificil,Razor,27,23,False,2,0.9,False,True,1,False
+misto_36,misto,B_20,825.72,True,1,dificil,Razor,21,16,False,2,0.891,False,True,0,False
+misto_36,misto,B_30,900.0,False,1,dificil,Razor,27,23,False,2,0.9,False,True,1,False
+misto_36,misto,B_40,900.0,False,1,dificil,Razor,27,23,False,2,0.9,False,True,1,False
+misto_36,misto,B_50,900.0,False,1,dificil,Razor,27,23,False,2,0.9,False,True,1,False
+misto_36,misto,C_backend,480.0,True,1,dificil,Razor,15,11,False,2,0.813,False,True,1,False
+misto_36,misto,D_20_8m,480.0,False,1,dificil,Razor,15,11,False,2,0.813,False,True,1,False
+misto_36,misto,D_20_10m,600.0,False,1,dificil,Razor,15,11,False,2,0.85,False,True,1,False
+misto_36,misto,D_20_12m,720.0,False,1,dificil,Razor,17,13,False,2,0.875,False,True,0,False
+misto_36,misto,D_30_8m,480.0,False,1,dificil,Razor,15,11,False,2,0.813,False,True,1,False
+misto_36,misto,D_30_10m,600.0,False,1,dificil,Razor,15,11,False,2,0.85,False,True,1,False
+misto_36,misto,D_30_12m,720.0,False,1,dificil,Razor,17,13,False,2,0.875,False,True,0,False
+misto_36,misto,D_40_8m,480.0,False,1,dificil,Razor,15,11,False,2,0.813,False,True,1,False
+misto_36,misto,D_40_10m,600.0,False,1,dificil,Razor,15,11,False,2,0.85,False,True,1,False
+misto_36,misto,D_40_12m,720.0,False,1,dificil,Razor,17,13,False,2,0.875,False,True,0,False
+misto_37,misto,A_8m,480.0,True,1,ultra,Buggy,8,0,True,4,0.0,False,False,1,False
+misto_37,misto,A_10m,600.0,True,1,ultra,Buggy,10,2,True,4,0.14,False,False,1,False
+misto_37,misto,A_12m,720.0,True,2,medio,Mini Tanque,13,2,True,5,0.051,False,True,1,False
+misto_37,misto,A_15m,900.0,True,0,dificil,Razor,15,2,True,5,0.006,False,False,1,False
+misto_37,misto,B_20,900.0,False,0,dificil,Razor,15,2,True,5,0.006,False,False,1,False
+misto_37,misto,B_30,900.0,False,0,dificil,Razor,15,2,True,5,0.006,False,False,1,False
+misto_37,misto,B_40,900.0,False,0,dificil,Razor,15,2,True,5,0.006,False,False,1,False
+misto_37,misto,B_50,900.0,False,0,dificil,Razor,15,2,True,5,0.006,False,False,1,False
+misto_37,misto,C_backend,480.0,True,1,ultra,Buggy,8,0,True,4,0.0,False,False,1,False
+misto_37,misto,D_20_8m,480.0,False,1,ultra,Buggy,8,0,True,4,0.0,False,False,1,False
+misto_37,misto,D_20_10m,600.0,False,1,ultra,Buggy,10,2,True,4,0.14,False,False,1,False
+misto_37,misto,D_20_12m,720.0,False,2,medio,Mini Tanque,13,2,True,5,0.051,False,True,1,False
+misto_37,misto,D_30_8m,480.0,False,1,ultra,Buggy,8,0,True,4,0.0,False,False,1,False
+misto_37,misto,D_30_10m,600.0,False,1,ultra,Buggy,10,2,True,4,0.14,False,False,1,False
+misto_37,misto,D_30_12m,720.0,False,2,medio,Mini Tanque,13,2,True,5,0.051,False,True,1,False
+misto_37,misto,D_40_8m,480.0,False,1,ultra,Buggy,8,0,True,4,0.0,False,False,1,False
+misto_37,misto,D_40_10m,600.0,False,1,ultra,Buggy,10,2,True,4,0.14,False,False,1,False
+misto_37,misto,D_40_12m,720.0,False,2,medio,Mini Tanque,13,2,True,5,0.051,False,True,1,False
+misto_38,misto,A_8m,480.0,True,1,dificil,Mini Tanque,17,4,True,0,0.172,False,False,1,False
+misto_38,misto,A_10m,600.0,True,1,dificil,Mini Tanque,18,6,False,0,0.338,False,False,1,False
+misto_38,misto,A_12m,720.0,True,1,dificil,Mini Tanque,30,17,False,0,0.448,False,False,1,False
+misto_38,misto,A_15m,900.0,True,1,dificil,Mini Tanque,38,24,False,0,0.559,False,False,1,False
+misto_38,misto,B_20,612.8,True,1,dificil,Mini Tanque,20,9,False,0,0.352,False,False,1,False
+misto_38,misto,B_30,690.5,True,1,dificil,Mini Tanque,30,18,False,0,0.425,False,False,1,False
+misto_38,misto,B_40,900.0,False,1,dificil,Mini Tanque,38,24,False,0,0.559,False,False,1,False
+misto_38,misto,B_50,900.0,False,1,dificil,Mini Tanque,38,24,False,0,0.559,False,False,1,False
+misto_38,misto,C_backend,480.0,True,1,dificil,Mini Tanque,17,4,True,0,0.172,False,False,1,False
+misto_38,misto,D_20_8m,480.0,False,1,dificil,Mini Tanque,17,4,True,0,0.172,False,False,1,False
+misto_38,misto,D_20_10m,600.0,False,1,dificil,Mini Tanque,18,6,False,0,0.338,False,False,1,False
+misto_38,misto,D_20_12m,612.8,True,1,dificil,Mini Tanque,20,9,False,0,0.352,False,False,1,False
+misto_38,misto,D_30_8m,480.0,False,1,dificil,Mini Tanque,17,4,True,0,0.172,False,False,1,False
+misto_38,misto,D_30_10m,600.0,False,1,dificil,Mini Tanque,18,6,False,0,0.338,False,False,1,False
+misto_38,misto,D_30_12m,690.5,True,1,dificil,Mini Tanque,30,18,False,0,0.425,False,False,1,False
+misto_38,misto,D_40_8m,480.0,False,1,dificil,Mini Tanque,17,4,True,0,0.172,False,False,1,False
+misto_38,misto,D_40_10m,600.0,False,1,dificil,Mini Tanque,18,6,False,0,0.338,False,False,1,False
+misto_38,misto,D_40_12m,720.0,False,1,dificil,Mini Tanque,30,17,False,0,0.448,False,False,1,False
+misto_39,misto,A_8m,480.0,True,0,ultra,Mini Tanque,12,8,False,0,0.959,False,True,1,False
+misto_39,misto,A_10m,600.0,True,0,ultra,Mini Tanque,20,12,False,0,0.967,False,True,1,False
+misto_39,misto,A_12m,720.0,True,0,ultra,Mini Tanque,26,19,False,0,0.972,False,True,1,False
+misto_39,misto,A_15m,900.0,True,0,ultra,Mini Tanque,29,18,False,0,0.978,False,True,1,False
+misto_39,misto,B_20,574.1,True,0,ultra,Mini Tanque,21,15,False,0,0.965,False,True,1,False
+misto_39,misto,B_30,900.0,False,0,ultra,Mini Tanque,29,18,False,0,0.978,False,True,1,False
+misto_39,misto,B_40,900.0,False,0,ultra,Mini Tanque,29,18,False,0,0.978,False,True,1,False
+misto_39,misto,B_50,900.0,False,0,ultra,Mini Tanque,29,18,False,0,0.978,False,True,1,False
+misto_39,misto,C_backend,480.0,True,0,ultra,Mini Tanque,12,8,False,0,0.959,False,True,1,False
+misto_39,misto,D_20_8m,480.0,False,0,ultra,Mini Tanque,12,8,False,0,0.959,False,True,1,False
+misto_39,misto,D_20_10m,574.1,True,0,ultra,Mini Tanque,21,15,False,0,0.965,False,True,1,False
+misto_39,misto,D_20_12m,574.1,True,0,ultra,Mini Tanque,21,15,False,0,0.965,False,True,1,False
+misto_39,misto,D_30_8m,480.0,False,0,ultra,Mini Tanque,12,8,False,0,0.959,False,True,1,False
+misto_39,misto,D_30_10m,600.0,False,0,ultra,Mini Tanque,20,12,False,0,0.967,False,True,1,False
+misto_39,misto,D_30_12m,720.0,False,0,ultra,Mini Tanque,26,19,False,0,0.972,False,True,1,False
+misto_39,misto,D_40_8m,480.0,False,0,ultra,Mini Tanque,12,8,False,0,0.959,False,True,1,False
+misto_39,misto,D_40_10m,600.0,False,0,ultra,Mini Tanque,20,12,False,0,0.967,False,True,1,False
+misto_39,misto,D_40_12m,720.0,False,0,ultra,Mini Tanque,26,19,False,0,0.972,False,True,1,False
+misto_40,misto,A_8m,480.0,True,1,medio,Razor,16,11,False,0,0.956,False,True,2,False
+misto_40,misto,A_10m,600.0,True,1,medio,Razor,20,5,False,0,0.965,False,True,2,False
+misto_40,misto,A_12m,720.0,True,1,medio,Razor,27,5,False,0,0.97,False,True,2,False
+misto_40,misto,A_15m,900.0,True,3,ultra,Mini Tanque,33,2,True,0,0.043,False,False,2,False
+misto_40,misto,B_20,590.8,True,1,medio,Razor,20,5,False,0,0.964,False,True,2,False
+misto_40,misto,B_30,760.87,True,3,ultra,Mini Tanque,30,3,True,0,0.0,False,False,2,False
+misto_40,misto,B_40,900.0,False,3,ultra,Mini Tanque,33,2,True,0,0.043,False,False,2,False
+misto_40,misto,B_50,900.0,False,3,ultra,Mini Tanque,33,2,True,0,0.043,False,False,2,False
+misto_40,misto,C_backend,480.0,True,1,medio,Razor,16,11,False,0,0.956,False,True,2,False
+misto_40,misto,D_20_8m,480.0,False,1,medio,Razor,16,11,False,0,0.956,False,True,2,False
+misto_40,misto,D_20_10m,590.8,True,1,medio,Razor,20,5,False,0,0.964,False,True,2,False
+misto_40,misto,D_20_12m,590.8,True,1,medio,Razor,20,5,False,0,0.964,False,True,2,False
+misto_40,misto,D_30_8m,480.0,False,1,medio,Razor,16,11,False,0,0.956,False,True,2,False
+misto_40,misto,D_30_10m,600.0,False,1,medio,Razor,20,5,False,0,0.965,False,True,2,False
+misto_40,misto,D_30_12m,720.0,False,1,medio,Razor,27,5,False,0,0.97,False,True,2,False
+misto_40,misto,D_40_8m,480.0,False,1,medio,Razor,16,11,False,0,0.956,False,True,2,False
+misto_40,misto,D_40_10m,600.0,False,1,medio,Razor,20,5,False,0,0.965,False,True,2,False
+misto_40,misto,D_40_12m,720.0,False,1,medio,Razor,27,5,False,0,0.97,False,True,2,False
+misto_41,misto,A_8m,480.0,True,2,ultra,Mini Tanque,20,9,False,0,0.649,False,True,3,False
+misto_41,misto,A_10m,600.0,True,2,ultra,Mini Tanque,21,4,False,0,0.719,False,True,3,False
+misto_41,misto,A_12m,720.0,True,2,ultra,Mini Tanque,23,6,False,0,0.766,False,True,3,False
+misto_41,misto,A_15m,900.0,True,2,ultra,Mini Tanque,34,15,False,0,0.813,False,True,3,False
+misto_41,misto,B_20,408.43,True,2,ultra,Mini Tanque,20,11,False,0,0.587,False,True,3,False
+misto_41,misto,B_30,854.13,True,2,ultra,Mini Tanque,31,13,False,0,0.803,False,True,3,False
+misto_41,misto,B_40,900.0,False,2,ultra,Mini Tanque,34,15,False,0,0.813,False,True,3,False
+misto_41,misto,B_50,900.0,False,2,ultra,Mini Tanque,34,15,False,0,0.813,False,True,3,False
+misto_41,misto,C_backend,480.0,True,2,ultra,Mini Tanque,20,9,False,0,0.649,False,True,3,False
+misto_41,misto,D_20_8m,408.43,True,2,ultra,Mini Tanque,20,11,False,0,0.587,False,True,3,False
+misto_41,misto,D_20_10m,408.43,True,2,ultra,Mini Tanque,20,11,False,0,0.587,False,True,3,False
+misto_41,misto,D_20_12m,408.43,True,2,ultra,Mini Tanque,20,11,False,0,0.587,False,True,3,False
+misto_41,misto,D_30_8m,480.0,False,2,ultra,Mini Tanque,20,9,False,0,0.649,False,True,3,False
+misto_41,misto,D_30_10m,600.0,False,2,ultra,Mini Tanque,21,4,False,0,0.719,False,True,3,False
+misto_41,misto,D_30_12m,720.0,False,2,ultra,Mini Tanque,23,6,False,0,0.766,False,True,3,False
+misto_41,misto,D_40_8m,480.0,False,2,ultra,Mini Tanque,20,9,False,0,0.649,False,True,3,False
+misto_41,misto,D_40_10m,600.0,False,2,ultra,Mini Tanque,21,4,False,0,0.719,False,True,3,False
+misto_41,misto,D_40_12m,720.0,False,2,ultra,Mini Tanque,23,6,False,0,0.766,False,True,3,False
+misto_42,misto,A_8m,480.0,True,1,ultra,Mini Tanque,17,7,False,2,0.628,False,True,2,False
+misto_42,misto,A_10m,600.0,True,1,ultra,Mini Tanque,17,4,False,2,0.702,False,True,1,False
+misto_42,misto,A_12m,720.0,True,4,medio,Razor,22,0,True,2,0.0,False,False,1,False
+misto_42,misto,A_15m,900.0,True,1,ultra,Mini Tanque,27,2,True,2,0.051,False,True,1,False
+misto_42,misto,B_20,690.45,True,1,ultra,Mini Tanque,20,2,True,2,0.0,False,True,1,False
+misto_42,misto,B_30,900.0,False,1,ultra,Mini Tanque,27,2,True,2,0.051,False,True,1,False
+misto_42,misto,B_40,900.0,False,1,ultra,Mini Tanque,27,2,True,2,0.051,False,True,1,False
+misto_42,misto,B_50,900.0,False,1,ultra,Mini Tanque,27,2,True,2,0.051,False,True,1,False
+misto_42,misto,C_backend,480.0,True,1,ultra,Mini Tanque,17,7,False,2,0.628,False,True,2,False
+misto_42,misto,D_20_8m,480.0,False,1,ultra,Mini Tanque,17,7,False,2,0.628,False,True,2,False
+misto_42,misto,D_20_10m,600.0,False,1,ultra,Mini Tanque,17,4,False,2,0.702,False,True,1,False
+misto_42,misto,D_20_12m,690.45,True,1,ultra,Mini Tanque,20,2,True,2,0.0,False,True,1,False
+misto_42,misto,D_30_8m,480.0,False,1,ultra,Mini Tanque,17,7,False,2,0.628,False,True,2,False
+misto_42,misto,D_30_10m,600.0,False,1,ultra,Mini Tanque,17,4,False,2,0.702,False,True,1,False
+misto_42,misto,D_30_12m,720.0,False,4,medio,Razor,22,0,True,2,0.0,False,False,1,False
+misto_42,misto,D_40_8m,480.0,False,1,ultra,Mini Tanque,17,7,False,2,0.628,False,True,2,False
+misto_42,misto,D_40_10m,600.0,False,1,ultra,Mini Tanque,17,4,False,2,0.702,False,True,1,False
+misto_42,misto,D_40_12m,720.0,False,4,medio,Razor,22,0,True,2,0.0,False,False,1,False
+misto_43,misto,A_8m,480.0,True,3,medio,Razor,16,4,True,2,0.134,False,False,1,False
+misto_43,misto,A_10m,600.0,True,0,ultra,Mini Tanque,16,3,True,2,0.067,False,True,1,False
+misto_43,misto,A_12m,720.0,True,0,ultra,Mini Tanque,18,3,True,2,0.051,False,True,1,False
+misto_43,misto,A_15m,900.0,True,0,ultra,Mini Tanque,19,1,False,2,0.241,False,True,1,False
+misto_43,misto,B_20,900.0,False,0,ultra,Mini Tanque,19,1,False,2,0.241,False,True,1,False
+misto_43,misto,B_30,900.0,False,0,ultra,Mini Tanque,19,1,False,2,0.241,False,True,1,False
+misto_43,misto,B_40,900.0,False,0,ultra,Mini Tanque,19,1,False,2,0.241,False,True,1,False
+misto_43,misto,B_50,900.0,False,0,ultra,Mini Tanque,19,1,False,2,0.241,False,True,1,False
+misto_43,misto,C_backend,480.0,True,3,medio,Razor,16,4,True,2,0.134,False,False,1,False
+misto_43,misto,D_20_8m,480.0,False,3,medio,Razor,16,4,True,2,0.134,False,False,1,False
+misto_43,misto,D_20_10m,600.0,False,0,ultra,Mini Tanque,16,3,True,2,0.067,False,True,1,False
+misto_43,misto,D_20_12m,720.0,False,0,ultra,Mini Tanque,18,3,True,2,0.051,False,True,1,False
+misto_43,misto,D_30_8m,480.0,False,3,medio,Razor,16,4,True,2,0.134,False,False,1,False
+misto_43,misto,D_30_10m,600.0,False,0,ultra,Mini Tanque,16,3,True,2,0.067,False,True,1,False
+misto_43,misto,D_30_12m,720.0,False,0,ultra,Mini Tanque,18,3,True,2,0.051,False,True,1,False
+misto_43,misto,D_40_8m,480.0,False,3,medio,Razor,16,4,True,2,0.134,False,False,1,False
+misto_43,misto,D_40_10m,600.0,False,0,ultra,Mini Tanque,16,3,True,2,0.067,False,True,1,False
+misto_43,misto,D_40_12m,720.0,False,0,ultra,Mini Tanque,18,3,True,2,0.051,False,True,1,False
+misto_44,misto,A_8m,480.0,True,3,dificil,Mini Tanque,16,3,True,1,0.032,False,False,2,False
+misto_44,misto,A_10m,600.0,True,3,dificil,Mini Tanque,24,11,False,1,0.225,False,False,2,False
+misto_44,misto,A_12m,720.0,True,3,dificil,Mini Tanque,23,8,False,1,0.355,False,False,2,False
+misto_44,misto,A_15m,900.0,True,3,dificil,Mini Tanque,24,9,False,1,0.484,False,False,2,False
+misto_44,misto,B_20,502.15,True,3,dificil,Mini Tanque,20,7,True,1,0.075,False,False,2,False
+misto_44,misto,B_30,900.0,False,3,dificil,Mini Tanque,24,9,False,1,0.484,False,False,2,False
+misto_44,misto,B_40,900.0,False,3,dificil,Mini Tanque,24,9,False,1,0.484,False,False,2,False
+misto_44,misto,B_50,900.0,False,3,dificil,Mini Tanque,24,9,False,1,0.484,False,False,2,False
+misto_44,misto,C_backend,480.0,True,3,dificil,Mini Tanque,16,3,True,1,0.032,False,False,2,False
+misto_44,misto,D_20_8m,480.0,False,3,dificil,Mini Tanque,16,3,True,1,0.032,False,False,2,False
+misto_44,misto,D_20_10m,502.15,True,3,dificil,Mini Tanque,20,7,True,1,0.075,False,False,2,False
+misto_44,misto,D_20_12m,502.15,True,3,dificil,Mini Tanque,20,7,True,1,0.075,False,False,2,False
+misto_44,misto,D_30_8m,480.0,False,3,dificil,Mini Tanque,16,3,True,1,0.032,False,False,2,False
+misto_44,misto,D_30_10m,600.0,False,3,dificil,Mini Tanque,24,11,False,1,0.225,False,False,2,False
+misto_44,misto,D_30_12m,720.0,False,3,dificil,Mini Tanque,23,8,False,1,0.355,False,False,2,False
+misto_44,misto,D_40_8m,480.0,False,3,dificil,Mini Tanque,16,3,True,1,0.032,False,False,2,False
+misto_44,misto,D_40_10m,600.0,False,3,dificil,Mini Tanque,24,11,False,1,0.225,False,False,2,False
+misto_44,misto,D_40_12m,720.0,False,3,dificil,Mini Tanque,23,8,False,1,0.355,False,False,2,False
+misto_45,misto,A_8m,480.0,True,2,dificil,Mini Tanque,15,8,False,1,0.904,False,True,1,False
+misto_45,misto,A_10m,600.0,True,2,dificil,Mini Tanque,14,7,False,1,0.923,False,True,1,False
+misto_45,misto,A_12m,720.0,True,2,dificil,Mini Tanque,16,8,False,1,0.936,False,True,1,False
+misto_45,misto,A_15m,900.0,True,2,dificil,Mini Tanque,20,9,False,1,0.949,False,True,1,False
+misto_45,misto,B_20,843.67,True,2,dificil,Mini Tanque,21,12,False,1,0.945,False,True,1,False
+misto_45,misto,B_30,900.0,False,2,dificil,Mini Tanque,20,9,False,1,0.949,False,True,1,False
+misto_45,misto,B_40,900.0,False,2,dificil,Mini Tanque,20,9,False,1,0.949,False,True,1,False
+misto_45,misto,B_50,900.0,False,2,dificil,Mini Tanque,20,9,False,1,0.949,False,True,1,False
+misto_45,misto,C_backend,480.0,True,2,dificil,Mini Tanque,15,8,False,1,0.904,False,True,1,False
+misto_45,misto,D_20_8m,480.0,False,2,dificil,Mini Tanque,15,8,False,1,0.904,False,True,1,False
+misto_45,misto,D_20_10m,600.0,False,2,dificil,Mini Tanque,14,7,False,1,0.923,False,True,1,False
+misto_45,misto,D_20_12m,720.0,False,2,dificil,Mini Tanque,16,8,False,1,0.936,False,True,1,False
+misto_45,misto,D_30_8m,480.0,False,2,dificil,Mini Tanque,15,8,False,1,0.904,False,True,1,False
+misto_45,misto,D_30_10m,600.0,False,2,dificil,Mini Tanque,14,7,False,1,0.923,False,True,1,False
+misto_45,misto,D_30_12m,720.0,False,2,dificil,Mini Tanque,16,8,False,1,0.936,False,True,1,False
+misto_45,misto,D_40_8m,480.0,False,2,dificil,Mini Tanque,15,8,False,1,0.904,False,True,1,False
+misto_45,misto,D_40_10m,600.0,False,2,dificil,Mini Tanque,14,7,False,1,0.923,False,True,1,False
+misto_45,misto,D_40_12m,720.0,False,2,dificil,Mini Tanque,16,8,False,1,0.936,False,True,1,False
+misto_46,misto,A_8m,480.0,True,1,dificil,Mini Tanque,11,1,True,3,0.025,False,True,2,False
+misto_46,misto,A_10m,600.0,True,2,ultra,Interceptador,12,2,True,4,0.171,False,True,2,False
+misto_46,misto,A_12m,720.0,True,1,dificil,Mini Tanque,15,2,True,7,0.029,False,True,2,False
+misto_46,misto,A_15m,900.0,True,1,dificil,Mini Tanque,17,2,False,7,0.224,False,True,2,False
+misto_46,misto,B_20,900.0,False,1,dificil,Mini Tanque,17,2,False,7,0.224,False,True,2,False
+misto_46,misto,B_30,900.0,False,1,dificil,Mini Tanque,17,2,False,7,0.224,False,True,2,False
+misto_46,misto,B_40,900.0,False,1,dificil,Mini Tanque,17,2,False,7,0.224,False,True,2,False
+misto_46,misto,B_50,900.0,False,1,dificil,Mini Tanque,17,2,False,7,0.224,False,True,2,False
+misto_46,misto,C_backend,480.0,True,1,dificil,Mini Tanque,11,1,True,3,0.025,False,True,2,False
+misto_46,misto,D_20_8m,480.0,False,1,dificil,Mini Tanque,11,1,True,3,0.025,False,True,2,False
+misto_46,misto,D_20_10m,600.0,False,2,ultra,Interceptador,12,2,True,4,0.171,False,True,2,False
+misto_46,misto,D_20_12m,720.0,False,1,dificil,Mini Tanque,15,2,True,7,0.029,False,True,2,False
+misto_46,misto,D_30_8m,480.0,False,1,dificil,Mini Tanque,11,1,True,3,0.025,False,True,2,False
+misto_46,misto,D_30_10m,600.0,False,2,ultra,Interceptador,12,2,True,4,0.171,False,True,2,False
+misto_46,misto,D_30_12m,720.0,False,1,dificil,Mini Tanque,15,2,True,7,0.029,False,True,2,False
+misto_46,misto,D_40_8m,480.0,False,1,dificil,Mini Tanque,11,1,True,3,0.025,False,True,2,False
+misto_46,misto,D_40_10m,600.0,False,2,ultra,Interceptador,12,2,True,4,0.171,False,True,2,False
+misto_46,misto,D_40_12m,720.0,False,1,dificil,Mini Tanque,15,2,True,7,0.029,False,True,2,False
+misto_47,misto,A_8m,480.0,True,0,dificil,Mini Tanque,36,23,False,1,0.85,False,True,2,False
+misto_47,misto,A_10m,600.0,True,0,dificil,Mini Tanque,42,27,False,1,0.88,False,True,2,False
+misto_47,misto,A_12m,720.0,True,0,dificil,Mini Tanque,43,27,False,1,0.9,False,True,2,False
+misto_47,misto,A_15m,900.0,True,0,dificil,Mini Tanque,52,36,False,1,0.92,False,True,1,False
+misto_47,misto,B_20,249.02,True,0,dificil,Mini Tanque,21,15,False,1,0.712,False,True,2,False
+misto_47,misto,B_30,437.8,True,0,dificil,Mini Tanque,30,18,False,1,0.836,False,True,2,False
+misto_47,misto,B_40,526.13,True,0,dificil,Mini Tanque,40,28,False,1,0.863,False,True,2,False
+misto_47,misto,B_50,848.5,True,0,dificil,Mini Tanque,51,35,False,1,0.915,False,True,1,False
+misto_47,misto,C_backend,480.0,True,0,dificil,Mini Tanque,36,23,False,1,0.85,False,True,2,False
+misto_47,misto,D_20_8m,249.02,True,0,dificil,Mini Tanque,21,15,False,1,0.712,False,True,2,False
+misto_47,misto,D_20_10m,249.02,True,0,dificil,Mini Tanque,21,15,False,1,0.712,False,True,2,False
+misto_47,misto,D_20_12m,249.02,True,0,dificil,Mini Tanque,21,15,False,1,0.712,False,True,2,False
+misto_47,misto,D_30_8m,437.8,True,0,dificil,Mini Tanque,30,18,False,1,0.836,False,True,2,False
+misto_47,misto,D_30_10m,437.8,True,0,dificil,Mini Tanque,30,18,False,1,0.836,False,True,2,False
+misto_47,misto,D_30_12m,437.8,True,0,dificil,Mini Tanque,30,18,False,1,0.836,False,True,2,False
+misto_47,misto,D_40_8m,480.0,False,0,dificil,Mini Tanque,36,23,False,1,0.85,False,True,2,False
+misto_47,misto,D_40_10m,526.13,True,0,dificil,Mini Tanque,40,28,False,1,0.863,False,True,2,False
+misto_47,misto,D_40_12m,526.13,True,0,dificil,Mini Tanque,40,28,False,1,0.863,False,True,2,False
+misto_48,misto,A_8m,480.0,True,4,dificil,Interceptador,14,0,True,7,0.0,False,True,2,False
+misto_48,misto,A_10m,600.0,True,0,ultra,Razor,20,3,True,7,0.197,False,False,2,False
+misto_48,misto,A_12m,720.0,True,0,ultra,Razor,28,10,False,7,0.331,False,False,2,False
+misto_48,misto,A_15m,900.0,True,0,ultra,Razor,28,7,False,7,0.465,False,False,2,False
+misto_48,misto,B_20,579.13,True,0,ultra,Razor,21,4,True,7,0.168,False,False,2,False
+misto_48,misto,B_30,900.0,False,0,ultra,Razor,28,7,False,7,0.465,False,False,2,False
+misto_48,misto,B_40,900.0,False,0,ultra,Razor,28,7,False,7,0.465,False,False,2,False
+misto_48,misto,B_50,900.0,False,0,ultra,Razor,28,7,False,7,0.465,False,False,2,False
+misto_48,misto,C_backend,480.0,True,4,dificil,Interceptador,14,0,True,7,0.0,False,True,2,False
+misto_48,misto,D_20_8m,480.0,False,4,dificil,Interceptador,14,0,True,7,0.0,False,True,2,False
+misto_48,misto,D_20_10m,579.13,True,0,ultra,Razor,21,4,True,7,0.168,False,False,2,False
+misto_48,misto,D_20_12m,579.13,True,0,ultra,Razor,21,4,True,7,0.168,False,False,2,False
+misto_48,misto,D_30_8m,480.0,False,4,dificil,Interceptador,14,0,True,7,0.0,False,True,2,False
+misto_48,misto,D_30_10m,600.0,False,0,ultra,Razor,20,3,True,7,0.197,False,False,2,False
+misto_48,misto,D_30_12m,720.0,False,0,ultra,Razor,28,10,False,7,0.331,False,False,2,False
+misto_48,misto,D_40_8m,480.0,False,4,dificil,Interceptador,14,0,True,7,0.0,False,True,2,False
+misto_48,misto,D_40_10m,600.0,False,0,ultra,Razor,20,3,True,7,0.197,False,False,2,False
+misto_48,misto,D_40_12m,720.0,False,0,ultra,Razor,28,10,False,7,0.331,False,False,2,False
+misto_49,misto,A_8m,480.0,True,3,dificil,Interceptador,11,2,True,6,0.112,False,False,1,False
+misto_49,misto,A_10m,600.0,True,2,medio,Mini Tanque,17,2,True,9,0.011,False,False,1,False
+misto_49,misto,A_12m,720.0,True,2,medio,Mini Tanque,17,1,True,9,0.102,False,False,1,False
+misto_49,misto,A_15m,900.0,True,3,dificil,Interceptador,20,1,False,12,0.155,False,False,1,False
+misto_49,misto,B_20,760.45,True,3,dificil,Interceptador,20,1,True,12,0.0,False,False,1,False
+misto_49,misto,B_30,900.0,False,3,dificil,Interceptador,20,1,False,12,0.155,False,False,1,False
+misto_49,misto,B_40,900.0,False,3,dificil,Interceptador,20,1,False,12,0.155,False,False,1,False
+misto_49,misto,B_50,900.0,False,3,dificil,Interceptador,20,1,False,12,0.155,False,False,1,False
+misto_49,misto,C_backend,480.0,True,3,dificil,Interceptador,11,2,True,6,0.112,False,False,1,False
+misto_49,misto,D_20_8m,480.0,False,3,dificil,Interceptador,11,2,True,6,0.112,False,False,1,False
+misto_49,misto,D_20_10m,600.0,False,2,medio,Mini Tanque,17,2,True,9,0.011,False,False,1,False
+misto_49,misto,D_20_12m,720.0,False,2,medio,Mini Tanque,17,1,True,9,0.102,False,False,1,False
+misto_49,misto,D_30_8m,480.0,False,3,dificil,Interceptador,11,2,True,6,0.112,False,False,1,False
+misto_49,misto,D_30_10m,600.0,False,2,medio,Mini Tanque,17,2,True,9,0.011,False,False,1,False
+misto_49,misto,D_30_12m,720.0,False,2,medio,Mini Tanque,17,1,True,9,0.102,False,False,1,False
+misto_49,misto,D_40_8m,480.0,False,3,dificil,Interceptador,11,2,True,6,0.112,False,False,1,False
+misto_49,misto,D_40_10m,600.0,False,2,medio,Mini Tanque,17,2,True,9,0.011,False,False,1,False
+misto_49,misto,D_40_12m,720.0,False,2,medio,Mini Tanque,17,1,True,9,0.102,False,False,1,False
+misto_50,misto,A_8m,480.0,True,2,dificil,Interceptador,12,9,False,2,0.603,False,False,1,False
+misto_50,misto,A_10m,600.0,True,2,dificil,Interceptador,15,11,False,2,0.682,False,False,0,False
+misto_50,misto,A_12m,720.0,True,2,dificil,Interceptador,17,10,False,2,0.735,False,False,1,False
+misto_50,misto,A_15m,900.0,True,2,dificil,Interceptador,18,9,False,2,0.788,False,False,0,False
+misto_50,misto,B_20,900.0,False,2,dificil,Interceptador,18,9,False,2,0.788,False,False,0,False
+misto_50,misto,B_30,900.0,False,2,dificil,Interceptador,18,9,False,2,0.788,False,False,0,False
+misto_50,misto,B_40,900.0,False,2,dificil,Interceptador,18,9,False,2,0.788,False,False,0,False
+misto_50,misto,B_50,900.0,False,2,dificil,Interceptador,18,9,False,2,0.788,False,False,0,False
+misto_50,misto,C_backend,480.0,True,2,dificil,Interceptador,12,9,False,2,0.603,False,False,1,False
+misto_50,misto,D_20_8m,480.0,False,2,dificil,Interceptador,12,9,False,2,0.603,False,False,1,False
+misto_50,misto,D_20_10m,600.0,False,2,dificil,Interceptador,15,11,False,2,0.682,False,False,0,False
+misto_50,misto,D_20_12m,720.0,False,2,dificil,Interceptador,17,10,False,2,0.735,False,False,1,False
+misto_50,misto,D_30_8m,480.0,False,2,dificil,Interceptador,12,9,False,2,0.603,False,False,1,False
+misto_50,misto,D_30_10m,600.0,False,2,dificil,Interceptador,15,11,False,2,0.682,False,False,0,False
+misto_50,misto,D_30_12m,720.0,False,2,dificil,Interceptador,17,10,False,2,0.735,False,False,1,False
+misto_50,misto,D_40_8m,480.0,False,2,dificil,Interceptador,12,9,False,2,0.603,False,False,1,False
+misto_50,misto,D_40_10m,600.0,False,2,dificil,Interceptador,15,11,False,2,0.682,False,False,0,False
+misto_50,misto,D_40_12m,720.0,False,2,dificil,Interceptador,17,10,False,2,0.735,False,False,1,False
+misto_51,misto,A_8m,480.0,True,0,medio,Mini Tanque,11,2,False,1,0.698,False,True,1,False
+misto_51,misto,A_10m,600.0,True,0,medio,Mini Tanque,15,5,True,1,0.055,False,True,1,False
+misto_51,misto,A_12m,720.0,True,0,medio,Mini Tanque,17,3,False,1,0.212,False,True,1,False
+misto_51,misto,A_15m,900.0,True,2,ultra,Razor,20,2,True,3,0.09,False,False,1,False
+misto_51,misto,B_20,814.9,True,0,medio,Mini Tanque,20,2,True,2,0.0,False,True,1,False
+misto_51,misto,B_30,900.0,False,2,ultra,Razor,20,2,True,3,0.09,False,False,1,False
+misto_51,misto,B_40,900.0,False,2,ultra,Razor,20,2,True,3,0.09,False,False,1,False
+misto_51,misto,B_50,900.0,False,2,ultra,Razor,20,2,True,3,0.09,False,False,1,False
+misto_51,misto,C_backend,480.0,True,0,medio,Mini Tanque,11,2,False,1,0.698,False,True,1,False
+misto_51,misto,D_20_8m,480.0,False,0,medio,Mini Tanque,11,2,False,1,0.698,False,True,1,False
+misto_51,misto,D_20_10m,600.0,False,0,medio,Mini Tanque,15,5,True,1,0.055,False,True,1,False
+misto_51,misto,D_20_12m,720.0,False,0,medio,Mini Tanque,17,3,False,1,0.212,False,True,1,False
+misto_51,misto,D_30_8m,480.0,False,0,medio,Mini Tanque,11,2,False,1,0.698,False,True,1,False
+misto_51,misto,D_30_10m,600.0,False,0,medio,Mini Tanque,15,5,True,1,0.055,False,True,1,False
+misto_51,misto,D_30_12m,720.0,False,0,medio,Mini Tanque,17,3,False,1,0.212,False,True,1,False
+misto_51,misto,D_40_8m,480.0,False,0,medio,Mini Tanque,11,2,False,1,0.698,False,True,1,False
+misto_51,misto,D_40_10m,600.0,False,0,medio,Mini Tanque,15,5,True,1,0.055,False,True,1,False
+misto_51,misto,D_40_12m,720.0,False,0,medio,Mini Tanque,17,3,False,1,0.212,False,True,1,False
+misto_52,misto,A_8m,480.0,True,0,dificil,Razor,12,5,True,5,0.038,False,True,1,False
+misto_52,misto,A_10m,600.0,True,0,dificil,Razor,16,7,False,5,0.231,False,True,1,False
+misto_52,misto,A_12m,720.0,True,0,dificil,Razor,23,13,False,5,0.359,False,True,1,False
+misto_52,misto,A_15m,900.0,True,0,dificil,Razor,32,22,False,5,0.487,False,True,1,False
+misto_52,misto,B_20,612.1,True,0,dificil,Razor,20,12,False,5,0.246,False,True,1,False
+misto_52,misto,B_30,835.3,True,0,dificil,Razor,30,19,False,5,0.447,False,True,1,False
+misto_52,misto,B_40,900.0,False,0,dificil,Razor,32,22,False,5,0.487,False,True,1,False
+misto_52,misto,B_50,900.0,False,0,dificil,Razor,32,22,False,5,0.487,False,True,1,False
+misto_52,misto,C_backend,480.0,True,0,dificil,Razor,12,5,True,5,0.038,False,True,1,False
+misto_52,misto,D_20_8m,480.0,False,0,dificil,Razor,12,5,True,5,0.038,False,True,1,False
+misto_52,misto,D_20_10m,600.0,False,0,dificil,Razor,16,7,False,5,0.231,False,True,1,False
+misto_52,misto,D_20_12m,612.1,True,0,dificil,Razor,20,12,False,5,0.246,False,True,1,False
+misto_52,misto,D_30_8m,480.0,False,0,dificil,Razor,12,5,True,5,0.038,False,True,1,False
+misto_52,misto,D_30_10m,600.0,False,0,dificil,Razor,16,7,False,5,0.231,False,True,1,False
+misto_52,misto,D_30_12m,720.0,False,0,dificil,Razor,23,13,False,5,0.359,False,True,1,False
+misto_52,misto,D_40_8m,480.0,False,0,dificil,Razor,12,5,True,5,0.038,False,True,1,False
+misto_52,misto,D_40_10m,600.0,False,0,dificil,Razor,16,7,False,5,0.231,False,True,1,False
+misto_52,misto,D_40_12m,720.0,False,0,dificil,Razor,23,13,False,5,0.359,False,True,1,False
+misto_53,misto,A_8m,480.0,True,0,ultra,Buggy,7,2,True,1,0.077,False,False,0,False
+misto_53,misto,A_10m,600.0,True,0,ultra,Buggy,10,3,False,1,0.262,False,False,0,False
+misto_53,misto,A_12m,720.0,True,4,dificil,Razor,11,2,True,2,0.02,False,False,0,False
+misto_53,misto,A_15m,900.0,True,4,dificil,Razor,13,2,True,3,0.006,False,False,0,False
+misto_53,misto,B_20,900.0,False,4,dificil,Razor,13,2,True,3,0.006,False,False,0,False
+misto_53,misto,B_30,900.0,False,4,dificil,Razor,13,2,True,3,0.006,False,False,0,False
+misto_53,misto,B_40,900.0,False,4,dificil,Razor,13,2,True,3,0.006,False,False,0,False
+misto_53,misto,B_50,900.0,False,4,dificil,Razor,13,2,True,3,0.006,False,False,0,False
+misto_53,misto,C_backend,480.0,True,0,ultra,Buggy,7,2,True,1,0.077,False,False,0,False
+misto_53,misto,D_20_8m,480.0,False,0,ultra,Buggy,7,2,True,1,0.077,False,False,0,False
+misto_53,misto,D_20_10m,600.0,False,0,ultra,Buggy,10,3,False,1,0.262,False,False,0,False
+misto_53,misto,D_20_12m,720.0,False,4,dificil,Razor,11,2,True,2,0.02,False,False,0,False
+misto_53,misto,D_30_8m,480.0,False,0,ultra,Buggy,7,2,True,1,0.077,False,False,0,False
+misto_53,misto,D_30_10m,600.0,False,0,ultra,Buggy,10,3,False,1,0.262,False,False,0,False
+misto_53,misto,D_30_12m,720.0,False,4,dificil,Razor,11,2,True,2,0.02,False,False,0,False
+misto_53,misto,D_40_8m,480.0,False,0,ultra,Buggy,7,2,True,1,0.077,False,False,0,False
+misto_53,misto,D_40_10m,600.0,False,0,ultra,Buggy,10,3,False,1,0.262,False,False,0,False
+misto_53,misto,D_40_12m,720.0,False,4,dificil,Razor,11,2,True,2,0.02,False,False,0,False
+misto_54,misto,A_8m,480.0,True,0,dificil,Mini Tanque,9,0,True,0,0.0,False,True,1,False
+misto_54,misto,A_10m,600.0,True,0,dificil,Mini Tanque,11,2,True,0,0.119,False,True,1,False
+misto_54,misto,A_12m,720.0,True,0,dificil,Mini Tanque,20,9,False,0,0.266,False,True,2,False
+misto_54,misto,A_15m,900.0,True,0,dificil,Mini Tanque,23,4,False,0,0.413,False,True,1,False
+misto_54,misto,B_20,705.07,True,0,dificil,Mini Tanque,20,9,False,0,0.251,False,True,2,False
+misto_54,misto,B_30,900.0,False,0,dificil,Mini Tanque,23,4,False,0,0.413,False,True,1,False
+misto_54,misto,B_40,900.0,False,0,dificil,Mini Tanque,23,4,False,0,0.413,False,True,1,False
+misto_54,misto,B_50,900.0,False,0,dificil,Mini Tanque,23,4,False,0,0.413,False,True,1,False
+misto_54,misto,C_backend,480.0,True,0,dificil,Mini Tanque,9,0,True,0,0.0,False,True,1,False
+misto_54,misto,D_20_8m,480.0,False,0,dificil,Mini Tanque,9,0,True,0,0.0,False,True,1,False
+misto_54,misto,D_20_10m,600.0,False,0,dificil,Mini Tanque,11,2,True,0,0.119,False,True,1,False
+misto_54,misto,D_20_12m,705.07,True,0,dificil,Mini Tanque,20,9,False,0,0.251,False,True,2,False
+misto_54,misto,D_30_8m,480.0,False,0,dificil,Mini Tanque,9,0,True,0,0.0,False,True,1,False
+misto_54,misto,D_30_10m,600.0,False,0,dificil,Mini Tanque,11,2,True,0,0.119,False,True,1,False
+misto_54,misto,D_30_12m,720.0,False,0,dificil,Mini Tanque,20,9,False,0,0.266,False,True,2,False
+misto_54,misto,D_40_8m,480.0,False,0,dificil,Mini Tanque,9,0,True,0,0.0,False,True,1,False
+misto_54,misto,D_40_10m,600.0,False,0,dificil,Mini Tanque,11,2,True,0,0.119,False,True,1,False
+misto_54,misto,D_40_12m,720.0,False,0,dificil,Mini Tanque,20,9,False,0,0.266,False,True,2,False
+misto_55,misto,A_8m,480.0,True,4,ultra,Mini Tanque,13,4,False,1,0.813,False,True,1,False
+misto_55,misto,A_10m,600.0,True,4,ultra,Mini Tanque,19,12,False,1,0.851,False,True,1,False
+misto_55,misto,A_12m,720.0,True,4,ultra,Mini Tanque,21,10,False,1,0.876,False,True,1,False
+misto_55,misto,A_15m,900.0,True,4,ultra,Mini Tanque,35,23,False,1,0.9,False,True,1,False
+misto_55,misto,B_20,649.0,True,4,ultra,Mini Tanque,20,13,False,1,0.862,False,True,1,False
+misto_55,misto,B_30,808.1,True,4,ultra,Mini Tanque,31,21,False,1,0.889,False,True,1,False
+misto_55,misto,B_40,900.0,False,4,ultra,Mini Tanque,35,23,False,1,0.9,False,True,1,False
+misto_55,misto,B_50,900.0,False,4,ultra,Mini Tanque,35,23,False,1,0.9,False,True,1,False
+misto_55,misto,C_backend,480.0,True,4,ultra,Mini Tanque,13,4,False,1,0.813,False,True,1,False
+misto_55,misto,D_20_8m,480.0,False,4,ultra,Mini Tanque,13,4,False,1,0.813,False,True,1,False
+misto_55,misto,D_20_10m,600.0,False,4,ultra,Mini Tanque,19,12,False,1,0.851,False,True,1,False
+misto_55,misto,D_20_12m,649.0,True,4,ultra,Mini Tanque,20,13,False,1,0.862,False,True,1,False
+misto_55,misto,D_30_8m,480.0,False,4,ultra,Mini Tanque,13,4,False,1,0.813,False,True,1,False
+misto_55,misto,D_30_10m,600.0,False,4,ultra,Mini Tanque,19,12,False,1,0.851,False,True,1,False
+misto_55,misto,D_30_12m,720.0,False,4,ultra,Mini Tanque,21,10,False,1,0.876,False,True,1,False
+misto_55,misto,D_40_8m,480.0,False,4,ultra,Mini Tanque,13,4,False,1,0.813,False,True,1,False
+misto_55,misto,D_40_10m,600.0,False,4,ultra,Mini Tanque,19,12,False,1,0.851,False,True,1,False
+misto_55,misto,D_40_12m,720.0,False,4,ultra,Mini Tanque,21,10,False,1,0.876,False,True,1,False
+misto_56,misto,A_8m,480.0,True,2,ultra,Mini Tanque,27,10,False,10,0.34,False,True,2,False
+misto_56,misto,A_10m,600.0,True,2,ultra,Mini Tanque,32,15,False,10,0.472,False,True,2,False
+misto_56,misto,A_12m,720.0,True,2,ultra,Mini Tanque,36,18,False,10,0.56,False,True,2,False
+misto_56,misto,A_15m,900.0,True,2,ultra,Mini Tanque,47,30,False,10,0.648,False,True,2,False
+misto_56,misto,B_20,376.17,True,2,ultra,Mini Tanque,21,8,True,10,0.158,False,True,2,False
+misto_56,misto,B_30,558.63,True,2,ultra,Mini Tanque,31,16,False,10,0.433,False,True,1,False
+misto_56,misto,B_40,794.13,True,2,ultra,Mini Tanque,40,25,False,10,0.601,False,True,2,False
+misto_56,misto,B_50,900.0,False,2,ultra,Mini Tanque,47,30,False,10,0.648,False,True,2,False
+misto_56,misto,C_backend,480.0,True,2,ultra,Mini Tanque,27,10,False,10,0.34,False,True,2,False
+misto_56,misto,D_20_8m,376.17,True,2,ultra,Mini Tanque,21,8,True,10,0.158,False,True,2,False
+misto_56,misto,D_20_10m,376.17,True,2,ultra,Mini Tanque,21,8,True,10,0.158,False,True,2,False
+misto_56,misto,D_20_12m,376.17,True,2,ultra,Mini Tanque,21,8,True,10,0.158,False,True,2,False
+misto_56,misto,D_30_8m,480.0,False,2,ultra,Mini Tanque,27,10,False,10,0.34,False,True,2,False
+misto_56,misto,D_30_10m,558.63,True,2,ultra,Mini Tanque,31,16,False,10,0.433,False,True,1,False
+misto_56,misto,D_30_12m,558.63,True,2,ultra,Mini Tanque,31,16,False,10,0.433,False,True,1,False
+misto_56,misto,D_40_8m,480.0,False,2,ultra,Mini Tanque,27,10,False,10,0.34,False,True,2,False
+misto_56,misto,D_40_10m,600.0,False,2,ultra,Mini Tanque,32,15,False,10,0.472,False,True,2,False
+misto_56,misto,D_40_12m,720.0,False,2,ultra,Mini Tanque,36,18,False,10,0.56,False,True,2,False
+misto_57,misto,A_8m,480.0,True,4,medio,Razor,20,10,False,1,0.86,False,True,2,False
+misto_57,misto,A_10m,600.0,True,4,medio,Razor,20,10,False,1,0.888,False,True,2,False
+misto_57,misto,A_12m,720.0,True,1,ultra,Mini Tanque,20,1,True,2,0.007,False,False,2,False
+misto_57,misto,A_15m,900.0,True,4,medio,Razor,22,0,True,2,0.0,False,True,2,False
+misto_57,misto,B_20,442.67,True,4,medio,Razor,20,10,False,1,0.848,False,True,2,False
+misto_57,misto,B_30,900.0,False,4,medio,Razor,22,0,True,2,0.0,False,True,2,False
+misto_57,misto,B_40,900.0,False,4,medio,Razor,22,0,True,2,0.0,False,True,2,False
+misto_57,misto,B_50,900.0,False,4,medio,Razor,22,0,True,2,0.0,False,True,2,False
+misto_57,misto,C_backend,480.0,True,4,medio,Razor,20,10,False,1,0.86,False,True,2,False
+misto_57,misto,D_20_8m,442.67,True,4,medio,Razor,20,10,False,1,0.848,False,True,2,False
+misto_57,misto,D_20_10m,442.67,True,4,medio,Razor,20,10,False,1,0.848,False,True,2,False
+misto_57,misto,D_20_12m,442.67,True,4,medio,Razor,20,10,False,1,0.848,False,True,2,False
+misto_57,misto,D_30_8m,480.0,False,4,medio,Razor,20,10,False,1,0.86,False,True,2,False
+misto_57,misto,D_30_10m,600.0,False,4,medio,Razor,20,10,False,1,0.888,False,True,2,False
+misto_57,misto,D_30_12m,720.0,False,1,ultra,Mini Tanque,20,1,True,2,0.007,False,False,2,False
+misto_57,misto,D_40_8m,480.0,False,4,medio,Razor,20,10,False,1,0.86,False,True,2,False
+misto_57,misto,D_40_10m,600.0,False,4,medio,Razor,20,10,False,1,0.888,False,True,2,False
+misto_57,misto,D_40_12m,720.0,False,1,ultra,Mini Tanque,20,1,True,2,0.007,False,False,2,False
+misto_58,misto,A_8m,480.0,True,0,ultra,Mini Tanque,11,7,False,0,0.478,False,True,0,False
+misto_58,misto,A_10m,600.0,True,0,ultra,Mini Tanque,17,13,False,0,0.582,False,True,1,False
+misto_58,misto,A_12m,720.0,True,0,ultra,Mini Tanque,30,25,False,0,0.652,False,True,1,False
+misto_58,misto,A_15m,900.0,True,0,ultra,Mini Tanque,36,29,False,0,0.721,False,True,1,False
+misto_58,misto,B_20,618.67,True,0,ultra,Mini Tanque,21,18,False,0,0.595,False,True,1,False
+misto_58,misto,B_30,708.15,True,0,ultra,Mini Tanque,30,25,False,0,0.646,False,True,1,False
+misto_58,misto,B_40,900.0,False,0,ultra,Mini Tanque,36,29,False,0,0.721,False,True,1,False
+misto_58,misto,B_50,900.0,False,0,ultra,Mini Tanque,36,29,False,0,0.721,False,True,1,False
+misto_58,misto,C_backend,480.0,True,0,ultra,Mini Tanque,11,7,False,0,0.478,False,True,0,False
+misto_58,misto,D_20_8m,480.0,False,0,ultra,Mini Tanque,11,7,False,0,0.478,False,True,0,False
+misto_58,misto,D_20_10m,600.0,False,0,ultra,Mini Tanque,17,13,False,0,0.582,False,True,1,False
+misto_58,misto,D_20_12m,618.67,True,0,ultra,Mini Tanque,21,18,False,0,0.595,False,True,1,False
+misto_58,misto,D_30_8m,480.0,False,0,ultra,Mini Tanque,11,7,False,0,0.478,False,True,0,False
+misto_58,misto,D_30_10m,600.0,False,0,ultra,Mini Tanque,17,13,False,0,0.582,False,True,1,False
+misto_58,misto,D_30_12m,708.15,True,0,ultra,Mini Tanque,30,25,False,0,0.646,False,True,1,False
+misto_58,misto,D_40_8m,480.0,False,0,ultra,Mini Tanque,11,7,False,0,0.478,False,True,0,False
+misto_58,misto,D_40_10m,600.0,False,0,ultra,Mini Tanque,17,13,False,0,0.582,False,True,1,False
+misto_58,misto,D_40_12m,720.0,False,0,ultra,Mini Tanque,30,25,False,0,0.652,False,True,1,False
+misto_59,misto,A_8m,480.0,True,4,ultra,Mini Tanque,23,9,False,0,0.921,False,True,1,False
+misto_59,misto,A_10m,600.0,True,4,ultra,Mini Tanque,24,8,False,0,0.937,False,True,1,False
+misto_59,misto,A_12m,720.0,True,4,ultra,Mini Tanque,26,2,False,0,0.948,False,True,2,False
+misto_59,misto,A_15m,900.0,True,4,ultra,Mini Tanque,37,13,False,0,0.958,False,True,2,False
+misto_59,misto,B_20,247.88,True,4,ultra,Mini Tanque,20,16,False,0,0.848,False,True,1,False
+misto_59,misto,B_30,742.98,True,4,ultra,Mini Tanque,30,6,False,0,0.949,False,True,2,False
+misto_59,misto,B_40,900.0,False,4,ultra,Mini Tanque,37,13,False,0,0.958,False,True,2,False
+misto_59,misto,B_50,900.0,False,4,ultra,Mini Tanque,37,13,False,0,0.958,False,True,2,False
+misto_59,misto,C_backend,480.0,True,4,ultra,Mini Tanque,23,9,False,0,0.921,False,True,1,False
+misto_59,misto,D_20_8m,247.88,True,4,ultra,Mini Tanque,20,16,False,0,0.848,False,True,1,False
+misto_59,misto,D_20_10m,247.88,True,4,ultra,Mini Tanque,20,16,False,0,0.848,False,True,1,False
+misto_59,misto,D_20_12m,247.88,True,4,ultra,Mini Tanque,20,16,False,0,0.848,False,True,1,False
+misto_59,misto,D_30_8m,480.0,False,4,ultra,Mini Tanque,23,9,False,0,0.921,False,True,1,False
+misto_59,misto,D_30_10m,600.0,False,4,ultra,Mini Tanque,24,8,False,0,0.937,False,True,1,False
+misto_59,misto,D_30_12m,720.0,False,4,ultra,Mini Tanque,26,2,False,0,0.948,False,True,2,False
+misto_59,misto,D_40_8m,480.0,False,4,ultra,Mini Tanque,23,9,False,0,0.921,False,True,1,False
+misto_59,misto,D_40_10m,600.0,False,4,ultra,Mini Tanque,24,8,False,0,0.937,False,True,1,False
+misto_59,misto,D_40_12m,720.0,False,4,ultra,Mini Tanque,26,2,False,0,0.948,False,True,2,False
+misto_60,misto,A_8m,480.0,True,2,dificil,Mini Tanque,11,4,False,3,0.493,False,True,0,False
+misto_60,misto,A_10m,600.0,True,2,dificil,Mini Tanque,13,6,False,3,0.594,False,True,1,False
+misto_60,misto,A_12m,720.0,True,2,dificil,Mini Tanque,17,10,False,3,0.662,False,True,1,False
+misto_60,misto,A_15m,900.0,True,2,dificil,Mini Tanque,17,8,False,3,0.73,False,True,1,False
+misto_60,misto,B_20,900.0,False,2,dificil,Mini Tanque,17,8,False,3,0.73,False,True,1,False
+misto_60,misto,B_30,900.0,False,2,dificil,Mini Tanque,17,8,False,3,0.73,False,True,1,False
+misto_60,misto,B_40,900.0,False,2,dificil,Mini Tanque,17,8,False,3,0.73,False,True,1,False
+misto_60,misto,B_50,900.0,False,2,dificil,Mini Tanque,17,8,False,3,0.73,False,True,1,False
+misto_60,misto,C_backend,480.0,True,2,dificil,Mini Tanque,11,4,False,3,0.493,False,True,0,False
+misto_60,misto,D_20_8m,480.0,False,2,dificil,Mini Tanque,11,4,False,3,0.493,False,True,0,False
+misto_60,misto,D_20_10m,600.0,False,2,dificil,Mini Tanque,13,6,False,3,0.594,False,True,1,False
+misto_60,misto,D_20_12m,720.0,False,2,dificil,Mini Tanque,17,10,False,3,0.662,False,True,1,False
+misto_60,misto,D_30_8m,480.0,False,2,dificil,Mini Tanque,11,4,False,3,0.493,False,True,0,False
+misto_60,misto,D_30_10m,600.0,False,2,dificil,Mini Tanque,13,6,False,3,0.594,False,True,1,False
+misto_60,misto,D_30_12m,720.0,False,2,dificil,Mini Tanque,17,10,False,3,0.662,False,True,1,False
+misto_60,misto,D_40_8m,480.0,False,2,dificil,Mini Tanque,11,4,False,3,0.493,False,True,0,False
+misto_60,misto,D_40_10m,600.0,False,2,dificil,Mini Tanque,13,6,False,3,0.594,False,True,1,False
+misto_60,misto,D_40_12m,720.0,False,2,dificil,Mini Tanque,17,10,False,3,0.662,False,True,1,False
+misto_61,misto,A_8m,480.0,True,2,ultra,Interceptador,9,1,False,0,0.962,False,True,0,False
+misto_61,misto,A_10m,600.0,True,1,dificil,Mini Tanque,10,2,True,1,0.025,False,False,0,False
+misto_61,misto,A_12m,720.0,True,2,ultra,Interceptador,15,5,True,2,0.103,False,True,2,False
+misto_61,misto,A_15m,900.0,True,2,ultra,Interceptador,14,0,True,2,0.0,False,True,1,False
+misto_61,misto,B_20,900.0,False,2,ultra,Interceptador,14,0,True,2,0.0,False,True,1,False
+misto_61,misto,B_30,900.0,False,2,ultra,Interceptador,14,0,True,2,0.0,False,True,1,False
+misto_61,misto,B_40,900.0,False,2,ultra,Interceptador,14,0,True,2,0.0,False,True,1,False
+misto_61,misto,B_50,900.0,False,2,ultra,Interceptador,14,0,True,2,0.0,False,True,1,False
+misto_61,misto,C_backend,480.0,True,2,ultra,Interceptador,9,1,False,0,0.962,False,True,0,False
+misto_61,misto,D_20_8m,480.0,False,2,ultra,Interceptador,9,1,False,0,0.962,False,True,0,False
+misto_61,misto,D_20_10m,600.0,False,1,dificil,Mini Tanque,10,2,True,1,0.025,False,False,0,False
+misto_61,misto,D_20_12m,720.0,False,2,ultra,Interceptador,15,5,True,2,0.103,False,True,2,False
+misto_61,misto,D_30_8m,480.0,False,2,ultra,Interceptador,9,1,False,0,0.962,False,True,0,False
+misto_61,misto,D_30_10m,600.0,False,1,dificil,Mini Tanque,10,2,True,1,0.025,False,False,0,False
+misto_61,misto,D_30_12m,720.0,False,2,ultra,Interceptador,15,5,True,2,0.103,False,True,2,False
+misto_61,misto,D_40_8m,480.0,False,2,ultra,Interceptador,9,1,False,0,0.962,False,True,0,False
+misto_61,misto,D_40_10m,600.0,False,1,dificil,Mini Tanque,10,2,True,1,0.025,False,False,0,False
+misto_61,misto,D_40_12m,720.0,False,2,ultra,Interceptador,15,5,True,2,0.103,False,True,2,False
+misto_62,misto,A_8m,480.0,True,0,dificil,Mini Tanque,16,9,False,1,0.614,False,False,1,False
+misto_62,misto,A_10m,600.0,True,0,dificil,Mini Tanque,20,13,False,1,0.691,False,False,1,False
+misto_62,misto,A_12m,720.0,True,0,dificil,Mini Tanque,29,19,False,1,0.743,False,False,1,False
+misto_62,misto,A_15m,900.0,True,0,dificil,Mini Tanque,36,23,False,1,0.794,False,False,1,False
+misto_62,misto,B_20,594.23,True,0,dificil,Mini Tanque,20,13,False,1,0.688,False,False,1,False
+misto_62,misto,B_30,794.03,True,0,dificil,Mini Tanque,30,19,False,1,0.767,False,False,1,False
+misto_62,misto,B_40,900.0,False,0,dificil,Mini Tanque,36,23,False,1,0.794,False,False,1,False
+misto_62,misto,B_50,900.0,False,0,dificil,Mini Tanque,36,23,False,1,0.794,False,False,1,False
+misto_62,misto,C_backend,480.0,True,0,dificil,Mini Tanque,16,9,False,1,0.614,False,False,1,False
+misto_62,misto,D_20_8m,480.0,False,0,dificil,Mini Tanque,16,9,False,1,0.614,False,False,1,False
+misto_62,misto,D_20_10m,594.23,True,0,dificil,Mini Tanque,20,13,False,1,0.688,False,False,1,False
+misto_62,misto,D_20_12m,594.23,True,0,dificil,Mini Tanque,20,13,False,1,0.688,False,False,1,False
+misto_62,misto,D_30_8m,480.0,False,0,dificil,Mini Tanque,16,9,False,1,0.614,False,False,1,False
+misto_62,misto,D_30_10m,600.0,False,0,dificil,Mini Tanque,20,13,False,1,0.691,False,False,1,False
+misto_62,misto,D_30_12m,720.0,False,0,dificil,Mini Tanque,29,19,False,1,0.743,False,False,1,False
+misto_62,misto,D_40_8m,480.0,False,0,dificil,Mini Tanque,16,9,False,1,0.614,False,False,1,False
+misto_62,misto,D_40_10m,600.0,False,0,dificil,Mini Tanque,20,13,False,1,0.691,False,False,1,False
+misto_62,misto,D_40_12m,720.0,False,0,dificil,Mini Tanque,29,19,False,1,0.743,False,False,1,False
+misto_63,misto,A_8m,480.0,True,0,ultra,Interceptador,15,0,True,0,0.0,False,True,1,False
+misto_63,misto,A_10m,600.0,True,0,ultra,Interceptador,21,5,True,1,0.159,False,True,1,False
+misto_63,misto,A_12m,720.0,True,4,dificil,Mini Tanque,26,3,True,2,0.017,False,False,1,False
+misto_63,misto,A_15m,900.0,True,4,dificil,Mini Tanque,40,15,False,2,0.214,False,False,1,False
+misto_63,misto,B_20,567.2,True,0,ultra,Interceptador,21,5,True,1,0.11,False,True,1,False
+misto_63,misto,B_30,739.9,True,4,dificil,Mini Tanque,30,5,True,2,0.044,False,False,1,False
+misto_63,misto,B_40,802.72,True,4,dificil,Mini Tanque,40,15,True,2,0.118,False,False,1,False
+misto_63,misto,B_50,900.0,False,4,dificil,Mini Tanque,40,15,False,2,0.214,False,False,1,False
+misto_63,misto,C_backend,480.0,True,0,ultra,Interceptador,15,0,True,0,0.0,False,True,1,False
+misto_63,misto,D_20_8m,480.0,False,0,ultra,Interceptador,15,0,True,0,0.0,False,True,1,False
+misto_63,misto,D_20_10m,567.2,True,0,ultra,Interceptador,21,5,True,1,0.11,False,True,1,False
+misto_63,misto,D_20_12m,567.2,True,0,ultra,Interceptador,21,5,True,1,0.11,False,True,1,False
+misto_63,misto,D_30_8m,480.0,False,0,ultra,Interceptador,15,0,True,0,0.0,False,True,1,False
+misto_63,misto,D_30_10m,600.0,False,0,ultra,Interceptador,21,5,True,1,0.159,False,True,1,False
+misto_63,misto,D_30_12m,720.0,False,4,dificil,Mini Tanque,26,3,True,2,0.017,False,False,1,False
+misto_63,misto,D_40_8m,480.0,False,0,ultra,Interceptador,15,0,True,0,0.0,False,True,1,False
+misto_63,misto,D_40_10m,600.0,False,0,ultra,Interceptador,21,5,True,1,0.159,False,True,1,False
+misto_63,misto,D_40_12m,720.0,False,4,dificil,Mini Tanque,26,3,True,2,0.017,False,False,1,False
+misto_64,misto,A_8m,480.0,True,2,medio,Mini Tanque,19,4,False,1,0.449,False,False,2,False
+misto_64,misto,A_10m,600.0,True,2,medio,Mini Tanque,23,7,False,1,0.559,False,False,2,False
+misto_64,misto,A_12m,720.0,True,2,medio,Mini Tanque,27,10,False,1,0.632,False,False,2,False
+misto_64,misto,A_15m,900.0,True,2,medio,Mini Tanque,27,2,False,1,0.706,False,False,2,False
+misto_64,misto,B_20,511.82,True,2,medio,Mini Tanque,20,4,False,1,0.483,False,False,2,False
+misto_64,misto,B_30,900.0,False,2,medio,Mini Tanque,27,2,False,1,0.706,False,False,2,False
+misto_64,misto,B_40,900.0,False,2,medio,Mini Tanque,27,2,False,1,0.706,False,False,2,False
+misto_64,misto,B_50,900.0,False,2,medio,Mini Tanque,27,2,False,1,0.706,False,False,2,False
+misto_64,misto,C_backend,480.0,True,2,medio,Mini Tanque,19,4,False,1,0.449,False,False,2,False
+misto_64,misto,D_20_8m,480.0,False,2,medio,Mini Tanque,19,4,False,1,0.449,False,False,2,False
+misto_64,misto,D_20_10m,511.82,True,2,medio,Mini Tanque,20,4,False,1,0.483,False,False,2,False
+misto_64,misto,D_20_12m,511.82,True,2,medio,Mini Tanque,20,4,False,1,0.483,False,False,2,False
+misto_64,misto,D_30_8m,480.0,False,2,medio,Mini Tanque,19,4,False,1,0.449,False,False,2,False
+misto_64,misto,D_30_10m,600.0,False,2,medio,Mini Tanque,23,7,False,1,0.559,False,False,2,False
+misto_64,misto,D_30_12m,720.0,False,2,medio,Mini Tanque,27,10,False,1,0.632,False,False,2,False
+misto_64,misto,D_40_8m,480.0,False,2,medio,Mini Tanque,19,4,False,1,0.449,False,False,2,False
+misto_64,misto,D_40_10m,600.0,False,2,medio,Mini Tanque,23,7,False,1,0.559,False,False,2,False
+misto_64,misto,D_40_12m,720.0,False,2,medio,Mini Tanque,27,10,False,1,0.632,False,False,2,False
+misto_65,misto,A_8m,480.0,True,3,ultra,Razor,14,1,False,1,0.435,False,False,1,False
+misto_65,misto,A_10m,600.0,True,3,ultra,Razor,14,1,False,1,0.548,False,False,1,True
+misto_65,misto,A_12m,720.0,True,3,ultra,Razor,14,1,False,1,0.623,False,False,1,False
+misto_65,misto,A_15m,900.0,True,3,ultra,Razor,17,2,True,1,0.085,False,False,1,False
+misto_65,misto,B_20,900.0,False,3,ultra,Razor,17,2,True,1,0.085,False,False,1,False
+misto_65,misto,B_30,900.0,False,3,ultra,Razor,17,2,True,1,0.085,False,False,1,False
+misto_65,misto,B_40,900.0,False,3,ultra,Razor,17,2,True,1,0.085,False,False,1,False
+misto_65,misto,B_50,900.0,False,3,ultra,Razor,17,2,True,1,0.085,False,False,1,False
+misto_65,misto,C_backend,480.0,True,3,ultra,Razor,14,1,False,1,0.435,False,False,1,False
+misto_65,misto,D_20_8m,480.0,False,3,ultra,Razor,14,1,False,1,0.435,False,False,1,False
+misto_65,misto,D_20_10m,600.0,False,3,ultra,Razor,14,1,False,1,0.548,False,False,1,True
+misto_65,misto,D_20_12m,720.0,False,3,ultra,Razor,14,1,False,1,0.623,False,False,1,False
+misto_65,misto,D_30_8m,480.0,False,3,ultra,Razor,14,1,False,1,0.435,False,False,1,False
+misto_65,misto,D_30_10m,600.0,False,3,ultra,Razor,14,1,False,1,0.548,False,False,1,True
+misto_65,misto,D_30_12m,720.0,False,3,ultra,Razor,14,1,False,1,0.623,False,False,1,False
+misto_65,misto,D_40_8m,480.0,False,3,ultra,Razor,14,1,False,1,0.435,False,False,1,False
+misto_65,misto,D_40_10m,600.0,False,3,ultra,Razor,14,1,False,1,0.548,False,False,1,True
+misto_65,misto,D_40_12m,720.0,False,3,ultra,Razor,14,1,False,1,0.623,False,False,1,False
+misto_66,misto,A_8m,480.0,True,1,dificil,Interceptador,12,1,True,4,0.082,False,True,1,False
+misto_66,misto,A_10m,600.0,True,1,dificil,Interceptador,15,2,True,6,0.037,False,True,1,False
+misto_66,misto,A_12m,720.0,True,1,dificil,Interceptador,18,4,False,6,0.197,False,True,1,False
+misto_66,misto,A_15m,900.0,True,1,dificil,Interceptador,22,6,False,6,0.358,False,True,1,False
+misto_66,misto,B_20,796.88,True,1,dificil,Interceptador,20,6,False,6,0.275,False,True,1,False
+misto_66,misto,B_30,900.0,False,1,dificil,Interceptador,22,6,False,6,0.358,False,True,1,False
+misto_66,misto,B_40,900.0,False,1,dificil,Interceptador,22,6,False,6,0.358,False,True,1,False
+misto_66,misto,B_50,900.0,False,1,dificil,Interceptador,22,6,False,6,0.358,False,True,1,False
+misto_66,misto,C_backend,480.0,True,1,dificil,Interceptador,12,1,True,4,0.082,False,True,1,False
+misto_66,misto,D_20_8m,480.0,False,1,dificil,Interceptador,12,1,True,4,0.082,False,True,1,False
+misto_66,misto,D_20_10m,600.0,False,1,dificil,Interceptador,15,2,True,6,0.037,False,True,1,False
+misto_66,misto,D_20_12m,720.0,False,1,dificil,Interceptador,18,4,False,6,0.197,False,True,1,False
+misto_66,misto,D_30_8m,480.0,False,1,dificil,Interceptador,12,1,True,4,0.082,False,True,1,False
+misto_66,misto,D_30_10m,600.0,False,1,dificil,Interceptador,15,2,True,6,0.037,False,True,1,False
+misto_66,misto,D_30_12m,720.0,False,1,dificil,Interceptador,18,4,False,6,0.197,False,True,1,False
+misto_66,misto,D_40_8m,480.0,False,1,dificil,Interceptador,12,1,True,4,0.082,False,True,1,False
+misto_66,misto,D_40_10m,600.0,False,1,dificil,Interceptador,15,2,True,6,0.037,False,True,1,False
+misto_66,misto,D_40_12m,720.0,False,1,dificil,Interceptador,18,4,False,6,0.197,False,True,1,False
+misto_67,misto,A_8m,480.0,True,1,ultra,Razor,14,8,False,0,0.859,False,True,1,False
+misto_67,misto,A_10m,600.0,True,1,ultra,Razor,15,6,False,0,0.887,False,True,1,False
+misto_67,misto,A_12m,720.0,True,4,medio,Mini Tanque,16,0,True,1,0.0,False,False,1,False
+misto_67,misto,A_15m,900.0,True,4,medio,Mini Tanque,18,2,True,1,0.071,False,False,1,False
+misto_67,misto,B_20,900.0,False,4,medio,Mini Tanque,18,2,True,1,0.071,False,False,1,False
+misto_67,misto,B_30,900.0,False,4,medio,Mini Tanque,18,2,True,1,0.071,False,False,1,False
+misto_67,misto,B_40,900.0,False,4,medio,Mini Tanque,18,2,True,1,0.071,False,False,1,False
+misto_67,misto,B_50,900.0,False,4,medio,Mini Tanque,18,2,True,1,0.071,False,False,1,False
+misto_67,misto,C_backend,480.0,True,1,ultra,Razor,14,8,False,0,0.859,False,True,1,False
+misto_67,misto,D_20_8m,480.0,False,1,ultra,Razor,14,8,False,0,0.859,False,True,1,False
+misto_67,misto,D_20_10m,600.0,False,1,ultra,Razor,15,6,False,0,0.887,False,True,1,False
+misto_67,misto,D_20_12m,720.0,False,4,medio,Mini Tanque,16,0,True,1,0.0,False,False,1,False
+misto_67,misto,D_30_8m,480.0,False,1,ultra,Razor,14,8,False,0,0.859,False,True,1,False
+misto_67,misto,D_30_10m,600.0,False,1,ultra,Razor,15,6,False,0,0.887,False,True,1,False
+misto_67,misto,D_30_12m,720.0,False,4,medio,Mini Tanque,16,0,True,1,0.0,False,False,1,False
+misto_67,misto,D_40_8m,480.0,False,1,ultra,Razor,14,8,False,0,0.859,False,True,1,False
+misto_67,misto,D_40_10m,600.0,False,1,ultra,Razor,15,6,False,0,0.887,False,True,1,False
+misto_67,misto,D_40_12m,720.0,False,4,medio,Mini Tanque,16,0,True,1,0.0,False,False,1,False
+misto_68,misto,A_8m,480.0,True,4,dificil,Razor,9,7,False,0,0.878,False,True,0,False
+misto_68,misto,A_10m,600.0,True,4,dificil,Razor,9,7,False,0,0.902,False,True,0,False
+misto_68,misto,A_12m,720.0,True,4,dificil,Razor,14,9,False,0,0.918,False,True,1,False
+misto_68,misto,A_15m,900.0,True,4,dificil,Razor,23,17,False,0,0.935,False,True,1,False
+misto_68,misto,B_20,834.62,True,4,dificil,Razor,21,18,False,0,0.93,False,True,1,False
+misto_68,misto,B_30,900.0,False,4,dificil,Razor,23,17,False,0,0.935,False,True,1,False
+misto_68,misto,B_40,900.0,False,4,dificil,Razor,23,17,False,0,0.935,False,True,1,False
+misto_68,misto,B_50,900.0,False,4,dificil,Razor,23,17,False,0,0.935,False,True,1,False
+misto_68,misto,C_backend,480.0,True,4,dificil,Razor,9,7,False,0,0.878,False,True,0,False
+misto_68,misto,D_20_8m,480.0,False,4,dificil,Razor,9,7,False,0,0.878,False,True,0,False
+misto_68,misto,D_20_10m,600.0,False,4,dificil,Razor,9,7,False,0,0.902,False,True,0,False
+misto_68,misto,D_20_12m,720.0,False,4,dificil,Razor,14,9,False,0,0.918,False,True,1,False
+misto_68,misto,D_30_8m,480.0,False,4,dificil,Razor,9,7,False,0,0.878,False,True,0,False
+misto_68,misto,D_30_10m,600.0,False,4,dificil,Razor,9,7,False,0,0.902,False,True,0,False
+misto_68,misto,D_30_12m,720.0,False,4,dificil,Razor,14,9,False,0,0.918,False,True,1,False
+misto_68,misto,D_40_8m,480.0,False,4,dificil,Razor,9,7,False,0,0.878,False,True,0,False
+misto_68,misto,D_40_10m,600.0,False,4,dificil,Razor,9,7,False,0,0.902,False,True,0,False
+misto_68,misto,D_40_12m,720.0,False,4,dificil,Razor,14,9,False,0,0.918,False,True,1,False
+misto_69,misto,A_8m,480.0,True,0,medio,Mini Tanque,13,6,False,2,0.394,False,False,1,False
+misto_69,misto,A_10m,600.0,True,0,medio,Mini Tanque,15,6,False,2,0.515,False,False,2,False
+misto_69,misto,A_12m,720.0,True,0,medio,Mini Tanque,18,8,False,2,0.596,False,False,2,False
+misto_69,misto,A_15m,900.0,True,0,medio,Mini Tanque,22,12,False,2,0.677,False,False,2,False
+misto_69,misto,B_20,744.62,True,0,medio,Mini Tanque,20,10,False,2,0.61,False,False,2,False
+misto_69,misto,B_30,900.0,False,0,medio,Mini Tanque,22,12,False,2,0.677,False,False,2,False
+misto_69,misto,B_40,900.0,False,0,medio,Mini Tanque,22,12,False,2,0.677,False,False,2,False
+misto_69,misto,B_50,900.0,False,0,medio,Mini Tanque,22,12,False,2,0.677,False,False,2,False
+misto_69,misto,C_backend,480.0,True,0,medio,Mini Tanque,13,6,False,2,0.394,False,False,1,False
+misto_69,misto,D_20_8m,480.0,False,0,medio,Mini Tanque,13,6,False,2,0.394,False,False,1,False
+misto_69,misto,D_20_10m,600.0,False,0,medio,Mini Tanque,15,6,False,2,0.515,False,False,2,False
+misto_69,misto,D_20_12m,720.0,False,0,medio,Mini Tanque,18,8,False,2,0.596,False,False,2,False
+misto_69,misto,D_30_8m,480.0,False,0,medio,Mini Tanque,13,6,False,2,0.394,False,False,1,False
+misto_69,misto,D_30_10m,600.0,False,0,medio,Mini Tanque,15,6,False,2,0.515,False,False,2,False
+misto_69,misto,D_30_12m,720.0,False,0,medio,Mini Tanque,18,8,False,2,0.596,False,False,2,False
+misto_69,misto,D_40_8m,480.0,False,0,medio,Mini Tanque,13,6,False,2,0.394,False,False,1,False
+misto_69,misto,D_40_10m,600.0,False,0,medio,Mini Tanque,15,6,False,2,0.515,False,False,2,False
+misto_69,misto,D_40_12m,720.0,False,0,medio,Mini Tanque,18,8,False,2,0.596,False,False,2,False
+misto_70,misto,A_8m,480.0,True,4,dificil,Mini Tanque,13,6,True,4,0.21,False,True,0,False
+misto_70,misto,A_10m,600.0,True,4,dificil,Mini Tanque,18,12,False,4,0.368,False,True,0,False
+misto_70,misto,A_12m,720.0,True,4,dificil,Mini Tanque,18,10,False,4,0.474,False,True,0,False
+misto_70,misto,A_15m,900.0,True,4,dificil,Mini Tanque,27,17,False,4,0.579,False,True,0,False
+misto_70,misto,B_20,759.82,True,4,dificil,Mini Tanque,20,12,False,4,0.501,False,True,0,False
+misto_70,misto,B_30,900.0,False,4,dificil,Mini Tanque,27,17,False,4,0.579,False,True,0,False
+misto_70,misto,B_40,900.0,False,4,dificil,Mini Tanque,27,17,False,4,0.579,False,True,0,False
+misto_70,misto,B_50,900.0,False,4,dificil,Mini Tanque,27,17,False,4,0.579,False,True,0,False
+misto_70,misto,C_backend,480.0,True,4,dificil,Mini Tanque,13,6,True,4,0.21,False,True,0,False
+misto_70,misto,D_20_8m,480.0,False,4,dificil,Mini Tanque,13,6,True,4,0.21,False,True,0,False
+misto_70,misto,D_20_10m,600.0,False,4,dificil,Mini Tanque,18,12,False,4,0.368,False,True,0,False
+misto_70,misto,D_20_12m,720.0,False,4,dificil,Mini Tanque,18,10,False,4,0.474,False,True,0,False
+misto_70,misto,D_30_8m,480.0,False,4,dificil,Mini Tanque,13,6,True,4,0.21,False,True,0,False
+misto_70,misto,D_30_10m,600.0,False,4,dificil,Mini Tanque,18,12,False,4,0.368,False,True,0,False
+misto_70,misto,D_30_12m,720.0,False,4,dificil,Mini Tanque,18,10,False,4,0.474,False,True,0,False
+misto_70,misto,D_40_8m,480.0,False,4,dificil,Mini Tanque,13,6,True,4,0.21,False,True,0,False
+misto_70,misto,D_40_10m,600.0,False,4,dificil,Mini Tanque,18,12,False,4,0.368,False,True,0,False
+misto_70,misto,D_40_12m,720.0,False,4,dificil,Mini Tanque,18,10,False,4,0.474,False,True,0,False
+misto_71,misto,A_8m,480.0,True,3,ultra,Mini Tanque,20,10,False,1,0.712,False,True,2,False
+misto_71,misto,A_10m,600.0,True,3,ultra,Mini Tanque,24,13,False,1,0.77,False,True,2,False
+misto_71,misto,A_12m,720.0,True,3,ultra,Mini Tanque,33,19,False,1,0.808,False,True,2,False
+misto_71,misto,A_15m,900.0,True,3,ultra,Mini Tanque,38,20,False,1,0.846,False,True,2,False
+misto_71,misto,B_20,478.22,True,3,ultra,Mini Tanque,20,10,False,1,0.711,False,True,2,False
+misto_71,misto,B_30,709.85,True,3,ultra,Mini Tanque,31,17,False,1,0.805,False,True,2,False
+misto_71,misto,B_40,900.0,False,3,ultra,Mini Tanque,38,20,False,1,0.846,False,True,2,False
+misto_71,misto,B_50,900.0,False,3,ultra,Mini Tanque,38,20,False,1,0.846,False,True,2,False
+misto_71,misto,C_backend,480.0,True,3,ultra,Mini Tanque,20,10,False,1,0.712,False,True,2,False
+misto_71,misto,D_20_8m,478.22,True,3,ultra,Mini Tanque,20,10,False,1,0.711,False,True,2,False
+misto_71,misto,D_20_10m,478.22,True,3,ultra,Mini Tanque,20,10,False,1,0.711,False,True,2,False
+misto_71,misto,D_20_12m,478.22,True,3,ultra,Mini Tanque,20,10,False,1,0.711,False,True,2,False
+misto_71,misto,D_30_8m,480.0,False,3,ultra,Mini Tanque,20,10,False,1,0.712,False,True,2,False
+misto_71,misto,D_30_10m,600.0,False,3,ultra,Mini Tanque,24,13,False,1,0.77,False,True,2,False
+misto_71,misto,D_30_12m,709.85,True,3,ultra,Mini Tanque,31,17,False,1,0.805,False,True,2,False
+misto_71,misto,D_40_8m,480.0,False,3,ultra,Mini Tanque,20,10,False,1,0.712,False,True,2,False
+misto_71,misto,D_40_10m,600.0,False,3,ultra,Mini Tanque,24,13,False,1,0.77,False,True,2,False
+misto_71,misto,D_40_12m,720.0,False,3,ultra,Mini Tanque,33,19,False,1,0.808,False,True,2,False
+misto_72,misto,A_8m,480.0,True,4,medio,Razor,28,13,False,1,0.367,False,False,2,False
+misto_72,misto,A_10m,600.0,True,4,medio,Razor,26,1,False,1,0.493,False,False,2,False
+misto_72,misto,A_12m,720.0,True,4,medio,Razor,29,2,True,1,0.045,False,False,2,False
+misto_72,misto,A_15m,900.0,True,4,medio,Razor,36,2,True,2,0.043,False,False,2,False
+misto_72,misto,B_20,325.57,True,4,medio,Razor,21,6,True,1,0.066,False,False,3,False
+misto_72,misto,B_30,720.48,True,4,medio,Razor,31,4,True,1,0.046,False,False,2,False
+misto_72,misto,B_40,900.0,False,4,medio,Razor,36,2,True,2,0.043,False,False,2,False
+misto_72,misto,B_50,900.0,False,4,medio,Razor,36,2,True,2,0.043,False,False,2,False
+misto_72,misto,C_backend,480.0,True,4,medio,Razor,28,13,False,1,0.367,False,False,2,False
+misto_72,misto,D_20_8m,325.57,True,4,medio,Razor,21,6,True,1,0.066,False,False,3,False
+misto_72,misto,D_20_10m,325.57,True,4,medio,Razor,21,6,True,1,0.066,False,False,3,False
+misto_72,misto,D_20_12m,325.57,True,4,medio,Razor,21,6,True,1,0.066,False,False,3,False
+misto_72,misto,D_30_8m,480.0,False,4,medio,Razor,28,13,False,1,0.367,False,False,2,False
+misto_72,misto,D_30_10m,600.0,False,4,medio,Razor,26,1,False,1,0.493,False,False,2,False
+misto_72,misto,D_30_12m,720.0,False,4,medio,Razor,29,2,True,1,0.045,False,False,2,False
+misto_72,misto,D_40_8m,480.0,False,4,medio,Razor,28,13,False,1,0.367,False,False,2,False
+misto_72,misto,D_40_10m,600.0,False,4,medio,Razor,26,1,False,1,0.493,False,False,2,False
+misto_72,misto,D_40_12m,720.0,False,4,medio,Razor,29,2,True,1,0.045,False,False,2,False
+misto_73,misto,A_8m,480.0,True,0,ultra,Mini Tanque,21,8,False,3,0.549,False,False,1,False
+misto_73,misto,A_10m,600.0,True,0,ultra,Mini Tanque,25,5,True,3,0.068,False,False,2,False
+misto_73,misto,A_12m,720.0,True,0,ultra,Mini Tanque,34,9,False,3,0.223,False,False,2,False
+misto_73,misto,A_15m,900.0,True,0,ultra,Mini Tanque,41,14,False,3,0.378,False,False,2,False
+misto_73,misto,B_20,461.38,True,0,ultra,Mini Tanque,21,7,False,3,0.531,False,False,1,False
+misto_73,misto,B_30,667.58,True,0,ultra,Mini Tanque,30,8,True,3,0.162,False,False,2,False
+misto_73,misto,B_40,884.38,True,0,ultra,Mini Tanque,41,16,False,3,0.367,False,False,2,False
+misto_73,misto,B_50,900.0,False,0,ultra,Mini Tanque,41,14,False,3,0.378,False,False,2,False
+misto_73,misto,C_backend,480.0,True,0,ultra,Mini Tanque,21,8,False,3,0.549,False,False,1,False
+misto_73,misto,D_20_8m,461.38,True,0,ultra,Mini Tanque,21,7,False,3,0.531,False,False,1,False
+misto_73,misto,D_20_10m,461.38,True,0,ultra,Mini Tanque,21,7,False,3,0.531,False,False,1,False
+misto_73,misto,D_20_12m,461.38,True,0,ultra,Mini Tanque,21,7,False,3,0.531,False,False,1,False
+misto_73,misto,D_30_8m,480.0,False,0,ultra,Mini Tanque,21,8,False,3,0.549,False,False,1,False
+misto_73,misto,D_30_10m,600.0,False,0,ultra,Mini Tanque,25,5,True,3,0.068,False,False,2,False
+misto_73,misto,D_30_12m,667.58,True,0,ultra,Mini Tanque,30,8,True,3,0.162,False,False,2,False
+misto_73,misto,D_40_8m,480.0,False,0,ultra,Mini Tanque,21,8,False,3,0.549,False,False,1,False
+misto_73,misto,D_40_10m,600.0,False,0,ultra,Mini Tanque,25,5,True,3,0.068,False,False,2,False
+misto_73,misto,D_40_12m,720.0,False,0,ultra,Mini Tanque,34,9,False,3,0.223,False,False,2,False
+misto_74,misto,A_8m,480.0,True,4,ultra,Mini Tanque,20,8,False,0,0.779,False,True,2,False
+misto_74,misto,A_10m,600.0,True,4,ultra,Mini Tanque,19,1,False,0,0.823,False,True,2,False
+misto_74,misto,A_12m,720.0,True,4,ultra,Mini Tanque,25,3,False,0,0.853,False,True,1,False
+misto_74,misto,A_15m,900.0,True,4,ultra,Mini Tanque,34,10,False,0,0.882,False,True,1,False
+misto_74,misto,B_20,350.55,True,4,ultra,Mini Tanque,20,9,False,0,0.697,False,True,2,False
+misto_74,misto,B_30,855.53,True,4,ultra,Mini Tanque,30,6,False,0,0.876,False,True,1,False
+misto_74,misto,B_40,900.0,False,4,ultra,Mini Tanque,34,10,False,0,0.882,False,True,1,False
+misto_74,misto,B_50,900.0,False,4,ultra,Mini Tanque,34,10,False,0,0.882,False,True,1,False
+misto_74,misto,C_backend,480.0,True,4,ultra,Mini Tanque,20,8,False,0,0.779,False,True,2,False
+misto_74,misto,D_20_8m,350.55,True,4,ultra,Mini Tanque,20,9,False,0,0.697,False,True,2,False
+misto_74,misto,D_20_10m,350.55,True,4,ultra,Mini Tanque,20,9,False,0,0.697,False,True,2,False
+misto_74,misto,D_20_12m,350.55,True,4,ultra,Mini Tanque,20,9,False,0,0.697,False,True,2,False
+misto_74,misto,D_30_8m,480.0,False,4,ultra,Mini Tanque,20,8,False,0,0.779,False,True,2,False
+misto_74,misto,D_30_10m,600.0,False,4,ultra,Mini Tanque,19,1,False,0,0.823,False,True,2,False
+misto_74,misto,D_30_12m,720.0,False,4,ultra,Mini Tanque,25,3,False,0,0.853,False,True,1,False
+misto_74,misto,D_40_8m,480.0,False,4,ultra,Mini Tanque,20,8,False,0,0.779,False,True,2,False
+misto_74,misto,D_40_10m,600.0,False,4,ultra,Mini Tanque,19,1,False,0,0.823,False,True,2,False
+misto_74,misto,D_40_12m,720.0,False,4,ultra,Mini Tanque,25,3,False,0,0.853,False,True,1,False
+misto_75,misto,A_8m,480.0,True,3,ultra,Mini Tanque,30,22,False,2,0.594,False,True,1,False
+misto_75,misto,A_10m,600.0,True,3,ultra,Mini Tanque,34,24,False,2,0.675,False,True,1,False
+misto_75,misto,A_12m,720.0,True,3,ultra,Mini Tanque,34,22,False,2,0.73,False,True,1,False
+misto_75,misto,A_15m,900.0,True,3,ultra,Mini Tanque,45,27,False,2,0.784,False,True,1,False
+misto_75,misto,B_20,312.65,True,3,ultra,Mini Tanque,20,14,True,2,0.377,False,True,2,False
+misto_75,misto,B_30,469.13,True,3,ultra,Mini Tanque,30,22,False,2,0.585,False,True,1,False
+misto_75,misto,B_40,825.75,True,3,ultra,Mini Tanque,40,23,False,2,0.764,False,True,1,False
+misto_75,misto,B_50,900.0,False,3,ultra,Mini Tanque,45,27,False,2,0.784,False,True,1,False
+misto_75,misto,C_backend,480.0,True,3,ultra,Mini Tanque,30,22,False,2,0.594,False,True,1,False
+misto_75,misto,D_20_8m,312.65,True,3,ultra,Mini Tanque,20,14,True,2,0.377,False,True,2,False
+misto_75,misto,D_20_10m,312.65,True,3,ultra,Mini Tanque,20,14,True,2,0.377,False,True,2,False
+misto_75,misto,D_20_12m,312.65,True,3,ultra,Mini Tanque,20,14,True,2,0.377,False,True,2,False
+misto_75,misto,D_30_8m,469.13,True,3,ultra,Mini Tanque,30,22,False,2,0.585,False,True,1,False
+misto_75,misto,D_30_10m,469.13,True,3,ultra,Mini Tanque,30,22,False,2,0.585,False,True,1,False
+misto_75,misto,D_30_12m,469.13,True,3,ultra,Mini Tanque,30,22,False,2,0.585,False,True,1,False
+misto_75,misto,D_40_8m,480.0,False,3,ultra,Mini Tanque,30,22,False,2,0.594,False,True,1,False
+misto_75,misto,D_40_10m,600.0,False,3,ultra,Mini Tanque,34,24,False,2,0.675,False,True,1,False
+misto_75,misto,D_40_12m,720.0,False,3,ultra,Mini Tanque,34,22,False,2,0.73,False,True,1,False
+misto_76,misto,A_8m,480.0,True,2,ultra,Interceptador,15,3,False,4,0.306,False,True,2,False
+misto_76,misto,A_10m,600.0,True,1,dificil,Mini Tanque,15,1,True,5,0.03,False,True,2,False
+misto_76,misto,A_12m,720.0,True,2,ultra,Interceptador,21,2,True,5,0.015,False,True,2,False
+misto_76,misto,A_15m,900.0,True,2,ultra,Interceptador,25,3,True,7,0.025,False,True,2,False
+misto_76,misto,B_20,708.88,True,2,ultra,Interceptador,21,2,True,5,0.0,False,True,2,False
+misto_76,misto,B_30,900.0,False,2,ultra,Interceptador,25,3,True,7,0.025,False,True,2,False
+misto_76,misto,B_40,900.0,False,2,ultra,Interceptador,25,3,True,7,0.025,False,True,2,False
+misto_76,misto,B_50,900.0,False,2,ultra,Interceptador,25,3,True,7,0.025,False,True,2,False
+misto_76,misto,C_backend,480.0,True,2,ultra,Interceptador,15,3,False,4,0.306,False,True,2,False
+misto_76,misto,D_20_8m,480.0,False,2,ultra,Interceptador,15,3,False,4,0.306,False,True,2,False
+misto_76,misto,D_20_10m,600.0,False,1,dificil,Mini Tanque,15,1,True,5,0.03,False,True,2,False
+misto_76,misto,D_20_12m,708.88,True,2,ultra,Interceptador,21,2,True,5,0.0,False,True,2,False
+misto_76,misto,D_30_8m,480.0,False,2,ultra,Interceptador,15,3,False,4,0.306,False,True,2,False
+misto_76,misto,D_30_10m,600.0,False,1,dificil,Mini Tanque,15,1,True,5,0.03,False,True,2,False
+misto_76,misto,D_30_12m,720.0,False,2,ultra,Interceptador,21,2,True,5,0.015,False,True,2,False
+misto_76,misto,D_40_8m,480.0,False,2,ultra,Interceptador,15,3,False,4,0.306,False,True,2,False
+misto_76,misto,D_40_10m,600.0,False,1,dificil,Mini Tanque,15,1,True,5,0.03,False,True,2,False
+misto_76,misto,D_40_12m,720.0,False,2,ultra,Interceptador,21,2,True,5,0.015,False,True,2,False
+misto_77,misto,A_8m,480.0,True,1,ultra,Interceptador,12,5,False,0,0.686,False,True,1,False
+misto_77,misto,A_10m,600.0,True,1,ultra,Interceptador,16,8,False,0,0.749,False,True,1,False
+misto_77,misto,A_12m,720.0,True,1,ultra,Interceptador,20,9,False,0,0.79,False,True,1,False
+misto_77,misto,A_15m,900.0,True,1,ultra,Interceptador,22,8,False,0,0.832,False,True,1,False
+misto_77,misto,B_20,691.13,True,1,ultra,Interceptador,20,9,False,0,0.782,False,True,1,False
+misto_77,misto,B_30,900.0,False,1,ultra,Interceptador,22,8,False,0,0.832,False,True,1,False
+misto_77,misto,B_40,900.0,False,1,ultra,Interceptador,22,8,False,0,0.832,False,True,1,False
+misto_77,misto,B_50,900.0,False,1,ultra,Interceptador,22,8,False,0,0.832,False,True,1,False
+misto_77,misto,C_backend,480.0,True,1,ultra,Interceptador,12,5,False,0,0.686,False,True,1,False
+misto_77,misto,D_20_8m,480.0,False,1,ultra,Interceptador,12,5,False,0,0.686,False,True,1,False
+misto_77,misto,D_20_10m,600.0,False,1,ultra,Interceptador,16,8,False,0,0.749,False,True,1,False
+misto_77,misto,D_20_12m,691.13,True,1,ultra,Interceptador,20,9,False,0,0.782,False,True,1,False
+misto_77,misto,D_30_8m,480.0,False,1,ultra,Interceptador,12,5,False,0,0.686,False,True,1,False
+misto_77,misto,D_30_10m,600.0,False,1,ultra,Interceptador,16,8,False,0,0.749,False,True,1,False
+misto_77,misto,D_30_12m,720.0,False,1,ultra,Interceptador,20,9,False,0,0.79,False,True,1,False
+misto_77,misto,D_40_8m,480.0,False,1,ultra,Interceptador,12,5,False,0,0.686,False,True,1,False
+misto_77,misto,D_40_10m,600.0,False,1,ultra,Interceptador,16,8,False,0,0.749,False,True,1,False
+misto_77,misto,D_40_12m,720.0,False,1,ultra,Interceptador,20,9,False,0,0.79,False,True,1,False
+misto_78,misto,A_8m,480.0,True,0,ultra,Interceptador,13,4,True,0,0.101,False,False,1,False
+misto_78,misto,A_10m,600.0,True,0,ultra,Interceptador,17,8,False,0,0.281,False,False,1,False
+misto_78,misto,A_12m,720.0,True,0,ultra,Interceptador,17,5,False,0,0.401,False,False,1,False
+misto_78,misto,A_15m,900.0,True,0,ultra,Interceptador,23,7,False,0,0.521,False,False,1,False
+misto_78,misto,B_20,830.52,True,0,ultra,Interceptador,21,7,False,0,0.48,False,False,1,False
+misto_78,misto,B_30,900.0,False,0,ultra,Interceptador,23,7,False,0,0.521,False,False,1,False
+misto_78,misto,B_40,900.0,False,0,ultra,Interceptador,23,7,False,0,0.521,False,False,1,False
+misto_78,misto,B_50,900.0,False,0,ultra,Interceptador,23,7,False,0,0.521,False,False,1,False
+misto_78,misto,C_backend,480.0,True,0,ultra,Interceptador,13,4,True,0,0.101,False,False,1,False
+misto_78,misto,D_20_8m,480.0,False,0,ultra,Interceptador,13,4,True,0,0.101,False,False,1,False
+misto_78,misto,D_20_10m,600.0,False,0,ultra,Interceptador,17,8,False,0,0.281,False,False,1,False
+misto_78,misto,D_20_12m,720.0,False,0,ultra,Interceptador,17,5,False,0,0.401,False,False,1,False
+misto_78,misto,D_30_8m,480.0,False,0,ultra,Interceptador,13,4,True,0,0.101,False,False,1,False
+misto_78,misto,D_30_10m,600.0,False,0,ultra,Interceptador,17,8,False,0,0.281,False,False,1,False
+misto_78,misto,D_30_12m,720.0,False,0,ultra,Interceptador,17,5,False,0,0.401,False,False,1,False
+misto_78,misto,D_40_8m,480.0,False,0,ultra,Interceptador,13,4,True,0,0.101,False,False,1,False
+misto_78,misto,D_40_10m,600.0,False,0,ultra,Interceptador,17,8,False,0,0.281,False,False,1,False
+misto_78,misto,D_40_12m,720.0,False,0,ultra,Interceptador,17,5,False,0,0.401,False,False,1,False
+misto_79,misto,A_8m,480.0,True,0,ultra,Razor,11,0,True,3,0.0,False,True,1,False
+misto_79,misto,A_10m,600.0,True,0,ultra,Razor,17,1,True,4,0.132,False,True,1,False
+misto_79,misto,A_12m,720.0,True,3,dificil,Mini Tanque,20,3,True,5,0.101,False,False,1,False
+misto_79,misto,A_15m,900.0,True,3,dificil,Mini Tanque,24,2,False,5,0.281,False,False,1,False
+misto_79,misto,B_20,658.72,True,3,dificil,Mini Tanque,21,4,True,5,0.018,False,False,1,False
+misto_79,misto,B_30,900.0,False,3,dificil,Mini Tanque,24,2,False,5,0.281,False,False,1,False
+misto_79,misto,B_40,900.0,False,3,dificil,Mini Tanque,24,2,False,5,0.281,False,False,1,False
+misto_79,misto,B_50,900.0,False,3,dificil,Mini Tanque,24,2,False,5,0.281,False,False,1,False
+misto_79,misto,C_backend,480.0,True,0,ultra,Razor,11,0,True,3,0.0,False,True,1,False
+misto_79,misto,D_20_8m,480.0,False,0,ultra,Razor,11,0,True,3,0.0,False,True,1,False
+misto_79,misto,D_20_10m,600.0,False,0,ultra,Razor,17,1,True,4,0.132,False,True,1,False
+misto_79,misto,D_20_12m,658.72,True,3,dificil,Mini Tanque,21,4,True,5,0.018,False,False,1,False
+misto_79,misto,D_30_8m,480.0,False,0,ultra,Razor,11,0,True,3,0.0,False,True,1,False
+misto_79,misto,D_30_10m,600.0,False,0,ultra,Razor,17,1,True,4,0.132,False,True,1,False
+misto_79,misto,D_30_12m,720.0,False,3,dificil,Mini Tanque,20,3,True,5,0.101,False,False,1,False
+misto_79,misto,D_40_8m,480.0,False,0,ultra,Razor,11,0,True,3,0.0,False,True,1,False
+misto_79,misto,D_40_10m,600.0,False,0,ultra,Razor,17,1,True,4,0.132,False,True,1,False
+misto_79,misto,D_40_12m,720.0,False,3,dificil,Mini Tanque,20,3,True,5,0.101,False,False,1,False
+ultra_00,ultra,A_8m,480.0,True,2,ultra,Interceptador,15,5,True,2,0.106,False,False,1,False
+ultra_00,ultra,A_10m,600.0,True,2,ultra,Interceptador,17,2,True,3,0.04,False,False,1,False
+ultra_00,ultra,A_12m,720.0,True,2,ultra,Interceptador,17,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,A_15m,900.0,True,2,ultra,Interceptador,19,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,B_20,746.42,True,2,ultra,Interceptador,20,3,True,3,0.023,False,False,1,False
+ultra_00,ultra,B_30,900.0,False,2,ultra,Interceptador,19,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,B_40,900.0,False,2,ultra,Interceptador,19,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,B_50,900.0,False,2,ultra,Interceptador,19,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,C_backend,480.0,True,2,ultra,Interceptador,15,5,True,2,0.106,False,False,1,False
+ultra_00,ultra,D_20_8m,480.0,False,2,ultra,Interceptador,15,5,True,2,0.106,False,False,1,False
+ultra_00,ultra,D_20_10m,600.0,False,2,ultra,Interceptador,17,2,True,3,0.04,False,False,1,False
+ultra_00,ultra,D_20_12m,720.0,False,2,ultra,Interceptador,17,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,D_30_8m,480.0,False,2,ultra,Interceptador,15,5,True,2,0.106,False,False,1,False
+ultra_00,ultra,D_30_10m,600.0,False,2,ultra,Interceptador,17,2,True,3,0.04,False,False,1,False
+ultra_00,ultra,D_30_12m,720.0,False,2,ultra,Interceptador,17,0,True,3,0.0,False,False,1,False
+ultra_00,ultra,D_40_8m,480.0,False,2,ultra,Interceptador,15,5,True,2,0.106,False,False,1,False
+ultra_00,ultra,D_40_10m,600.0,False,2,ultra,Interceptador,17,2,True,3,0.04,False,False,1,False
+ultra_00,ultra,D_40_12m,720.0,False,2,ultra,Interceptador,17,0,True,3,0.0,False,False,1,False
+ultra_01,ultra,A_8m,480.0,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,A_10m,600.0,True,0,ultra,Mini Tanque,25,16,False,0,0.945,False,True,2,False
+ultra_01,ultra,A_12m,720.0,True,0,ultra,Mini Tanque,28,17,False,0,0.954,False,True,2,False
+ultra_01,ultra,A_15m,900.0,True,0,ultra,Mini Tanque,34,21,False,0,0.964,False,True,2,False
+ultra_01,ultra,B_20,479.17,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,B_30,802.57,True,0,ultra,Mini Tanque,30,19,False,0,0.959,False,True,2,False
+ultra_01,ultra,B_40,900.0,False,0,ultra,Mini Tanque,34,21,False,0,0.964,False,True,2,False
+ultra_01,ultra,B_50,900.0,False,0,ultra,Mini Tanque,34,21,False,0,0.964,False,True,2,False
+ultra_01,ultra,C_backend,480.0,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_20_8m,479.17,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_20_10m,479.17,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_20_12m,479.17,True,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_30_8m,480.0,False,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_30_10m,600.0,False,0,ultra,Mini Tanque,25,16,False,0,0.945,False,True,2,False
+ultra_01,ultra,D_30_12m,720.0,False,0,ultra,Mini Tanque,28,17,False,0,0.954,False,True,2,False
+ultra_01,ultra,D_40_8m,480.0,False,0,ultra,Mini Tanque,21,15,False,0,0.932,False,True,1,False
+ultra_01,ultra,D_40_10m,600.0,False,0,ultra,Mini Tanque,25,16,False,0,0.945,False,True,2,False
+ultra_01,ultra,D_40_12m,720.0,False,0,ultra,Mini Tanque,28,17,False,0,0.954,False,True,2,False
+ultra_02,ultra,A_8m,480.0,True,3,ultra,Mini Tanque,14,4,True,5,0.109,False,False,0,False
+ultra_02,ultra,A_10m,600.0,True,3,ultra,Mini Tanque,16,4,False,5,0.287,False,False,0,False
+ultra_02,ultra,A_12m,720.0,True,3,ultra,Mini Tanque,15,2,False,5,0.406,False,False,0,False
+ultra_02,ultra,A_15m,900.0,True,4,ultra,Interceptador,17,3,True,7,0.021,False,True,0,False
+ultra_02,ultra,B_20,900.0,False,4,ultra,Interceptador,17,3,True,7,0.021,False,True,0,False
+ultra_02,ultra,B_30,900.0,False,4,ultra,Interceptador,17,3,True,7,0.021,False,True,0,False
+ultra_02,ultra,B_40,900.0,False,4,ultra,Interceptador,17,3,True,7,0.021,False,True,0,False
+ultra_02,ultra,B_50,900.0,False,4,ultra,Interceptador,17,3,True,7,0.021,False,True,0,False
+ultra_02,ultra,C_backend,480.0,True,3,ultra,Mini Tanque,14,4,True,5,0.109,False,False,0,False
+ultra_02,ultra,D_20_8m,480.0,False,3,ultra,Mini Tanque,14,4,True,5,0.109,False,False,0,False
+ultra_02,ultra,D_20_10m,600.0,False,3,ultra,Mini Tanque,16,4,False,5,0.287,False,False,0,False
+ultra_02,ultra,D_20_12m,720.0,False,3,ultra,Mini Tanque,15,2,False,5,0.406,False,False,0,False
+ultra_02,ultra,D_30_8m,480.0,False,3,ultra,Mini Tanque,14,4,True,5,0.109,False,False,0,False
+ultra_02,ultra,D_30_10m,600.0,False,3,ultra,Mini Tanque,16,4,False,5,0.287,False,False,0,False
+ultra_02,ultra,D_30_12m,720.0,False,3,ultra,Mini Tanque,15,2,False,5,0.406,False,False,0,False
+ultra_02,ultra,D_40_8m,480.0,False,3,ultra,Mini Tanque,14,4,True,5,0.109,False,False,0,False
+ultra_02,ultra,D_40_10m,600.0,False,3,ultra,Mini Tanque,16,4,False,5,0.287,False,False,0,False
+ultra_02,ultra,D_40_12m,720.0,False,3,ultra,Mini Tanque,15,2,False,5,0.406,False,False,0,False
+ultra_03,ultra,A_8m,480.0,True,2,ultra,Mini Tanque,20,15,False,1,0.888,False,True,0,False
+ultra_03,ultra,A_10m,600.0,True,2,ultra,Mini Tanque,24,16,False,1,0.91,False,True,0,False
+ultra_03,ultra,A_12m,720.0,True,2,ultra,Mini Tanque,30,19,False,1,0.925,False,True,0,False
+ultra_03,ultra,A_15m,900.0,True,2,ultra,Mini Tanque,35,19,False,1,0.94,False,True,0,False
+ultra_03,ultra,B_20,475.98,True,2,ultra,Mini Tanque,20,14,False,1,0.887,False,True,0,False
+ultra_03,ultra,B_30,676.83,True,2,ultra,Mini Tanque,30,19,False,1,0.92,False,True,0,False
+ultra_03,ultra,B_40,900.0,False,2,ultra,Mini Tanque,35,19,False,1,0.94,False,True,0,False
+ultra_03,ultra,B_50,900.0,False,2,ultra,Mini Tanque,35,19,False,1,0.94,False,True,0,False
+ultra_03,ultra,C_backend,480.0,True,2,ultra,Mini Tanque,20,15,False,1,0.888,False,True,0,False
+ultra_03,ultra,D_20_8m,475.98,True,2,ultra,Mini Tanque,20,14,False,1,0.887,False,True,0,False
+ultra_03,ultra,D_20_10m,475.98,True,2,ultra,Mini Tanque,20,14,False,1,0.887,False,True,0,False
+ultra_03,ultra,D_20_12m,475.98,True,2,ultra,Mini Tanque,20,14,False,1,0.887,False,True,0,False
+ultra_03,ultra,D_30_8m,480.0,False,2,ultra,Mini Tanque,20,15,False,1,0.888,False,True,0,False
+ultra_03,ultra,D_30_10m,600.0,False,2,ultra,Mini Tanque,24,16,False,1,0.91,False,True,0,False
+ultra_03,ultra,D_30_12m,676.83,True,2,ultra,Mini Tanque,30,19,False,1,0.92,False,True,0,False
+ultra_03,ultra,D_40_8m,480.0,False,2,ultra,Mini Tanque,20,15,False,1,0.888,False,True,0,False
+ultra_03,ultra,D_40_10m,600.0,False,2,ultra,Mini Tanque,24,16,False,1,0.91,False,True,0,False
+ultra_03,ultra,D_40_12m,720.0,False,2,ultra,Mini Tanque,30,19,False,1,0.925,False,True,0,False
+ultra_04,ultra,A_8m,480.0,True,1,ultra,Mini Tanque,8,1,False,5,0.283,False,False,0,False
+ultra_04,ultra,A_10m,600.0,True,1,ultra,Mini Tanque,10,1,True,7,0.001,False,False,0,False
+ultra_04,ultra,A_12m,720.0,True,1,ultra,Mini Tanque,11,2,True,7,0.103,False,False,0,False
+ultra_04,ultra,A_15m,900.0,True,1,ultra,Mini Tanque,22,9,False,9,0.179,False,False,0,False
+ultra_04,ultra,B_20,850.57,True,1,ultra,Mini Tanque,21,10,True,9,0.131,False,False,0,False
+ultra_04,ultra,B_30,900.0,False,1,ultra,Mini Tanque,22,9,False,9,0.179,False,False,0,False
+ultra_04,ultra,B_40,900.0,False,1,ultra,Mini Tanque,22,9,False,9,0.179,False,False,0,False
+ultra_04,ultra,B_50,900.0,False,1,ultra,Mini Tanque,22,9,False,9,0.179,False,False,0,False
+ultra_04,ultra,C_backend,480.0,True,1,ultra,Mini Tanque,8,1,False,5,0.283,False,False,0,False
+ultra_04,ultra,D_20_8m,480.0,False,1,ultra,Mini Tanque,8,1,False,5,0.283,False,False,0,False
+ultra_04,ultra,D_20_10m,600.0,False,1,ultra,Mini Tanque,10,1,True,7,0.001,False,False,0,False
+ultra_04,ultra,D_20_12m,720.0,False,1,ultra,Mini Tanque,11,2,True,7,0.103,False,False,0,False
+ultra_04,ultra,D_30_8m,480.0,False,1,ultra,Mini Tanque,8,1,False,5,0.283,False,False,0,False
+ultra_04,ultra,D_30_10m,600.0,False,1,ultra,Mini Tanque,10,1,True,7,0.001,False,False,0,False
+ultra_04,ultra,D_30_12m,720.0,False,1,ultra,Mini Tanque,11,2,True,7,0.103,False,False,0,False
+ultra_04,ultra,D_40_8m,480.0,False,1,ultra,Mini Tanque,8,1,False,5,0.283,False,False,0,False
+ultra_04,ultra,D_40_10m,600.0,False,1,ultra,Mini Tanque,10,1,True,7,0.001,False,False,0,False
+ultra_04,ultra,D_40_12m,720.0,False,1,ultra,Mini Tanque,11,2,True,7,0.103,False,False,0,False
+ultra_05,ultra,A_8m,480.0,True,0,ultra,Mini Tanque,16,8,False,0,0.784,False,True,1,False
+ultra_05,ultra,A_10m,600.0,True,0,ultra,Mini Tanque,18,7,False,0,0.827,False,True,1,False
+ultra_05,ultra,A_12m,720.0,True,0,ultra,Mini Tanque,27,12,False,0,0.856,False,True,1,False
+ultra_05,ultra,A_15m,900.0,True,0,ultra,Mini Tanque,34,16,False,0,0.885,False,True,0,False
+ultra_05,ultra,B_20,620.07,True,0,ultra,Mini Tanque,20,9,False,0,0.833,False,True,1,False
+ultra_05,ultra,B_30,775.7,True,0,ultra,Mini Tanque,30,12,False,0,0.866,False,True,1,False
+ultra_05,ultra,B_40,900.0,False,0,ultra,Mini Tanque,34,16,False,0,0.885,False,True,0,False
+ultra_05,ultra,B_50,900.0,False,0,ultra,Mini Tanque,34,16,False,0,0.885,False,True,0,False
+ultra_05,ultra,C_backend,480.0,True,0,ultra,Mini Tanque,16,8,False,0,0.784,False,True,1,False
+ultra_05,ultra,D_20_8m,480.0,False,0,ultra,Mini Tanque,16,8,False,0,0.784,False,True,1,False
+ultra_05,ultra,D_20_10m,600.0,False,0,ultra,Mini Tanque,18,7,False,0,0.827,False,True,1,False
+ultra_05,ultra,D_20_12m,620.07,True,0,ultra,Mini Tanque,20,9,False,0,0.833,False,True,1,False
+ultra_05,ultra,D_30_8m,480.0,False,0,ultra,Mini Tanque,16,8,False,0,0.784,False,True,1,False
+ultra_05,ultra,D_30_10m,600.0,False,0,ultra,Mini Tanque,18,7,False,0,0.827,False,True,1,False
+ultra_05,ultra,D_30_12m,720.0,False,0,ultra,Mini Tanque,27,12,False,0,0.856,False,True,1,False
+ultra_05,ultra,D_40_8m,480.0,False,0,ultra,Mini Tanque,16,8,False,0,0.784,False,True,1,False
+ultra_05,ultra,D_40_10m,600.0,False,0,ultra,Mini Tanque,18,7,False,0,0.827,False,True,1,False
+ultra_05,ultra,D_40_12m,720.0,False,0,ultra,Mini Tanque,27,12,False,0,0.856,False,True,1,False
+ultra_06,ultra,A_8m,480.0,True,3,ultra,Mini Tanque,10,1,True,5,0.038,False,True,0,False
+ultra_06,ultra,A_10m,600.0,True,3,ultra,Mini Tanque,14,5,False,5,0.23,False,True,0,False
+ultra_06,ultra,A_12m,720.0,True,3,ultra,Mini Tanque,17,8,False,5,0.358,False,True,0,False
+ultra_06,ultra,A_15m,900.0,True,3,ultra,Mini Tanque,21,6,False,5,0.487,False,True,0,False
+ultra_06,ultra,B_20,798.17,True,3,ultra,Mini Tanque,21,8,False,5,0.421,False,True,0,False
+ultra_06,ultra,B_30,900.0,False,3,ultra,Mini Tanque,21,6,False,5,0.487,False,True,0,False
+ultra_06,ultra,B_40,900.0,False,3,ultra,Mini Tanque,21,6,False,5,0.487,False,True,0,False
+ultra_06,ultra,B_50,900.0,False,3,ultra,Mini Tanque,21,6,False,5,0.487,False,True,0,False
+ultra_06,ultra,C_backend,480.0,True,3,ultra,Mini Tanque,10,1,True,5,0.038,False,True,0,False
+ultra_06,ultra,D_20_8m,480.0,False,3,ultra,Mini Tanque,10,1,True,5,0.038,False,True,0,False
+ultra_06,ultra,D_20_10m,600.0,False,3,ultra,Mini Tanque,14,5,False,5,0.23,False,True,0,False
+ultra_06,ultra,D_20_12m,720.0,False,3,ultra,Mini Tanque,17,8,False,5,0.358,False,True,0,False
+ultra_06,ultra,D_30_8m,480.0,False,3,ultra,Mini Tanque,10,1,True,5,0.038,False,True,0,False
+ultra_06,ultra,D_30_10m,600.0,False,3,ultra,Mini Tanque,14,5,False,5,0.23,False,True,0,False
+ultra_06,ultra,D_30_12m,720.0,False,3,ultra,Mini Tanque,17,8,False,5,0.358,False,True,0,False
+ultra_06,ultra,D_40_8m,480.0,False,3,ultra,Mini Tanque,10,1,True,5,0.038,False,True,0,False
+ultra_06,ultra,D_40_10m,600.0,False,3,ultra,Mini Tanque,14,5,False,5,0.23,False,True,0,False
+ultra_06,ultra,D_40_12m,720.0,False,3,ultra,Mini Tanque,17,8,False,5,0.358,False,True,0,False
+ultra_07,ultra,A_8m,480.0,True,3,ultra,Interceptador,9,2,True,2,0.024,False,False,1,False
+ultra_07,ultra,A_10m,600.0,True,2,ultra,Mini Tanque,11,5,True,3,0.147,False,True,1,False
+ultra_07,ultra,A_12m,720.0,True,2,ultra,Mini Tanque,16,6,False,3,0.289,False,True,0,False
+ultra_07,ultra,A_15m,900.0,True,2,ultra,Mini Tanque,27,8,True,3,0.038,False,True,0,False
+ultra_07,ultra,B_20,832.22,True,2,ultra,Mini Tanque,20,3,True,3,0.018,False,True,0,False
+ultra_07,ultra,B_30,900.0,False,2,ultra,Mini Tanque,27,8,True,3,0.038,False,True,0,False
+ultra_07,ultra,B_40,900.0,False,2,ultra,Mini Tanque,27,8,True,3,0.038,False,True,0,False
+ultra_07,ultra,B_50,900.0,False,2,ultra,Mini Tanque,27,8,True,3,0.038,False,True,0,False
+ultra_07,ultra,C_backend,480.0,True,3,ultra,Interceptador,9,2,True,2,0.024,False,False,1,False
+ultra_07,ultra,D_20_8m,480.0,False,3,ultra,Interceptador,9,2,True,2,0.024,False,False,1,False
+ultra_07,ultra,D_20_10m,600.0,False,2,ultra,Mini Tanque,11,5,True,3,0.147,False,True,1,False
+ultra_07,ultra,D_20_12m,720.0,False,2,ultra,Mini Tanque,16,6,False,3,0.289,False,True,0,False
+ultra_07,ultra,D_30_8m,480.0,False,3,ultra,Interceptador,9,2,True,2,0.024,False,False,1,False
+ultra_07,ultra,D_30_10m,600.0,False,2,ultra,Mini Tanque,11,5,True,3,0.147,False,True,1,False
+ultra_07,ultra,D_30_12m,720.0,False,2,ultra,Mini Tanque,16,6,False,3,0.289,False,True,0,False
+ultra_07,ultra,D_40_8m,480.0,False,3,ultra,Interceptador,9,2,True,2,0.024,False,False,1,False
+ultra_07,ultra,D_40_10m,600.0,False,2,ultra,Mini Tanque,11,5,True,3,0.147,False,True,1,False
+ultra_07,ultra,D_40_12m,720.0,False,2,ultra,Mini Tanque,16,6,False,3,0.289,False,True,0,False
+ultra_08,ultra,A_8m,480.0,True,2,ultra,Interceptador,18,3,False,3,0.433,False,False,2,False
+ultra_08,ultra,A_10m,600.0,True,2,ultra,Interceptador,20,4,False,3,0.547,False,False,1,False
+ultra_08,ultra,A_12m,720.0,True,2,ultra,Interceptador,23,3,False,3,0.622,False,False,2,False
+ultra_08,ultra,A_15m,900.0,True,1,ultra,Mini Tanque,25,1,True,4,0.009,False,True,1,False
+ultra_08,ultra,B_20,552.0,True,2,ultra,Interceptador,20,3,False,3,0.507,False,False,2,False
+ultra_08,ultra,B_30,900.0,False,1,ultra,Mini Tanque,25,1,True,4,0.009,False,True,1,False
+ultra_08,ultra,B_40,900.0,False,1,ultra,Mini Tanque,25,1,True,4,0.009,False,True,1,False
+ultra_08,ultra,B_50,900.0,False,1,ultra,Mini Tanque,25,1,True,4,0.009,False,True,1,False
+ultra_08,ultra,C_backend,480.0,True,2,ultra,Interceptador,18,3,False,3,0.433,False,False,2,False
+ultra_08,ultra,D_20_8m,480.0,False,2,ultra,Interceptador,18,3,False,3,0.433,False,False,2,False
+ultra_08,ultra,D_20_10m,552.0,True,2,ultra,Interceptador,20,3,False,3,0.507,False,False,2,False
+ultra_08,ultra,D_20_12m,552.0,True,2,ultra,Interceptador,20,3,False,3,0.507,False,False,2,False
+ultra_08,ultra,D_30_8m,480.0,False,2,ultra,Interceptador,18,3,False,3,0.433,False,False,2,False
+ultra_08,ultra,D_30_10m,600.0,False,2,ultra,Interceptador,20,4,False,3,0.547,False,False,1,False
+ultra_08,ultra,D_30_12m,720.0,False,2,ultra,Interceptador,23,3,False,3,0.622,False,False,2,False
+ultra_08,ultra,D_40_8m,480.0,False,2,ultra,Interceptador,18,3,False,3,0.433,False,False,2,False
+ultra_08,ultra,D_40_10m,600.0,False,2,ultra,Interceptador,20,4,False,3,0.547,False,False,1,False
+ultra_08,ultra,D_40_12m,720.0,False,2,ultra,Interceptador,23,3,False,3,0.622,False,False,2,False
+ultra_09,ultra,A_8m,480.0,True,0,ultra,Mini Tanque,16,6,False,6,0.407,False,False,1,False
+ultra_09,ultra,A_10m,600.0,True,0,ultra,Mini Tanque,17,4,False,6,0.525,False,False,1,False
+ultra_09,ultra,A_12m,720.0,True,0,ultra,Mini Tanque,21,8,False,6,0.604,False,False,1,False
+ultra_09,ultra,A_15m,900.0,True,0,ultra,Mini Tanque,27,12,False,6,0.684,False,False,1,False
+ultra_09,ultra,B_20,673.28,True,0,ultra,Mini Tanque,20,7,False,6,0.577,False,False,1,False
+ultra_09,ultra,B_30,900.0,False,0,ultra,Mini Tanque,27,12,False,6,0.684,False,False,1,False
+ultra_09,ultra,B_40,900.0,False,0,ultra,Mini Tanque,27,12,False,6,0.684,False,False,1,False
+ultra_09,ultra,B_50,900.0,False,0,ultra,Mini Tanque,27,12,False,6,0.684,False,False,1,False
+ultra_09,ultra,C_backend,480.0,True,0,ultra,Mini Tanque,16,6,False,6,0.407,False,False,1,False
+ultra_09,ultra,D_20_8m,480.0,False,0,ultra,Mini Tanque,16,6,False,6,0.407,False,False,1,False
+ultra_09,ultra,D_20_10m,600.0,False,0,ultra,Mini Tanque,17,4,False,6,0.525,False,False,1,False
+ultra_09,ultra,D_20_12m,673.28,True,0,ultra,Mini Tanque,20,7,False,6,0.577,False,False,1,False
+ultra_09,ultra,D_30_8m,480.0,False,0,ultra,Mini Tanque,16,6,False,6,0.407,False,False,1,False
+ultra_09,ultra,D_30_10m,600.0,False,0,ultra,Mini Tanque,17,4,False,6,0.525,False,False,1,False
+ultra_09,ultra,D_30_12m,720.0,False,0,ultra,Mini Tanque,21,8,False,6,0.604,False,False,1,False
+ultra_09,ultra,D_40_8m,480.0,False,0,ultra,Mini Tanque,16,6,False,6,0.407,False,False,1,False
+ultra_09,ultra,D_40_10m,600.0,False,0,ultra,Mini Tanque,17,4,False,6,0.525,False,False,1,False
+ultra_09,ultra,D_40_12m,720.0,False,0,ultra,Mini Tanque,21,8,False,6,0.604,False,False,1,False
+ultra_10,ultra,A_8m,480.0,True,3,ultra,Mini Tanque,9,0,True,2,0.0,False,False,0,False
+ultra_10,ultra,A_10m,600.0,True,0,ultra,Interceptador,12,3,True,2,0.116,False,True,0,False
+ultra_10,ultra,A_12m,720.0,True,4,ultra,Interceptador,17,6,True,4,0.053,False,True,0,False
+ultra_10,ultra,A_15m,900.0,True,3,ultra,Mini Tanque,19,2,True,5,0.095,False,False,0,False
+ultra_10,ultra,B_20,841.28,True,3,ultra,Mini Tanque,20,3,True,5,0.032,False,False,1,False
+ultra_10,ultra,B_30,900.0,False,3,ultra,Mini Tanque,19,2,True,5,0.095,False,False,0,False
+ultra_10,ultra,B_40,900.0,False,3,ultra,Mini Tanque,19,2,True,5,0.095,False,False,0,False
+ultra_10,ultra,B_50,900.0,False,3,ultra,Mini Tanque,19,2,True,5,0.095,False,False,0,False
+ultra_10,ultra,C_backend,480.0,True,3,ultra,Mini Tanque,9,0,True,2,0.0,False,False,0,False
+ultra_10,ultra,D_20_8m,480.0,False,3,ultra,Mini Tanque,9,0,True,2,0.0,False,False,0,False
+ultra_10,ultra,D_20_10m,600.0,False,0,ultra,Interceptador,12,3,True,2,0.116,False,True,0,False
+ultra_10,ultra,D_20_12m,720.0,False,4,ultra,Interceptador,17,6,True,4,0.053,False,True,0,False
+ultra_10,ultra,D_30_8m,480.0,False,3,ultra,Mini Tanque,9,0,True,2,0.0,False,False,0,False
+ultra_10,ultra,D_30_10m,600.0,False,0,ultra,Interceptador,12,3,True,2,0.116,False,True,0,False
+ultra_10,ultra,D_30_12m,720.0,False,4,ultra,Interceptador,17,6,True,4,0.053,False,True,0,False
+ultra_10,ultra,D_40_8m,480.0,False,3,ultra,Mini Tanque,9,0,True,2,0.0,False,False,0,False
+ultra_10,ultra,D_40_10m,600.0,False,0,ultra,Interceptador,12,3,True,2,0.116,False,True,0,False
+ultra_10,ultra,D_40_12m,720.0,False,4,ultra,Interceptador,17,6,True,4,0.053,False,True,0,False
+ultra_11,ultra,A_8m,480.0,True,2,ultra,Mini Tanque,19,13,False,2,0.681,False,True,0,False
+ultra_11,ultra,A_10m,600.0,True,2,ultra,Mini Tanque,21,13,False,2,0.745,False,True,0,False
+ultra_11,ultra,A_12m,720.0,True,2,ultra,Mini Tanque,20,9,False,2,0.788,False,True,0,False
+ultra_11,ultra,A_15m,900.0,True,2,ultra,Mini Tanque,27,8,False,2,0.83,False,True,0,False
+ultra_11,ultra,B_20,425.42,True,2,ultra,Mini Tanque,20,15,False,2,0.641,False,True,0,False
+ultra_11,ultra,B_30,900.0,False,2,ultra,Mini Tanque,27,8,False,2,0.83,False,True,0,False
+ultra_11,ultra,B_40,900.0,False,2,ultra,Mini Tanque,27,8,False,2,0.83,False,True,0,False
+ultra_11,ultra,B_50,900.0,False,2,ultra,Mini Tanque,27,8,False,2,0.83,False,True,0,False
+ultra_11,ultra,C_backend,480.0,True,2,ultra,Mini Tanque,19,13,False,2,0.681,False,True,0,False
+ultra_11,ultra,D_20_8m,425.42,True,2,ultra,Mini Tanque,20,15,False,2,0.641,False,True,0,False
+ultra_11,ultra,D_20_10m,425.42,True,2,ultra,Mini Tanque,20,15,False,2,0.641,False,True,0,False
+ultra_11,ultra,D_20_12m,425.42,True,2,ultra,Mini Tanque,20,15,False,2,0.641,False,True,0,False
+ultra_11,ultra,D_30_8m,480.0,False,2,ultra,Mini Tanque,19,13,False,2,0.681,False,True,0,False
+ultra_11,ultra,D_30_10m,600.0,False,2,ultra,Mini Tanque,21,13,False,2,0.745,False,True,0,False
+ultra_11,ultra,D_30_12m,720.0,False,2,ultra,Mini Tanque,20,9,False,2,0.788,False,True,0,False
+ultra_11,ultra,D_40_8m,480.0,False,2,ultra,Mini Tanque,19,13,False,2,0.681,False,True,0,False
+ultra_11,ultra,D_40_10m,600.0,False,2,ultra,Mini Tanque,21,13,False,2,0.745,False,True,0,False
+ultra_11,ultra,D_40_12m,720.0,False,2,ultra,Mini Tanque,20,9,False,2,0.788,False,True,0,False
+ultra_12,ultra,A_8m,480.0,True,1,ultra,Mini Tanque,16,6,False,1,0.404,False,True,0,False
+ultra_12,ultra,A_10m,600.0,True,1,ultra,Mini Tanque,15,1,False,1,0.523,False,True,1,False
+ultra_12,ultra,A_12m,720.0,True,1,ultra,Mini Tanque,22,7,False,1,0.602,False,True,1,False
+ultra_12,ultra,A_15m,900.0,True,1,ultra,Mini Tanque,25,8,False,1,0.682,False,True,1,False
+ultra_12,ultra,B_20,669.68,True,1,ultra,Mini Tanque,21,8,False,1,0.573,False,True,0,False
+ultra_12,ultra,B_30,900.0,False,1,ultra,Mini Tanque,25,8,False,1,0.682,False,True,1,False
+ultra_12,ultra,B_40,900.0,False,1,ultra,Mini Tanque,25,8,False,1,0.682,False,True,1,False
+ultra_12,ultra,B_50,900.0,False,1,ultra,Mini Tanque,25,8,False,1,0.682,False,True,1,False
+ultra_12,ultra,C_backend,480.0,True,1,ultra,Mini Tanque,16,6,False,1,0.404,False,True,0,False
+ultra_12,ultra,D_20_8m,480.0,False,1,ultra,Mini Tanque,16,6,False,1,0.404,False,True,0,False
+ultra_12,ultra,D_20_10m,600.0,False,1,ultra,Mini Tanque,15,1,False,1,0.523,False,True,1,False
+ultra_12,ultra,D_20_12m,669.68,True,1,ultra,Mini Tanque,21,8,False,1,0.573,False,True,0,False
+ultra_12,ultra,D_30_8m,480.0,False,1,ultra,Mini Tanque,16,6,False,1,0.404,False,True,0,False
+ultra_12,ultra,D_30_10m,600.0,False,1,ultra,Mini Tanque,15,1,False,1,0.523,False,True,1,False
+ultra_12,ultra,D_30_12m,720.0,False,1,ultra,Mini Tanque,22,7,False,1,0.602,False,True,1,False
+ultra_12,ultra,D_40_8m,480.0,False,1,ultra,Mini Tanque,16,6,False,1,0.404,False,True,0,False
+ultra_12,ultra,D_40_10m,600.0,False,1,ultra,Mini Tanque,15,1,False,1,0.523,False,True,1,False
+ultra_12,ultra,D_40_12m,720.0,False,1,ultra,Mini Tanque,22,7,False,1,0.602,False,True,1,False
+ultra_13,ultra,A_8m,480.0,True,0,ultra,Mini Tanque,14,1,True,4,0.005,False,True,1,False
+ultra_13,ultra,A_10m,600.0,True,0,ultra,Mini Tanque,16,3,False,4,0.204,False,True,1,False
+ultra_13,ultra,A_12m,720.0,True,4,ultra,Mini Tanque,18,2,True,5,0.026,False,False,1,False
+ultra_13,ultra,A_15m,900.0,True,4,ultra,Mini Tanque,25,3,True,5,0.001,False,False,1,False
+ultra_13,ultra,B_20,840.05,True,4,ultra,Mini Tanque,20,3,True,5,0.008,False,False,1,False
+ultra_13,ultra,B_30,900.0,False,4,ultra,Mini Tanque,25,3,True,5,0.001,False,False,1,False
+ultra_13,ultra,B_40,900.0,False,4,ultra,Mini Tanque,25,3,True,5,0.001,False,False,1,False
+ultra_13,ultra,B_50,900.0,False,4,ultra,Mini Tanque,25,3,True,5,0.001,False,False,1,False
+ultra_13,ultra,C_backend,480.0,True,0,ultra,Mini Tanque,14,1,True,4,0.005,False,True,1,False
+ultra_13,ultra,D_20_8m,480.0,False,0,ultra,Mini Tanque,14,1,True,4,0.005,False,True,1,False
+ultra_13,ultra,D_20_10m,600.0,False,0,ultra,Mini Tanque,16,3,False,4,0.204,False,True,1,False
+ultra_13,ultra,D_20_12m,720.0,False,4,ultra,Mini Tanque,18,2,True,5,0.026,False,False,1,False
+ultra_13,ultra,D_30_8m,480.0,False,0,ultra,Mini Tanque,14,1,True,4,0.005,False,True,1,False
+ultra_13,ultra,D_30_10m,600.0,False,0,ultra,Mini Tanque,16,3,False,4,0.204,False,True,1,False
+ultra_13,ultra,D_30_12m,720.0,False,4,ultra,Mini Tanque,18,2,True,5,0.026,False,False,1,False
+ultra_13,ultra,D_40_8m,480.0,False,0,ultra,Mini Tanque,14,1,True,4,0.005,False,True,1,False
+ultra_13,ultra,D_40_10m,600.0,False,0,ultra,Mini Tanque,16,3,False,4,0.204,False,True,1,False
+ultra_13,ultra,D_40_12m,720.0,False,4,ultra,Mini Tanque,18,2,True,5,0.026,False,False,1,False
+ultra_14,ultra,A_8m,480.0,True,3,ultra,Mini Tanque,15,1,True,3,0.243,False,False,0,False
+ultra_14,ultra,A_10m,600.0,True,3,ultra,Mini Tanque,19,1,True,5,0.013,False,False,0,False
+ultra_14,ultra,A_12m,720.0,True,3,ultra,Mini Tanque,20,0,True,5,0.0,False,False,0,False
+ultra_14,ultra,A_15m,900.0,True,3,ultra,Mini Tanque,32,6,False,5,0.183,False,False,1,False
+ultra_14,ultra,B_20,666.78,True,0,ultra,Interceptador,20,2,True,5,0.0,False,True,0,False
+ultra_14,ultra,B_30,833.0,True,3,ultra,Mini Tanque,30,7,True,5,0.117,False,False,0,False
+ultra_14,ultra,B_40,900.0,False,3,ultra,Mini Tanque,32,6,False,5,0.183,False,False,1,False
+ultra_14,ultra,B_50,900.0,False,3,ultra,Mini Tanque,32,6,False,5,0.183,False,False,1,False
+ultra_14,ultra,C_backend,480.0,True,3,ultra,Mini Tanque,15,1,True,3,0.243,False,False,0,False
+ultra_14,ultra,D_20_8m,480.0,False,3,ultra,Mini Tanque,15,1,True,3,0.243,False,False,0,False
+ultra_14,ultra,D_20_10m,600.0,False,3,ultra,Mini Tanque,19,1,True,5,0.013,False,False,0,False
+ultra_14,ultra,D_20_12m,666.78,True,0,ultra,Interceptador,20,2,True,5,0.0,False,True,0,False
+ultra_14,ultra,D_30_8m,480.0,False,3,ultra,Mini Tanque,15,1,True,3,0.243,False,False,0,False
+ultra_14,ultra,D_30_10m,600.0,False,3,ultra,Mini Tanque,19,1,True,5,0.013,False,False,0,False
+ultra_14,ultra,D_30_12m,720.0,False,3,ultra,Mini Tanque,20,0,True,5,0.0,False,False,0,False
+ultra_14,ultra,D_40_8m,480.0,False,3,ultra,Mini Tanque,15,1,True,3,0.243,False,False,0,False
+ultra_14,ultra,D_40_10m,600.0,False,3,ultra,Mini Tanque,19,1,True,5,0.013,False,False,0,False
+ultra_14,ultra,D_40_12m,720.0,False,3,ultra,Mini Tanque,20,0,True,5,0.0,False,False,0,False
+ultra_15,ultra,A_8m,480.0,True,2,ultra,Mini Tanque,13,2,False,4,0.356,False,False,0,False
+ultra_15,ultra,A_10m,600.0,True,2,ultra,Mini Tanque,20,9,True,4,0.192,False,False,1,False
+ultra_15,ultra,A_12m,720.0,True,2,ultra,Mini Tanque,22,9,False,4,0.327,False,False,0,False
+ultra_15,ultra,A_15m,900.0,True,2,ultra,Mini Tanque,28,8,False,4,0.461,False,False,1,False
+ultra_15,ultra,B_20,563.08,True,2,ultra,Mini Tanque,20,9,True,4,0.139,False,False,1,False
+ultra_15,ultra,B_30,900.0,False,2,ultra,Mini Tanque,28,8,False,4,0.461,False,False,1,False
+ultra_15,ultra,B_40,900.0,False,2,ultra,Mini Tanque,28,8,False,4,0.461,False,False,1,False
+ultra_15,ultra,B_50,900.0,False,2,ultra,Mini Tanque,28,8,False,4,0.461,False,False,1,False
+ultra_15,ultra,C_backend,480.0,True,2,ultra,Mini Tanque,13,2,False,4,0.356,False,False,0,False
+ultra_15,ultra,D_20_8m,480.0,False,2,ultra,Mini Tanque,13,2,False,4,0.356,False,False,0,False
+ultra_15,ultra,D_20_10m,563.08,True,2,ultra,Mini Tanque,20,9,True,4,0.139,False,False,1,False
+ultra_15,ultra,D_20_12m,563.08,True,2,ultra,Mini Tanque,20,9,True,4,0.139,False,False,1,False
+ultra_15,ultra,D_30_8m,480.0,False,2,ultra,Mini Tanque,13,2,False,4,0.356,False,False,0,False
+ultra_15,ultra,D_30_10m,600.0,False,2,ultra,Mini Tanque,20,9,True,4,0.192,False,False,1,False
+ultra_15,ultra,D_30_12m,720.0,False,2,ultra,Mini Tanque,22,9,False,4,0.327,False,False,0,False
+ultra_15,ultra,D_40_8m,480.0,False,2,ultra,Mini Tanque,13,2,False,4,0.356,False,False,0,False
+ultra_15,ultra,D_40_10m,600.0,False,2,ultra,Mini Tanque,20,9,True,4,0.192,False,False,1,False
+ultra_15,ultra,D_40_12m,720.0,False,2,ultra,Mini Tanque,22,9,False,4,0.327,False,False,0,False
+ultra_16,ultra,A_8m,480.0,True,1,ultra,Mini Tanque,16,9,False,2,0.628,False,True,1,False
+ultra_16,ultra,A_10m,600.0,True,1,ultra,Mini Tanque,21,10,False,2,0.703,False,True,2,False
+ultra_16,ultra,A_12m,720.0,True,1,ultra,Mini Tanque,25,7,False,2,0.752,False,True,2,False
+ultra_16,ultra,A_15m,900.0,True,1,ultra,Mini Tanque,29,9,False,2,0.802,False,True,1,False
+ultra_16,ultra,B_20,598.02,True,1,ultra,Mini Tanque,21,10,False,2,0.702,False,True,2,False
+ultra_16,ultra,B_30,900.0,False,1,ultra,Mini Tanque,29,9,False,2,0.802,False,True,1,False
+ultra_16,ultra,B_40,900.0,False,1,ultra,Mini Tanque,29,9,False,2,0.802,False,True,1,False
+ultra_16,ultra,B_50,900.0,False,1,ultra,Mini Tanque,29,9,False,2,0.802,False,True,1,False
+ultra_16,ultra,C_backend,480.0,True,1,ultra,Mini Tanque,16,9,False,2,0.628,False,True,1,False
+ultra_16,ultra,D_20_8m,480.0,False,1,ultra,Mini Tanque,16,9,False,2,0.628,False,True,1,False
+ultra_16,ultra,D_20_10m,598.02,True,1,ultra,Mini Tanque,21,10,False,2,0.702,False,True,2,False
+ultra_16,ultra,D_20_12m,598.02,True,1,ultra,Mini Tanque,21,10,False,2,0.702,False,True,2,False
+ultra_16,ultra,D_30_8m,480.0,False,1,ultra,Mini Tanque,16,9,False,2,0.628,False,True,1,False
+ultra_16,ultra,D_30_10m,600.0,False,1,ultra,Mini Tanque,21,10,False,2,0.703,False,True,2,False
+ultra_16,ultra,D_30_12m,720.0,False,1,ultra,Mini Tanque,25,7,False,2,0.752,False,True,2,False
+ultra_16,ultra,D_40_8m,480.0,False,1,ultra,Mini Tanque,16,9,False,2,0.628,False,True,1,False
+ultra_16,ultra,D_40_10m,600.0,False,1,ultra,Mini Tanque,21,10,False,2,0.703,False,True,2,False
+ultra_16,ultra,D_40_12m,720.0,False,1,ultra,Mini Tanque,25,7,False,2,0.752,False,True,2,False
+ultra_17,ultra,A_8m,480.0,True,4,ultra,Mini Tanque,14,3,True,3,0.005,False,False,1,False
+ultra_17,ultra,A_10m,600.0,True,4,ultra,Mini Tanque,18,5,False,3,0.204,False,False,1,False
+ultra_17,ultra,A_12m,720.0,True,4,ultra,Mini Tanque,22,7,False,3,0.336,False,False,1,False
+ultra_17,ultra,A_15m,900.0,True,4,ultra,Mini Tanque,25,8,False,3,0.469,False,False,1,False
+ultra_17,ultra,B_20,702.57,True,4,ultra,Mini Tanque,20,5,False,3,0.32,False,False,1,False
+ultra_17,ultra,B_30,900.0,False,4,ultra,Mini Tanque,25,8,False,3,0.469,False,False,1,False
+ultra_17,ultra,B_40,900.0,False,4,ultra,Mini Tanque,25,8,False,3,0.469,False,False,1,False
+ultra_17,ultra,B_50,900.0,False,4,ultra,Mini Tanque,25,8,False,3,0.469,False,False,1,False
+ultra_17,ultra,C_backend,480.0,True,4,ultra,Mini Tanque,14,3,True,3,0.005,False,False,1,False
+ultra_17,ultra,D_20_8m,480.0,False,4,ultra,Mini Tanque,14,3,True,3,0.005,False,False,1,False
+ultra_17,ultra,D_20_10m,600.0,False,4,ultra,Mini Tanque,18,5,False,3,0.204,False,False,1,False
+ultra_17,ultra,D_20_12m,702.57,True,4,ultra,Mini Tanque,20,5,False,3,0.32,False,False,1,False
+ultra_17,ultra,D_30_8m,480.0,False,4,ultra,Mini Tanque,14,3,True,3,0.005,False,False,1,False
+ultra_17,ultra,D_30_10m,600.0,False,4,ultra,Mini Tanque,18,5,False,3,0.204,False,False,1,False
+ultra_17,ultra,D_30_12m,720.0,False,4,ultra,Mini Tanque,22,7,False,3,0.336,False,False,1,False
+ultra_17,ultra,D_40_8m,480.0,False,4,ultra,Mini Tanque,14,3,True,3,0.005,False,False,1,False
+ultra_17,ultra,D_40_10m,600.0,False,4,ultra,Mini Tanque,18,5,False,3,0.204,False,False,1,False
+ultra_17,ultra,D_40_12m,720.0,False,4,ultra,Mini Tanque,22,7,False,3,0.336,False,False,1,False
+ultra_18,ultra,A_8m,480.0,True,4,ultra,Interceptador,8,2,False,0,0.571,False,True,0,False
+ultra_18,ultra,A_10m,600.0,True,3,ultra,Mini Tanque,10,1,True,3,0.015,False,False,0,False
+ultra_18,ultra,A_12m,720.0,True,3,ultra,Mini Tanque,11,0,True,5,0.0,False,False,0,False
+ultra_18,ultra,A_15m,900.0,True,3,ultra,Mini Tanque,18,2,True,8,0.025,False,False,0,False
+ultra_18,ultra,B_20,900.0,False,3,ultra,Mini Tanque,18,2,True,8,0.025,False,False,0,False
+ultra_18,ultra,B_30,900.0,False,3,ultra,Mini Tanque,18,2,True,8,0.025,False,False,0,False
+ultra_18,ultra,B_40,900.0,False,3,ultra,Mini Tanque,18,2,True,8,0.025,False,False,0,False
+ultra_18,ultra,B_50,900.0,False,3,ultra,Mini Tanque,18,2,True,8,0.025,False,False,0,False
+ultra_18,ultra,C_backend,480.0,True,4,ultra,Interceptador,8,2,False,0,0.571,False,True,0,False
+ultra_18,ultra,D_20_8m,480.0,False,4,ultra,Interceptador,8,2,False,0,0.571,False,True,0,False
+ultra_18,ultra,D_20_10m,600.0,False,3,ultra,Mini Tanque,10,1,True,3,0.015,False,False,0,False
+ultra_18,ultra,D_20_12m,720.0,False,3,ultra,Mini Tanque,11,0,True,5,0.0,False,False,0,False
+ultra_18,ultra,D_30_8m,480.0,False,4,ultra,Interceptador,8,2,False,0,0.571,False,True,0,False
+ultra_18,ultra,D_30_10m,600.0,False,3,ultra,Mini Tanque,10,1,True,3,0.015,False,False,0,False
+ultra_18,ultra,D_30_12m,720.0,False,3,ultra,Mini Tanque,11,0,True,5,0.0,False,False,0,False
+ultra_18,ultra,D_40_8m,480.0,False,4,ultra,Interceptador,8,2,False,0,0.571,False,True,0,False
+ultra_18,ultra,D_40_10m,600.0,False,3,ultra,Mini Tanque,10,1,True,3,0.015,False,False,0,False
+ultra_18,ultra,D_40_12m,720.0,False,3,ultra,Mini Tanque,11,0,True,5,0.0,False,False,0,False
+ultra_19,ultra,A_8m,480.0,True,2,ultra,Mini Tanque,15,4,False,2,0.585,False,True,1,False
+ultra_19,ultra,A_10m,600.0,True,2,ultra,Mini Tanque,20,9,False,2,0.668,False,True,1,False
+ultra_19,ultra,A_12m,720.0,True,2,ultra,Mini Tanque,24,9,False,2,0.723,False,True,1,False
+ultra_19,ultra,A_15m,900.0,True,2,ultra,Mini Tanque,26,8,False,2,0.779,False,True,0,False
+ultra_19,ultra,B_20,521.98,True,2,ultra,Mini Tanque,20,11,False,2,0.618,False,True,1,False
+ultra_19,ultra,B_30,900.0,False,2,ultra,Mini Tanque,26,8,False,2,0.779,False,True,0,False
+ultra_19,ultra,B_40,900.0,False,2,ultra,Mini Tanque,26,8,False,2,0.779,False,True,0,False
+ultra_19,ultra,B_50,900.0,False,2,ultra,Mini Tanque,26,8,False,2,0.779,False,True,0,False
+ultra_19,ultra,C_backend,480.0,True,2,ultra,Mini Tanque,15,4,False,2,0.585,False,True,1,False
+ultra_19,ultra,D_20_8m,480.0,False,2,ultra,Mini Tanque,15,4,False,2,0.585,False,True,1,False
+ultra_19,ultra,D_20_10m,521.98,True,2,ultra,Mini Tanque,20,11,False,2,0.618,False,True,1,False
+ultra_19,ultra,D_20_12m,521.98,True,2,ultra,Mini Tanque,20,11,False,2,0.618,False,True,1,False
+ultra_19,ultra,D_30_8m,480.0,False,2,ultra,Mini Tanque,15,4,False,2,0.585,False,True,1,False
+ultra_19,ultra,D_30_10m,600.0,False,2,ultra,Mini Tanque,20,9,False,2,0.668,False,True,1,False
+ultra_19,ultra,D_30_12m,720.0,False,2,ultra,Mini Tanque,24,9,False,2,0.723,False,True,1,False
+ultra_19,ultra,D_40_8m,480.0,False,2,ultra,Mini Tanque,15,4,False,2,0.585,False,True,1,False
+ultra_19,ultra,D_40_10m,600.0,False,2,ultra,Mini Tanque,20,9,False,2,0.668,False,True,1,False
+ultra_19,ultra,D_40_12m,720.0,False,2,ultra,Mini Tanque,24,9,False,2,0.723,False,True,1,False

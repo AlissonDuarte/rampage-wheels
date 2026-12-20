@@ -1,0 +1,43 @@
+{
+  "descricao": "Duas execucoes aceleradas identicas (--headless --fixed-fps 60, semente 5001, 0.5 min). Spawn e t=1.0s batem bit a bit; diverge durante o combate por Time.get_ticks_msec() em arena.gd:805 e randf() global compartilhado com efeitos visuais.",
+  "t_0_a_1s_deterministico": true,
+  "rng_apos_spawn": 0.42148584,
+  "rng_1s": 0.94299859,
+  "eventos_identicos": false,
+  "dist_a": [
+    544.4,
+    418.5,
+    78.5,
+    263.4,
+    512.3
+  ],
+  "dist_b": [
+    442.8,
+    531.0,
+    78.4,
+    258.5,
+    551.2
+  ],
+  "eventos_a": [
+    {
+      "abatedor": 2,
+      "arma": "metralha",
+      "t": 25.2,
+      "vitima": 3
+    }
+  ],
+  "eventos_b": [
+    {
+      "abatedor": 2,
+      "arma": "metralha",
+      "t": 24.15,
+      "vitima": 3
+    },
+    {
+      "abatedor": 1,
+      "arma": "chumbo",
+      "t": 24.32,
+      "vitima": 0
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" font-family="Segoe UI, Arial, sans-serif">
+<rect width="960" height="660" fill="#ffffff"/>
+<text x="24" y="32" font-size="20" font-weight="700" fill="#1b2430">Clash of Cars — nota das regras de fim de partida (0–100)</text>
+<text x="24" y="54" font-size="13" fill="#5b6673">Barras azuis: passam nas duas portas (termina em ≥95% e dura 10–15 min). Cinzas: referência/eliminadas por porta. Detalhe em metricas_por_regra.csv.</text>
+<line x1="330.0" y1="66" x2="330.0" y2="622" stroke="#e4e8ee" stroke-width="1"/>
+<text x="330.0" y="638" font-size="11" fill="#7b8794" text-anchor="middle">0</text>
+<line x1="465.0" y1="66" x2="465.0" y2="622" stroke="#e4e8ee" stroke-width="1"/>
+<text x="465.0" y="638" font-size="11" fill="#7b8794" text-anchor="middle">25</text>
+<line x1="600.0" y1="66" x2="600.0" y2="622" stroke="#e4e8ee" stroke-width="1"/>
+<text x="600.0" y="638" font-size="11" fill="#7b8794" text-anchor="middle">50</text>
+<line x1="735.0" y1="66" x2="735.0" y2="622" stroke="#e4e8ee" stroke-width="1"/>
+<text x="735.0" y="638" font-size="11" fill="#7b8794" text-anchor="middle">75</text>
+<line x1="870.0" y1="66" x2="870.0" y2="622" stroke="#e4e8ee" stroke-width="1"/>
+<text x="870.0" y="638" font-size="11" fill="#7b8794" text-anchor="middle">100</text>
+<text x="320" y="91" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 20 pts / teto 12 min</text>
+<rect x="330" y="78" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="78" width="337.8" height="20" rx="3" fill="#2f7df6"/>
+<text x="675.8" y="93" font-size="12.5" font-weight="600" fill="#1b2430">62.6</text>
+<text x="320" y="121" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 30 pts / teto 12 min</text>
+<rect x="330" y="108" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="108" width="314.9" height="20" rx="3" fill="#2f7df6"/>
+<text x="652.9" y="123" font-size="12.5" font-weight="600" fill="#1b2430">58.3</text>
+<text x="320" y="151" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 40 pts / teto 12 min</text>
+<rect x="330" y="138" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="138" width="297.2" height="20" rx="3" fill="#2f7df6"/>
+<text x="635.2" y="153" font-size="12.5" font-weight="600" fill="#1b2430">55.0</text>
+<text x="320" y="181" font-size="13" fill="#1b2430" text-anchor="end">Tempo 12 min</text>
+<rect x="330" y="168" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="168" width="296.5" height="20" rx="3" fill="#2f7df6"/>
+<text x="634.5" y="183" font-size="12.5" font-weight="600" fill="#1b2430">54.9</text>
+<text x="320" y="211" font-size="13" fill="#1b2430" text-anchor="end">Tempo 10 min</text>
+<rect x="330" y="198" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="198" width="208.3" height="20" rx="3" fill="#2f7df6"/>
+<text x="546.3" y="213" font-size="12.5" font-weight="600" fill="#1b2430">38.6</text>
+<text x="320" y="241" font-size="13" fill="#1b2430" text-anchor="end">Tempo 15 min</text>
+<rect x="330" y="228" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<rect x="330" y="228" width="169.9" height="20" rx="3" fill="#2f7df6"/>
+<text x="507.9" y="243" font-size="12.5" font-weight="600" fill="#1b2430">31.5</text>
+<text x="320" y="271" font-size="13" fill="#1b2430" text-anchor="end">Backend (ref.): 8 min ou 20 abates</text>
+<rect x="330" y="258" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="273" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="301" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 20 pts / teto 10 min</text>
+<rect x="330" y="288" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="303" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="331" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 20 pts / teto 8 min</text>
+<rect x="330" y="318" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="333" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="361" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 30 pts / teto 10 min</text>
+<rect x="330" y="348" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="363" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="391" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 30 pts / teto 8 min</text>
+<rect x="330" y="378" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="393" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="421" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 40 pts / teto 10 min</text>
+<rect x="330" y="408" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="423" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="451" font-size="13" fill="#1b2430" text-anchor="end">Híbrido: 40 pts / teto 8 min</text>
+<rect x="330" y="438" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="453" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="481" font-size="13" fill="#1b2430" text-anchor="end">Pontos: 20</text>
+<rect x="330" y="468" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="483" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="511" font-size="13" fill="#1b2430" text-anchor="end">Pontos: 30</text>
+<rect x="330" y="498" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="513" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="541" font-size="13" fill="#1b2430" text-anchor="end">Pontos: 40</text>
+<rect x="330" y="528" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="543" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="571" font-size="13" fill="#1b2430" text-anchor="end">Pontos: 50</text>
+<rect x="330" y="558" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="573" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+<text x="320" y="601" font-size="13" fill="#1b2430" text-anchor="end">Tempo 8 min</text>
+<rect x="330" y="588" width="540" height="20" rx="3" fill="#f1f4f8"/>
+<text x="338.0" y="603" font-size="12.5" font-weight="600" fill="#1b2430">—  (não elegível)</text>
+</svg>

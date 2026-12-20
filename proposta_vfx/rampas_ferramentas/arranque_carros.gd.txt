@@ -1,0 +1,85 @@
+extends SceneTree
+# Distancia e tempo para cada carro chegar a certas velocidades, saindo parado, em reta (asfalto e areia).
+class Pista extends Node3D:
+	var piso := Vector2(1.15, 11.0)
+	func terreno_em(_p: Vector3) -> Vector2:
+		return piso
+	func interagir(_c) -> void:
+		pass
+class Combate extends Node3D:
+	var inimigos := []
+	func eh_carro(_no: Object) -> bool:
+		return false
+	func alvo_para(_a, _b, _c, _d, _e = null) -> Node3D:
+		return null
+var carro: CharacterBody3D
+var pista := Pista.new()
+
+func _initialize() -> void:
+	_rodar.call_deferred()
+
+func rapidez() -> float:
+	return Vector2(carro.velocity.x, carro.velocity.z).length()
+
+func zerar(vel := 0.0) -> void:
+	for a in ["acelerar", "frear", "esquerda", "direita", "derrapar"]:
+		Input.action_release(a)
+	carro.global_transform = Transform3D(Basis(), Vector3(0, 0.05, 0))
+	carro.velocity = Vector3(0, 0, -vel)
+	carro.velocidade = vel
+	carro._zerar_fisica()
+	for i in 2:
+		await physics_frame
+
+func _rodar() -> void:
+	for a in ["acelerar", "frear", "esquerda", "direita", "derrapar", "reiniciar", "trocar", "atirar", "nitro", "lugar"]:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+	var chao := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(20000, 2, 20000)
+	col.shape = caixa
+	col.position.y = -1
+	chao.add_child(col)
+	root.add_child(chao)
+	root.add_child(pista)
+	var combate := Combate.new()
+	root.add_child(combate)
+	carro = load("res://scripts/carro.gd").new()
+	carro.arena = pista
+	carro.combate = combate
+	root.add_child(carro)
+	for i in 5:
+		await physics_frame
+	var alvos := [16.0, 20.0, 24.0, 28.0, 32.0]
+	for vez in 4:
+		var nome: String = carro.MODELOS[carro.modelo].nome
+		for modo in ["asfalto", "areia", "turbo_na_largada"]:
+			pista.piso = Vector2(1.15, 11.0) if modo != "areia" else Vector2(1.0, 9.0)
+			await zerar()
+			Input.action_press("acelerar")
+			var ini := carro.global_position
+			var achou := {}
+			var turbo_dist := 0.0
+			if modo == "turbo_na_largada":
+				carro.acelerar_turbo()
+			var maior := 0.0
+			for i in 900:
+				await physics_frame
+				var v := rapidez()
+				maior = maxf(maior, v)
+				for a in alvos:
+					if not achou.has(a) and v >= a:
+						achou[a] = [i / 60.0, ini.distance_to(carro.global_position)]
+			var s := "%s %s topo=%.1f:" % [nome, modo, maior]
+			for a in alvos:
+				if achou.has(a):
+					s += " %dm/s->%.1fs/%.0fm" % [a, achou[a][0], achou[a][1]]
+				else:
+					s += " %dm/s->nunca" % a
+			print(s)
+		carro.trocar_modelo()
+		for i in 3:
+			await physics_frame
+	quit()

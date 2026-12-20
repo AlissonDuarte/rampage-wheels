@@ -1,0 +1,89 @@
+﻿carro;metrica;unidade;modo;base;pos;dif_pos_menos_base;ic95_dif_low;ic95_dif_high;p_perm_bicaudal;significativo_0_05
+Buggy;vitorias_contagem_40;partidas;soma;9.0;16.0;7.0;-1.0;15.0;0.1484;False
+Buggy;precisao_pct;%;ratio;41.354;47.011;5.657;-1.559;12.909;0.1456;False
+Buggy;teleguiados_pct;%;ratio;32.495;37.511;5.017;-3.448;13.158;0.2633;False
+Buggy;precisao_0_10_pct;%;ratio;49.519;56.481;6.962;-9.224;23.871;0.4325;False
+Buggy;precisao_10_20_pct;%;ratio;42.572;51.852;9.28;-6.47;23.676;0.2298;False
+Buggy;precisao_20_35_pct;%;ratio;53.42;56.625;3.205;-7.312;13.639;0.5543;False
+Buggy;precisao_35mais_pct;%;ratio;32.886;38.08;5.194;-0.962;11.021;0.1054;False
+Buggy;disparos_por_partida;tiros;soma;2822.0;3295.0;473.0;-37.0;978.0;0.0806;False
+Buggy;teleguiados_contagem;tiros;soma;917.0;1236.0;319.0;55.0;580.0;0.025;True
+Buggy;expirados_contagem;tiros;soma;4.0;3.0;-1.0;-6.0;4.0;1.0;False
+Buggy;dano_direto_por_partida;dano;soma;44411.9;59222.3;14810.4;5289.3;24659.8;0.0032;True
+Buggy;dano_splash_por_partida;dano;soma;1462.1;1805.0;342.9;-708.4;1446.1;0.5411;False
+Buggy;dano_arma_por_partida;dano;soma;45874.0;61027.3;15153.3;5768.5;24875.3;0.0026;True
+Buggy;dano_causado_por_partida;dano;soma;48540.5;63460.7;14920.2;5886.3;24797.0;0.0026;True
+Buggy;dps_arma_total;dano/s;ratio;3.292;4.337;1.045;0.211;1.952;0.026;True
+Buggy;abates_por_partida;abates;soma;166.0;230.0;64.0;21.0;109.0;0.0046;True
+Buggy;mortes_por_partida;mortes;soma;194.0;161.0;-33.0;-94.0;24.0;0.2961;False
+Buggy;vida_media_s_por_aparicao;s;aparicao;64.782;70.542;5.76;-7.27;17.979;0.3913;False
+Buggy;primeira_morte_s_por_aparicao;s;ratio;64.485;71.957;7.472;-17.109;31.825;0.5671;False
+Buggy;tiros_por_min_vivo;tiros/min;ratio;12.151;14.051;1.9;0.232;3.688;0.0342;True
+Buggy;tempo_sem_municao_pct_vivo;%;ratio;16.615;9.975;-6.639;-12.035;-1.304;0.0186;True
+Buggy;tempo_recarga_pct_vivo;%;ratio;31.787;34.287;2.5;-1.669;6.734;0.2424;False
+Mini Tanque;vitorias_contagem_40;partidas;soma;15.0;7.0;-8.0;-16.0;0.0;0.0746;False
+Mini Tanque;precisao_pct;%;ratio;38.761;36.668;-2.093;-8.906;4.163;0.5453;False
+Mini Tanque;teleguiados_pct;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Mini Tanque;precisao_0_10_pct;%;ratio;44.147;43.045;-1.102;-7.523;5.049;0.7383;False
+Mini Tanque;precisao_10_20_pct;%;ratio;45.671;44.632;-1.039;-11.336;9.528;0.8448;False
+Mini Tanque;precisao_20_35_pct;%;ratio;35.625;31.672;-3.953;-13.116;5.368;0.4125;False
+Mini Tanque;precisao_35mais_pct;%;ratio;23.975;23.592;-0.384;-5.858;4.954;0.893;False
+Mini Tanque;disparos_por_partida;tiros;soma;33544.0;29800.0;-3744.0;-9448.0;2440.0;0.2336;False
+Mini Tanque;teleguiados_contagem;tiros;soma;0.0;0.0;0.0;0.0;0.0;1.0;False
+Mini Tanque;expirados_contagem;tiros;soma;3398.0;3164.0;-234.0;-989.0;485.0;0.5469;False
+Mini Tanque;dano_direto_por_partida;dano;soma;50174.4;41855.3;-8319.1;-17062.2;1177.9;0.0944;False
+Mini Tanque;dano_splash_por_partida;dano;soma;144.0;126.1;-17.9;-311.8;252.2;1.0;False
+Mini Tanque;dano_arma_por_partida;dano;soma;50318.4;41981.4;-8337.0;-17810.7;1457.9;0.0928;False
+Mini Tanque;dano_causado_por_partida;dano;soma;54321.4;45330.4;-8991.0;-18723.5;1708.9;0.0954;False
+Mini Tanque;dps_arma_total;dano/s;ratio;3.561;2.985;-0.576;-1.271;0.072;0.089;False
+Mini Tanque;abates_por_partida;abates;soma;206.0;161.0;-45.0;-91.0;2.0;0.0754;False
+Mini Tanque;mortes_por_partida;mortes;soma;147.0;163.0;16.0;-39.0;70.0;0.6211;False
+Mini Tanque;vida_media_s_por_aparicao;s;aparicao;75.426;74.938;-0.488;-15.565;16.801;0.9556;False
+Mini Tanque;primeira_morte_s_por_aparicao;s;ratio;76.978;76.518;-0.46;-22.757;21.519;0.9702;False
+Mini Tanque;tiros_por_min_vivo;tiros/min;ratio;142.446;127.148;-15.299;-32.739;2.698;0.0876;False
+Mini Tanque;tempo_sem_municao_pct_vivo;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Mini Tanque;tempo_recarga_pct_vivo;%;ratio;9.524;7.901;-1.623;-2.879;-0.467;0.009;True
+Interceptador;vitorias_contagem_40;partidas;soma;9.0;11.0;2.0;-6.0;9.0;0.7916;False
+Interceptador;precisao_pct;%;ratio;52.766;53.973;1.207;-7.256;9.674;0.7742;False
+Interceptador;teleguiados_pct;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Interceptador;precisao_0_10_pct;%;ratio;62.604;69.231;6.627;-6.688;20.354;0.4773;False
+Interceptador;precisao_10_20_pct;%;ratio;63.201;62.137;-1.064;-12.744;10.943;0.8726;False
+Interceptador;precisao_20_35_pct;%;ratio;56.699;57.82;1.121;-9.06;11.6;0.834;False
+Interceptador;precisao_35mais_pct;%;ratio;38.826;38.078;-0.748;-9.457;7.858;0.8748;False
+Interceptador;disparos_por_partida;tiros;soma;33385.0;34106.0;721.0;-4448.0;5809.0;0.79;False
+Interceptador;teleguiados_contagem;tiros;soma;0.0;0.0;0.0;0.0;0.0;1.0;False
+Interceptador;expirados_contagem;tiros;soma;154.0;97.0;-57.0;-162.0;33.0;0.2995;False
+Interceptador;dano_direto_por_partida;dano;soma;41372.0;43081.5;1709.5;-5743.9;9150.2;0.6761;False
+Interceptador;dano_splash_por_partida;dano;soma;136.4;180.9;44.5;-206.6;303.8;0.8696;False
+Interceptador;dano_arma_por_partida;dano;soma;41508.4;43262.4;1754.0;-5875.0;9305.1;0.6685;False
+Interceptador;dano_causado_por_partida;dano;soma;43629.0;45783.6;2154.6;-5886.4;9863.8;0.5967;False
+Interceptador;dps_arma_total;dano/s;ratio;2.953;3.096;0.143;-0.608;0.843;0.7017;False
+Interceptador;abates_por_partida;abates;soma;161.0;158.0;-3.0;-46.0;38.0;0.9296;False
+Interceptador;mortes_por_partida;mortes;soma;180.0;198.0;18.0;-48.0;84.0;0.6103;False
+Interceptador;vida_media_s_por_aparicao;s;aparicao;77.436;75.948;-1.488;-20.063;17.239;0.8916;False
+Interceptador;primeira_morte_s_por_aparicao;s;ratio;66.25;63.89;-2.36;-26.375;21.33;0.842;False
+Interceptador;tiros_por_min_vivo;tiros/min;ratio;142.509;146.447;3.938;-18.234;24.788;0.7187;False
+Interceptador;tempo_sem_municao_pct_vivo;%;ratio;2.785;0.778;-2.007;-4.698;0.146;0.1152;False
+Interceptador;tempo_recarga_pct_vivo;%;ratio;11.416;11.389;-0.028;-1.997;1.97;0.9808;False
+Razor;vitorias_contagem_40;partidas;soma;7.0;6.0;-1.0;-7.0;5.0;1.0;False
+Razor;precisao_pct;%;ratio;86.529;85.334;-1.195;-6.153;4.263;0.6565;False
+Razor;teleguiados_pct;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;precisao_0_10_pct;%;ratio;101.786;99.839;-1.946;-8.438;4.893;0.5849;False
+Razor;precisao_10_20_pct;%;ratio;0.167;2.829;2.662;0.0;5.987;0.0958;False
+Razor;precisao_20_35_pct;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;precisao_35mais_pct;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;disparos_por_partida;tiros;soma;5070.0;5107.0;37.0;-752.0;816.0;0.9234;False
+Razor;teleguiados_contagem;tiros;soma;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;expirados_contagem;tiros;soma;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;dano_direto_por_partida;dano;soma;31275.9;31983.1;707.2;-4638.3;6539.9;0.8152;False
+Razor;dano_splash_por_partida;dano;soma;0.0;60.0;60.0;0.0;180.0;1.0;False
+Razor;dano_arma_por_partida;dano;soma;31275.9;32043.1;767.2;-4596.4;6426.0;0.7914;False
+Razor;dano_causado_por_partida;dano;soma;40860.9;40537.8;-323.1;-7757.8;7188.0;0.9336;False
+Razor;dps_arma_total;dano/s;ratio;2.226;2.296;0.07;-0.464;0.645;0.798;False
+Razor;abates_por_partida;abates;soma;164.0;169.0;5.0;-35.0;44.0;0.8498;False
+Razor;mortes_por_partida;mortes;soma;176.0;196.0;20.0;-30.0;69.0;0.4689;False
+Razor;vida_media_s_por_aparicao;s;aparicao;68.822;67.394;-1.428;-13.871;12.0;0.8476;False
+Razor;primeira_morte_s_por_aparicao;s;ratio;63.206;49.478;-13.729;-34.209;5.524;0.1916;False
+Razor;tiros_por_min_vivo;tiros/min;ratio;21.653;21.958;0.305;-4.203;4.826;0.892;False
+Razor;tempo_sem_municao_pct_vivo;%;ratio;0.0;0.0;0.0;0.0;0.0;1.0;False
+Razor;tempo_recarga_pct_vivo;%;ratio;1.512;1.47;-0.042;-0.528;0.478;0.8706;False

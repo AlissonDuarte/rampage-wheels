@@ -1,0 +1,21 @@
+﻿carro;faixa;disparos;acertos;precisao_pct;ic_low;ic_high;share_dos_disparos_pct;dano;dano_por_acerto;obs
+Buggy;0-10;400;203;50.75;45.87;55.62;18.26;7843.2;38.64;
+Buggy;10-20;462;174;37.66;33.36;42.17;21.09;6962.8;40.02;
+Buggy;20-35;554;254;45.85;41.74;50.01;25.29;9758.3;38.42;
+Buggy;35+;775;170;21.94;19.16;24.98;35.37;6098.1;35.87;
+Buggy;sem_alvo;5;;;;;0.23;;;
+Mini Tanque;0-10;7688;3091;40.21;39.11;41.31;21.78;12832.1;4.15;
+Mini Tanque;10-20;11696;4355;37.23;36.36;38.12;33.14;18093.2;4.15;
+Mini Tanque;20-35;11200;3617;32.29;31.43;33.17;31.73;12857.2;3.55;
+Mini Tanque;35+;4712;1144;24.28;23.08;25.52;13.35;3304.1;2.89;
+Mini Tanque;sem_alvo;0;;;;;0.0;;;
+Interceptador;0-10;5062;3400;67.17;65.86;68.45;15.28;8477.7;2.49;
+Interceptador;10-20;8075;4763;58.98;57.91;60.05;24.37;11727.9;2.46;
+Interceptador;20-35;9630;5530;57.42;56.43;58.41;29.06;13234.9;2.39;
+Interceptador;35+;10371;4370;42.14;41.19;43.09;31.3;8678.1;1.99;
+Interceptador;sem_alvo;56;;;;;0.17;;;
+Razor;0-10;4895;4907;100.25;99.92;100.0;84.73;35206.6;7.17;"acertos por carro atingido; 1 sopro pode contar 2 (nao ler como %)"
+Razor;10-20;716;27;3.77;2.6;5.43;12.39;186.3;6.9;"acertos por carro atingido; 1 sopro pode contar 2 (nao ler como %)"
+Razor;20-35;0;0;;;;0.0;0.0;;"acertos por carro atingido; 1 sopro pode contar 2 (nao ler como %)"
+Razor;35+;166;0;0.0;0.0;2.26;2.87;0.0;;"acertos por carro atingido; 1 sopro pode contar 2 (nao ler como %)"
+Razor;sem_alvo;166;;;;;2.87;;;

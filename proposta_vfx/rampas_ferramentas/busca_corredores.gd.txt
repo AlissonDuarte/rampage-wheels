@@ -1,0 +1,72 @@
+extends SceneTree
+# Varre posicoes e direcoes livres para rampa: corredor de aceleracao e zona de pouso sem obstaculo.
+var arena: Node3D
+var espaco: PhysicsDirectSpaceState3D
+const CORR := 52.0
+const POUSO := 48.0
+
+func _initialize() -> void:
+	_rodar.call_deferred()
+
+func chao(x: float, z: float) -> float:
+	var r := PhysicsRayQueryParameters3D.create(Vector3(x, 40, z), Vector3(x, -10, z))
+	var h := espaco.intersect_ray(r)
+	return h.position.y if h else -99.0
+
+func parede(de: Vector3, ate: Vector3) -> bool:
+	var r := PhysicsRayQueryParameters3D.create(de, ate)
+	var h := espaco.intersect_ray(r)
+	return h and h.normal.y < 0.6
+
+func trecho(a: Vector2, dir: Vector2, comp: float, largura: float, dh_max: float) -> bool:
+	var lado := Vector2(-dir.y, dir.x)
+	var h0 := chao(a.x, a.y)
+	if h0 < -0.3 or h0 > 3.0:
+		return false
+	var s := 0.0
+	while s < comp:
+		for off in [-largura * 0.5, 0.0, largura * 0.5]:
+			var p: Vector2 = a + dir * s + lado * off
+			var h := chao(p.x, p.y)
+			var tr: Vector2 = arena.terreno_em(Vector3(p.x, h, p.y))
+			if tr.x < 0.95 or tr.y < 9.0:
+				return false
+			if h < -0.3 or absf(h - h0) > dh_max:
+				return false
+			var q: Vector2 = p + dir * 2.0
+			if parede(Vector3(p.x, h + 0.9, p.y), Vector3(q.x, h + 0.9, q.y)):
+				return false
+		s += 2.0
+	return true
+
+func _rodar() -> void:
+	var cena := Node3D.new()
+	root.add_child(cena)
+	arena = load("res://scripts/arena.gd").new()
+	cena.add_child(arena)
+	for i in 4:
+		await physics_frame
+	espaco = cena.get_world_3d().direct_space_state
+	var f := FileAccess.open(OS.get_environment("RAMPAS_SAIDA"), FileAccess.WRITE)
+	var x := -240.0
+	var total := 0
+	while x <= 250.0:
+		var z := -250.0
+		while z <= 250.0:
+			var p := Vector2(x, z)
+			if p.length() > 262.0 or p.length() < 70.0:
+				z += 8.0
+				continue
+			for g in range(0, 360, 30):
+				var gr := deg_to_rad(float(g))
+				var sobe := -Vector2(sin(gr), cos(gr))
+				var entrada: Vector2 = p - sobe * 6.5
+				var ponta: Vector2 = p + sobe * 6.5
+				if trecho(entrada - sobe * CORR, sobe, CORR, 8.0, 1.0) and trecho(ponta + sobe * 1.5, sobe, POUSO, 8.0, 1.6):
+					f.store_line("%d,%d,%d" % [x, z, g])
+					total += 1
+			z += 8.0
+		x += 8.0
+	f.close()
+	print("candidatas: ", total)
+	quit()

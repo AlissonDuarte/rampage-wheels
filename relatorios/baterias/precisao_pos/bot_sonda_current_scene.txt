@@ -1,0 +1,1 @@
+﻿PROBE current_scene=<Object#null> | current_scene==null=true  (sonda QA: main instanciado e adicionado a root como no harness precisao_armas.gd; get_tree().current_scene continua nulo -> ramo BOTS_BUSCAM_MUNICAO nao e exercitado na bateria)

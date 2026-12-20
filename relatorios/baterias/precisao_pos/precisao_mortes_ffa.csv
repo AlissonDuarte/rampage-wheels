@@ -1,0 +1,42 @@
+﻿vitima;agrupador;quem;mortes
+Buggy;arma;chumbo;70
+Buggy;arma;chama;48
+Buggy;arma;metralha;42
+Buggy;arma;missil;17
+Buggy;arma;dentes;8
+Buggy;arma;batida;4
+Buggy;carro;Mini Tanque;72
+Buggy;carro;Razor;56
+Buggy;carro;Interceptador;42
+Buggy;carro;Buggy;19
+Mini Tanque;arma;metralha;37
+Mini Tanque;arma;missil;36
+Mini Tanque;arma;chama;32
+Mini Tanque;arma;chumbo;21
+Mini Tanque;arma;dentes;5
+Mini Tanque;arma;batida;2
+Mini Tanque;carro;Interceptador;38
+Mini Tanque;carro;Buggy;38
+Mini Tanque;carro;Razor;36
+Mini Tanque;carro;Mini Tanque;21
+Interceptador;arma;chama;75
+Interceptador;arma;chumbo;55
+Interceptador;arma;missil;38
+Interceptador;arma;metralha;7
+Interceptador;arma;dentes;3
+Interceptador;arma;batida;1
+Interceptador;carro;Razor;79
+Interceptador;carro;Mini Tanque;55
+Interceptador;carro;Buggy;38
+Interceptador;carro;Interceptador;7
+Razor;arma;metralha;52
+Razor;arma;missil;50
+Razor;arma;chumbo;43
+Razor;arma;chama;17
+Razor;arma;batida;5
+Razor;arma;granada;1
+Razor;arma;dentes;1
+Razor;carro;Interceptador;53
+Razor;carro;Buggy;51
+Razor;carro;Mini Tanque;47
+Razor;carro;Razor;18

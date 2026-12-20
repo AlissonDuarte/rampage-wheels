@@ -1,0 +1,287 @@
+{
+  "rotulo": "Conf3 (d23dc9b; ffa80, 80 partidas; R3 exata)",
+  "portas": {
+    "n_partidas": 80,
+    "min_vitorias": 8,
+    "max_vitorias": 28,
+    "vitorias_ok": false,
+    "abates_media_geral": 3.395,
+    "abates_minimo_70pct": 2.377,
+    "abates_ok": true,
+    "viabilidade_ok": true,
+    "viabilidade": {
+      "medio": {
+        "carros_viaveis": [
+          "Buggy",
+          "Mini Tanque",
+          "Razor"
+        ],
+        "ok": true
+      },
+      "dificil": {
+        "carros_viaveis": [
+          "Buggy",
+          "Mini Tanque",
+          "Interceptador",
+          "Razor"
+        ],
+        "ok": true
+      },
+      "ultra": {
+        "carros_viaveis": [
+          "Buggy",
+          "Mini Tanque",
+          "Interceptador",
+          "Razor"
+        ],
+        "ok": true
+      }
+    },
+    "tudo_ok": false,
+    "excesso_vitorias": 1,
+    "excesso_abates": 0.0,
+    "excesso_total": 1.0
+  },
+  "carros": {
+    "Buggy": {
+      "partidas": 80,
+      "aparicoes": 100,
+      "vitorias": 26,
+      "vitorias_pct_partidas": 32.5,
+      "vitorias_pct_aparicoes": 26.0,
+      "ic95_wilson_low": 23.2,
+      "ic95_wilson_high": 43.4,
+      "precisao_pct": 45.13,
+      "precisao_ic_low": 41.87,
+      "precisao_ic_high": 48.58,
+      "teleguiados_pct": 38.0,
+      "precisao_35mais_pct": 35.2,
+      "precisao_35mais_ic_low": 32.42,
+      "precisao_35mais_ic_high": 38.28,
+      "abates_total": 371,
+      "mortes_total": 309,
+      "abates_por_aparicao": 3.71,
+      "mortes_por_aparicao": 3.09,
+      "abates_por_partida": 4.64,
+      "mortes_por_partida": 3.86,
+      "saldo_medio_aparicao": 4.33,
+      "dano_causado_medio_aparicao": 1088.2,
+      "dano_arma_medio_aparicao": 1044.7,
+      "dps_arma": 3.69,
+      "vida_media_s": 87.0,
+      "sem_municao_pct": 14.1,
+      "recarga_pct": 32.2,
+      "expirados": 10,
+      "abates_vs_media_geral_pct": 109.3,
+      "dentro_da_porta_vitorias": true,
+      "dentro_da_porta_abates": true
+    },
+    "Mini Tanque": {
+      "partidas": 80,
+      "aparicoes": 100,
+      "vitorias": 29,
+      "vitorias_pct_partidas": 36.25,
+      "vitorias_pct_aparicoes": 29.0,
+      "ic95_wilson_low": 26.6,
+      "ic95_wilson_high": 47.2,
+      "precisao_pct": 36.33,
+      "precisao_ic_low": 32.56,
+      "precisao_ic_high": 40.4,
+      "teleguiados_pct": 0.0,
+      "precisao_35mais_pct": 23.8,
+      "precisao_35mais_ic_low": 21.12,
+      "precisao_35mais_ic_high": 26.56,
+      "abates_total": 391,
+      "mortes_total": 329,
+      "abates_por_aparicao": 3.91,
+      "mortes_por_aparicao": 3.29,
+      "abates_por_partida": 4.89,
+      "mortes_por_partida": 4.11,
+      "saldo_medio_aparicao": 4.53,
+      "dano_causado_medio_aparicao": 942.4,
+      "dano_arma_medio_aparicao": 871.3,
+      "dps_arma": 3.11,
+      "vida_media_s": 69.3,
+      "sem_municao_pct": 0.0,
+      "recarga_pct": 9.5,
+      "expirados": 6646,
+      "abates_vs_media_geral_pct": 115.2,
+      "dentro_da_porta_vitorias": false,
+      "dentro_da_porta_abates": true
+    },
+    "Interceptador": {
+      "partidas": 80,
+      "aparicoes": 100,
+      "vitorias": 12,
+      "vitorias_pct_partidas": 15.0,
+      "vitorias_pct_aparicoes": 12.0,
+      "ic95_wilson_low": 8.8,
+      "ic95_wilson_high": 24.4,
+      "precisao_pct": 49.22,
+      "precisao_ic_low": 45.22,
+      "precisao_ic_high": 53.68,
+      "teleguiados_pct": 0.0,
+      "precisao_35mais_pct": 37.71,
+      "precisao_35mais_ic_low": 33.71,
+      "precisao_35mais_ic_high": 41.68,
+      "abates_total": 273,
+      "mortes_total": 351,
+      "abates_por_aparicao": 2.73,
+      "mortes_por_aparicao": 3.51,
+      "abates_por_partida": 3.41,
+      "mortes_por_partida": 4.39,
+      "saldo_medio_aparicao": 1.95,
+      "dano_causado_medio_aparicao": 767.9,
+      "dano_arma_medio_aparicao": 725.7,
+      "dps_arma": 2.57,
+      "vida_media_s": 90.9,
+      "sem_municao_pct": 2.5,
+      "recarga_pct": 10.4,
+      "expirados": 173,
+      "abates_vs_media_geral_pct": 80.4,
+      "dentro_da_porta_vitorias": true,
+      "dentro_da_porta_abates": true
+    },
+    "Razor": {
+      "partidas": 80,
+      "aparicoes": 100,
+      "vitorias": 13,
+      "vitorias_pct_partidas": 16.25,
+      "vitorias_pct_aparicoes": 13.0,
+      "ic95_wilson_low": 9.7,
+      "ic95_wilson_high": 25.8,
+      "precisao_pct": 82.51,
+      "precisao_ic_low": 79.09,
+      "precisao_ic_high": 85.58,
+      "teleguiados_pct": 0.0,
+      "precisao_35mais_pct": 0.0,
+      "precisao_35mais_ic_low": 0.0,
+      "precisao_35mais_ic_high": 0.0,
+      "abates_total": 323,
+      "mortes_total": 369,
+      "abates_por_aparicao": 3.23,
+      "mortes_por_aparicao": 3.69,
+      "abates_por_partida": 4.04,
+      "mortes_por_partida": 4.61,
+      "saldo_medio_aparicao": 2.77,
+      "dano_causado_medio_aparicao": 781.0,
+      "dano_arma_medio_aparicao": 588.6,
+      "dps_arma": 2.1,
+      "vida_media_s": 75.3,
+      "sem_municao_pct": 0.0,
+      "recarga_pct": 1.3,
+      "expirados": 0,
+      "abates_vs_media_geral_pct": 95.1,
+      "dentro_da_porta_vitorias": true,
+      "dentro_da_porta_abates": true
+    }
+  },
+  "nivel": {
+    "Buggy": {
+      "facil": {
+        "vitorias": 0,
+        "aparicoes": 25
+      },
+      "medio": {
+        "vitorias": 3,
+        "aparicoes": 25
+      },
+      "dificil": {
+        "vitorias": 6,
+        "aparicoes": 25
+      },
+      "ultra": {
+        "vitorias": 17,
+        "aparicoes": 25
+      }
+    },
+    "Mini Tanque": {
+      "facil": {
+        "vitorias": 0,
+        "aparicoes": 25
+      },
+      "medio": {
+        "vitorias": 6,
+        "aparicoes": 25
+      },
+      "dificil": {
+        "vitorias": 9,
+        "aparicoes": 25
+      },
+      "ultra": {
+        "vitorias": 14,
+        "aparicoes": 25
+      }
+    },
+    "Interceptador": {
+      "facil": {
+        "vitorias": 0,
+        "aparicoes": 25
+      },
+      "medio": {
+        "vitorias": 0,
+        "aparicoes": 25
+      },
+      "dificil": {
+        "vitorias": 4,
+        "aparicoes": 25
+      },
+      "ultra": {
+        "vitorias": 8,
+        "aparicoes": 25
+      }
+    },
+    "Razor": {
+      "facil": {
+        "vitorias": 0,
+        "aparicoes": 25
+      },
+      "medio": {
+        "vitorias": 5,
+        "aparicoes": 25
+      },
+      "dificil": {
+        "vitorias": 2,
+        "aparicoes": 25
+      },
+      "ultra": {
+        "vitorias": 6,
+        "aparicoes": 25
+      }
+    }
+  },
+  "comparacao_base": {
+    "Buggy": {
+      "dif_vitorias_pct_partidas_pp": 8.75,
+      "p_vitorias": 0.2827,
+      "dif_precisao_pp": 0.0,
+      "p_precisao": 1.0,
+      "dif_abates_por_aparicao": -0.2,
+      "p_abates": 0.5463
+    },
+    "Mini Tanque": {
+      "dif_vitorias_pct_partidas_pp": -3.75,
+      "p_vitorias": 0.7417,
+      "dif_precisao_pp": 0.0,
+      "p_precisao": 1.0,
+      "dif_abates_por_aparicao": -0.48,
+      "p_abates": 0.1882
+    },
+    "Interceptador": {
+      "dif_vitorias_pct_partidas_pp": 0.0,
+      "p_vitorias": 1.0,
+      "dif_precisao_pp": 0.0,
+      "p_precisao": 1.0,
+      "dif_abates_por_aparicao": -0.13,
+      "p_abates": 0.6797
+    },
+    "Razor": {
+      "dif_vitorias_pct_partidas_pp": -5.0,
+      "p_vitorias": 0.5425,
+      "dif_precisao_pp": 0.0,
+      "p_precisao": 1.0,
+      "dif_abates_por_aparicao": -0.4,
+      "p_abates": 0.2647
+    }
+  }
+}

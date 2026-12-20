@@ -1,0 +1,253 @@
+{
+  "ffa_partidas": 80,
+  "vitorias_por_carro": {
+    "Buggy": 33,
+    "Mini Tanque": 26,
+    "Interceptador": 11,
+    "Razor": 10
+  },
+  "ffa_por_carro": {
+    "Buggy": {
+      "n": 100,
+      "vitorias": 33,
+      "vitorias_pct": 41.2,
+      "disparos": 6329,
+      "acertos_carro": 2870,
+      "precisao_pct": 45.35,
+      "teleguiados_pct": 37.7,
+      "erros_chao": 2110,
+      "erros_obstaculo": 1324,
+      "erros_expirado": 7,
+      "erros_ar": 0,
+      "dano_direto": 109095.1,
+      "dano_splash": 4057.0,
+      "dano_por_partida": 1183.4,
+      "dano_por_acerto": 38.01,
+      "dps_vivo": 4.0,
+      "tempo_recarga_pct_vivo": 32.7,
+      "tempo_sem_municao_pct_vivo": 13.1,
+      "abates": 426,
+      "mortes": 319,
+      "saldo": 533,
+      "faixas": {
+        "0-10": {
+          "disp": 774,
+          "acert": 423,
+          "pct": 54.7
+        },
+        "10-20": {
+          "disp": 1070,
+          "acert": 515,
+          "pct": 48.1
+        },
+        "20-35": {
+          "disp": 1462,
+          "acert": 851,
+          "pct": 58.2
+        },
+        "35+": {
+          "disp": 3023,
+          "acert": 1081,
+          "pct": 35.8
+        }
+      },
+      "mortes_por_arma": {
+        "batida": 11,
+        "chama": 87,
+        "chumbo": 125,
+        "metralha": 48,
+        "missil": 35,
+        "dentes": 9,
+        "granada": 4
+      },
+      "mortes_por_carro": {
+        "Buggy": 40,
+        "Interceptador": 48,
+        "Mini Tanque": 132,
+        "Razor": 99
+      }
+    },
+    "Mini Tanque": {
+      "n": 100,
+      "vitorias": 26,
+      "vitorias_pct": 32.5,
+      "disparos": 66016,
+      "acertos_carro": 25462,
+      "precisao_pct": 38.57,
+      "teleguiados_pct": 0.0,
+      "erros_chao": 27204,
+      "erros_obstaculo": 6934,
+      "erros_expirado": 6355,
+      "erros_ar": 0,
+      "dano_direto": 98188.5,
+      "dano_splash": 258.9,
+      "dano_por_partida": 1065.7,
+      "dano_por_acerto": 3.86,
+      "dps_vivo": 3.5,
+      "tempo_recarga_pct_vivo": 9.0,
+      "tempo_sem_municao_pct_vivo": 0.0,
+      "abates": 435,
+      "mortes": 328,
+      "saldo": 542,
+      "faixas": {
+        "0-10": {
+          "disp": 14664,
+          "acert": 6322,
+          "pct": 43.1
+        },
+        "10-20": {
+          "disp": 20752,
+          "acert": 9628,
+          "pct": 46.4
+        },
+        "20-35": {
+          "disp": 19760,
+          "acert": 6804,
+          "pct": 34.4
+        },
+        "35+": {
+          "disp": 10840,
+          "acert": 2708,
+          "pct": 25.0
+        }
+      },
+      "mortes_por_arma": {
+        "metralha": 86,
+        "missil": 118,
+        "granada": 3,
+        "chama": 44,
+        "chumbo": 56,
+        "batida": 10,
+        "dentes": 11
+      },
+      "mortes_por_carro": {
+        "Buggy": 120,
+        "Interceptador": 88,
+        "Razor": 56,
+        "Mini Tanque": 64
+      }
+    },
+    "Interceptador": {
+      "n": 100,
+      "vitorias": 11,
+      "vitorias_pct": 13.8,
+      "disparos": 64127,
+      "acertos_carro": 33367,
+      "precisao_pct": 52.03,
+      "teleguiados_pct": 0.0,
+      "erros_chao": 21292,
+      "erros_obstaculo": 9183,
+      "erros_expirado": 246,
+      "erros_ar": 0,
+      "dano_direto": 78185.3,
+      "dano_splash": 634.0,
+      "dano_por_partida": 830.7,
+      "dano_por_acerto": 2.34,
+      "dps_vivo": 2.81,
+      "tempo_recarga_pct_vivo": 10.7,
+      "tempo_sem_municao_pct_vivo": 2.2,
+      "abates": 273,
+      "mortes": 378,
+      "saldo": 168,
+      "faixas": {
+        "0-10": {
+          "disp": 10688,
+          "acert": 7412,
+          "pct": 69.3
+        },
+        "10-20": {
+          "disp": 15364,
+          "acert": 9044,
+          "pct": 58.9
+        },
+        "20-35": {
+          "disp": 17074,
+          "acert": 8810,
+          "pct": 51.6
+        },
+        "35+": {
+          "disp": 21001,
+          "acert": 8101,
+          "pct": 38.6
+        }
+      },
+      "mortes_por_arma": {
+        "chama": 121,
+        "missil": 90,
+        "chumbo": 120,
+        "batida": 7,
+        "dentes": 11,
+        "metralha": 27,
+        "granada": 2
+      },
+      "mortes_por_carro": {
+        "Razor": 134,
+        "Buggy": 93,
+        "Mini Tanque": 123,
+        "Interceptador": 28
+      }
+    },
+    "Razor": {
+      "n": 100,
+      "vitorias": 10,
+      "vitorias_pct": 12.5,
+      "disparos": 10538,
+      "acertos_carro": 8526,
+      "precisao_pct": 80.91,
+      "teleguiados_pct": 0.0,
+      "erros_chao": 0,
+      "erros_obstaculo": 0,
+      "erros_expirado": 0,
+      "erros_ar": 2012,
+      "dano_direto": 62041.6,
+      "dano_splash": 595.1,
+      "dano_por_partida": 805.9,
+      "dano_por_acerto": 7.28,
+      "dps_vivo": 2.26,
+      "tempo_recarga_pct_vivo": 1.4,
+      "tempo_sem_municao_pct_vivo": 0.0,
+      "abates": 320,
+      "mortes": 429,
+      "saldo": 211,
+      "faixas": {
+        "0-10": {
+          "disp": 8975,
+          "acert": 8531,
+          "pct": 95.1
+        },
+        "10-20": {
+          "disp": 1281,
+          "acert": 29,
+          "pct": 2.3
+        },
+        "20-35": {
+          "disp": 0,
+          "acert": 0,
+          "pct": 0.0
+        },
+        "35+": {
+          "disp": 282,
+          "acert": 0,
+          "pct": 0.0
+        }
+      },
+      "mortes_por_arma": {
+        "metralha": 103,
+        "missil": 166,
+        "chumbo": 113,
+        "granada": 3,
+        "chama": 27,
+        "batida": 12,
+        "dentes": 5
+      },
+      "mortes_por_carro": {
+        "Interceptador": 109,
+        "Buggy": 173,
+        "Mini Tanque": 116,
+        "Razor": 31
+      }
+    }
+  },
+  "ffa_por_carro_nivel": {},
+  "estatico_agregado": {}
+}

@@ -1,0 +1,279 @@
+{
+  "n_partidas": 100,
+  "por_modo_minutos": {
+    "misto": {
+      "15": 80
+    },
+    "ultra": {
+      "15": 20
+    }
+  },
+  "ignoradas": {},
+  "consistencia": {
+    "ok": 100,
+    "total": 100,
+    "falhas": [],
+    "toleradas": 1
+  },
+  "validacao_aceleracao": [
+    {
+      "par": "0",
+      "status": "REPROVADO",
+      "semente": "5001",
+      "modo": "misto",
+      "dur_accel_s": 180.0,
+      "dur_rt_s": 180.0,
+      "wall_accel_s": 67.2,
+      "wall_rt_s": 180.0,
+      "podio_igual": false,
+      "ordem_accel": "2>3>1>4>0",
+      "ordem_rt": "1>3>2>4>0",
+      "abates_iguais": false,
+      "mortes_iguais": false,
+      "pontos_iguais": false,
+      "abates_accel": "0|2|6|3|2",
+      "abates_rt": "0|5|2|6|0",
+      "mortes_accel": "2|2|1|4|4",
+      "mortes_rt": "5|0|1|3|4",
+      "snapshots_mesmos_t": true,
+      "snapshots_comparados": 7,
+      "max_diff_pontos_timeline": 9,
+      "eventos_accel": 13,
+      "eventos_rt": 13,
+      "dif_t_media_s": 12.23,
+      "dif_t_max_s": 19.0
+    },
+    {
+      "par": "1",
+      "status": "REPROVADO",
+      "semente": "5002",
+      "modo": "misto",
+      "dur_accel_s": 180.0,
+      "dur_rt_s": 180.0,
+      "wall_accel_s": 75.8,
+      "wall_rt_s": 180.0,
+      "podio_igual": false,
+      "ordem_accel": "2>1>4>3>0",
+      "ordem_rt": "2>0>4>3>1",
+      "abates_iguais": false,
+      "mortes_iguais": false,
+      "pontos_iguais": false,
+      "abates_accel": "0|1|3|0|0",
+      "abates_rt": "2|0|2|0|1",
+      "mortes_accel": "2|1|0|1|0",
+      "mortes_rt": "2|2|0|1|0",
+      "snapshots_mesmos_t": true,
+      "snapshots_comparados": 7,
+      "max_diff_pontos_timeline": 4,
+      "eventos_accel": 4,
+      "eventos_rt": 5,
+      "dif_t_media_s": 29.855,
+      "dif_t_max_s": 59.78
+    },
+    {
+      "par": "2",
+      "status": "REPROVADO",
+      "semente": "5003",
+      "modo": "misto",
+      "dur_accel_s": 180.0,
+      "dur_rt_s": 180.0,
+      "wall_accel_s": 68.4,
+      "wall_rt_s": 180.0,
+      "podio_igual": false,
+      "ordem_accel": "1>4>3>2>0",
+      "ordem_rt": "3>1>4>2>0",
+      "abates_iguais": false,
+      "mortes_iguais": false,
+      "pontos_iguais": false,
+      "abates_accel": "0|4|0|1|3",
+      "abates_rt": "1|3|2|5|2",
+      "mortes_accel": "5|2|1|0|0",
+      "mortes_rt": "3|2|3|2|3",
+      "snapshots_mesmos_t": true,
+      "snapshots_comparados": 7,
+      "max_diff_pontos_timeline": 6,
+      "eventos_accel": 8,
+      "eventos_rt": 13,
+      "dif_t_media_s": 24.94,
+      "dif_t_max_s": 72.45
+    }
+  ],
+  "pesos": {
+    "gap_med": 10,
+    "gap_le2": 5,
+    "virada_ult2": 8,
+    "trocas": 4,
+    "clinch_med": 8,
+    "lider3_co": 10,
+    "decidida_cedo": 10,
+    "spread_med": 5,
+    "sd_within_med": 4,
+    "empate_pen": 6,
+    "travada_pct": 8,
+    "ratio_cap_med": 7,
+    "dist_12": 6,
+    "dur_sd": 4,
+    "fim_pct": 5
+  },
+  "peso_bloco": {
+    "Suspense": 35.0,
+    "Anti-snowball": 20.0,
+    "Distribuicao": 15.0,
+    "Fluidez": 15.0,
+    "Duracao": 10.0,
+    "Termino": 5.0
+  },
+  "elegiveis": [
+    "tempo_10",
+    "tempo_12",
+    "tempo_15",
+    "hib_20_12",
+    "hib_30_12",
+    "hib_40_12"
+  ],
+  "ranking": {
+    "hib_20_12": 1,
+    "hib_30_12": 2,
+    "hib_40_12": 3,
+    "tempo_12": 4,
+    "tempo_10": 5,
+    "tempo_15": 6
+  },
+  "notas": {
+    "tempo_10": 38.57,
+    "tempo_12": 54.9,
+    "tempo_15": 31.46,
+    "hib_20_12": 62.56,
+    "hib_30_12": 58.31,
+    "hib_40_12": 55.03
+  },
+  "blocos": {
+    "tempo_10": {
+      "Suspense": 17.0,
+      "Anti-snowball": 1.11,
+      "Distribuicao": 11.96,
+      "Fluidez": 0.0,
+      "Duracao": 6.0,
+      "Termino": 2.5
+    },
+    "tempo_12": {
+      "Suspense": 12.18,
+      "Anti-snowball": 11.59,
+      "Distribuicao": 8.02,
+      "Fluidez": 10.61,
+      "Duracao": 10.0,
+      "Termino": 2.5
+    },
+    "tempo_15": {
+      "Suspense": 8.49,
+      "Anti-snowball": 12.86,
+      "Distribuicao": 3.0,
+      "Fluidez": 0.62,
+      "Duracao": 4.0,
+      "Termino": 2.5
+    },
+    "hib_20_12": {
+      "Suspense": 20.9,
+      "Anti-snowball": 10.0,
+      "Distribuicao": 12.0,
+      "Fluidez": 15.0,
+      "Duracao": 2.16,
+      "Termino": 2.5
+    },
+    "hib_30_12": {
+      "Suspense": 15.18,
+      "Anti-snowball": 13.02,
+      "Distribuicao": 8.48,
+      "Fluidez": 11.0,
+      "Duracao": 8.14,
+      "Termino": 2.5
+    },
+    "hib_40_12": {
+      "Suspense": 12.22,
+      "Anti-snowball": 11.59,
+      "Distribuicao": 8.06,
+      "Fluidez": 11.3,
+      "Duracao": 9.36,
+      "Termino": 2.5
+    }
+  },
+  "bootstrap": {
+    "n_rep": 2000,
+    "vitorias_pct": {
+      "tempo_10": 6.9,
+      "tempo_12": 18.8,
+      "tempo_15": 1.6,
+      "hib_20_12": 29.2,
+      "hib_30_12": 24.2,
+      "hib_40_12": 19.3
+    },
+    "nota_ic95": {
+      "tempo_10": [
+        32.11,
+        73.34
+      ],
+      "tempo_12": [
+        34.01,
+        80.94
+      ],
+      "tempo_15": [
+        19.11,
+        61.27
+      ],
+      "hib_20_12": [
+        37.01,
+        78.96
+      ],
+      "hib_30_12": [
+        33.11,
+        81.93
+      ],
+      "hib_40_12": [
+        33.26,
+        81.0
+      ]
+    },
+    "nota_media": {
+      "tempo_10": 49.47,
+      "tempo_12": 56.62,
+      "tempo_15": 37.84,
+      "hib_20_12": 60.6,
+      "hib_30_12": 58.08,
+      "hib_40_12": 56.79
+    }
+  },
+  "recomendacao": {
+    "regra": "hib_20_12",
+    "rotulo": "Híbrido: 20 pts / teto 12 min",
+    "familia": "hibrido",
+    "nota": 62.56,
+    "motivo": "empate técnico (folga de só 4.2 pts para a 2a (< 5); bootstrap da 1a em 29% (< 60%)): pela regra de desempate, vale a regra mais simples entre as finalistas a até 5 pts do topo — Híbrido: 20 pts / teto 12 min, nota 62.6",
+    "empate_tecnico": true,
+    "contendores": [
+      "hib_20_12",
+      "hib_30_12"
+    ],
+    "top_nota": "hib_20_12",
+    "top_rotulo": "Híbrido: 20 pts / teto 12 min"
+  },
+  "regras": {
+    "tempo_8": "Tempo 8 min",
+    "tempo_10": "Tempo 10 min",
+    "tempo_12": "Tempo 12 min",
+    "tempo_15": "Tempo 15 min",
+    "pontos_20": "Pontos: 20",
+    "pontos_30": "Pontos: 30",
+    "pontos_40": "Pontos: 40",
+    "pontos_50": "Pontos: 50",
+    "hib_20_8": "Híbrido: 20 pts / teto 8 min",
+    "hib_20_10": "Híbrido: 20 pts / teto 10 min",
+    "hib_20_12": "Híbrido: 20 pts / teto 12 min",
+    "hib_30_8": "Híbrido: 30 pts / teto 8 min",
+    "hib_30_10": "Híbrido: 30 pts / teto 10 min",
+    "hib_30_12": "Híbrido: 30 pts / teto 12 min",
+    "hib_40_8": "Híbrido: 40 pts / teto 8 min",
+    "hib_40_10": "Híbrido: 40 pts / teto 10 min",
+    "hib_40_12": "Híbrido: 40 pts / teto 12 min",
+    "backend": "Backend (ref.): 8 min ou 20 abates"
+  }
+}
