@@ -135,7 +135,7 @@ func _testar_estado() -> void:
 	ver(not p.ativo and p.vazio() and p.ultimo_motivo == "expirou" and p.usos == 0 and p.duracao_total == 0.0, "ao acabar o tempo o poder some")
 	var q := PoderDoCarro.new()
 	q.guardar("tiro_forte")
-	ver(not q.usar("motorista") and q.usar("atirador") and q.ativo and is_equal_approx(q.restante, 15.0), "duo: Tiro forte e do atirador")
+	ver(not q.usar("motorista") and q.usar("atirador") and q.ativo and is_equal_approx(q.restante, 15.0), "duo: Tiro aprimorado e do atirador")
 	# Todos os 18: temporarios contam e expiram; usos gastam e somem; imediatos registram e saem.
 	for id in Poderes.PODERES:
 		var d: Dictionary = Poderes.PODERES[id]

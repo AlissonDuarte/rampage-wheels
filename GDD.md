@@ -35,7 +35,7 @@ Coletadas ao encostar; somem e voltam em 25 s. Um poder por carro, sorteado da c
 | Cor | Categoria | Poderes | Duração |
 |---|---|---|---|
 | Azul | Utilitário | Turbo, Fantasma (atravessa carros e tiros, sem atirar), Em chamas (empurra e queima), Pulo | 6 s, 6 s, 8 s, 1 uso |
-| Vermelha | Bélico | Munição extra, Recarga rápida, Tiro forte (+40% de dano), Granadas | na hora, 15 s, 15 s, 3 usos |
+| Vermelha | Bélico | Munição extra, Recarga rápida, Tiro aprimorado (+40% de dano), Granadas | na hora, 15 s, 15 s, 3 usos |
 | Verde | Ajuda | Reparo (+40% de vida), Escudo (absorve 80 de dano), Nitro cheio, Reforço (+25% de vida máxima até morrer) | na hora, 15 s, na hora, até morrer |
 | Roxa | Especial | Troca de lugar com rival, **Tiro inversor**, Baixa gravidade, Iscas | 1 uso, 6 s, 10 s, 12 s |
 | Dourada | Evento | **Cortina de fumaça**, Sobrecarga (todos os efeitos vermelhos) | 10 s, 20 s |
@@ -45,7 +45,7 @@ Coletadas ao encostar; somem e voltam em 25 s. Um poder por carro, sorteado da c
 - Cada poder tem um ícone próprio além da cor (daltonismo). Todos os 18 têm efeito (`jogo/scripts/efeitos_poder.gd`); números a aprovar:
   - **Turbo:** arranque e velocidade de faixa de setas por 6 s. **Pulo:** salta cerca de 5 m. **Em chamas:** a até 5,5 m, os rivais levam 11 de dano por segundo e são empurrados de leve; o carro pega fogo visualmente.
   - **Fantasma:** não leva dano, atravessa carros e tiros, fica transparente e não atira; a mira automática e os bots o ignoram.
-  - **Munição extra:** enche pentes e reserva. **Recarga rápida:** a recarga corre em dobro. **Tiro forte:** +40% de dano e +35% de alcance em todas as armas (inclui mira automática e rastro). **Granadas:** 3 arremessos em arco (mirados no rival à frente, se houver); 75 de dano no centro, caindo até 7,5 m.
+  - **Munição extra:** enche pentes e reserva. **Recarga rápida:** a recarga corre em dobro. **Tiro aprimorado:** +40% de dano e +35% de alcance em todas as armas (inclui mira automática e rastro). **Granadas:** 3 arremessos em arco (mirados no rival à frente, se houver); 75 de dano no centro, caindo até 7,5 m.
   - **Reparo:** +40% da vida. **Escudo:** bolha verde absorve 80 de dano ou some em 15 s. **Nitro cheio.** **Reforço:** vida máxima +25% e a vida extra vem junto; volta ao normal ao morrer.
   - **Troca de lugar:** troca de posição com o rival mais próximo vivo (sem rival, o poder volta). **Baixa gravidade:** no ar, cai com 38% da gravidade por 10 s. **Iscas:** a cada 1,6 s solta uma esfera roxa (dura 4 s) que desvia a mira automática e mísseis dos rivais.
   - **Sobrecarga:** por 20 s, munição cheia, recarga em dobro, +40% de dano, +35% de alcance e uma granada automática a cada 4 s (sempre, mesmo sem alvo à frente; sem alvo, sai em arco para a frente).

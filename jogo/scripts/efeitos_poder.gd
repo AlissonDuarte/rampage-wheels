@@ -89,7 +89,7 @@ func _forte(autor: Variant) -> bool:
 	var p: Variant = autor.get("poder") if autor != null else null
 	return p != null and (p.ativo_id("tiro_forte") or p.ativo_id("sobrecarga"))
 
-## Dano final de um acerto: Tiro forte/Sobrecarga de quem atira e Escudo/Fantasma de quem leva.
+## Dano final de um acerto: Tiro aprimorado/Sobrecarga de quem atira e Escudo/Fantasma de quem leva.
 func ajustar_dano(alvo: Node3D, dano: float, autor: Node3D) -> float:
 	if _forte(autor):
 		dano *= 1.0 + float(Poderes.PODERES.tiro_forte.bonus_dano)

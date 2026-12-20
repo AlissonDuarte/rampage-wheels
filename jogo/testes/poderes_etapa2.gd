@@ -77,7 +77,7 @@ func _rodar() -> void:
 	ver(tocando.size() == 1, "usar um poder toca o som dele")
 	await _seg(7.0)
 
-	# ---- Tiro forte: +40% de dano e +35% de alcance
+	# ---- Tiro aprimorado: +40% de dano e +35% de alcance
 	_base()
 	rival.piloto.set_physics_process(false)
 	var v0: float = rival.vida
@@ -88,22 +88,22 @@ func _rodar() -> void:
 	await _fis(2)
 	v0 = rival.vida
 	combate.causar(rival, 10.0, carro)
-	ver(is_equal_approx(v0 - rival.vida, 14.0), "Tiro forte: 10 vira 14 (+40%)")
-	ver(is_equal_approx(Poderes.fator_alcance(carro), 1.35), "Tiro forte: alcance 1.35x (+35%)")
+	ver(is_equal_approx(v0 - rival.vida, 14.0), "Tiro aprimorado: 10 vira 14 (+40%)")
+	ver(is_equal_approx(Poderes.fator_alcance(carro), 1.35), "Tiro aprimorado: alcance 1.35x (+35%)")
 	combate.disparar(carro, carro.centro(), -carro.global_basis.z, "missil", 55.0, 42.0)
 	var tiro_tf: Dictionary = combate._tiros[-1]
-	ver(is_equal_approx(float(tiro_tf.alcance_mult), 1.35) and float(tiro_tf.resta) > 2.6, "Tiro forte aumenta duracao/alcance do projetil (%.2f s)" % float(tiro_tf.resta))
+	ver(is_equal_approx(float(tiro_tf.alcance_mult), 1.35) and float(tiro_tf.resta) > 2.6, "Tiro aprimorado aumenta duracao/alcance do projetil (%.2f s)" % float(tiro_tf.resta))
 	combate._tiros.clear()
 	combate.vfx.limpar()
-	# Chama: rival a ~13 m (fora dos 10 m normais, dentro dos 13.5 m do Tiro forte)
+	# Chama: rival a ~13 m (fora dos 10 m normais, dentro dos 13.5 m do Tiro aprimorado)
 	_base(13.0)
 	var sem_tf: float = rival.vida
 	combate.soprar(carro, carro.centro(), (rival.centro() - carro.centro()).normalized(), 10.0)
-	ver(is_equal_approx(rival.vida, sem_tf), "sem Tiro forte, chama a 13 m nao acerta")
+	ver(is_equal_approx(rival.vida, sem_tf), "sem Tiro aprimorado, chama a 13 m nao acerta")
 	_usar("tiro_forte")
 	await _fis(2)
 	combate.soprar(carro, carro.centro(), (rival.centro() - carro.centro()).normalized(), 10.0)
-	ver(rival.vida < sem_tf, "com Tiro forte, chama acerta a 13 m (+35% alcance)")
+	ver(rival.vida < sem_tf, "com Tiro aprimorado, chama acerta a 13 m (+35% alcance)")
 	carro.poder.limpar()
 	_usar("sobrecarga")
 	await _fis(2)

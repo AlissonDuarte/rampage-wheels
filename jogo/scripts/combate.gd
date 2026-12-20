@@ -130,7 +130,7 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 	var x_queda: float = b[0] * mult
 	var y_max: float = b[1] * mult
 	var queda := _gravidade_da_queda(de, direcao, velocidade, x_queda, y_max)
-	duracao = minf(duracao * mult, y_max * 1.15 / velocidade) # alcance maximo (cresce junto com Tiro forte/Sobrecarga)
+	duracao = minf(duracao * mult, y_max * 1.15 / velocidade) # alcance maximo (cresce junto com Tiro aprimorado/Sobrecarga)
 	var rastro := vfx.rastro(tipo, de, direcao, velocidade, duracao, autor, Vector2(x_queda, queda))
 	_tiros.append({"pos": de, "vel": direcao * velocidade, "tipo": tipo, "rastro": rastro, "dano": dano, "autor": autor, "alvo": alvo if tipo == "missil" else null, "resta": duracao, "passou": false,
 		"de": de, "dir": direcao, "v": velocidade, "idade": 0.0, "queda": queda, "alcance_mult": mult})
