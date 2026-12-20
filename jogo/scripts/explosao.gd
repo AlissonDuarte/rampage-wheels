@@ -9,7 +9,7 @@ const DURA := 9.0
 static var _nuvem: ImageTexture
 
 var tamanho := 1.4
-var estilo := "" # "" = fogo; "neon" = roxo-azul cyberpunk (skin Neon Roxo)
+var estilo := "" # "" = fogo; "neon" = roxo-azul (skin Neon Roxo); "gasolina" = vermelho e fumaca preta (skin Ferrugem)
 var _luz := OmniLight3D.new()
 var _idade := 0.0
 var _marca: StandardMaterial3D
@@ -57,7 +57,7 @@ func _ready() -> void:
 	chamas.gravity = Vector3(0, 2.0 * sobe, 0)
 	var queima := chamas.get_meta("no") as GPUParticles3D
 	queima.one_shot = false
-	get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(queima): queima.emitting = false)
+	get_tree().create_timer(7.0 if estilo == "gasolina" else 4.0).timeout.connect(func(): if is_instance_valid(queima): queima.emitting = false)
 
 	var brasas := _particulas(110, 2.4, 0.95, true, 0.16,
 		[0.0, 0.5, 1.0], [Color(1, 0.9, 0.5), Color(1, 0.4, 0.05), Color(0.5, 0.05, 0, 0)])
@@ -97,6 +97,12 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 		e.secondary_color = Color(0.62, 0.1, 0.95) # violeta
 		e.tertiary_color = Color(0.05, 0.03, 0.12)
 		e.light_color = Color("7a5cff")
+	elif estilo == "gasolina":
+		e.primary_color = Color(1.0, 0.08, 0.02) # vermelho forte
+		e.secondary_color = Color(0.6, 0.0, 0.0)
+		e.tertiary_color = Color(0.012, 0.01, 0.01) # fumaca de oleo
+		e.light_color = Color("ff2a10")
+		e.emission = 1.35
 	else:
 		e.primary_color = Color(1.0, 0.45, 0.06)
 		e.secondary_color = Color(0.85, 0.1, 0.0)
@@ -104,7 +110,11 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 
 ## Cor da explosao no estilo atual (fogo normal ou neon).
 func _tema(c: Color) -> Color:
-	return preload("res://scripts/skins.gd").neon(c) if estilo == "neon" else c
+	if estilo == "neon":
+		return preload("res://scripts/skins.gd").neon(c)
+	if estilo == "gasolina":
+		return preload("res://scripts/skins.gd").gasolina(c)
+	return c
 
 ## Textura de nuvem (ruido com borda macia), gerada uma vez.
 static func nuvem() -> ImageTexture:
@@ -127,6 +137,10 @@ static func nuvem() -> ImageTexture:
 
 ## Um jorro de placas viradas para a camera; devolve o material para ajustar o movimento.
 func _particulas(quantas: int, vida: float, junto: float, brilha: bool, lado: float, pontos: Array, cores: Array) -> ParticleProcessMaterial:
+	if estilo == "gasolina" and not brilha: # muito mais fumaca preta, que demora mais para sumir
+		quantas = int(quantas * 1.9)
+		vida *= 1.3
+		lado *= 1.15
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

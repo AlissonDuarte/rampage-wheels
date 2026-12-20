@@ -9,11 +9,12 @@ const LISTA := {
 	"carro": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "carro", "preco": 0},
 		{"id": "neon_roxo", "nome": "NEON ROXO", "tex": "res://modelos/skins/carro_neon_roxo.png", "icone": "skins/carro_neon_roxo", "preco": 0, "explosao": "neon"},
+		{"id": "ferrugem", "nome": "FERRUGEM", "tex": "res://modelos/skins/carro_ferrugem.png", "icone": "skins/carro_ferrugem", "preco": 0, "explosao": "gasolina"},
 	],
 }
 static var _cache := {}
 
-## Estilo das explosoes do carro `no` ("" = fogo normal, "neon" = roxo-azul cyberpunk). So o carro do jogador
+## Estilo das explosoes do carro `no` ("" = fogo normal, "neon" = roxo-azul cyberpunk, "gasolina" = vermelho com muita fumaca preta). So o carro do jogador
 ## (sem piloto) usa skin; bots e alvos ficam com o fogo normal.
 static func estilo_de(no: Variant) -> String:
 	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null or no.get("piloto") != null:
@@ -30,6 +31,16 @@ static func neon(c: Color) -> Color:
 	var h := lerpf(0.80, 0.53, t)
 	var s := c.s * (1.0 - 0.30 * clampf((c.v - 0.85) / 0.15, 0.0, 1.0))
 	return Color.from_hsv(h, clampf(s, 0.0, 1.0), minf(c.v * 1.05, 1.0), c.a)
+
+## Fogo de gasolina (skin Ferrugem, estilo Mad Max): vermelho forte e saturado; fumaca e cinzas viram preto de oleo.
+static func gasolina(c: Color) -> Color:
+	if c.s < 0.22:
+		if c.v > 0.85: # branco do clarao: laranja bem claro
+			return Color.from_hsv(0.05, 0.5, c.v, c.a)
+		return Color.from_hsv(0.0, 0.2, c.v * 0.4, c.a)
+	if c.v < 0.5: # fumaca marrom ou vinho escuro: quase preta
+		return Color.from_hsv(0.02, 0.5, c.v * 0.5, c.a)
+	return Color.from_hsv(c.h * 0.12, clampf(c.s * 1.3 + 0.25, 0.0, 1.0), c.v, c.a)
 
 static func do_carro(arq: String) -> Array:
 	return LISTA.get(arq, [{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": arq, "preco": 0}])

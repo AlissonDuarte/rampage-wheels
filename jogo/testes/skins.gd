@@ -67,7 +67,7 @@ func _textura(no: Node) -> String:
 func _rodar() -> void:
 	# dados
 	var lista := Skins.do_carro("carro")
-	ver(lista.size() == 2 and lista[1].id == "neon_roxo", "Buggy tem Padrao e Neon Roxo")
+	ver(lista.size() == 3 and lista[1].id == "neon_roxo" and lista[2].id == "ferrugem", "Buggy tem Padrao, Neon Roxo e Ferrugem")
 	ver(Skins.do_carro("tanque").size() == 1, "outros carros so tem Padrao")
 	ver(Perfil.skin_de("carro") == "padrao", "sem escolha: padrao")
 	Perfil.skins["carro"] = "neon_roxo"
@@ -75,7 +75,8 @@ func _rodar() -> void:
 	Perfil.skins.clear()
 	Perfil.carregar()
 	ver(Perfil.skin_de("carro") == "neon_roxo", "a skin equipada e salva e lida de volta")
-	ver(ResourceLoader.exists("res://modelos/skins/carro_neon_roxo.png") and ResourceLoader.exists("res://menu/skins/carro_neon_roxo.png"), "texturas da skin existem")
+	for sk in ["neon_roxo", "ferrugem"]:
+		ver(ResourceLoader.exists("res://modelos/skins/carro_%s.png" % sk) and ResourceLoader.exists("res://menu/skins/carro_%s.png" % sk), "texturas da skin %s existem" % sk)
 	# partida: o Buggy sai com a skin
 	var main: Node3D = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -106,6 +107,25 @@ func _rodar() -> void:
 		if f.get("estilo") == "neon":
 			neons += 1
 	ver(main.combate.get_child_count() >= antes + 2 and neons == 2, "explodir e foguete_acertou carregam o estilo neon (%d)" % neons)
+	# Ferrugem: explosao de gasolina (vermelho forte + fumaca preta)
+	var verm := Skins.gasolina(Color("ff762a"))
+	ver(verm.r > 0.9 and verm.g < 0.35 and verm.b < 0.2, "gasolina: laranja vira vermelho forte")
+	var fum := Skins.gasolina(Color(0.45, 0.16, 0.03, 0.9))
+	ver(fum.v < 0.3 and absf(fum.a - 0.9) < 0.001, "gasolina: fumaca marrom vira preta")
+	var cinza := Skins.gasolina(Color("635d60"))
+	ver(cinza.v < 0.25, "gasolina: cinza vira preto de oleo")
+	Perfil.skins["carro"] = "ferrugem"
+	ver(Skins.estilo_de(carro) == "gasolina", "carro com Ferrugem: explosao de gasolina")
+	var antes2: int = main.combate.get_child_count()
+	main.combate.explodir(Vector3(0, 6, 0), 1.0, "gasolina")
+	main.combate.foguete_acertou(Vector3(4, 6, 0), false, "gasolina")
+	await esperar(3)
+	var gas := 0
+	for f in main.combate.get_children():
+		if f.get("estilo") == "gasolina":
+			gas += 1
+	ver(gas == 2 and main.combate.get_child_count() >= antes2 + 2, "explodir e foguete_acertou carregam o estilo gasolina (%d)" % gas)
+	Perfil.skins["carro"] = "neon_roxo"
 	var bots_ok := true
 	for b in main.combate.inimigos:
 		bots_ok = bots_ok and Skins.estilo_de(b) == ""
@@ -117,19 +137,40 @@ func _rodar() -> void:
 				e.queue_free()
 		carro.global_position = pe + Vector3(0, 0, 80)
 		main._camera_livre = true
-		main.combate.explodir(pe + Vector3(-7, 0, 0), 1.4, "neon")
+		main.combate.explodir(pe + Vector3(-7, 0, 0), 1.4, "gasolina")
 		main.combate.explodir(pe + Vector3(9, 0, 0), 1.4, "")
 		await create_timer(0.45).timeout
 		main.camera.global_position = pe + Vector3(0, 5, 26)
 		main.camera.look_at(pe + Vector3(0, 2, 0))
-		await _salvar_rapido("skin_explosao")
+		await _salvar_rapido("skin_gas_explosao")
 		await create_timer(0.6).timeout
-		await _salvar_rapido("skin_explosao2")
+		await _salvar_rapido("skin_gas_explosao2")
 		await create_timer(2.0).timeout
-		main.combate.foguete_acertou(pe + Vector3(-3, 1, 5), false, "neon")
+		main.combate.foguete_acertou(pe + Vector3(-3, 1, 5), false, "gasolina")
 		main.combate.foguete_acertou(pe + Vector3(5, 1, 5), false, "")
 		await create_timer(0.14).timeout
-		await _salvar_rapido("skin_foguete")
+		await _salvar_rapido("skin_gas_foguete")
+		# limpa as explosoes antes da foto do carro
+		for e in main.combate.get_children():
+			if e.get("estilo") != null:
+				e.queue_free()
+		await create_timer(0.5).timeout
+		# o Buggy da partida com a Ferrugem
+		for k in 4:
+			carro.trocar_modelo()
+		Perfil.skins["carro"] = "ferrugem"
+		for k in 4:
+			carro.trocar_modelo()
+		await esperar(5)
+		ver(_textura(carro._visual).ends_with("carro_ferrugem.png"), "partida: Buggy usa a textura Ferrugem")
+		carro.global_transform = Transform3D(Basis.looking_at(Vector3(0, 0, -1)), pe)
+		carro.velocity = Vector3.ZERO
+		carro.velocidade = 0.0
+		main.camera.global_position = pe + Vector3(5.2, 3.6, 7.6)
+		main.camera.look_at(pe + Vector3(0, 0.9, 0))
+		await esperar(10)
+		await _salvar_rapido("skin_ferrugem_partida")
+		Perfil.skins["carro"] = "neon_roxo"
 	if foto:
 		var p := Vector3(90, main.arena.altura(90, 150) + 0.15, 150)
 		main._camera_livre = true
@@ -156,7 +197,7 @@ func _rodar() -> void:
 	ver(menu.aba == "skins", "categoria SKINS abre a lista de skins")
 	await _salvar("skin_garagem_aba")
 	var livre: float = t.x - m - 314 - (m + 134)
-	var n := 2
+	var n: int = Skins.do_carro("carro").size()
 	var lw: float = minf(196.0, (livre - (n - 1) * 14) / n)
 	var lx: float = (m + 134) + (livre - (n * lw + (n - 1) * 14)) * 0.5
 	await clicar(Vector2(lx + 1 * (lw + 14) + lw * 0.5, t.y - 80)) # Neon Roxo
@@ -166,7 +207,14 @@ func _rodar() -> void:
 	await _salvar("skin_garagem_neon")
 	await clicar(Vector2(lx + lw * 0.5, t.y - 80)) # Padrao
 	await esperar(12)
-	ver(Perfil.skin_de("carro") == "padrao" and not _textura(menu._garagem).ends_with("carro_neon_roxo.png"), "voltar ao Padrao tira a skin")
+	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "voltar ao Padrao tira a skin")
+	await clicar(Vector2(lx + 2 * (lw + 14) + lw * 0.5, t.y - 80)) # Ferrugem
+	await esperar(12)
+	ver(Perfil.skin_de("carro") == "ferrugem" and _textura(menu._garagem).ends_with("carro_ferrugem.png"), "tocar na Ferrugem equipa e mostra no palco 3D")
+	await _salvar("skin_garagem_ferrugem")
+	await clicar(Vector2(lx + 0.5 * lw, t.y - 80)) # Padrao de novo
+	await esperar(12)
+	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "voltar ao Padrao de novo tira a Ferrugem")
 	DirAccess.remove_absolute(Perfil.arquivo)
 	print("FIM falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)

@@ -540,6 +540,9 @@ func _explosao(pos: Vector3, n: Vector3, estilo := "") -> void:
 	if estilo == "neon": # skin Neon Roxo: o fogo vira roxo-azul
 		for k in ["nucleo", "lobulo", "tufo"]:
 			e[k] = Skins.neon(e[k])
+	elif estilo == "gasolina": # skin Ferrugem: vermelho forte e fumaca preta
+		for k in ["nucleo", "lobulo", "tufo"]:
+			e[k] = Skins.gasolina(e[k])
 	var meio := pos + n * 0.45
 	for i in e.tufos[perfil]:
 		var dir := (n * 0.5 + _solto()).normalized()
