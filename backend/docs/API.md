@@ -131,6 +131,44 @@ Mensagens **cliente → servidor**:
 O transporte faz ping/pong a cada 30s; conexões mortas são fechadas e tickets
 que não batem coração expiram após `MATCH_TIMEOUT`.
 
+## Partida (fase 1)
+
+WebSocket de partida: o backend repassa o estado opaco entre os participantes
+humanos de uma partida (relay), sem interpretá-lo — não há autoridade nesta fase.
+
+Conexão: `GET /v1/match/ws?match_id=<id>&token=<access_token>`.
+
+- `401` token ausente/inválido; `400` sem `match_id`; `404` partida inexistente.
+- `403` se a partida não está aberta (`ready`/`in_progress`) ou se o usuário não
+  é participante humano dela.
+- Um humano (assento) por conexão. Reconectar com o mesmo usuário fecha a
+  conexão anterior.
+
+Mensagens **cliente → servidor** (`{"type":"...","data":{...}}`):
+
+| Tipo | `data` | Efeito |
+| --- | --- | --- |
+| `state` | objeto JSON opaco, até 512 bytes | repassado aos demais conectados |
+| `ping` | `{"t":<ms>}` | responde `pong` com o mesmo `t` |
+
+A taxa é limitada a 30 msg/s por conexão (rajadas curtas são toleradas). Acima
+disso a mensagem é descartada; excesso sustentado derruba a conexão.
+
+Eventos **servidor → cliente**:
+
+| Tipo | `data` | Quando |
+| --- | --- | --- |
+| `welcome` | `{car, role, peers:[{car, role, bot}]}` | ao conectar |
+| `peer_joined` | `{car, role}` | outro humano conectou |
+| `peer_left` | `{car, role}` | outro humano saiu |
+| `state` | `{car, seq, d}` | estado repassado de outro carro |
+| `pong` | `{t}` | resposta ao `ping` |
+
+- `welcome.peers` lista os bots (`bot:true`) e os humanos já conectados. Nesta
+  fase os bots **não são simulados**; apenas aparecem na lista.
+- `state` repassado traz `car` = carro do remetente, `seq` = contador por partida
+  e `d` = o `data` original (opaco). O remetente não recebe o próprio estado.
+- Quando o último humano sai, a sala é liberada em memória.
 
 ## Encerramento pelo servidor de partida
 

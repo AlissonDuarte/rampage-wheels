@@ -17,6 +17,7 @@ import (
 	"github.com/clashofcars/backend/internal/auth"
 	"github.com/clashofcars/backend/internal/config"
 	"github.com/clashofcars/backend/internal/matchmaking"
+	"github.com/clashofcars/backend/internal/matchrelay"
 	"github.com/clashofcars/backend/internal/ratelimit"
 	"github.com/clashofcars/backend/internal/store"
 )
@@ -30,6 +31,7 @@ type Server struct {
 	auth    *auth.Service
 	mm      *matchmaking.Service
 	hub     *Hub
+	relay   *matchrelay.Relay
 	cfg     config.Config
 	log     *slog.Logger
 	limiter *ratelimit.Limiter
@@ -41,6 +43,7 @@ func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hu
 		auth:    a,
 		mm:      mm,
 		hub:     hub,
+		relay:   matchrelay.New(),
 		cfg:     cfg,
 		log:     log,
 		limiter: ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
@@ -73,6 +76,9 @@ func (s *Server) Router() http.Handler {
 
 		// WebSocket com autenticação via query param (token).
 		r.Get("/ws", s.hub.ServeWS)
+
+		// WebSocket da partida (fase 1: relay), também com token via query.
+		r.Get("/match/ws", s.handleMatchWS)
 
 		r.Group(func(r chi.Router) {
 			r.Use(s.authMiddleware)
