@@ -45,6 +45,7 @@ const FISICA := {
 const GRAVIDADE := 26.0
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const Superficies := preload("res://scripts/superficies.gd")
+const Skins := preload("res://scripts/skins.gd")
 # fogo = bocas de escape; raio_roda gira a roda na velocidade certa; vel/acel/giro = peso do veiculo
 const MODELOS := [
 	{"nome": "Buggy", "cena": preload("res://modelos/carro.glb"), "raio_roda": 0.53, "raio_corpo": 0.95, "comprimento": 3.6,
@@ -232,6 +233,7 @@ func _montar() -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	var no: Node3D = dados.cena.instantiate()
 	_visual.add_child(no)
+	Skins.aplicar(no, str(dados.cena.resource_path.get_file().get_basename()))
 	_rodas_base.clear()
 	for nome in dados.rodas:
 		_rodas.append(no.find_child(nome, true, false))

@@ -6,6 +6,7 @@ const Perfil := preload("res://scripts/perfil.gd")
 const Garagem := preload("res://scripts/garagem.gd")
 const Tela := preload("res://scripts/tela.gd")
 const Mobile := preload("res://scripts/mobile.gd")
+const Skins := preload("res://scripts/skins.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -17,6 +18,7 @@ const CARROS := [
 
 var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
+var aba := "carros" # "carros" ou "skins" (linha de cartoes embaixo)
 var janela := "" # "salas", "controles" ou nada
 var _ui: Control
 var _palco: SubViewportContainer
@@ -103,6 +105,7 @@ func montar() -> void:
 func abrir(nova: String) -> void:
 	tela = nova
 	janela = ""
+	aba = "carros"
 	vendo = Perfil.escolhido
 	_arrastando = false
 	_toques.clear()
@@ -129,6 +132,18 @@ func ver_carro(i: int) -> void:
 func resetar_vista() -> void:
 	if _garagem:
 		_garagem.resetar_vista()
+
+func mudar_aba(qual: String) -> void:
+	aba = qual
+	montar.call_deferred()
+
+## Equipa a skin do carro que esta na garagem e mostra ela no palco 3D.
+func equipar_skin(arq: String, id: String) -> void:
+	Perfil.skins[arq] = id
+	Perfil.salvar()
+	if _garagem:
+		_fallback_ok = not _garagem.mostrar(CARROS[vendo])
+	montar.call_deferred()
 
 func equipar() -> void:
 	Perfil.escolhido = vendo
@@ -313,11 +328,14 @@ func _tela_garagem() -> void:
 	var cats := [[CARROS[Perfil.escolhido].arq, "CARROS"], ["capacete", "PILOTOS"], ["spray", "SKINS"]]
 	for i in 3:
 		var y := 112.0 + i * 136
-		_desenho(_ui, Rect2(m + 7, y, 104, 96), _pinta_hex.bind(i == 0))
+		var ativa := (i == 0 and aba == "carros") or (i == 2 and aba == "skins")
+		_desenho(_ui, Rect2(m + 7, y, 104, 96), _pinta_hex.bind(ativa))
 		_foto(_ui, _icone(cats[i][0]), Rect2(m + 13, y + 12, 92, 70))
-		_texto(_ui, cats[i][1], Rect2(m - 8, y + 96, 134, 30), 21, OURO if i == 0 else CREME)
-		if i > 0:
+		_texto(_ui, cats[i][1], Rect2(m - 8, y + 96, 134, 30), 21, OURO if ativa else CREME)
+		if i == 1:
 			_toque(Rect2(m - 8, y, 134, 128), em_breve.bind(cats[i][1].capitalize()))
+		else:
+			_toque(Rect2(m - 8, y, 134, 128), mudar_aba.bind("carros" if i == 0 else "skins"))
 
 	var px := W - m - 300
 	_chapa(_ui, Rect2(px, 112, 300, 322), "vidro", 26, true)
@@ -336,13 +354,27 @@ func _tela_garagem() -> void:
 	var livre := W - m - 314 - esq
 	var larg := minf(196.0, (livre - 3 * 14) / 4.0)
 	var x0 := esq + (livre - (4 * larg + 3 * 14)) * 0.5
-	for i in 4:
-		var sel := i == vendo
-		var r := Rect2(x0 + i * (larg + 14), H - (164 if sel else 148), larg, 150 if sel else 134)
-		_chapa(_ui, r, "ouro" if sel else "vidro", 20)
-		_foto(_ui, _icone(CARROS[i].arq), Rect2(r.position + Vector2(10, 8), Vector2(larg - 20, r.size.y - 46)))
-		_texto(_ui, CARROS[i].nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(larg, 30)), 21)
-		_toque(r, ver_carro.bind(i))
+	if aba == "skins":
+		var lista := Skins.do_carro(c.arq)
+		var n := lista.size()
+		var lw := minf(196.0, (livre - (n - 1) * 14) / maxf(n, 1))
+		var lx := esq + (livre - (n * lw + (n - 1) * 14)) * 0.5
+		for i in n:
+			var sk: Dictionary = lista[i]
+			var sel: bool = sk.id == Perfil.skin_de(c.arq)
+			var r := Rect2(lx + i * (lw + 14), H - (164 if sel else 148), lw, 150 if sel else 134)
+			_chapa(_ui, r, "ouro" if sel else "vidro", 20)
+			_foto(_ui, _icone(sk.icone), Rect2(r.position + Vector2(10, 8), Vector2(lw - 20, r.size.y - 46)))
+			_texto(_ui, sk.nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(lw, 30)), 21)
+			_toque(r, equipar_skin.bind(c.arq, sk.id))
+	else:
+		for i in 4:
+			var sel := i == vendo
+			var r := Rect2(x0 + i * (larg + 14), H - (164 if sel else 148), larg, 150 if sel else 134)
+			_chapa(_ui, r, "ouro" if sel else "vidro", 20)
+			_foto(_ui, _icone(CARROS[i].arq), Rect2(r.position + Vector2(10, 8), Vector2(larg - 20, r.size.y - 46)))
+			_texto(_ui, CARROS[i].nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(larg, 30)), 21)
+			_toque(r, ver_carro.bind(i))
 
 	var ja := vendo == Perfil.escolhido
 	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)

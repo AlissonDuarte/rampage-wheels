@@ -5,6 +5,7 @@ extends Node3D
 const OURO := Color("ffc02a")
 const Carro := preload("res://scripts/carro.gd")
 const Mobile := preload("res://scripts/mobile.gd")
+const Skins := preload("res://scripts/skins.gd")
 
 const GIRO_PADRAO := 2.5
 const PITCH_PADRAO := 0.34 # ~19.5 graus (enquadramento original)
@@ -98,6 +99,7 @@ func mostrar(c: Dictionary) -> bool:
 			inst.free()
 		return false
 	_configurar_carro(_suporte, inst as Node3D, c, 1.42)
+	Skins.aplicar(inst as Node3D, arq)
 	_suporte.rotation.y = _giro
 	_modelo_ok = true
 	return true
