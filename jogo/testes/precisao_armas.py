@@ -30,15 +30,19 @@ def montar_plano():
             "distancia": 20, "segundos": 10, "semente": 4000,
         })
         return tarefas
-    if plano in ("ffa", "completa"):
-        # 40 partidas de 5 min, 5 carros, rotacao ortogonal nivel x carro (50 bot-partidas por carro!)
+    if plano in ("ffa", "ffa80", "completa"):
+        qtd = 80 if plano == "ffa80" else 40
+        # Rotacao ortogonal nivel x carro (40 = 50 aparicoes/carro; 80 = 100 aparicoes/carro!)
         bal_nv_car = Counter()
         bal_car = Counter()
-        for k in range(40):
+        for k in range(qtd):
             extra = ORDEM_NIVEIS[k % 4]
             base_nv = ["facil", "medio", "dificil", "ultra", extra]
-            # Primeiros 32 jogos: grade completa 4x4 (extra x shift_carro); ultimos 8: 2 ciclos completos de shift_carro.
-            shift_c = (k // 4) % 4 if k < 32 else (k % 4)
+            if qtd == 80:
+                shift_c = (k // 4) % 4
+            else:
+                # Primeiros 32 jogos: grade completa 4x4 (extra x shift_carro); ultimos 8: 2 ciclos completos de shift_carro.
+                shift_c = (k // 4) % 4 if k < 32 else (k % 4)
             base_cr = [(j + shift_c) % 4 for j in range(5)]
             shift_s = k % 5
             nv = [base_nv[(s + shift_s) % 5] for s in range(5)]
@@ -50,7 +54,8 @@ def montar_plano():
                 "id": f"ffa_{k:02d}", "modo": "misto", "minutos": 5, "semente": 30001 + k,
                 "niveis": nv, "carros": cr,
             })
-        assert all(bal_car[c] == 50 for c in range(4)), f"carros desbalanceados: {bal_car}"
+        esperado_car = (qtd * 5) // 4
+        assert all(bal_car[c] == esperado_car for c in range(4)), f"carros desbalanceados: {bal_car}"
     if plano in ("estatico", "completa"):
         # Precisao pura contra alvo parado: 4 carros x 2 niveis (medio, ultra) x distancias
         dists_por_carro = {
@@ -163,7 +168,16 @@ salvar_csv(ffa_rows, os.path.join(pasta, "bots_precisao.csv"))
 salvar_csv(est_rows, os.path.join(pasta, "estatico_precisao.csv"))
 
 # Resumo agregado por carro (FFA)
-resumo = {"ffa_por_carro": {}, "ffa_por_carro_nivel": {}, "estatico_agregado": {}}
+resumo = {"ffa_partidas": 0, "vitorias_por_carro": {}, "ffa_por_carro": {}, "ffa_por_carro_nivel": {}, "estatico_agregado": {}}
+by_match = defaultdict(list)
+for r in ffa_rows:
+    by_match[r["partida_id"]].append(r)
+wins_car = Counter()
+for pid, lst_m in by_match.items():
+    lst_m.sort(key=lambda x: (x["saldo"], x["abates"], -x["mortes"], x["dano_causado"]), reverse=True)
+    wins_car[lst_m[0]["carro"]] += 1
+resumo["ffa_partidas"] = len(by_match)
+resumo["vitorias_por_carro"] = {c: wins_car[c] for c in NOMES_CARROS}
 for carro in NOMES_CARROS:
     lst = [r for r in ffa_rows if r["carro"] == carro]
     if not lst:
@@ -172,6 +186,8 @@ for carro in NOMES_CARROS:
     acert = sum(r["acertos_carro"] for r in lst)
     t_vivo = sum(r["tempo_vivo_s"] for r in lst)
     dano_dir = sum(r["dano_direto"] for r in lst)
+    dano_spl = sum(r["dano_splash"] for r in lst)
+    dano_tot = sum(r["dano_causado"] for r in lst)
     fx = {}
     for f in ["0-10", "10-20", "20-35", "35+"]:
         fd = sum(r["faixas"][f]["disp"] for r in lst)
@@ -184,21 +200,26 @@ for carro in NOMES_CARROS:
         m_carro.update(r["mortes_por_carro"])
     resumo["ffa_por_carro"][carro] = {
         "n": len(lst),
+        "vitorias": wins_car[carro],
+        "vitorias_pct": round(100 * wins_car[carro] / len(by_match), 1) if by_match else 0.0,
         "disparos": disp,
         "acertos_carro": acert,
         "precisao_pct": round(100 * acert / disp, 2) if disp else 0.0,
+        "teleguiados_pct": round(100 * sum(r["tiros_teleguiados"] for r in lst) / disp, 1) if disp else 0.0,
         "erros_chao": sum(r["erros_chao"] for r in lst),
         "erros_obstaculo": sum(r["erros_obstaculo"] for r in lst),
         "erros_expirado": sum(r["erros_expirado"] for r in lst),
         "erros_ar": sum(r["erros_ar"] for r in lst),
         "dano_direto": round(dano_dir, 1),
-        "dano_splash": round(sum(r["dano_splash"] for r in lst), 1),
+        "dano_splash": round(dano_spl, 1),
+        "dano_por_partida": round(dano_tot / len(lst), 1),
         "dano_por_acerto": round(dano_dir / acert, 2) if acert else 0.0,
-        "dps_vivo": round((dano_dir + sum(r["dano_splash"] for r in lst)) / t_vivo, 2) if t_vivo else 0.0,
+        "dps_vivo": round((dano_dir + dano_spl) / t_vivo, 2) if t_vivo else 0.0,
         "tempo_recarga_pct_vivo": round(100 * sum(r["tempo_recarga_s"] for r in lst) / t_vivo, 1) if t_vivo else 0.0,
         "tempo_sem_municao_pct_vivo": round(100 * sum(r["tempo_sem_municao_s"] for r in lst) / t_vivo, 1) if t_vivo else 0.0,
         "abates": sum(r["abates"] for r in lst),
         "mortes": sum(r["mortes"] for r in lst),
+        "saldo": sum(r["saldo"] for r in lst),
         "faixas": fx,
         "mortes_por_arma": dict(m_arma),
         "mortes_por_carro": dict(m_carro),

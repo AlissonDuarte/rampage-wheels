@@ -234,7 +234,10 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		var dm: Dictionary = carro.MODELOS[carro.modelo]
 		var total_max: float = float((int(dm.municao) + int(dm.reserva)) * int(dm.pentes))
 		if total_max > 0.0 and float(int(carro.municao) + carro.reserva_total()) / total_max <= float(n.busca_mun):
-			var esf_node: Node = get_tree().current_scene.get("esferas_poder") if get_tree() and get_tree().current_scene else null
+			var cena: Node = get_tree().current_scene if get_tree() else null
+			if cena == null and combate != null:
+				cena = combate.get_parent()
+			var esf_node: Node = cena.get("esferas_poder") if cena != null else null
 			if esf_node != null:
 				var melhor_pos := Vector3.ZERO
 				var menor_d := 150.0

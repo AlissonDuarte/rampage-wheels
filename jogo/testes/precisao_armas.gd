@@ -264,6 +264,7 @@ func _initialize() -> void:
 	seed(int(op.semente))
 	var main: Node3D = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	current_scene = main
 	if str(op.modo) == "estatico":
 		_rodar_estatico.call_deferred(main, op)
 	else:
