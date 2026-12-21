@@ -666,7 +666,9 @@ func _janela_salas() -> void:
 			_texto(_ui, "Carro %d  ·  %s  ·  %s" % [int(p.get("car_index", i)) + 1, papel, quem], Rect2(o + Vector2(0, 232 + i * 28), Vector2(760, 28)), 21, CREME if quem == "você" else APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
 		_texto(_ui, "Fase de teste: você vê os outros jogadores, mas ainda não dá para atirar neles.", Rect2(o + Vector2(20, 376), Vector2(720, 28)), 18, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
 		_botao(Rect2(o + Vector2(40, 416), Vector2(330, 84)), "verde", "ENTRAR NA ARENA", 28, entrar_na_arena, 20)
-		_botao(Rect2(o + Vector2(390, 416), Vector2(330, 84)), "vidro", "OK", 32, _online.cancelar, 20)
+		_botao(Rect2(o + Vector2(390, 416), Vector2(330, 84)), "vidro", "BUSCAR OUTRA", 28, func():
+			_online.cancelar()
+			_online.buscar("solo"), 20)
 	elif ocupado:
 		_botao(Rect2(o + Vector2(190, 416), Vector2(380, 84)), "vidro", "CANCELAR", 32, _online.cancelar, 20)
 	else:
