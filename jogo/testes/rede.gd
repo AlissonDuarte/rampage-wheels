@@ -173,7 +173,7 @@ func _rodar() -> void:
 		if Time.get_ticks_msec() >= proximo:
 			proximo = Time.get_ticks_msec() + 50
 			pos.x += 0.15
-			ws.send_text(JSON.stringify({"type": "state", "data": {"p": [pos.x, pos.y, pos.z], "q": [q.x, q.y, q.z, q.w], "v": 3.0, "t": 0.0, "m": 0}}))
+			ws.send_text(JSON.stringify({"type": "state", "data": {"p": [pos.x, pos.y, pos.z], "q": [q.x, q.y, q.z, q.w], "v": 3.0, "t": 0.0, "m": 2, "skin": "night_city"}}))
 		if "--foto" in OS.get_cmdline_user_args() and not fotografou and Time.get_ticks_msec() > fim_envio - 1800:
 			fotografou = true
 			await RenderingServer.frame_post_draw
@@ -189,6 +189,7 @@ func _rodar() -> void:
 	ver(rede.remotos.has(car_b), "A mostra o carro de B")
 	if rede.remotos.has(car_b):
 		var no: Node3D = rede.remotos[car_b].no
+		ver(no.skin_rede == "night_city" and no._visual.get_child(0).scene_file_path.ends_with("phantom_night_city.glb"), "relay aplica cena da skin remota")
 		ver(no.global_position.distance_to(pos) < 4.0, "o carro de B esta perto de onde B esta (%.1f m)" % no.global_position.distance_to(pos))
 		ver(no.global_position.x > x0 + 1.0, "o carro de B se moveu para a frente na tela de A")
 	ver(rede.ping_ms >= 0.0 and rede.ping_ms < 2000.0, "A mede o ping (%d ms)" % int(rede.ping_ms))

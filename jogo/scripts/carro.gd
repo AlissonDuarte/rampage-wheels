@@ -132,6 +132,7 @@ var morto := false
 var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
+var skin_rede := "" # vazio: perfil local/bot; rede usa id explicito, inclusive padrao
 var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
 var sem_dano := false # partida no servidor de movimento (fase 2): o dano local fica desligado
 var pedido_base := false # o jogador local pediu "voltar a base" (voltar_base.gd); vale no proximo passo
@@ -256,11 +257,11 @@ func _montar() -> void:
 	_fumaca_pneus.clear()
 	var dados: Dictionary = MODELOS[modelo]
 	var arq_base := str(dados.cena.resource_path.get_file().get_basename())
-	var no: Node3D = (Skins.cena_de(dados.cena, arq_base) if piloto == null else dados.cena).instantiate()
-	_bocas_skin = Skins.ajuste(arq_base, "bocas", dados.bocas) if piloto == null else dados.bocas
+	var skin_id := Skins.id_de(self)
+	var no: Node3D = Skins.cena_de(dados.cena, arq_base, skin_id).instantiate()
+	_bocas_skin = Skins.ajuste(arq_base, "bocas", dados.bocas, skin_id)
 	_visual.add_child(no)
-	if piloto == null: # a skin equipada e so do carro do jogador
-		Skins.aplicar(no, str(dados.cena.resource_path.get_file().get_basename()))
+	Skins.aplicar(no, arq_base, skin_id)
 	Escapes.abrir(no, str(dados.cena.resource_path.get_file().get_basename()))
 	_rodas_base.clear()
 	for nome in dados.rodas:
@@ -273,10 +274,8 @@ func _montar() -> void:
 	var elo_no := no.find_child("elo", true, false) as MeshInstance3D
 	if dados.esteira and elo_no != null:
 		_montar_esteiras(elo_no)
-	var dados_fogo := dados
-	if piloto == null:
-		dados_fogo = dados.duplicate()
-		dados_fogo.fogo = Skins.ajuste(arq_base, "fogo", dados.get("fogo", []))
+	var dados_fogo := dados.duplicate()
+	dados_fogo.fogo = Skins.ajuste(arq_base, "fogo", dados.get("fogo", []), skin_id)
 	_montar_escapes_e_pneus(dados_fogo)
 	var forma := CapsuleShape3D.new()
 	forma.radius = dados.raio_corpo

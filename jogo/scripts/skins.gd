@@ -48,21 +48,33 @@ const LISTA := {
 }
 static var _cache := {}
 
-## Estilo das explosoes do carro `no` ("" = fogo normal, "neon" = roxo-azul cyberpunk, "gasolina" = vermelho com muita fumaca preta). So o carro do jogador
-## (sem piloto) usa skin; bots e alvos ficam com o fogo normal.
+## Id validado por catalogo; nunca interpreta caminhos recebidos pela rede.
+static func normalizar(arq: String, id: Variant) -> String:
+	return str(achar(arq, id if id is String else "padrao").id)
+
+## Skin explicita da rede tem precedencia. Bots sem skin ficam no padrao.
+static func id_de(no: Variant) -> String:
+	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null:
+		return "padrao"
+	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
+	var recebida: Variant = no.get("skin_rede")
+	if recebida is String and recebida != "":
+		return normalizar(arq, recebida)
+	if no.get("piloto") != null or no.get("remoto") == true:
+		return "padrao"
+	return normalizar(arq, Perfil.skin_de(arq))
+
 static func estilo_de(no: Variant) -> String:
-	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null or no.get("piloto") != null:
+	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null:
 		return ""
 	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
-	return str(achar(arq, Perfil.skin_de(arq)).get("explosao", ""))
+	return str(achar(arq, id_de(no)).get("explosao", ""))
 
-## Cor do rastro das balas do carro `no`; alfa 0 = rastro normal. So o carro do jogador deste aparelho:
-## bots, alvos e carros remotos do online (a skin deles nao vem pela rede) ficam com o normal.
 static func tracer_de(no: Variant) -> Color:
-	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null or no.get("piloto") != null or no.get("remoto") == true:
+	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null:
 		return Color(0, 0, 0, 0)
 	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
-	return achar(arq, Perfil.skin_de(arq)).get("tracer", Color(0, 0, 0, 0))
+	return achar(arq, id_de(no)).get("tracer", Color(0, 0, 0, 0))
 
 ## Cor de fogo (vermelho -> amarelo) vira roxo-azul neon: vermelho = violeta, laranja = azul eletrico,
 ## amarelo/branco = ciano claro. Cinzas (fumaca, ferro) ficam azul-violeta escuros.

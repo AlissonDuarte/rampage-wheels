@@ -136,15 +136,16 @@ func _testar() -> void:
 	ver(ruim.ws.get_close_code() == 4401 and ruim.snaps == 0, "token errado: fecha com 4401 (%d)" % ruim.ws.get_close_code())
 	ver(outra.ws.get_close_code() == 4404 and outra.snaps == 0, "partida errada: fecha com 4404 (%d)" % outra.ws.get_close_code())
 
-	var a := conectar("tok-0")
+	var a := conectar("tok-0", PARTIDA, "&skin=desconhecida")
 	await esperar(func(): return not a.welcome.is_empty(), 5.0)
-	var b := conectar("tok-1", PARTIDA, "&modelo=2")
+	var b := conectar("tok-1", PARTIDA, "&modelo=2&skin=night_city")
 	ver(await esperar(func(): return a.snaps > 0 and b.snaps > 0, 5.0), "dois clientes conectam e recebem snapshots")
 	ver(int(a.welcome.get("car", -1)) == 0 and int(b.welcome.get("car", -1)) == 1, "cada token leva ao seu carro")
 	ver(a.eventos.any(func(e): return e.type == "peer_joined" and int(e.data.car) == 1), "A fica sabendo que B entrou")
 	await pausa(1.0) # os carros assentam no chao
 	ver(int(b.carro(1).m) == 2 and int(a.carro(0).m) == 0, "modelo pedido na conexao aparece no snapshot")
 
+	ver(b.carro(1).get("skin") == "night_city" and a.carro(0).get("skin") == "padrao", "skin do handshake no snapshot e desconhecida no padrao")
 	# A acelera por 3 s, B nao toca em nada
 	var pa := a.pos(0)
 	var pb := a.pos(1)

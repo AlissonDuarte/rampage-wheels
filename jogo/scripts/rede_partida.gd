@@ -9,6 +9,7 @@
 ## Protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao 9.
 extends Node
 
+const Skins := preload("res://scripts/skins.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
 
@@ -102,8 +103,8 @@ func _conectar() -> void:
 	var alvo := ""
 	if modo == "servidor":
 		var s := str(dados.get("servidor", ""))
-		alvo = "%s%smatch_id=%s&token=%s&modelo=%d" % [s, "&" if "?" in s else "?", str(dados.get("match_id", "")).uri_encode(),
-			str(dados.get("token_servidor", "")).uri_encode(), carro.modelo if carro else 0]
+		alvo = "%s%smatch_id=%s&token=%s&modelo=%d&skin=%s" % [s, "&" if "?" in s else "?", str(dados.get("match_id", "")).uri_encode(),
+			str(dados.get("token_servidor", "")).uri_encode(), carro.modelo if carro else 0, Skins.id_de(carro).uri_encode()]
 	else:
 		var base := str(dados.get("url", "")).replace("https://", "wss://").replace("http://", "ws://")
 		alvo = "%s/v1/match/ws?match_id=%s&token=%s" % [base, str(dados.get("match_id", "")), str(dados.get("token", ""))]
@@ -173,7 +174,7 @@ func _enviar(delta: float) -> void:
 		torre = carro._torre.rotation.y
 	var corpo := {"p": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)],
 		"q": [snappedf(q.x, 0.001), snappedf(q.y, 0.001), snappedf(q.z, 0.001), snappedf(q.w, 0.001)],
-		"v": snappedf(carro.velocidade, 0.1), "t": snappedf(torre, 0.01), "m": carro.modelo}
+		"v": snappedf(carro.velocidade, 0.1), "t": snappedf(torre, 0.01), "m": carro.modelo, "skin": Skins.id_de(carro)}
 	_ws.send_text(JSON.stringify({"type": "state", "data": corpo}))
 	enviados += 1
 
@@ -413,8 +414,13 @@ func _guardar(idx: int, d, t_servidor := -1.0) -> void:
 	if p.size() < 3 or q.size() < 4:
 		return
 	var agora := Time.get_ticks_msec() / 1000.0
+	var modelo := clampi(int(d.get("m", 0)), 0, Carro.MODELOS.size() - 1)
+	var arq := str(Carro.MODELOS[modelo].cena.resource_path.get_file().get_basename())
+	var skin := Skins.normalizar(arq, d.get("skin", "padrao"))
+	if remotos.has(idx) and (remotos[idx].no.modelo != modelo or remotos[idx].no.skin_rede != skin):
+		_tirar(idx)
 	if not remotos.has(idx):
-		_criar(idx, int(d.get("m", 0)), Vector3(p[0], p[1], p[2]), Quaternion(q[0], q[1], q[2], q[3]))
+		_criar(idx, modelo, Vector3(p[0], p[1], p[2]), Quaternion(q[0], q[1], q[2], q[3]), skin)
 		_escrever()
 	var r: Dictionary = remotos[idx]
 	r.ultimo = agora
@@ -423,7 +429,7 @@ func _guardar(idx: int, d, t_servidor := -1.0) -> void:
 	while r.buf.size() > 12:
 		r.buf.pop_front()
 
-func _criar(idx: int, modelo: int, pos: Vector3, rot: Quaternion) -> void:
+func _criar(idx: int, modelo: int, pos: Vector3, rot: Quaternion, skin := "padrao") -> void:
 	var c := Carro.new()
 	var piloto := PilotoParado.new()
 	c.arena = combate.arena
@@ -432,6 +438,7 @@ func _criar(idx: int, modelo: int, pos: Vector3, rot: Quaternion) -> void:
 	c.piloto = piloto
 	c.mira = piloto
 	c.remoto = true
+	c.skin_rede = Skins.normalizar(str(Carro.MODELOS[c.modelo].cena.resource_path.get_file().get_basename()), skin)
 	c.transform = Transform3D(Basis(rot), pos)
 	combate.add_child(c)
 	c.add_child(piloto)

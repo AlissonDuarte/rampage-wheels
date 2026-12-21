@@ -3,6 +3,7 @@
 ## Contrato de lancamento e protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao "Fase 2".
 extends Node3D
 
+const Skins := preload("res://scripts/skins.gd")
 const Arena := preload("res://scripts/arena.gd")
 const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
@@ -140,6 +141,7 @@ func _montar() -> void:
 		c.arena = arena
 		c.combate = combate
 		c.modelo = maxi(a.modelo, 0)
+		c.skin_rede = "padrao"
 		c.piloto = PilotoRemoto.new()
 		c.add_child(c.piloto)
 		c.transform = bases[a.car % bases.size()]
@@ -228,13 +230,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 		var c: CharacterBody3D = carros[a.car]
 		if a.role == "driver":
 			c.piloto.recomecar() # cada conexao recomeca a contagem em 1
-			var pedido := str(q.get("modelo", ""))
-			if a.modelo < 0 and pedido.is_valid_int(): # a config nao disse qual carro: vale a primeira escolha
-				a.modelo = clampi(int(pedido), 0, CarroServidor.MODELOS.size() - 1)
-				if a.modelo != c.modelo:
-					c.modelo = a.modelo
-					c._montar()
-					c.nitro = float(cfg.nitro)
+			_escolher_visual(a, c, q)
 		var outros := []
 		for o in assentos:
 			if o != a and o.ws != null:
@@ -244,6 +240,23 @@ func _identificar(ws: WebSocketPeer) -> void:
 			_avisar(a, "peer_joined")
 		return
 	_fechar(ws, WS_TOKEN, "token invalido")
+
+## Primeira escolha do motorista; reconectar nao permite trocar modelo/skin no meio da partida.
+func _escolher_visual(a: Dictionary, c: CharacterBody3D, q: Dictionary) -> void:
+	if a.get("visual_escolhido", false):
+		return
+	var pedido := str(q.get("modelo", ""))
+	if a.modelo < 0 and pedido.is_valid_int():
+		a.modelo = clampi(int(pedido), 0, CarroServidor.MODELOS.size() - 1)
+	var modelo := maxi(int(a.modelo), 0)
+	var arq := str(CarroServidor.MODELOS[modelo].cena.resource_path.get_file().get_basename())
+	var skin := Skins.normalizar(arq, q.get("skin", "padrao"))
+	a.visual_escolhido = true
+	if c.modelo != modelo or c.skin_rede != skin:
+		c.modelo = modelo
+		c.skin_rede = skin
+		c._montar()
+		c.nitro = float(cfg.nitro)
 
 func _atender(a: Dictionary, delta: float) -> void:
 	var ws: WebSocketPeer = a.ws
@@ -324,7 +337,7 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 	var p := c.global_position
 	var q := c.global_basis.get_rotation_quaternion()
 	var v := c.velocity
-	return {"car": i, "m": c.modelo,
+	return {"car": i, "m": c.modelo, "skin": Skins.id_de(c),
 		"p": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
 		"q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
 		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],
