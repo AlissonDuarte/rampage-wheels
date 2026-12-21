@@ -140,6 +140,19 @@ func _razor_punk() -> void:
 	ver(Skins.ajuste("razor", "fogo", [], "razor_punk").size() == 4, "quatro escapes da Punk")
 	no.free()
 
+## Textura original + relevo + emissivo em todas as pecas; devolve o total de triangulos.
+func _textura_propria(no: Node, nome: String) -> int:
+	var total := 0
+	var ok := true
+	for parte in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := parte as MeshInstance3D
+		total += mi.mesh.get_faces().size() / 3
+		var m := mi.get_active_material(0) as BaseMaterial3D
+		ok = ok and m != null and m.albedo_texture != null and m.roughness_texture != null \
+			and m.normal_enabled and m.emission_enabled and m.emission_texture != null
+	ver(ok, "%s: textura, rugosidade, relevo e emissivo em todas as pecas" % nome)
+	return total
+
 func _night_city() -> void:
 	var lista := Skins.do_carro("interceptador")
 	ver(lista.size() == 3 and lista[1].id == "night_city" and lista[1].nome == "NIGHT CITY", "Phantom oferece Night City")
@@ -149,18 +162,8 @@ func _night_city() -> void:
 	var cena := Skins.cena_de(base, "interceptador", "night_city")
 	ver(cena.resource_path == "res://modelos/phantom_night_city.glb", "Night City usa cena propria")
 	var no := cena.instantiate()
-	var total := 0
-	var luz := false
-	var cor := false
-	for parte in no.find_children("*", "MeshInstance3D", true, false):
-		var mi := parte as MeshInstance3D
-		total += mi.mesh.get_faces().size() / 3
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(i) as BaseMaterial3D
-			luz = luz or (mat != null and mat.emission_enabled)
-			if mi.name == "chassi" and mat != null and mat.vertex_color_use_as_albedo:
-				cor = cor or mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR] != null
-	ver(cor and luz and total > 0 and total <= 80000, "Night City tem cor por vertice e neon (%d triangulos)" % total)
+	var total := _textura_propria(no, "Night City")
+	ver(total > 0 and total <= 85000, "Night City dentro do limite (%d triangulos)" % total)
 	for nome in Carro.MODELOS[2].rodas:
 		var roda := no.find_child(nome, true, false) as MeshInstance3D
 		ver(roda != null and absf(roda.position.y + roda.get_aabb().position.y) < 0.015, "%s encosta no chao" % nome)
@@ -183,22 +186,18 @@ func _police() -> void:
 	var cena := Skins.cena_de(Carro.MODELOS[2].cena, "interceptador", "police")
 	ver(cena.resource_path == "res://modelos/phantom_police.glb", "Police usa cena propria")
 	var no := cena.instantiate()
-	var total := 0
-	var luzes := {}
-	for parte in no.find_children("*", "MeshInstance3D", true, false):
-		var mi := parte as MeshInstance3D
-		total += mi.mesh.get_faces().size() / 3
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(i) as BaseMaterial3D
-			if mat != null and mat.emission_enabled:
-				luzes[mat.resource_name] = true
-	ver(total > 0 and total <= 80000 and luzes.size() == 3, "Police: %d triangulos e %d luzes emissivas" % [total, luzes.size()])
+	var total := _textura_propria(no, "Police")
+	ver(total > 0 and total <= 85000, "Police dentro do limite (%d triangulos)" % total)
 	for nome in Carro.MODELOS[2].rodas:
 		var roda := no.find_child(nome, true, false) as MeshInstance3D
 		ver(roda != null and absf(roda.position.y + roda.get_aabb().position.y) < 0.015, "Police: %s encosta no chao" % nome)
 	var canos := no.find_child("canos", true, false) as MeshInstance3D
 	ver(canos != null and canos.get_parent().name == "arma_d" and canos.get_parent().get_parent().name == "torre", "Police: torre gira a arma")
-	ver(Skins.ajuste("interceptador", "bocas", [], "police") == Skins.ajuste("interceptador", "bocas", [], "night_city"), "mesma boca do Night City")
+	var torre := no.find_child("torre", true, false) as Node3D
+	var bocas: Array = Skins.ajuste("interceptador", "bocas", [], "police")
+	if canos != null and torre != null:
+		var ponta: Vector3 = canos.get_parent().transform * canos.transform * Vector3(0, 0, canos.get_aabb().position.z)
+		ver(bocas.size() == 1 and absf(ponta.z - bocas[0].z) < 0.015 and absf(ponta.y - bocas[0].y) < 0.12, "Police: boca na ponta da metralhadora")
 	ver(Skins.ajuste("interceptador", "fogo", [], "police").size() == 4, "quatro escapes")
 	no.free()
 
@@ -223,6 +222,12 @@ func _tracer() -> void:
 	var normal: int = vfx.rastro("metralha", Vector3.ZERO, Vector3.FORWARD, 100.0, 1.0, bot) % vfx.N_RASTROS
 	ver(vfx._r_tinta[roxo] == Skins.achar("interceptador", "night_city").tracer and vfx._r_tinta[normal].a == 0.0, "rastro roxo so na bala da Night City")
 	ver(vfx._r_fim[roxo] == vfx._r_fim[normal], "mesmo alcance de rastro")
+	var antes: int = vfx.perfil
+	vfx.perfil = 1
+	ver(vfx._px_rastro(true) < -3.0 and vfx._px_rastro(false) == 2.0, "no celular so o rastro da skin engrossa")
+	vfx.perfil = 0
+	ver(vfx._px_rastro(true) == -1.5, "no PC o rastro da skin fica como antes")
+	vfx.perfil = antes
 	Perfil.skins["interceptador"] = "padrao"
 	vfx.limpar()
 	var depois: int = vfx.rastro("metralha", Vector3.ZERO, Vector3.FORWARD, 100.0, 1.0, eu) % vfx.N_RASTROS

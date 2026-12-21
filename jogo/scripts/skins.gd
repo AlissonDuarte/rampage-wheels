@@ -15,15 +15,17 @@ const LISTA := {
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "interceptador", "preco": 0},
 		{"id": "night_city", "nome": "NIGHT CITY", "tex": "", "cena": "res://modelos/phantom_night_city.glb", "icone": "skins/phantom_night_city", "preco": 0,
 			"tracer": Color("b445ff"), # balas com rastro violeta, como os frisos
-			"bocas": [Vector3(0, 0.3724, -1.26)],
-			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
-				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
-		# mesma malha do Night City com pintura de viatura; bocas e escapes iguais
+			"bocas": [Vector3(0, 0.432, -1.265)],
+			# pontas do escapamento lateral, um par por lado
+			"fogo": [Vector3(-1.15, 0.62, 0.68), Vector3(-1.15, 0.55, 0.68),
+				Vector3(1.15, 0.62, 0.68), Vector3(1.15, 0.55, 0.68)]},
+		# modelo proprio de viatura (geometria e textura do dono)
 		{"id": "police", "nome": "POLICE", "tex": "", "cena": "res://modelos/phantom_police.glb", "icone": "skins/phantom_police", "preco": 0,
 			"sirene": true, # ao acelerar e no nitro (sirene.gd)
-			"bocas": [Vector3(0, 0.3724, -1.26)],
-			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
-				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
+			"bocas": [Vector3(0, 0.412, -1.26)],
+			# fim dos canos laterais, um par por lado
+			"fogo": [Vector3(-1.12, 0.70, 0.57), Vector3(-1.12, 0.63, 0.57),
+				Vector3(1.12, 0.70, 0.57), Vector3(1.12, 0.63, 0.57)]},
 	],
 	"tanque": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
