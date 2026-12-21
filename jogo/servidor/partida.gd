@@ -22,7 +22,7 @@ const MSG_POR_S := 60
 const FILA_MAX := 65536 # bytes parados na saida: o cliente esta lento, pula snapshots
 ## Passos (60/s) entre o ultimo snapshot enviado e o ultimo que o aparelho disse ter recebido. Acima disso ha fila no
 ## caminho (Nginx, Docker, rede), que FILA_MAX nao enxerga: para de enviar ate o aparelho alcancar.
-const ATRASO_MAX := 60
+const ATRASO_MAX := 45
 const APERTO_MAX_MS := 5000 # tempo para completar o handshake
 const PENDENTES_MAX := 16
 
@@ -353,6 +353,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 		if voltou: # mesmo jogador em outra conexao: vale a nova
 			_fechar(a.ws, WS_SUBSTITUIDO, "conectado em outro lugar")
 		a.ws = ws
+		a.zip = str(q.get("z", "")) == "1" # app novo aceita snapshot comprimido
 		a.visto = -1 # -1: ainda nao informou (app antigo nunca informa e recebe tudo)
 		a.enviado = 0
 		a.credito = float(MSG_POR_S)
@@ -512,9 +513,15 @@ func _enviar_snapshot() -> void:
 		var meu: CharacterBody3D = carros[a.car]
 		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
 		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"minas":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(minas), arm]
-		a.ws.send_text(txt)
+		var tamanho := txt.length()
+		if a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
+			var pacote := txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
+			tamanho = pacote.size()
+			a.ws.send(pacote)
+		else:
+			a.ws.send_text(txt)
 		a.evento_seq = evento_seq
-		_bytes += txt.length()
+		_bytes += tamanho
 		_snaps += 1
 
 func _pose(i: int, c: CharacterBody3D) -> Dictionary:

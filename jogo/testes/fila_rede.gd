@@ -25,11 +25,15 @@ func _fase(seg: float, congelado := -1) -> Array:
 	while Time.get_ticks_msec() < fim_ms:
 		ws.poll()
 		while ws.get_available_packet_count() > 0:
-			var txt := ws.get_packet().get_string_from_utf8()
+			var pacote := ws.get_packet()
+			var fio := pacote.size() # bytes na rede
+			if not ws.was_string_packet():
+				pacote = pacote.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+			var txt := pacote.get_string_from_utf8()
 			var m: Dictionary = JSON.parse_string(txt)
 			if m.type == "snap":
 				snaps += 1
-				bytes += txt.length()
+				bytes += fio
 				tick = int(m.data.tick)
 		if Time.get_ticks_msec() - envio >= 50:
 			envio = Time.get_ticks_msec()
@@ -47,7 +51,7 @@ func _rodar() -> void:
 	while ws.get_ready_state() != WebSocketPeer.STATE_OPEN and Time.get_ticks_msec() < limite:
 		ws.poll()
 		if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
-			ws.connect_to_url("ws://127.0.0.1:%d/?match_id=fila&token=a" % PORTA)
+			ws.connect_to_url("ws://127.0.0.1:%d/?match_id=fila&token=a&z=1" % PORTA)
 		await create_timer(0.2).timeout
 	ver(ws.get_ready_state() == WebSocketPeer.STATE_OPEN, "conectou no servidor")
 	await _fase(1.0)

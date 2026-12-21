@@ -120,7 +120,7 @@ func _conectar() -> void:
 	var alvo := ""
 	if modo == "servidor":
 		var s := str(dados.get("servidor", ""))
-		alvo = "%s%smatch_id=%s&token=%s&modelo=%d&skin=%s" % [s, "&" if "?" in s else "?", str(dados.get("match_id", "")).uri_encode(),
+		alvo = "%s%smatch_id=%s&token=%s&modelo=%d&skin=%s&z=1" % [s, "&" if "?" in s else "?", str(dados.get("match_id", "")).uri_encode(),
 			str(dados.get("token_servidor", "")).uri_encode(), carro.modelo if carro else 0, Skins.id_de(carro).uri_encode()]
 	else:
 		var base := str(dados.get("url", "")).replace("https://", "wss://").replace("http://", "ws://")
@@ -151,7 +151,10 @@ func _physics_process(delta: float) -> void:
 				_recomecar_predicao()
 				_escrever()
 			while _ws.get_available_packet_count() > 0:
-				_receber(_ws.get_packet().get_string_from_utf8())
+				var pacote := _ws.get_packet()
+				if not _ws.was_string_packet(): # snapshot comprimido
+					pacote = pacote.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+				_receber(pacote.get_string_from_utf8())
 			_enviar(delta)
 			if modo == "servidor" and not acabou:
 				_passo_de_input()
