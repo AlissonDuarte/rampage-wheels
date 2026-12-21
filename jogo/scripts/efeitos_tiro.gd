@@ -98,6 +98,8 @@ var _r_some := PackedFloat32Array()
 var _r_chumbo := PackedByteArray()
 var _r_visivel := PackedByteArray()
 var _r_disparo := PackedInt32Array()
+var _r_tinta := PackedColorArray() # rastro de skin (alfa 0 = o normal)
+var _tintas := {} # autor e modelo -> cor da skin, consultada uma vez so
 var _disparos: Array[Disparo] = []
 var _foguetes: Array[Foguete] = []
 var _luzes: Array[OmniLight3D] = []
@@ -140,6 +142,8 @@ func _ready() -> void:
 		_fitas.set_instance_color(i, Color.WHITE)
 	_r_id.resize(N_RASTROS)
 	_r_queda.resize(N_RASTROS)
+	_r_tinta.resize(N_RASTROS)
+	_r_tinta.fill(Color(0, 0, 0, 0))
 	_r_id.fill(-1)
 	for lista in [_r_de, _r_vel, _r_nasce, _r_fim, _r_some, _r_chumbo, _r_visivel, _r_disparo]:
 		lista.resize(N_RASTROS)
@@ -184,7 +188,7 @@ func disparo(tipo: String, boca: Vector3, direcao: Vector3, autor: Node3D, lado 
 	var vel: Vector3 = autor.velocity if autor is CharacterBody3D else Vector3.ZERO
 	var a: Dictionary = Arte.CLARAO[tipo]
 	var t := randf_range(1.0 - a.varia, 1.0 + a.varia)
-	_clarao(_i_clarao, a, boca, direcao, vel, t, a.vida, Arte.CLARAO_LOCAL if local else 1.0, Arte.CLARAO_FRENTE[tipo] if local else 1.0)
+	_clarao(_i_clarao, a, boca, direcao, vel, t, a.vida, Arte.CLARAO_LOCAL if local else 1.0, Arte.CLARAO_FRENTE[tipo] if local else 1.0, _tinta(autor) if tipo == "metralha" else Color(0, 0, 0, 0))
 	_i_clarao = (_i_clarao + 1) % N_CLAROES
 	contagem.claroes += 1
 	if tipo != "metralha":
@@ -225,6 +229,7 @@ func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, dura
 	_r_chumbo[i] = 1 if tipo == "chumbo" else 0
 	_r_some[i] = velocidade * float(Arte.RASTRO[tipo].some)
 	_r_visivel[i] = 1
+	_r_tinta[i] = _tinta(autor) if tipo == "metralha" else Color(0, 0, 0, 0)
 	if tipo == "chumbo":
 		# os 8 bagos chegam no mesmo passo; quais aparecem se decide antes de desenhar
 		_r_visivel[i] = 0
@@ -297,6 +302,7 @@ func limpar() -> void:
 	_r_id.fill(-1)
 	_j_tempo.fill(-1000.0)
 	_cadencia.clear()
+	_tintas.clear()
 	for d in _disparos:
 		d.quadro = -1
 		d.escolhido = true
@@ -388,18 +394,28 @@ func _gravar_rastro(i: int) -> void:
 	var chumbo := _r_chumbo[i] == 1
 	var a: Dictionary = Arte.RASTRO.chumbo if chumbo else Arte.RASTRO.metralha
 	var larg: float = a.larg if _r_visivel[i] == 1 else 0.0
-	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, Arte.RASTRO_PX[perfil], _r_some[i])))
+	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, Arte.RASTRO_PX[perfil] * (-1.0 if _r_tinta[i].a > 0.0 else 1.0), _r_some[i])))
 	# a sobra do alfa leva a queda para o shader: onde comeca (m) e a gravidade
-	var cor := _cor(a.cor)
-	var filete := _cor(a.filete)
+	var tinta := _r_tinta[i]
+	var cor := _cor(tinta if tinta.a > 0.0 else a.cor)
+	var filete := _cor(tinta.darkened(0.6) if tinta.a > 0.0 else a.filete)
 	cor.a = _r_queda[i].x
 	filete.a = _r_queda[i].y
 	_rastros.set_instance_color(i, cor)
 	_rastros.set_instance_custom_data(i, filete)
 
-func _clarao(vaga: int, a: Dictionary, boca: Vector3, direcao: Vector3, vel: Vector3, escala: float, vida: float, opaca := 1.0, frente := 1.0) -> void:
+## Cor de rastro da skin de quem atira, guardada para nao procurar a cada bala.
+func _tinta(autor: Node3D) -> Color:
+	if autor == null or autor.get("modelo") == null:
+		return Color(0, 0, 0, 0)
+	var chave := autor.get_instance_id() * 8 + int(autor.modelo)
+	if not _tintas.has(chave):
+		_tintas[chave] = Skins.tracer_de(autor)
+	return _tintas[chave]
+
+func _clarao(vaga: int, a: Dictionary, boca: Vector3, direcao: Vector3, vel: Vector3, escala: float, vida: float, opaca := 1.0, frente := 1.0, tinta := Color(0, 0, 0, 0)) -> void:
 	_claroes.set_instance_transform(vaga, Transform3D(boca, direcao * float(a.comp) * escala, vel, Vector3(_agora, vida, float(a.larg) * escala)))
-	var c := _cor(a.cor)
+	var c := _cor(tinta if tinta.a > 0.0 else a.cor)
 	c.a = opaca
 	_claroes.set_instance_color(vaga, c)
 	_claroes.set_instance_custom_data(vaga, Color(a.celula, randf() * TAU, Arte.CLARAO_PX, frente))

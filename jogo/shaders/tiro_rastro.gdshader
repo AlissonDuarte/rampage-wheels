@@ -12,6 +12,7 @@ uniform float forca_cor = 1.0;
 varying flat vec3 v_cor;
 varying flat vec3 v_filete;
 varying float v_alfa;
+varying flat vec3 v_nucleo;
 
 void vertex() {
 	vec3 d = MODEL_MATRIX[2].xyz;
@@ -33,12 +34,14 @@ void vertex() {
 		p.y -= 0.5 * INSTANCE_CUSTOM.a * caindo * caindo;
 		vec3 ate = CAMERA_POSITION_WORLD - p;
 		float dist = length(ate);
-		float larg = max(f.x, f.y * metros_por_pixel(dist, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y));
+		float larg = max(f.x, abs(f.y) * metros_por_pixel(dist, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y));
 		vec3 lado = normalize(cross(dir, ate) + vec3(0.0, 0.0001, 0.0));
 		p += lado * VERTEX.x * larg;
 		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 		v_cor = COLOR.rgb * forca_cor;
 		v_filete = INSTANCE_CUSTOM.rgb * forca_cor;
+		// pixels minimos negativos marcam rastro de skin: miolo claro da propria cor, nao marfim
+		v_nucleo = f.y < 0.0 ? mix(COLOR.rgb, vec3(1.0), 0.5) * 1.6 : nucleo;
 		v_alfa = perto_da_camera(dist) * (f.z > 0.0 ? clamp((d.y - ponta) / f.z, 0.0, 1.0) : 1.0);
 	}
 }
@@ -47,7 +50,7 @@ void fragment() {
 	float u = abs(UV.x - 0.5) * 2.0;
 	float dentro = 1.0 - smoothstep(0.55, 0.8, u);
 	float miolo = (1.0 - smoothstep(0.15, 0.45, u)) * smoothstep(0.45, 0.9, UV.y);
-	vec3 cor = mix(mix(v_filete, v_cor, dentro), nucleo, miolo);
+	vec3 cor = mix(mix(v_filete, v_cor, dentro), v_nucleo, miolo);
 	float a = v_alfa * mix(0.35, 1.0, smoothstep(0.0, 0.5, UV.y));
 	ALBEDO = cor * a;
 	ALPHA = a * (1.0 - 0.6 * miolo);

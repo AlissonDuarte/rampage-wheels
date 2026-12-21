@@ -202,7 +202,39 @@ func _police() -> void:
 	ver(Skins.ajuste("interceptador", "fogo", [], "police").size() == 4, "quatro escapes")
 	no.free()
 
+func _tracer() -> void:
+	ver(Skins.achar("interceptador", "night_city").has("tracer"), "Night City define o rastro")
+	for par in [["interceptador", "padrao"], ["carro", "neon_roxo"], ["tanque", "urutu_x"], ["razor", "razor_punk"]]:
+		ver(not Skins.achar(par[0], par[1]).has("tracer"), "%s mantem o rastro atual" % par[1])
+	var salvas: Dictionary = Perfil.skins.duplicate()
+	Perfil.skins["interceptador"] = "night_city"
+	var eu := Carro.new()
+	eu.modelo = 2
+	var bot := Carro.new()
+	bot.modelo = 2
+	bot.piloto = Node.new()
+	ver(Skins.tracer_de(eu).a > 0.0 and Skins.tracer_de(bot).a == 0.0 and Skins.tracer_de(null).a == 0.0, "so o carro do jogador recebe o rastro roxo")
+	eu.remoto = true
+	ver(Skins.tracer_de(eu).a == 0.0, "carro remoto fica com o rastro normal")
+	eu.remoto = false
+	var vfx: Node3D = preload("res://scripts/efeitos_tiro.gd").new()
+	root.add_child(vfx)
+	var roxo: int = vfx.rastro("metralha", Vector3.ZERO, Vector3.FORWARD, 100.0, 1.0, eu) % vfx.N_RASTROS
+	var normal: int = vfx.rastro("metralha", Vector3.ZERO, Vector3.FORWARD, 100.0, 1.0, bot) % vfx.N_RASTROS
+	ver(vfx._r_tinta[roxo] == Skins.achar("interceptador", "night_city").tracer and vfx._r_tinta[normal].a == 0.0, "rastro roxo so na bala da Night City")
+	ver(vfx._r_fim[roxo] == vfx._r_fim[normal], "mesmo alcance de rastro")
+	Perfil.skins["interceptador"] = "padrao"
+	vfx.limpar()
+	var depois: int = vfx.rastro("metralha", Vector3.ZERO, Vector3.FORWARD, 100.0, 1.0, eu) % vfx.N_RASTROS
+	ver(vfx._r_tinta[depois].a == 0.0, "Phantom padrao volta ao rastro atual")
+	Perfil.skins = salvas
+	vfx.free()
+	bot.piloto.free()
+	bot.free()
+	eu.free()
+
 func _rodar() -> void:
+	_tracer()
 	_police()
 	_razor_punk()
 	_night_city()

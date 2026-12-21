@@ -14,6 +14,7 @@ const LISTA := {
 	"interceptador": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "interceptador", "preco": 0},
 		{"id": "night_city", "nome": "NIGHT CITY", "tex": "", "cena": "res://modelos/phantom_night_city.glb", "icone": "skins/phantom_night_city", "preco": 0,
+			"tracer": Color("b445ff"), # balas com rastro violeta, como os frisos
 			"bocas": [Vector3(0, 0.3724, -1.26)],
 			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
 				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
@@ -51,6 +52,14 @@ static func estilo_de(no: Variant) -> String:
 		return ""
 	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
 	return str(achar(arq, Perfil.skin_de(arq)).get("explosao", ""))
+
+## Cor do rastro das balas do carro `no`; alfa 0 = rastro normal. So o carro do jogador deste aparelho:
+## bots, alvos e carros remotos do online (a skin deles nao vem pela rede) ficam com o normal.
+static func tracer_de(no: Variant) -> Color:
+	if no == null or not is_instance_valid(no) or no.get("MODELOS") == null or no.get("piloto") != null or no.get("remoto") == true:
+		return Color(0, 0, 0, 0)
+	var arq := str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename())
+	return achar(arq, Perfil.skin_de(arq)).get("tracer", Color(0, 0, 0, 0))
 
 ## Cor de fogo (vermelho -> amarelo) vira roxo-azul neon: vermelho = violeta, laranja = azul eletrico,
 ## amarelo/branco = ciano claro. Cinzas (fumaca, ferro) ficam azul-violeta escuros.
