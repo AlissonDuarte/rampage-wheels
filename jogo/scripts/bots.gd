@@ -12,7 +12,7 @@ const ORDEM := ["facil", "medio", "dificil", "ultra"]
 var combate: Node3D
 var modo := "treino"
 var quantos := 4
-var carro_unico := -1 # 0..3 poe todos no mesmo carro (para comparar niveis)
+var carro_unico := -1 # 0..4 poe todos no mesmo carro (para comparar niveis)
 var rodizio := 0 # gira a distribuicao dos carros entre os lugares (para testes)
 var _aviso := Label.new()
 var _quadro := Label.new()
@@ -40,7 +40,7 @@ func _ready() -> void:
 		if a.begins_with("--qtd="):
 			quantos = clampi(int(a.get_slice("=", 1)), 1, 8)
 		elif a.begins_with("--carro="):
-			carro_unico = clampi(int(a.get_slice("=", 1)), 0, 3)
+			carro_unico = clampi(int(a.get_slice("=", 1)), 0, Carro.MODELOS.size() - 1)
 		elif a.begins_with("--bots="):
 			pedido = a.get_slice("=", 1)
 	if pedido in MODOS:

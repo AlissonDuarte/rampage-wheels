@@ -13,6 +13,7 @@ const MOTORES := {
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
 	"metralha": ["motor_sedan_lento", "motor_sedan", 1.0],
 	"chama": ["motor_razor_lento", "motor_razor", 1.0],
+	"mina": ["motor_tanuki_lento", "motor_tanuki", 1.0], # diesel de caminhonete antiga (Tanuki)
 }
 const VOLUME_LENTO := -12.5
 const VOLUME_FORTE := -6.5

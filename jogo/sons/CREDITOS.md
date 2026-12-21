@@ -19,3 +19,5 @@ Lança-chamas e dentes (`chama_*`, `recarga_chama`, `dentes`): sintetizados em `
 Alarmes de pane (`alarme_*`): gravações entregues pelo dono do projeto, pasta `godot-skills-assets/sounds` (`*_alarm.mp3`, origem e licença não informadas), recortadas em `arte/sons_alarme.py`.
 
 Sons das esferas de poder (`poder_*`): sintetizados em `arte/sons_poderes.py`.
+
+Motor do Tanuki (`motor_tanuki`, `motor_tanuki_lento`): trechos editados (corte, filtro, loop, saturação leve e dois engasgos) de "FSR Tarpan 239D van starting" e "FSR Tarpan 239D van driving", de Work With Sounds / Museu Nacional da Agricultura de Szreniawa (gravação de Monika Widzicka), licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via Wikimedia Commons ([partida](https://commons.wikimedia.org/wiki/File:WWS_FSRTarpan239Dvanstarting.ogg), [passagem](https://commons.wikimedia.org/wiki/File:WWS_FSRTarpan239Dvandriving.ogg)). Edição em `arte/tanuki/som_motor.py`. **O crédito ao autor é obrigatório na tela de créditos do jogo.**

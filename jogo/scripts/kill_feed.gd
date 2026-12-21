@@ -16,10 +16,12 @@ const ARMAS := {
 	"metralha": preload("res://hud/kf3/arma_metralha.png"),
 	"chama": preload("res://hud/kf3/arma_chama.png"),
 	"batida": preload("res://hud/kf3/arma_batida.png"),
+	"mina": preload("res://hud/kf3/arma_mina.png"), # Tanuki (arte/tanuki/icones.gd)
+	"granada": preload("res://hud/kf3/arma_granada.png"),
 }
 ## Retrato de cada carro (indice = carro.modelo): as miniaturas da garagem, recortadas em circulo.
 const RETRATOS := [preload("res://menu/carro.png"), preload("res://menu/tanque.png"),
-	preload("res://menu/interceptador.png"), preload("res://menu/razor.png")]
+	preload("res://menu/interceptador.png"), preload("res://menu/razor.png"), preload("res://menu/tanuki.png")]
 
 const MAXIMO := 3
 const DURA := 4.0 # s na tela
