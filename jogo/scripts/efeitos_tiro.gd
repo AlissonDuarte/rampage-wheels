@@ -394,7 +394,7 @@ func _gravar_rastro(i: int) -> void:
 	var chumbo := _r_chumbo[i] == 1
 	var a: Dictionary = Arte.RASTRO.chumbo if chumbo else Arte.RASTRO.metralha
 	var larg: float = a.larg if _r_visivel[i] == 1 else 0.0
-	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, Arte.RASTRO_PX[perfil] * (-1.0 if _r_tinta[i].a > 0.0 else 1.0), _r_some[i])))
+	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, _px_rastro(_r_tinta[i].a > 0.0), _r_some[i])))
 	# a sobra do alfa leva a queda para o shader: onde comeca (m) e a gravidade
 	var tinta := _r_tinta[i]
 	var cor := _cor(tinta if tinta.a > 0.0 else a.cor)
@@ -403,6 +403,14 @@ func _gravar_rastro(i: int) -> void:
 	filete.a = _r_queda[i].y
 	_rastros.set_instance_color(i, cor)
 	_rastros.set_instance_custom_data(i, filete)
+
+## Pixels minimos do traco; negativo marca rastro de skin. Na tela pequena o violeta some na areia clara,
+## entao so ele fica mais largo ali (o normal e o PC nao mudam).
+func _px_rastro(de_skin: bool) -> float:
+	var px: float = Arte.RASTRO_PX[perfil]
+	if not de_skin:
+		return px
+	return -px * (Arte.RASTRO_SKIN_MOBILE if perfil == 1 else 1.0)
 
 ## Cor de rastro da skin de quem atira, guardada para nao procurar a cada bala.
 func _tinta(autor: Node3D) -> Color:
