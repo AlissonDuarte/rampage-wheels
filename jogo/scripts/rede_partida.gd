@@ -25,6 +25,9 @@ const PASSOS_POR_ENVIO := 3  # servidor: 60 passos por segundo, 20 mensagens
 const TELEPORTE := 4.0       # m: erro maior que isso nao e suavizado, o carro vai direto para onde o servidor diz
 const SUAVE := 10.0          # 1/s: quao rapido a carroceria alcanca a correcao
 const DESVIO_MAX := 2.5      # m
+## Passos de fisica que um quadro travado pode repor (1,5 s). Com o padrao do motor (8), cada engasgo do aparelho
+## (o primeiro tiro ou a primeira fumaca no celular) perdia passos que o servidor ja tinha contado.
+const PASSOS_POR_QUADRO := 90
 const ESPERA_SERVIDOR := 5.0 # s tentando o servidor antes de cair para o relay
 const SEM_VOLTA := [4401, 4404, 4409] # o servidor recusou: nao adianta reconectar
 
@@ -77,6 +80,7 @@ var _t_ping := 0.0
 var _tentativa := 0
 var _t_retomar := 0.0
 var _rotulo := Label.new()
+var _passos_antes := 0
 
 func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
@@ -87,6 +91,9 @@ func _ready() -> void:
 	modo = "servidor" if _tem_servidor() else "relay"
 	if carro:
 		_modo_autoridade(modo == "servidor")
+	if modo == "servidor":
+		_passos_antes = Engine.max_physics_steps_per_frame
+		Engine.max_physics_steps_per_frame = PASSOS_POR_QUADRO
 	var depois := Depois.new()
 	depois.rede = self
 	depois.process_physics_priority = 10
@@ -107,6 +114,8 @@ func modo_servidor_previsto() -> bool:
 	return _tem_servidor()
 
 func _exit_tree() -> void:
+	if _passos_antes > 0:
+		Engine.max_physics_steps_per_frame = _passos_antes
 	if _aberto:
 		_ws.close()
 
@@ -367,7 +376,8 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 		_sincronizar(c, p, yaw)
 		carro.desvio_visual = (antes - p).limit_length(DESVIO_MAX)
 		return
-	if novo_ack < ack:
+	# ack maior que o meu seq: o servidor tinha passado a frente (engasgo daqui) e esta voltando
+	if novo_ack < ack and ack <= seq:
 		return
 	ack = novo_ack
 	pose_servidor = p
@@ -394,19 +404,27 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 		if not estat.has("grandes"):
 			estat.grandes = []
 		estat.grandes.append([ack, snappedf(dp.length(), 0.01), (h.p as Vector3).snapped(Vector3.ONE * 0.1), p.snapped(Vector3.ONE * 0.1), snappedf(float(h.v), 0.1)])
-	if dp.length() > TELEPORTE:
-		estat.teleportes += 1
-		print("rede: correcao grande de %.1f m no passo %d (previsto %s, servidor %s)" % [dp.length(), ack, h.p, p])
-		_sincronizar(c, p, yaw)
-		carro.corrigir_estado_fisico(escondido, carro.estado_fisico())
-		return
 	var dyaw := angle_difference(float(h.yaw), yaw)
 	var dlv := _vetor(c.get("lv")) - (h.lv as Vector3)
 	var dv := float(c.get("v", 0.0)) - float(h.v)
 	var dg := float(c.get("g", 0.0)) - float(h.g)
 	var dn := float(c.get("n", 0.0)) - float(h.n)
 	var dtb := float(c.get("tb", 0.0)) - float(h.tb)
-	if dp.length() > 0.0005 or absf(dyaw) > 0.0005:
+	if dp.length() > TELEPORTE:
+		# erro grande: desloca de uma vez, mas a partir de onde o carro esta agora. Ir para a pose "p" (passada)
+		# deixava o aparelho atrasado pela ida e volta: em velocidade o erro seguinte passava de novo do limite e o
+		# carro voltava para tras varias vezes, parecendo flutuar.
+		estat.teleportes += 1
+		print("rede: correcao grande de %.1f m no passo %d (previsto %s, servidor %s)" % [dp.length(), ack, h.p, p])
+		var novo: Vector3 = carro.global_position + dp
+		var chao: float = carro.arena.altura(novo.x, novo.z)
+		if novo.y < chao - 0.5 and p.y > carro.arena.altura(p.x, p.z) - 0.5: # nao enterra (fora dos tuneis)
+			novo.y = chao + 0.3
+		dp = novo - carro.global_position
+		carro.global_basis = Basis(Vector3.UP, dyaw) * carro.global_basis
+		carro.global_position = novo
+		carro.desvio_visual = Vector3.ZERO
+	elif dp.length() > 0.0005 or absf(dyaw) > 0.0005:
 		# anda ate a pose corrigida em vez de pular: um pulo para dentro do chao ou de uma pedra faz o motor
 		# empurrar o carro para fora no passo seguinte, e esse empurrao vira velocidade de subida (o carro decola).
 		# O que ficar faltando (bloqueado) volta como erro no proximo snapshot.

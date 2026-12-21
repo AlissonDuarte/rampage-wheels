@@ -94,6 +94,12 @@ func _orquestrar() -> void:
 	var perda := float(_arg("perda", "3")) / 100.0
 	var seg := _arg("segundos", "40")
 	var fotos := _arg("fotos", "")
+	var cenario := _arg("cenario", "")
+	var poses := []
+	var poderes := ["iscas", "granadas"] if int(_arg("bots", "0")) > 0 else []
+	if cenario != "":
+		poses = _poses_do_cenario(cenario)
+		poderes = ["cortina_fumaca"] if cenario == "rampa" else []
 	var porta := 21000 + OS.get_process_id() % 20000
 	var pasta := OS.get_user_data_dir()
 	var cfg := pasta.path_join("cliente_online_%d.json" % porta)
@@ -103,7 +109,7 @@ func _orquestrar() -> void:
 	for i in int(_arg("bots", "0")):
 		bots.append({"car": 2 + i, "role": "driver", "bot": true})
 	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 30 if float(_arg("queda", "0")) > 0.0 else 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
-		"participantes": bots, "poderes_teste": ["iscas", "granadas"] if not bots.is_empty() else [],
+		"participantes": bots, "poderes_teste": poderes, "poses": poses,
 		"assentos": [{"car": 0, "role": "driver", "token": "tok-0"}, {"car": 1, "role": "driver", "token": "tok-1"}]}))
 	f.close()
 	var exe := OS.get_executable_path()
@@ -133,7 +139,7 @@ func _orquestrar() -> void:
 					extra.append("--toque")
 		pids.append(OS.create_process(exe, janela + ["--path", proj, "--log-file", saida + ".log", "--script", "res://testes/cliente_online.gd", "--",
 			"--papel=cliente", "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
-			"--bots=" + _arg("bots", "0"), "--segundos=" + seg, "--saida=" + saida, "--modelo=" + _arg("modelo", "0")] + extra))
+			"--cenario=" + cenario, "--engasgo=" + _arg("engasgo", "0"), "--bots=" + _arg("bots", "0"), "--segundos=" + seg, "--saida=" + saida, "--modelo=" + _arg("modelo", "0")] + extra))
 	var limite := Time.get_ticks_msec() + (float(seg) + 60.0) * 1000.0
 	var t_queda := Time.get_ticks_msec() + queda * 1000.0
 	while Time.get_ticks_msec() < limite and pids.any(func(p): return OS.is_process_running(p)):
@@ -169,6 +175,10 @@ func _orquestrar() -> void:
 			continue
 		resultados.append(r)
 		print("MEDIDA jogador=%d %s" % [i, JSON.stringify(r)])
+		if cenario != "":
+			ver(r.falhas_cenario.is_empty(), "jogador %d, cenario %s: %s" % [i, cenario, str(r.falhas_cenario)])
+			ver(not "SCRIPT ERROR" in FileAccess.get_file_as_string(saidas[i] + ".log"), "jogador %d: nenhum erro de script" % i)
+			continue
 		ver(r.estado == "online", "jogador %d termina conectado (%s)" % [i, r.estado])
 		ver(r.snaps > 20 * float(seg) * (0.6 if _arg("queda", "0") != "0" else 0.8), "jogador %d recebe snapshots (%d)" % [i, r.snaps])
 		ver(r.paredes > 0, "jogador %d encostou em obstaculo (%d passos)" % [i, r.paredes])
@@ -313,6 +323,9 @@ func _cliente() -> void:
 	if _arg("fotos", "") != "":
 		await _fotos(car)
 		return
+	if _arg("cenario", "") != "":
+		await _cenario(car)
+		return
 	var lado := 1.0 if car == 0 else -1.0
 	var t0 := Time.get_ticks_msec()
 	# roteiro: reto ate as pedras da montanha, curvas, re, derrapagem
@@ -382,3 +395,209 @@ func _cliente() -> void:
 	f.store_string(JSON.stringify(saida))
 	f.close()
 	quit(0)
+
+# ---------------------------------------------------------------- cenarios de fisica (predicao x servidor)
+# Reproduzem o que o dono viu numa partida online com ~250 ms de ida e volta:
+#   rampa  - salta na rampa leste da montanha central e solta a cortina de fumaca no ar (carro 0)
+#   parede - bate no muro do limite do mapa e tenta dar re (carro 0)
+#   dunas  - alta velocidade em terreno com desniveis: tem que decolar nas cristas (carro 0)
+#   areia  - parado na areia: a carroceria nao pode balancar (carro 1, em todos os cenarios)
+
+static func _poses_do_cenario(nome: String) -> Array:
+	var areia := [150.0, 215.0, 0.0]
+	match nome:
+		"rampa":
+			return [[172.0, 0.0, 90.0], areia]
+		"parede":
+			var d := Vector2(218.0, 108.0).normalized()
+			return [[d.x * 255.0, d.y * 255.0, rad_to_deg(atan2(-d.x, -d.y))], areia]
+		"dunas":
+			return [[60.0, 150.0, -90.0], areia]
+	return []
+
+var _amostras: Array = []
+
+func _dist_chao() -> float:
+	var q := PhysicsRayQueryParameters3D.create(carro.global_position, carro.global_position + Vector3.DOWN * 30.0)
+	q.exclude = [carro.get_rid()]
+	var r: Dictionary = carro.get_world_3d().direct_space_state.intersect_ray(q)
+	return carro.global_position.distance_to(r.position) if not r.is_empty() else 99.0
+
+func _amostrar() -> void:
+	_amostras.append({"t": Time.get_ticks_usec() / 1e6, "p": carro.global_position, "v": carro.velocity, "f": carro.is_on_floor(), "nc": carro._no_chao,
+		"s": rede.pose_servidor, "ack": rede.ack, "seq": rede.seq, "dv": carro.desvio_visual.length(), "up": carro._visual.global_basis.y, "vp": carro._visual.global_position,
+		"d": _dist_chao(), "sinc": rede.estat.sincronias, "tele": rede.estat.teleportes, "vb": rede.estat.voltas_base, "vel": carro.velocidade})
+
+func _agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+## Engasgo do aparelho (--engasgo=ms): a tela trava e o jogo perde passos de fisica, como no celular.
+func _engasgar() -> void:
+	var ms := int(_arg("engasgo", "0"))
+	if ms > 0:
+		OS.delay_msec(ms)
+
+func _cenario(car: int) -> void:
+	var nome := _arg("cenario", "")
+	var t_ini := _agora()
+	var extra := {}
+	physics_frame.connect(_amostrar)
+	if car == 1:
+		await _quadros(4.0) # assenta
+		var de := _amostras.size()
+		await _quadros(12.0)
+		extra = {"janela": [de, _amostras.size()]}
+		nome = "areia"
+	else:
+		match nome:
+			"rampa":
+				_botoes(1.0)
+				var lancou := -1.0
+				var poder := false
+				while _agora() - t_ini < 30.0:
+					await process_frame
+					var t := _agora() - t_ini
+					if lancou < 0.0 and not carro.is_on_floor() and carro.velocity.y > 3.0:
+						lancou = t
+					if lancou >= 0.0 and not poder and t - lancou > 0.6:
+						carro.usar_poder() # solta a cortina de fumaca no ar
+						poder = true
+						_engasgar() # a primeira cortina trava o aparelho (compila efeitos)
+					if lancou >= 0.0 and t - lancou > 8.0:
+						break
+				extra = {"lancou": lancou, "poder": poder}
+				_botoes(0.0, 1.0)
+				await _quadros(3.0)
+				_botoes()
+				await _quadros(1.0)
+			"parede":
+				var fora := Vector3(218.0, 0.0, 108.0).normalized()
+				Input.action_press("atirar")
+				_botoes(1.0)
+				await _quadros(7.0) # bate no muro e segue acelerando contra ele
+				_engasgar()
+				await _quadros(1.0)
+				var antes: Vector3 = carro.global_position
+				var n_antes := _amostras.size()
+				_botoes(0.0, 1.0)
+				await _quadros(3.0) # re
+				Input.action_release("atirar")
+				_botoes()
+				await _quadros(1.0)
+				extra = {"fora": fora, "antes": antes, "n_re": n_antes}
+			"dunas":
+				_botoes(1.0)
+				await _quadros(14.0)
+				_botoes(0.0, 1.0)
+				await _quadros(3.0)
+				_botoes()
+				await _quadros(1.0)
+	var saida := _resumo(nome, extra)
+	var f := FileAccess.open(_arg("saida", "user://cliente_online.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(saida))
+	f.close()
+	quit(0)
+
+func _resumo(nome: String, extra: Dictionary) -> Dictionary:
+	var a := _amostras
+	var falhas_c: Array = []
+	var erros: PackedFloat32Array = rede.estat.erros
+	var ord := erros.duplicate()
+	ord.sort()
+	var r := {"cenario": nome, "n": a.size(), "snaps": rede.estat.snaps, "sincronias": rede.estat.sincronias, "teleportes": rede.estat.teleportes, "voltas_base": rede.estat.voltas_base,
+		"erro_max": ord[-1] if ord.size() > 0 else 99.0, "erro_p95": ord[int(ord.size() * 0.95)] if ord.size() > 0 else 99.0, "estado": rede.estado}
+	# saltos de posicao de um passo para o outro (mais do que a velocidade explica)
+	var salto_max := 0.0
+	var ar_max := 0.0
+	var ar_atual := 0.0
+	var ar_total := 0.0
+	var flutua := 0.0
+	var pulos := 0
+	var y_max := -999.0
+	for i in range(1, a.size()):
+		var d: float = (a[i].p as Vector3).distance_to(a[i - 1].p)
+		var esperado: float = (a[i].v as Vector3).length() / 60.0 + 0.3
+		salto_max = maxf(salto_max, d - esperado)
+		y_max = maxf(y_max, (a[i].p as Vector3).y)
+		if not a[i].f:
+			ar_atual += 1.0 / 60.0
+			ar_total += 1.0 / 60.0
+			if absf((a[i].v as Vector3).y) < 0.6 and float(a[i].d) > 0.6:
+				flutua += 1.0 / 60.0
+		else:
+			if ar_atual > 0.15:
+				pulos += 1
+			ar_max = maxf(ar_max, ar_atual)
+			ar_atual = 0.0
+	ar_max = maxf(ar_max, ar_atual)
+	r.merge({"salto_max": salto_max, "ar_max": ar_max, "ar_total": ar_total, "flutua_s": flutua, "pulos": pulos, "y_max": y_max})
+	if nome == "areia":
+		var de := int(extra.janela[0])
+		var ate := int(extra.janela[1])
+		var up_medio := Vector3.ZERO
+		var pmin := Vector3(1e9, 1e9, 1e9)
+		var pmax := Vector3(-1e9, -1e9, -1e9)
+		var vmin := pmin
+		var vmax := pmax
+		for i in range(de, ate):
+			up_medio += a[i].up
+			pmin = pmin.min(a[i].p)
+			pmax = pmax.max(a[i].p)
+			vmin = vmin.min(a[i].vp)
+			vmax = vmax.max(a[i].vp)
+		up_medio = up_medio.normalized()
+		var balanco := 0.0
+		var passo_up := 0.0
+		for i in range(de, ate):
+			balanco = maxf(balanco, rad_to_deg((a[i].up as Vector3).angle_to(up_medio)))
+			if i > de:
+				passo_up = maxf(passo_up, rad_to_deg((a[i].up as Vector3).angle_to(a[i - 1].up)))
+		r.merge({"balanco_graus": balanco, "passo_up_graus": passo_up, "corpo_mm": (pmax - pmin).length() * 1000.0, "visual_mm": (vmax - vmin).length() * 1000.0})
+		if balanco > 0.5 or passo_up > 0.25:
+			falhas_c.append("carroceria balanca parada na areia (%.2f graus, %.2f graus num passo)" % [balanco, passo_up])
+		# na duna o carro escorrega devagar (igual nos dois lados); o que nao pode e o aparelho e o servidor discordarem
+		if float(r.erro_max) > 0.1:
+			falhas_c.append("parado, aparelho e servidor discordam em %.0f mm" % (float(r.erro_max) * 1000.0))
+	elif nome == "rampa":
+		if float(extra.lancou) < 0.0:
+			falhas_c.append("nao decolou na rampa")
+		if flutua > 0.25:
+			falhas_c.append("flutuou %.2f s sem cair" % flutua)
+		if salto_max > 2.0 or rede.estat.sincronias > 1 or rede.estat.teleportes > 0 or rede.estat.voltas_base > 0:
+			falhas_c.append("teleporte/volta a base (salto %.1f m, sincronias %d, teleportes %d, voltas %d)" % [salto_max, rede.estat.sincronias, rede.estat.teleportes, rede.estat.voltas_base])
+	elif nome == "parede":
+		var fora: Vector3 = extra.fora
+		var antes: Vector3 = extra.antes
+		var re_dist := (antes - (a[-1].p as Vector3)).dot(fora)
+		var v_re_max := 0.0
+		for i in range(int(extra.n_re), a.size()):
+			v_re_max = maxf(v_re_max, -(a[i].v as Vector3).dot(fora))
+		r.merge({"re_dist": re_dist, "v_re_max": v_re_max, "re_final": (a[-1].p as Vector3)})
+		if re_dist < 3.0:
+			falhas_c.append("preso no muro: so recuou %.2f m em 3 s de re (velocidade de re maxima %.2f m/s)" % [re_dist, v_re_max])
+	elif nome == "dunas":
+		if pulos < 1:
+			falhas_c.append("nenhum pulo nas dunas em alta velocidade")
+	for k in ["lancou", "poder"]:
+		if extra.has(k):
+			r[k] = extra[k]
+	r["falhas_cenario"] = falhas_c
+	# trajetoria resumida para o log
+	# o servidor nunca pode ficar contando passos que o aparelho ainda nem simulou: ai a correcao para de valer e o
+	# carro do servidor passa a obedecer atrasado (preso, flutuando, voltando para tras)
+	var adiante := 0
+	var adiante_max := 0
+	for i in a.size():
+		if int(a[i].ack) > int(a[i].seq):
+			adiante += 1
+			adiante_max = maxi(adiante_max, int(a[i].ack) - int(a[i].seq))
+	r.merge({"adiante_s": adiante / 60.0, "adiante_passos": adiante_max})
+	if nome != "areia" and adiante / 60.0 > 0.5: # ate 0,5 s: o quadro do engasgo, antes de o aparelho repor os passos
+		falhas_c.append("servidor a frente do aparelho por %.1f s (ate %d passos)" % [adiante / 60.0, adiante_max])
+	var passo := 6
+	for i in range(0, a.size(), passo):
+		var s: Dictionary = a[i]
+		print("TRAJ %.2f p=%s v=%s chao=%s nc=%s d=%.2f srv=%s ack=%d dv=%.3f sinc=%d" % [float(s.t) - float(a[0].t), (s.p as Vector3).snapped(Vector3.ONE * 0.01), (s.v as Vector3).snapped(Vector3.ONE * 0.1), s.f, s.nc, float(s.d), (s.s as Vector3).snapped(Vector3.ONE * 0.01), int(s.ack), float(s.dv), int(s.sinc)])
+	for g in rede.estat.get("grandes", []):
+		print("GRANDE ", g)
+	return r

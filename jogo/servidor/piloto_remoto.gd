@@ -4,11 +4,14 @@
 ## O cliente manda {"seq": S, "l": [[a, f, d, bits], ...]} a 20 Hz: a lista sao os passos ate o seq S
 ## (bits: 1 derrapar, 2 nitro, 4 voltar a base). Cada passo do carro consome o proximo seq. Se ele ainda
 ## nao chegou, repete o ultimo input (palpite) e o real, quando chegar atrasado, e descartado.
-## A fila se ajusta sozinha: adiantado o tempo todo, o carro fica um passo parado; atrasado, anda dois.
+## A fila se ajusta sozinha: atrasado, o carro anda dois passos num tick. Adiantado a janela inteira (o aparelho
+## engasgou e perdeu passos), o contador volta para o que o aparelho ja mandou: sem isso o seq do servidor ficava
+## para sempre a frente, todo input chegava "atrasado" e a correcao do aparelho parava de valer.
 extends Node
 
 const FILA_MAX := 120 # passos guardados (2 s)
-const JANELA := 60 # passos para decidir se a fila esta adiantada ou atrasada
+const JANELA := 30 # passos para decidir se o servidor passou a frente do aparelho
+const SALTO_MAX := 7200 # passos (2 min): maior pulo de seq aceito depois de um buraco nas mensagens
 const FOLGA_MAX := 6 # passos sobrando na fila por uma janela inteira: anda dois passos num tick
 
 var tiro := false
@@ -28,7 +31,7 @@ var _voltar_atrasado := false
 var _real := 0 # seq do input de verdade guardado em _ultimo (base do palpite)
 var _antigo := false # cliente no formato de um input por mensagem: vale o mais novo, ack = seq dele
 var _min_folga := 999 # menor folga (recebidos - simulados) na janela
-var _max_adiantado := -999
+var _max_folga := -999 # maior folga na janela: negativa = a frente do aparelho o tempo todo
 var _janela := 0
 
 func forca(acao: String) -> float:
@@ -42,6 +45,9 @@ func recomecar() -> void:
 	_maior = 0
 	_real = 0
 	_antigo = false
+	_min_folga = 999
+	_max_folga = -999
+	_janela = 0
 	_fila.clear()
 	_ultimo = [0.0, 0.0, 0.0, 0]
 	_voltar_atrasado = false
@@ -77,7 +83,7 @@ func aplicar(d: Variant) -> bool:
 		if not e is Array or e.size() != 4 or not (_num(e[0]) and _num(e[1]) and _num(e[2]) and _num(e[3])):
 			return false
 		novos.append([clampf(e[0], 0.0, 1.0), clampf(e[1], 0.0, 1.0), clampf(e[2], -1.0, 1.0), int(e[3]) & 15])
-	if s < 1 or s > _maior + FILA_MAX:
+	if s < 1 or s > _maior + SALTO_MAX:
 		return false
 	if d.has("tiro") and not d.tiro is bool:
 		return false
@@ -90,6 +96,11 @@ func aplicar(d: Variant) -> bool:
 			return false
 	if s <= _maior:
 		return false
+	# buraco maior que a fila (mensagens descartadas depois de uma travada longa): recomeca a contagem daqui,
+	# em vez de recusar todos os inputs seguintes para sempre
+	if not _antigo and not so_gatilho and s > _maior + FILA_MAX:
+		seq = s - novos.size()
+		_fila.clear()
 	for e in novos: # o palpite repete os bits 1 e 2 apenas: o poder vale uma vez, na chegada
 		if e[3] & 8:
 			pedido_poder = true
@@ -127,18 +138,18 @@ func passos_neste_tick() -> int:
 		return 1
 	var folga := _maior - seq
 	_min_folga = mini(_min_folga, folga)
-	_max_adiantado = maxi(_max_adiantado, -folga)
+	_max_folga = maxi(_max_folga, folga)
 	_janela += 1
 	var n := 1
 	if _janela >= JANELA:
-		if _max_adiantado > 0 and _min_folga < 0 and sem_input < JANELA / 2: # sempre a frente do que chega
-			n = 0
+		if _max_folga < -1 and sem_input < JANELA / 3: # as mensagens voltaram, mas todas "atrasadas"
+			seq += _max_folga
 		elif _min_folga > FOLGA_MAX:
 			n = 2
 		_janela = 0
 		_min_folga = 999
-		_max_adiantado = -999
-	elif folga > FILA_MAX / 2: # muito atrasado (o cliente travou e mandou tudo de uma vez)
+		_max_folga = -999
+	elif folga > FILA_MAX / 4: # muito atrasado (o cliente travou e mandou tudo de uma vez)
 		n = 2
 	return n
 

@@ -41,7 +41,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": ""}
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -200,6 +200,9 @@ func _montar() -> void:
 		c.transform = bases[a.car % bases.size()]
 		if a.car < cfg.bases.size(): # so para teste: carros na mesma base, um a frente do outro
 			c.transform = bases[int(cfg.bases[a.car]) % bases.size()].translated_local(Vector3(0, 0, -12.0 * a.car))
+		if a.car < cfg.poses.size(): # so para teste: [x, z, graus] da largada de cada carro
+			var po: Array = cfg.poses[a.car]
+			c.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(po[2]))), Vector3(float(po[0]), arena.altura(float(po[0]), float(po[1])) + 1.0, float(po[1])))
 		carros[a.car] = c
 		if combate.carro == null:
 			combate.carro = c

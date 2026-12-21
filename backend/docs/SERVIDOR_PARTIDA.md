@@ -435,6 +435,8 @@ Cliente → servidor (texto, até 512 bytes, até 60 mensagens/s):
 - O servidor consome **um seq por passo**. Se o seq do passo ainda não chegou, repete o último real (sem o bit 4)
   e o real, quando chega, é descartado. Um "voltar" atrasado vale no passo seguinte. A cada 60 passos a fila se
   ajusta: guarda 0 a 2 passos de folga conforme a chegada (rede ruim = um pouco mais de atraso, menos palpites).
+- Se meio segundo de janela passa com o servidor à frente do que o aparelho já mandou (engasgo do aparelho), o `seq`
+  do servidor volta: o `ack` pode diminuir. Um pulo de `seq` maior que a fila (mensagens descartadas) é aceito.
 - Sem input por 0,5 s o servidor solta tudo.
 - `seq` começa em 1 **a cada conexão** e sempre cresce; repetido ou menor é ignorado.
 - Campo ausente vale 0/false; valor fora da faixa é cortado; tipo errado descarta a mensagem.
