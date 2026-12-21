@@ -233,6 +233,56 @@ func _tracer() -> void:
 	bot.free()
 	eu.free()
 
+func _sirene() -> void:
+	ver(Skins.achar("interceptador", "police").get("sirene", false) and not Skins.achar("interceptador", "night_city").get("sirene", false), "so a Police tem sirene")
+	var salvas: Dictionary = Perfil.skins.duplicate()
+	var carro_salvo: int = Perfil.escolhido
+	Perfil.escolhido = 2
+	Perfil.do_menu = true
+	Perfil.skins["interceptador"] = "police"
+	var jogo: Node = load("res://main.tscn").instantiate()
+	root.add_child(jogo)
+	current_scene = jogo
+	await esperar(30)
+	jogo.get_node("Bots").mudar("treino")
+	var carro: Node = jogo.carro
+	var s: Node = null
+	for f in carro.get_children():
+		if f.get_script() == preload("res://scripts/sirene.gd"):
+			s = f
+	ver(s != null and s.nivel == 0.0, "parada: sirene calada")
+	Input.action_press("acelerar")
+	await esperar(20)
+	ver(s.nivel > 0.9 and not s.tocadores[0].stream_paused, "acelerando toca o wail")
+	Input.action_release("acelerar")
+	await esperar(6)
+	ver(s.nivel > 0.0 and s.nivel < 1.0, "ao soltar some aos poucos")
+	await esperar(40)
+	ver(s.nivel == 0.0 and s.tocadores[0].stream_paused, "calada depois do fade")
+	await esperar(60)
+	carro.nitro = 100.0
+	Input.action_press("nitro")
+	await esperar(20)
+	ver(s.nivel > 0.9 and s.rapida > 0.9 and not s.tocadores[1].stream_paused, "no nitro toca o yelp")
+	Input.action_release("nitro")
+	Input.action_press("acelerar")
+	await esperar(20)
+	carro.morto = true
+	s._physics_process(1.0 / 60.0)
+	ver(s.nivel == 0.0 and not s.tocadores[0].playing, "morto: sirene para")
+	carro.morto = false
+	Perfil.skins["interceptador"] = "night_city"
+	await esperar(20)
+	ver(s.nivel == 0.0, "Night City nao toca sirene")
+	Perfil.skins["interceptador"] = "padrao"
+	await esperar(10)
+	ver(s.nivel == 0.0, "Phantom padrao nao toca sirene")
+	Input.action_release("acelerar")
+	jogo.queue_free()
+	await esperar(5)
+	Perfil.skins = salvas
+	Perfil.escolhido = carro_salvo
+
 func _rodar() -> void:
 	_tracer()
 	_police()
@@ -437,6 +487,7 @@ func _rodar() -> void:
 			carros += 1
 	ver(carros == 1, "so um carro no palco depois da fusao (%d)" % carros)
 	ver(Perfil.skin_de("carro") == "padrao", "perfil guarda a ultima skin")
+	await _sirene()
 	DirAccess.remove_absolute(Perfil.arquivo)
 	print("FIM falhas=%d" % falhas)
 	quit(1 if falhas > 0 else 0)
