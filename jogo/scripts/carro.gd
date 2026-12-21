@@ -47,6 +47,7 @@ const FISICA := {
 		"curva": 1.2, "curva_agua": 1.0, "agua": 0.7, "gelo": 0.8},
 }
 const GRAVIDADE := 26.0
+const SUBIDA_PULO := 2.0 # m/s subindo: a partir daqui o carro decola quando o chao acaba
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const Superficies := preload("res://scripts/superficies.gd")
 const Skins := preload("res://scripts/skins.gd")
@@ -909,7 +910,9 @@ func _physics_process(delta: float) -> void:
 		floor_snap_length = 0.0
 		_no_chao = false
 	elif velocity.y <= 0.0:
-		floor_snap_length = 0.45
+		# subindo rapido, o "grude" no chao fica desligado: na crista o carro sai voando em vez de descer colado
+		# na outra face (0,45 m por passo seguravam descidas de ate 40 graus a 30 m/s)
+		floor_snap_length = 0.0 if _subida > SUBIDA_PULO else 0.45
 	_vel_y_ant = velocity.y
 	var antes_batida := velocity
 	vel_batida = velocity
@@ -922,7 +925,7 @@ func _physics_process(delta: float) -> void:
 		velocidade = velocity.dot(-global_transform.basis.z)
 		_guinada *= exp(-3.0 * delta)
 	# mantem o embalo vertical ao sair de uma rampa
-	if _no_chao and not is_on_floor() and _subida > 2.0:
+	if _no_chao and not is_on_floor() and _subida > SUBIDA_PULO:
 		velocity.y = maxf(velocity.y, _subida)
 	# detecta pouso para comprimir a suspensao e avisar o audio
 	var pousou := not _no_chao and is_on_floor()
