@@ -103,7 +103,14 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 	await esperar(10)
 	ver(menu.tela == "inicio" and menu.alvos.has("jogar"), "volta para a tela inicial")
 	var vit: Control = menu.get("_vitrine")
-	ver(vit != null and vit.pronto, "carro equipado desenhado na plataforma (vitrine 3D de um quadro)")
+	ver(vit != null and vit.pronto, "carro equipado aparece na plataforma")
+	var sem_arte := []
+	for c in menu.CARROS:
+		for sk in menu.Skins.do_carro(c.arq):
+			if not ResourceLoader.exists(menu.Vitrine.recorte_de(c.arq, sk.id)):
+				sem_arte.append("%s:%s" % [c.arq, sk.id])
+	ver(sem_arte.is_empty(), "todo carro e skin tem a arte assada da tela inicial (testes/fundo_menu.gd) %s" % str(sem_arte))
+	ver(vit != null and vit.find_child("VitrineRecorte", true, false) != null, "tela inicial usa a arte assada, sem montar palco 3D")
 	ver(vit == null or vit.find_children("*", "SubViewport", true, false).is_empty(), "vitrine solta o 3D depois de desenhar")
 
 func _rodar() -> void:
