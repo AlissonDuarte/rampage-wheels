@@ -40,6 +40,7 @@ const RASTRO := {
 	"chumbo": {"riscos": [5, 3], "cor": Color("ffab54"), "filete": Color("98441e"), "comp": 1.8, "larg": 0.065, "some": 0.085},
 }
 const RASTRO_PX := [1.5, 2.0]
+const RASTRO_SKIN_MOBILE := 2.0 # rastro colorido de skin no celular
 ## Tiros do mesmo autor com intervalo maior que este contam como isolados: rastro e capsula sempre aparecem.
 const TIRO_ISOLADO := 0.15
 
