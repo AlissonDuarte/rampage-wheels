@@ -47,8 +47,8 @@ if ($Build) {
 }
 
 if ($Deploy) {
-    # entra como usuario comum e vira root la dentro (-t deixa o sudo pedir a senha)
-    Invoke-Passo ssh @("-t", $Servidor, "sudo -H bash -c 'cd $PastaServidor && git pull --ff-only && bash scripts/deploy.sh'")
+    # entra como usuario comum e vira root la dentro (-t deixa o su pedir a senha do root)
+    Invoke-Passo ssh @("-t", $Servidor, "su - -c 'cd $PastaServidor && git pull --ff-only && bash scripts/deploy.sh'")
 }
 
 Write-Host "Pronto."
