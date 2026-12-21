@@ -2,6 +2,7 @@
 extends "res://scripts/combate.gd"
 const VfxServidor := preload("res://servidor/vfx_servidor.gd")
 signal evento(dados: Dictionary)
+signal ferido(autor: int, vitima: int, valor: float, arma: String)
 var _danos := {} # [autor, vitima] -> dano acumulado desde o ultimo snapshot
 var _arde := {} # carro -> instante do ultimo aviso de labareda
 
@@ -42,6 +43,7 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO, a
 	if real > 0.0:
 		var par := [autor.get_meta("car", -1), alvo.get_meta("car", -1)]
 		_danos[par] = _danos.get(par, 0.0) + real
+		ferido.emit(par[0], par[1], real, arma)
 	return real
 
 func soltar_danos() -> void:

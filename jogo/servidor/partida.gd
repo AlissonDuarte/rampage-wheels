@@ -9,6 +9,7 @@ const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
 const MiraRemota := preload("res://servidor/mira_remota.gd")
 const PilotoRemoto := preload("res://servidor/piloto_remoto.gd")
+const Resultado := preload("res://servidor/resultado.gd")
 const BotServidor := preload("res://servidor/bot_servidor.gd")
 const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
@@ -37,7 +38,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": []}
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": ""}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -50,6 +51,9 @@ var atiradores := {}
 var bots := {} # car_index -> BotServidor
 var esferas_poder: Node
 var efeitos_poder: Node
+var resultado := Resultado.new()
+var fim := {} # placar final; vazio enquanto a partida corre
+var _antes := {} # carro -> [posicao, vida, geracao] do tick anterior
 var _ativacoes := {} # carro -> poderes ja acionados
 
 var _srv := TCPServer.new()
@@ -223,6 +227,11 @@ func _montar() -> void:
 		bot.set_physics_process(false)
 	for no in [esferas_poder, efeitos_poder, combate.tanuki]:
 		no.set_physics_process(false) # o mundo so comeca com o primeiro jogador
+	var lista: Array = cfg.participantes if cfg.participantes is Array and not cfg.participantes.is_empty() else assentos
+	resultado.configurar(cfg.regras, lista.map(func(p): return {"car": int(p.get("car", -1)), "role": str(p.get("role", "driver")), "bot": p.get("bot", false)}), str(cfg.finish_url))
+	add_child(resultado)
+	combate.ferido.connect(resultado.dano)
+	esferas_poder.coletada.connect(func(car: Node3D, _i: int, _poder: String): resultado.esfera(car.get_meta("car", -1)))
 	var depois := Depois.new()
 	depois.process_physics_priority = 100
 	depois.chamar = _fim_do_passo
@@ -359,6 +368,8 @@ func _identificar(ws: WebSocketPeer) -> void:
 		for car in bots:
 			outros.append({"car": car, "role": "driver", "bot": true})
 		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true})
+		if not fim.is_empty():
+			_mandar(ws, "fim", fim)
 		if not voltou:
 			_avisar(a, "peer_joined")
 		return
@@ -443,6 +454,8 @@ func _fim_do_passo() -> void:
 	if tick % PASSOS_POR_SNAP == 0:
 		combate.soltar_danos()
 		_enviar_snapshot()
+	if _alguem_entrou:
+		_contar()
 	_durou.append(Time.get_ticks_usec() - _inicio_us)
 	if tick % TICK_HZ == 0:
 		_ver_se_acabou()
@@ -505,6 +518,54 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 		# estado escondido que a predicao do cliente precisa para repetir a conta
 		"g": snappedf(c._guinada, 0.001), "n": snappedf(c.nitro, 0.1), "tb": snappedf(c.turbo, 0.01)}
 
+## Distancia, cura e o fim da partida, uma vez por passo.
+func _contar() -> void:
+	for i in carros:
+		var c: CharacterBody3D = carros[i]
+		var antes: Array = _antes.get(i, [])
+		if not antes.is_empty() and not c.morto and antes[2] == c.geracao:
+			var metros: float = (antes[0] as Vector3).distance_to(c.global_position)
+			if metros < 5.0: # troca de lugar e volta a base nao contam
+				resultado.andou(i, metros)
+			if c.vida > antes[1]:
+				resultado.cura(i, c.vida - antes[1])
+		_antes[i] = [c.global_position, c.vida, c.geracao]
+	resultado.tempo += 1.0 / TICK_HZ
+	var motivo := resultado.motivo_de_fim()
+	if motivo != "":
+		_terminar(motivo)
+
+## Congela o mundo, mostra o placar nos aparelhos, grava no backend e sai.
+func _terminar(motivo: String) -> void:
+	set_physics_process(false)
+	for no in [combate, combate.tanuki, esferas_poder, efeitos_poder] + carros.values() + bots.values():
+		no.set_physics_process(false)
+	fim = {"motivo": motivo, "linhas": resultado.ranking()}
+	_enviar_snapshot() # o ultimo abate vai antes do placar
+	for a in assentos:
+		if a.ws != null:
+			_mandar(a.ws, "fim", fim)
+	print("SERVIDOR_PLACAR ", JSON.stringify(fim))
+	var gravado: Array = [null]
+	(func(): gravado[0] = await resultado.enviar()).call()
+	while gravado[0] == null:
+		await _atender_no_fim()
+	for a in assentos:
+		if a.ws != null:
+			_mandar(a.ws, "registro", {"ok": gravado[0]})
+	var ate := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < ate:
+		await _atender_no_fim()
+	_encerrar(motivo if gravado[0] else motivo + "_sem_registro")
+
+## Depois do fim: so conexoes (ping e quem reconectar recebe o placar).
+func _atender_no_fim() -> void:
+	await get_tree().process_frame
+	_aceitar()
+	for a in assentos:
+		if a.ws != null:
+			_atender(a, get_process_delta_time())
+
 func _ver_se_acabou() -> void:
 	var agora := Time.get_ticks_msec()
 	for a in assentos:
@@ -538,6 +599,8 @@ func _evento(e: Dictionary) -> void:
 	evento_seq += 1
 	e.id = evento_seq
 	eventos.append(e)
+	if e.tipo == "abate":
+		resultado.abate(int(e.autor), int(e.vitima), str(e.arma))
 	if eventos.size() > 256:
 		eventos.pop_front()
 	if e.tipo == "abate":

@@ -24,10 +24,12 @@ Ajuste sugerido no Buggy: mísseis precisam travar a mira e têm distância mín
 - Troca: um pede, o outro confirma; recarga de 10 s.
 - Sem parceiro humano: bot.
 
-## Modo principal (sugestão)
-- Tempo + pontos, 6 minutos, renascimento em 5 s.
-- Destruir = 3 pontos; assistência = 1; a dupla líder vira alvo e vale +3.
-- Último minuto vale em dobro.
+## Modo principal (dono)
+
+- A partida acaba quando um carro chega a **20 pontos** de saldo (abate +2, morte -1) ou aos **12 minutos**, o que vier primeiro. Vence o maior saldo; empate: menos mortes, depois mais dano.
+- Renascimento em 5 s. No duo, o carro soma as estatísticas dos dois.
+- Os limites são configuráveis no backend (`MATCH_TARGET_SCORE`, `MATCH_DURATION`, `SCORE_KILL_POINTS`, `SCORE_DEATH_POINTS`); recompensas em `backend/docs/PONTOS.md`.
+- Online, quem decide o fim é o servidor de partida; a tela final mostra o placar e o que o jogador ganhou.
 - Eliminação sem renascimento fica para um modo extra.
 
 ## Balões (esferas de poder)

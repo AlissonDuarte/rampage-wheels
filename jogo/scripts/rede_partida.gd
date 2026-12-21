@@ -12,6 +12,7 @@ extends Node
 const Skins := preload("res://scripts/skins.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
+const FimPartida := preload("res://scripts/fim_partida.gd")
 const MundoRede := preload("res://scripts/mundo_rede.gd")
 
 const ENVIO := 0.05          # 20 Hz
@@ -42,6 +43,8 @@ var meu_car := -1
 var ping_ms := -1.0
 var remotos := {}            # indice do carro -> {"no", "buf", "ultimo", "nome"}
 var mundo := MundoRede.new()
+var tela_fim := FimPartida.new()
+var acabou := false
 var placar: Array = []
 var _evento_seq := 0
 var _geracao := -1
@@ -78,6 +81,8 @@ func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
 	mundo.rede = self
 	add_child(mundo)
+	tela_fim.url = str(dados.get("url", "")) if modo_servidor_previsto() else ""
+	add_child(tela_fim)
 	modo = "servidor" if _tem_servidor() else "relay"
 	if carro:
 		_modo_autoridade(modo == "servidor")
@@ -96,6 +101,9 @@ func _ready() -> void:
 	tela.add_child(_rotulo)
 	_conectar()
 	_escrever()
+
+func modo_servidor_previsto() -> bool:
+	return _tem_servidor()
 
 func _exit_tree() -> void:
 	if _aberto:
@@ -144,10 +152,14 @@ func _physics_process(delta: float) -> void:
 			while _ws.get_available_packet_count() > 0:
 				_receber(_ws.get_packet().get_string_from_utf8())
 			_enviar(delta)
-			if modo == "servidor":
+			if modo == "servidor" and not acabou:
 				_passo_de_input()
 		elif s == WebSocketPeer.STATE_CLOSED:
 			_aberto = false
+			if acabou: # fechamento esperado: o placar continua na tela
+				_tentativa = TENTATIVAS
+				_rotulo.visible = false
+				return
 			estado = "caiu"
 			_t_retomar = 2.0
 			if modo == "servidor" and not _abriu:
@@ -203,6 +215,13 @@ func _receber(txt: String) -> void:
 		"peer_left":
 			if modo == "relay": # no servidor o carro de quem saiu continua na arena
 				_tirar(int(d.get("car", -1)))
+		"fim":
+			acabou = true
+			carro.set_physics_process(false)
+			carro.velocity = Vector3.ZERO
+			tela_fim.mostrar(d, meu_car)
+		"registro":
+			tela_fim.registrado(bool(d.get("ok", false)))
 		"snap":
 			_snapshot(d)
 		"pong":
