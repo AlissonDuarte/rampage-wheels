@@ -132,6 +132,7 @@ var morto := false
 var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
+var autoridade_remota := false # cliente prediz so movimento; combate vem do snapshot
 var skin_rede := "" # vazio: perfil local/bot; rede usa id explicito, inclusive padrao
 var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
 var sem_dano := false # partida no servidor de movimento (fase 2): o dano local fica desligado
@@ -546,6 +547,9 @@ func _renascer() -> void:
 
 ## Atirador: a torre segue o alvo mais proximo; segurar o gatilho atira em sequencia.
 func _armas(delta: float) -> void:
+	if autoridade_remota:
+		_animar_armas(delta)
+		return
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
 	_imune = maxf(_imune - delta, 0.0)
@@ -813,6 +817,8 @@ func _atualizar_cortina() -> void:
 ## (ataque); vazio = o jogador local de hoje, que responde pelo carro inteiro.
 ## Poderes.quem_aciona(id) diz de quem e o poder guardado.
 func usar_poder(quem := "") -> bool:
+	if autoridade_remota:
+		return false
 	if morto:
 		return false
 	return poder.usar(quem)
@@ -849,14 +855,15 @@ func _physics_process(delta: float) -> void:
 		patinando = 0.0
 		derrapando = 0.0
 		pressao_turbo = 0.0
-		if renasce <= 0.0:
+		if renasce <= 0.0 and not autoridade_remota:
 			_renascer()
 		return
 	# Poder das esferas (etapa 1: so o esqueleto: tempo restante, usos e registro).
-	poder.atualizar(delta)
+	if not autoridade_remota:
+		poder.atualizar(delta)
 	_atualizar_cortina()
 	_tempo_invertido = maxf(_tempo_invertido - delta, 0.0)
-	if InputMap.has_action("poder") and _apertou("poder"):
+	if not autoridade_remota and InputMap.has_action("poder") and _apertou("poder"):
 		usar_poder()
 	usando_nitro = _segura("nitro") and nitro > 0.0 and chao
 	if usando_nitro:

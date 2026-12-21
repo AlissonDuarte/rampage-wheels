@@ -36,9 +36,13 @@ var carro: CharacterBody3D   # meu carro
 var dados := {}              # Perfil.online: url, match_id, car, token, servidor, token_servidor
 var modo := "relay"          # "servidor" ou "relay"
 var estado := "conectando"   # conectando, online, caiu
+var papel := "driver"
 var meu_car := -1
 var ping_ms := -1.0
 var remotos := {}            # indice do carro -> {"no", "buf", "ultimo", "nome"}
+var placar: Array = []
+var _evento_seq := 0
+var _geracao := -1
 var recebidos := 0           # mensagens "state" recebidas (para testes)
 var enviados := 0
 # predicao (modo servidor)
@@ -72,7 +76,7 @@ func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
 	modo = "servidor" if _tem_servidor() else "relay"
 	if carro:
-		carro.sem_dano = modo == "servidor"
+		_modo_autoridade(modo == "servidor")
 	var depois := Depois.new()
 	depois.rede = self
 	depois.process_physics_priority = 10
@@ -116,7 +120,8 @@ func _conectar() -> void:
 func _cair_para_relay() -> void:
 	modo = "relay"
 	if carro:
-		carro.sem_dano = false
+		carro.remoto = false
+		_modo_autoridade(false)
 		carro.desvio_visual = Vector3.ZERO
 	_tentativa = 0
 	_conectar()
@@ -188,6 +193,9 @@ func _receber(txt: String) -> void:
 	match str(m.get("type", "")):
 		"welcome":
 			meu_car = int(d.get("car", -1))
+			papel = str(d.get("role", "driver"))
+			if modo == "servidor" and carro:
+				carro.remoto = papel == "gunner"
 		"peer_left":
 			if modo == "relay": # no servidor o carro de quem saiu continua na arena
 				_tirar(int(d.get("car", -1)))
@@ -210,13 +218,14 @@ func _recomecar_predicao() -> void:
 	ack = 0
 	_hist.clear()
 	_a_enviar.clear()
+	_evento_seq = 0
 	_sincronizado = false
 	_relogio = -INF
 	_volta_seq = 0
 
 ## Botoes deste passo: os mesmos que o carro vai ler logo depois (carro._forca, sem piloto).
 func _passo_de_input() -> void:
-	if carro == null or carro.remoto:
+	if carro == null:
 		return
 	seq += 1
 	var bits := (1 if Input.is_action_pressed("derrapar") else 0) | (2 if Input.is_action_pressed("nitro") else 0)
@@ -229,7 +238,11 @@ func _passo_de_input() -> void:
 	_a_enviar.append([snappedf(Input.get_action_strength("acelerar"), 0.001), snappedf(Input.get_action_strength("frear"), 0.001),
 		snappedf(Input.get_action_strength("direita") - Input.get_action_strength("esquerda"), 0.001), bits])
 	if _a_enviar.size() >= PASSOS_POR_ENVIO:
-		_ws.send_text(JSON.stringify({"type": "input", "data": {"seq": seq, "l": _a_enviar.slice(-30)}}))
+		var comando := {"seq": seq, "l": _a_enviar.slice(-30), "tiro": Input.is_action_pressed("atirar")}
+		if carro.mira and carro.mira.ativa:
+			var dir: Vector3 = (carro.mira.destino() - carro.centro()).normalized()
+			comando.mira = [dir.x, dir.y, dir.z]
+		_ws.send_text(JSON.stringify({"type": "input", "data": comando}))
 		_a_enviar.clear()
 		enviados += 1
 
@@ -258,10 +271,15 @@ func _snapshot(d: Dictionary) -> void:
 			continue
 		var idx := int(c.get("car", -1))
 		if idx == meu_car:
+			_vital(carro, c)
 			_reconciliar(c, int(d.get("ack", 0)), d.get("e", []) if d.get("e") is Array else [])
 		elif idx >= 0:
 			_guardar(idx, c, t_srv)
+			_vital(remotos[idx].no, c)
 			recebidos += 1
+	placar = d.get("placar", [])
+	for e in d.get("eventos", []):
+		_evento(e)
 	if d.get("qb") is Array:
 		_caixotes(d.qb)
 
@@ -299,6 +317,11 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 	var p := _vetor(c.get("p"))
 	var q: Array = c.q
 	var yaw := Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized()).get_euler().y
+	if papel == "gunner":
+		var antes: Vector3 = carro.global_position
+		_sincronizar(c, p, yaw)
+		carro.desvio_visual = (antes - p).limit_length(DESVIO_MAX)
+		return
 	if novo_ack < ack:
 		return
 	ack = novo_ack
@@ -438,6 +461,8 @@ func _criar(idx: int, modelo: int, pos: Vector3, rot: Quaternion, skin := "padra
 	c.piloto = piloto
 	c.mira = piloto
 	c.remoto = true
+	c.sem_dano = modo == "servidor"
+	c.autoridade_remota = modo == "servidor"
 	c.skin_rede = Skins.normalizar(str(Carro.MODELOS[c.modelo].cena.resource_path.get_file().get_basename()), skin)
 	c.transform = Transform3D(Basis(rot), pos)
 	combate.add_child(c)
@@ -514,3 +539,50 @@ func _escrever() -> void:
 			txt = "Conectando à partida…"
 	_rotulo.text = txt
 	_rotulo.add_theme_color_override("font_color", Color("4dff94") if estado == "online" else Color("ffb347"))
+
+func _modo_autoridade(ativo: bool) -> void:
+	carro.sem_dano = ativo
+	carro.autoridade_remota = ativo
+	combate.autoridade_remota = ativo
+	combate.tanuki.set_physics_process(not ativo)
+	var esferas := get_parent().get_node_or_null("EsferasPoder")
+	if esferas:
+		esferas.set_physics_process(not ativo)
+	if combate.poderes:
+		combate.poderes.set_physics_process(not ativo)
+
+func _vital(c: Node3D, d: Dictionary) -> void:
+	if not d.has("vida"):
+		return # servidor fase 2 antigo
+	var morreu: bool = not c.morto and bool(d.get("morto", false))
+	c.vida = float(d.vida)
+	c.morto = bool(d.get("morto", false))
+	c.renasce = float(d.get("renasce", 0.0))
+	c.municao = int(d.get("municao", c.municao))
+	c._visual.visible = not c.morto
+	if morreu:
+		combate.explodir(c.global_position, 1.4, Skins.estilo_de(c))
+	if c == carro:
+		var geracao := int(d.get("geracao", 0))
+		if _geracao >= 0 and geracao != _geracao:
+			var q: Array = d.q
+			_sincronizar(d, _vetor(d.p), Basis(Quaternion(q[0], q[1], q[2], q[3])).get_euler().y)
+		_geracao = geracao
+
+func _carro_id(idx: int) -> Node3D:
+	return carro if idx == meu_car else (remotos[idx].no if remotos.has(idx) else null)
+
+func _evento(e: Dictionary) -> void:
+	if int(e.get("id", 0)) <= _evento_seq:
+		return
+	_evento_seq = int(e.id)
+	var autor := _carro_id(int(e.get("autor", -1)))
+	if e.get("tipo") == "abate":
+		var vitima := _carro_id(int(e.get("vitima", -1)))
+		if autor and vitima:
+			combate.abatido.emit(autor, vitima, str(e.arma))
+	elif e.get("tipo") == "tiro" and autor:
+		var de := _vetor(e.p)
+		var dir := _vetor(e.dir)
+		combate.vfx.rastro(str(e.arma), de, dir, float(e.v), float(e.dur), autor, Vector2(float(e.alcance), float(e.queda)))
+		combate.vfx.disparo(str(e.arma), de, dir, autor)

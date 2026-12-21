@@ -7,6 +7,7 @@ const Skins := preload("res://scripts/skins.gd")
 const Arena := preload("res://scripts/arena.gd")
 const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
+const MiraRemota := preload("res://servidor/mira_remota.gd")
 const PilotoRemoto := preload("res://servidor/piloto_remoto.gd")
 
 const TICK_HZ := 60
@@ -39,6 +40,10 @@ var combate: Node3D
 var carros := {} # car_index -> CarroServidor
 var assentos: Array[Dictionary] = []
 var tick := 0
+var eventos: Array = []
+var evento_seq := 0
+var placar := {}
+var atiradores := {}
 
 var _srv := TCPServer.new()
 var _pendentes: Array[Dictionary] = [] # {ws, ate}
@@ -131,6 +136,7 @@ func _montar() -> void:
 	arena.set_process(false) # so anima enfeites
 	combate = CombateServidor.new()
 	combate.arena = arena
+	combate.evento.connect(_evento)
 	var bases: Array[Transform3D] = arena.pontos_de_partida()
 	for a in assentos:
 		if carros.has(a.car):
@@ -142,8 +148,15 @@ func _montar() -> void:
 		c.combate = combate
 		c.modelo = maxi(a.modelo, 0)
 		c.skin_rede = "padrao"
+		c.set_meta("car", int(a.car))
+		placar[int(a.car)] = {"car": int(a.car), "kills": 0, "deaths": 0, "saldo": 0}
 		c.piloto = PilotoRemoto.new()
 		c.add_child(c.piloto)
+		c.mira = MiraRemota.new()
+		c.mira.carro = c
+		c.mira.combate = combate
+		c.mira.entrada = c.piloto
+		c.add_child(c.mira)
 		c.transform = bases[a.car % bases.size()]
 		if a.car < cfg.bases.size(): # so para teste: carros na mesma base, um a frente do outro
 			c.transform = bases[int(cfg.bases[a.car]) % bases.size()].translated_local(Vector3(0, 0, -12.0 * a.car))
@@ -157,6 +170,11 @@ func _montar() -> void:
 		add_child(c)
 		c.set_physics_process(false) # quem chama o passo e _physics_process daqui, pelo piloto
 		c.nitro = float(cfg.nitro) # so para teste: sem dano, nada enche a barra nesta fase
+	for a in assentos:
+		if a.role == "gunner":
+			var entrada := PilotoRemoto.new()
+			add_child(entrada)
+			atiradores[int(a.car)] = entrada
 	var depois := Depois.new()
 	depois.process_physics_priority = 100
 	depois.chamar = _fim_do_passo
@@ -176,9 +194,28 @@ func _physics_process(delta: float) -> void:
 		c.piloto.sem_input += 1
 		if c.piloto.sem_input > SEM_INPUT:
 			c.piloto.soltar()
+		if c.morto:
+			c._physics_process(delta) # respawn avanca uma vez por tick do servidor
+			continue
 		for i in c.piloto.passos_neste_tick():
 			c.piloto.proximo()
 			c._physics_process(delta)
+		var car_id: int = c.get_meta("car")
+		var entrada: Node = c.piloto
+		if atiradores.has(car_id):
+			for a in assentos:
+				if int(a.car) == car_id and a.role == "gunner" and a.ws != null:
+					entrada = atiradores[car_id]
+					entrada.sem_input += 1
+					if entrada.sem_input > SEM_INPUT:
+						entrada.soltar()
+					break
+		c.mira.entrada = entrada
+		c.mira.ler_intencao()
+		var tiro_motorista: bool = c.piloto.tiro
+		c.piloto.tiro = entrada.tiro
+		c.armas_tick(delta)
+		c.piloto.tiro = tiro_motorista
 
 func _aceitar() -> void:
 	var agora := Time.get_ticks_msec()
@@ -226,16 +263,19 @@ func _identificar(ws: WebSocketPeer) -> void:
 		a.ws = ws
 		a.credito = float(MSG_POR_S)
 		a.excesso = 0
+		a.evento_seq = evento_seq
 		_alguem_entrou = true
 		var c: CharacterBody3D = carros[a.car]
 		if a.role == "driver":
 			c.piloto.recomecar() # cada conexao recomeca a contagem em 1
 			_escolher_visual(a, c, q)
+		elif atiradores.has(int(a.car)):
+			atiradores[int(a.car)].recomecar()
 		var outros := []
 		for o in assentos:
 			if o != a and o.ws != null:
 				outros.append({"car": o.car, "role": o.role, "bot": false})
-		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros})
+		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true})
 		if not voltou:
 			_avisar(a, "peer_joined")
 		return
@@ -281,6 +321,8 @@ func _atender(a: Dictionary, delta: float) -> void:
 			"input":
 				if a.role == "driver": # o atirador so assiste nesta fase
 					carros[a.car].piloto.aplicar(json.data.get("data"))
+				elif atiradores.has(int(a.car)):
+					atiradores[int(a.car)].aplicar(json.data.get("data"))
 			"ping":
 				var d: Variant = json.data.get("data")
 				_mandar(ws, "pong", {"t": d.get("t") if d is Dictionary else null})
@@ -327,9 +369,11 @@ func _enviar_snapshot() -> void:
 		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 			continue
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
+		var novos: Array = eventos.filter(func(e): return int(e.id) > int(a.get("evento_seq", 0)))
 		var eu := JSON.stringify(carros[a.car].estado_fisico()) if a.role == "driver" else "[]"
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s}}' % [tick, ack, eu, corpo]
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values())]
 		a.ws.send_text(txt)
+		a.evento_seq = evento_seq
 		_bytes += txt.length()
 		_snaps += 1
 
@@ -337,7 +381,7 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 	var p := c.global_position
 	var q := c.global_basis.get_rotation_quaternion()
 	var v := c.velocity
-	return {"car": i, "m": c.modelo, "skin": Skins.id_de(c),
+	return {"car": i, "m": c.modelo, "skin": Skins.id_de(c), "vida": c.vida, "morto": c.morto, "renasce": c.renasce, "geracao": c.geracao, "municao": c.municao,
 		"p": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
 		"q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
 		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],
@@ -373,3 +417,17 @@ func _encerrar(motivo: String) -> void:
 		"snap_bytes": _bytes / maxi(_snaps, 1), "memoria_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1)}))
 	await get_tree().create_timer(0.3).timeout # deixa o aviso de fechamento sair
 	get_tree().quit(0)
+
+func _evento(e: Dictionary) -> void:
+	evento_seq += 1
+	e.id = evento_seq
+	eventos.append(e)
+	if eventos.size() > 256:
+		eventos.pop_front()
+	if e.tipo == "abate":
+		if placar.has(int(e.vitima)):
+			placar[int(e.vitima)].deaths += 1
+			placar[int(e.vitima)].saldo -= 1
+		if e.autor != e.vitima and placar.has(int(e.autor)):
+			placar[int(e.autor)].kills += 1
+			placar[int(e.autor)].saldo += 2

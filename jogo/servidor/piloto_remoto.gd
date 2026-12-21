@@ -11,6 +11,9 @@ const FILA_MAX := 120 # passos guardados (2 s)
 const JANELA := 60 # passos para decidir se a fila esta adiantada ou atrasada
 const FOLGA_MAX := 6 # passos sobrando na fila por uma janela inteira: anda dois passos num tick
 
+var tiro := false
+var manual := false
+var alvo_mira := Vector3.FORWARD
 var nivel := "humano" # metricas.gd pergunta
 var seq := 0 # ultimo passo simulado; volta no "ack" do snapshot
 var sem_input := 0 # passos de fisica desde a ultima mensagem de input
@@ -27,6 +30,8 @@ var _max_adiantado := -999
 var _janela := 0
 
 func forca(acao: String) -> float:
+	if acao == "atirar":
+		return 1.0 if tiro else 0.0
 	return _botoes.get(acao, 0.0)
 
 ## Nova conexao: o cliente recomeca a contagem em 1.
@@ -41,6 +46,8 @@ func recomecar() -> void:
 	soltar()
 
 func soltar() -> void:
+	tiro = false
+	manual = false
 	_botoes.clear()
 	_ultimo = [0.0, 0.0, 0.0, 0]
 
@@ -69,6 +76,21 @@ func aplicar(d: Variant) -> bool:
 		novos.append([clampf(e[0], 0.0, 1.0), clampf(e[1], 0.0, 1.0), clampf(e[2], -1.0, 1.0), int(e[3]) & 7])
 	if s < 1 or s > _maior + FILA_MAX:
 		return false
+	if d.has("tiro") and not d.tiro is bool:
+		return false
+	if d.has("mira"):
+		var m: Variant = d.mira
+		if not m is Array or m.size() != 3 or not (_num(m[0]) and _num(m[1]) and _num(m[2])):
+			return false
+		var v := Vector3(m[0], m[1], m[2])
+		if v.length_squared() < 0.01 or v.length_squared() > 4.0:
+			return false
+	if s <= _maior:
+		return false
+	tiro = d.get("tiro", false) == true
+	manual = d.has("mira")
+	if manual:
+		alvo_mira = Vector3(d.mira[0], d.mira[1], d.mira[2]).normalized()
 	sem_input = 0
 	if _antigo:
 		if s > _maior:

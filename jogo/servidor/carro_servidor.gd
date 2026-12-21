@@ -11,9 +11,24 @@ func _ready() -> void:
 		if s and s.resource_path in SO_APRESENTACAO:
 			filho.free()
 
-## Fase 2 nao tem dano: batida empurra e roda o carro, mas nao tira vida.
-func receber(_dano: float) -> void:
-	pass
+var geracao := 0
+var _armas_tick := false
+
+# Movimento pode recuperar um passo atrasado, armas so avancam uma vez por tick real.
+func _armas(delta: float) -> void:
+	if _armas_tick:
+		super(delta)
+
+func armas_tick(delta: float) -> void:
+	if morto:
+		return
+	_armas_tick = true
+	_armas(delta)
+	_armas_tick = false
+
+func _renascer() -> void:
+	super()
+	geracao += 1
 
 func _posicionar_elos(_lado: int) -> void:
 	pass

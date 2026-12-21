@@ -14,6 +14,7 @@ const Poderes := preload("res://scripts/poderes.gd")
 const RENASCE := 5.0 # segundos (GDD)
 const NITRO_POR_DANO := 0.7 # quanto da barra cada ponto de dano da
 
+var autoridade_remota := false
 var carro: CharacterBody3D
 var arena: Node3D
 var inimigos: Array = []
@@ -182,6 +183,8 @@ func tiro_inversor(autor: Node3D, alvo: Node3D) -> void:
 		alvo.inverter_controles(float(Poderes.PODERES["tiro_inversor"].inverte))
 
 func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO, arma := "") -> float:
+	if autoridade_remota:
+		return 0.0
 	if alvo.morto or alvo == autor or (autor is Inimigo and alvo is Inimigo):
 		return 0.0 # sem fogo amigo entre os carros de treino
 	if poderes:
@@ -205,6 +208,8 @@ func causar(alvo: Node3D, dano: float, autor: Node3D, nitro := NITRO_POR_DANO, a
 ## Encontrao: os dois se machucam, mais quem leva a pancada. velocidade = a de aproximacao entre os
 ## dois; lado = quanto o lado atingido do carro que bateu agrava o dano dele.
 func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Vector3.ZERO, lado := 1.0, autor: Node3D = null) -> void:
+	if autoridade_remota:
+		return
 	if autor == null:
 		autor = carro
 	var par := [autor.get_instance_id(), alvo.get_instance_id()]
