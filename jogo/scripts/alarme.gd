@@ -9,7 +9,7 @@ const SOME := 0.35
 const VOLUME := 0.0 # o nivel ja vem acertado nos arquivos
 const REFORCO := 3.0 # dB a mais no critico
 const SONS := {"Buggy": "alarme_buggy", "Mini Tanque": "alarme_tanque",
-	"Interceptador": "alarme_sedan", "Razor": "alarme_razor"}
+	"Interceptador": "alarme_sedan", "Razor": "alarme_razor", "Tanuki": "alarme_tanque"}
 
 var carro: CharacterBody3D
 var resta := 0.0

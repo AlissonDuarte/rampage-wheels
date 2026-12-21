@@ -26,8 +26,8 @@ func _foto(nome: String) -> void:
 
 func _rodar() -> void:
 	DirAccess.remove_absolute(Perfil.arquivo)
-	Perfil.escolhido = int(_arg("equipado", "0")) # 0 Buggy, 1 Tank, 2 Phantom, 3 Razor
-	var CARS := ["carro", "tanque", "interceptador", "razor"]
+	Perfil.escolhido = int(_arg("equipado", "0")) # 0 Buggy, 1 Tank, 2 Phantom, 3 Razor, 4 Tanuki
+	var CARS := ["carro", "tanque", "interceptador", "razor", "tanuki"]
 	if _arg("skin", "") != "":
 		Perfil.skins[CARS[Perfil.escolhido]] = _arg("skin", "")
 	Perfil.salvar()
@@ -43,5 +43,10 @@ func _rodar() -> void:
 				menu.abrir_janela(j)
 				await _foto(nome + "_" + j)
 		menu.abrir_janela("")
+	if "--garagem" in OS.get_cmdline_user_args():
+		menu.abrir("garagem")
+		for i in 30:
+			await process_frame
+		await _foto(nome + "_garagem")
 	DirAccess.remove_absolute(Perfil.arquivo)
 	quit(0)

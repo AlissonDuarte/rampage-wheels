@@ -5,7 +5,7 @@ extends Node
 const Poderes := preload("res://scripts/poderes.gd")
 const SENS_MOUSE := 0.0028 # radianos por pixel
 const SENS_TOQUE := 0.009
-const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0, "chama": 5.0} # rad/s
+const GIRO_ARMA := {"missil": 3.5, "espingarda": 2.2, "metralha": 6.0, "chama": 5.0, "mina": 5.0} # rad/s
 const TEMPO_TRAVA := 0.5
 const TOLERANCIA_TRAVA := 0.35 # segundos mantendo a trava ao sair brevemente do cone
 # dispersao em graus (meio angulo do cone): sem mirar, com a mira travada e quanto o movimento atrapalha.
@@ -15,6 +15,7 @@ const DISPERSAO := {
 	"Mini Tanque": {"solta": 2.8, "travada": 1.1, "balanco": 0.85},
 	"Interceptador": {"solta": 1.7, "travada": 0.5, "balanco": 0.25},
 	"Razor": {"solta": 3.0, "travada": 1.4, "balanco": 1.0}, # lanca-chamas nao usa
+	"Tanuki": {"solta": 3.0, "travada": 1.4, "balanco": 1.0}, # minas nao usam
 }
 const FOV_TRAVADA := 40.0
 const COICE_MAX := 1.8 # graus somados por rajada longa

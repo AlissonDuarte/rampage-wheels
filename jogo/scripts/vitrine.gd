@@ -19,7 +19,7 @@ const SOL_GRAUS := Vector3(-33, -55, 0) # o mesmo da arena
 const DECK_Y := 0.42 # altura do piso da plataforma
 const CARRO_GIRO := 222.0 # graus: frente para a camera, um pouco de lado
 # variante do fundo pelo carro em destaque: os dois das rampas nunca repetem o do meio
-const VARIANTE := {"carro": "a", "interceptador": "a", "tanque": "b", "razor": "b"}
+const VARIANTE := {"carro": "a", "interceptador": "a", "tanque": "b", "razor": "b", "tanuki": "b"}
 const RAMPAS := {"a": ["razor", "tanque"], "b": ["interceptador", "carro"]}
 const FRENTE := {} # modelos cuja frente aponta para o outro lado
 

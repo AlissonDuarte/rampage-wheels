@@ -2,7 +2,7 @@
 extends Node3D
 
 signal atingido(autor: Node3D, dano: float) # o carro do jogador levou dano de alguem
-signal abatido(autor: Node3D, vitima: Node3D, arma: String) # alguem destruiu um carro (arma: missil, espingarda, metralha, chama, batida, dentes, granada)
+signal abatido(autor: Node3D, vitima: Node3D, arma: String) # alguem destruiu um carro (arma: missil, espingarda, metralha, chama, batida, dentes, granada, mina)
 const Explosao := preload("res://scripts/explosao.gd")
 const Skins := preload("res://scripts/skins.gd")
 const Inimigo := preload("res://scripts/inimigo.gd")
@@ -57,8 +57,12 @@ var _batida := {} # par de carros -> descanso entre duas batidas
 const Metricas := preload("res://scripts/metricas.gd")
 var metricas := Metricas.new()
 var telemetria: Object = null # gancho opcional usado apenas por testes/precisao_armas.gd
+const ArmasTanuki := preload("res://scripts/armas_tanuki.gd")
+var tanuki := ArmasTanuki.new() # minas e granada de pancada do Tanuki
 
 func _ready() -> void:
+	tanuki.combate = self
+	add_child(tanuki)
 	metricas.combate = self
 	add_child(metricas)
 	susto.combate = self
@@ -106,6 +110,7 @@ func remover_alvos() -> void:
 	inimigos.clear()
 	_tiros.clear()
 	vfx.limpar()
+	tanuki.limpar()
 
 ## Todos os carros da partida: o jogador, os bots ou os alvos de treino.
 func todos() -> Array:
@@ -209,6 +214,11 @@ func batida(alvo: Node3D, velocidade: float, normal := Vector3.ZERO, ponto := Ve
 	_batida[par] = 0.8
 	if velocidade < 8.0: # encostao: faz barulho mas nao machuca
 		return
+	# Tanuki: quem bateu de verdade empurra o alvo e solta a granada (o dano da batida segue normal)
+	for par_pancada in [[autor, alvo], [alvo, autor]]:
+		var bate_q: Node3D = par_pancada[0]
+		if bate_q.get("modelo") != null and bate_q.MODELOS[bate_q.modelo].get("pancada", false):
+			tanuki.pancada(bate_q, par_pancada[1])
 	# os dentes valem para quem estiver de bico, seja qual for o carro que percebeu a batida primeiro
 	for par_mordida in [[autor, alvo, normal], [alvo, autor, -normal]]:
 		var quem: Node3D = par_mordida[0]

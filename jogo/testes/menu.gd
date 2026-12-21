@@ -119,8 +119,9 @@ func _rodar() -> void:
 	ver(menu.tela == "garagem" and menu.find_child("*", false, false) != null, "botao abre a garagem")
 	await _salvar("menu_garagem")
 	var livre: float = t.x - m - 314 - (m + 134)
-	var larg: float = minf(196.0, (livre - 42) / 4.0)
-	var x0: float = m + 134 + (livre - (4 * larg + 42)) * 0.5
+	var qtd: int = menu.CARROS.size() # 5 cartoes desde o Tanuki
+	var larg: float = minf(196.0, (livre - (qtd - 1) * 14) / float(qtd))
+	var x0: float = m + 134 + (livre - (qtd * larg + (qtd - 1) * 14)) * 0.5
 	await clicar(Vector2(x0 + 3 * (larg + 14) + larg * 0.5, t.y - 80)) # RAZOR
 	await esperar()
 	if menu.vendo != 3:
@@ -143,12 +144,13 @@ func _rodar() -> void:
 		nitidas = nitidas and tx != null and tx.get_image() != null and tx.get_image().has_mipmaps()
 	ver(nitidas, "texturas das skins com mipmaps")
 	var todos_3d := true
-	for ci in 4:
+	for ci in menu.CARROS.size():
 		menu.ver_carro(ci)
 		await esperar(2)
 		if not bool(g.estado_vista().modelo_ok):
 			todos_3d = false
-	ver(todos_3d, "todos os 4 modelos 3D carregam na garagem")
+	ver(menu.CARROS.size() == 5 and menu.CARROS[4].arq == "tanuki", "garagem tem o 5o carro, o Tanuki")
+	ver(todos_3d, "todos os 5 modelos 3D carregam na garagem")
 	var tem_reset := false
 	for l in menu.find_children("*", "Label", true, false):
 		if "RESETAR" in (l as Label).text.to_upper():

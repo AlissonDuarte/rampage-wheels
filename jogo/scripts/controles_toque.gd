@@ -286,7 +286,7 @@ func _arma(c: Vector2, r: float) -> void:
 		_texto(c + Vector2(0, r * 0.2), "RECARGA", 19, Color("ffc21f"))
 	else:
 		_texto(c + Vector2(0, r * 0.2), str(carro.municao), 32, Color.WHITE)
-	_texto(c + Vector2(0, r * 0.56), "reserva %d" % carro.reserva_total(), 13, Color(1, 1, 1, 0.75))
+	_texto(c + Vector2(0, r * 0.56), "minas" if dados.arma == "mina" else "reserva %d" % carro.reserva_total(), 13, Color(1, 1, 1, 0.75))
 
 func _medidor(c: Vector2, raio: float, fracao: float, cor: Color) -> void:
 	draw_arc(c, raio, 0, TAU, 72, Color(0, 0, 0, 0.4), 6.0, true)

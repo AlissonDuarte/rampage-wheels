@@ -16,7 +16,11 @@ const NIVEIS := {
 		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7},
 }
 # distancia de luta que cada arma prefere (m)
-const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0}
+const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "mina": 0.0}
+# Tanuki: solta mina quando alguem vem atras a ate MINA_PERSEGUE m, ou logo depois de passar rente a um rival
+const MINA_PERSEGUE := 22.0
+const MINA_CONE := 0.55 # cos do angulo atras do carro
+const MINA_INTERVALO := 1.2 # s entre duas minas do bot
 const BOTS_BUSCAM_MUNICAO := true # liga/desliga busca de esfera vermelha com pouca municao
 
 var nivel := "medio"
@@ -46,6 +50,7 @@ var _relogio := 0.0
 var _vida_antes := 0.0
 var _apanhando := 0.0
 var _lado := 1.0
+var _mina_espera := 0.0
 
 func _ready() -> void:
 	super()
@@ -139,6 +144,9 @@ func _olhar(n: Dictionary) -> void:
 
 func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	_presa = false
+	if arma == "mina":
+		_minar(delta, n)
+		return
 	if alvo == null:
 		_ponto = _ponto.lerp(carro.centro() - carro.global_basis.z * 20.0, 1.0 - exp(-3.0 * delta))
 		return
@@ -183,6 +191,28 @@ func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	if _ciclo < n.rajada[0] and absf(erro_cano) < folga:
 		_botoes["atirar"] = 1.0
 
+## Tanuki: nao mira (nao tem tiro). Solta mina em quem vem atras ou acabou de passar rente.
+## So usa o que um jogador veria: carros a vista (as minas dos outros ficam ocultas para ele tambem).
+func _minar(delta: float, n: Dictionary) -> void:
+	travado = null
+	_ponto = carro.centro() - carro.global_basis.z * 20.0
+	_mina_espera = maxf(_mina_espera - delta, 0.0)
+	if _mina_espera > 0.0 or carro.municao <= 0:
+		return
+	var tras: Vector3 = carro.global_basis.z
+	for a in combate.todos():
+		if a == carro or a.morto or Poderes.esta_fantasma(a) or Poderes.oculto_para(a, carro.centro()):
+			continue
+		var d: Vector3 = a.global_position - carro.global_position
+		var dist := d.length()
+		if dist > MINA_PERSEGUE or dist < 1.0:
+			continue
+		var atras := Vector3(d.x, 0, d.z).normalized().dot(tras)
+		if atras > MINA_CONE or (dist < 7.0 and atras > 0.0):
+			_mina_espera = MINA_INTERVALO * randf_range(0.8, 1.4) + n.reacao
+			_botoes["atirar"] = 1.0
+			return
+
 func _vagar() -> void:
 	var raio: float = [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0].pick_random()
 	var ang := randf() * TAU
@@ -219,7 +249,11 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		var quer: float = DISTANCIA[arma]
 		if foge:
 			meta = pos + (pos - alvo.global_position).normalized() * 50.0
-		elif arma == "chama" or dist > quer * 1.3 or not _ve or nivel == "facil":
+		elif arma == "mina" and _ve and nivel != "facil": # Tanuki: mira onde o alvo vai estar e vai para a pancada
+			var vel_alvo: Variant = alvo.get("velocity")
+			var vai: Vector3 = vel_alvo if vel_alvo != null else Vector3.ZERO
+			meta = alvo.global_position + Vector3(vai.x, 0, vai.z) * clampf(dist / 25.0, 0.0, 0.9) * float(n.antecipa)
+		elif arma == "chama" or arma == "mina" or dist > quer * 1.3 or not _ve or nivel == "facil":
 			meta = alvo.global_position
 		else: # rodeia o alvo na distancia da arma
 			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
@@ -334,11 +368,16 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		if n.mao and absf(ang) > 1.7:
 			_botoes["derrapar"] = 1.0
 
-	if _apanhando > 0.0 and n.esquiva > 0.0 and arma != "chama":
+	if _apanhando > 0.0 and n.esquiva > 0.0 and arma != "chama" and arma != "mina":
 		giro = clampf(giro + sin(_relogio * 3.4) * n.esquiva, -1.0, 1.0)
 
 	# perto e desalinhado: alivia, senao fica dando voltas em torno do alvo sem nunca apontar para ele
-	if dist < 40.0 and not foge and absf(ang) > 0.45 and vel > 11.0:
+	var investe: bool = arma == "mina" and alvo != null and _ve and not foge and dist < 35.0
+	if investe and absf(ang) < 0.35: # alinhado para a pancada: pe embaixo (e nitro se tiver)
+		gas = 1.0
+		if n.nitro and carro.nitro > 15.0 and dist > 8.0:
+			_botoes["nitro"] = 1.0
+	if dist < 40.0 and not foge and absf(ang) > (0.8 if investe else 0.45) and vel > 11.0:
 		gas = 0.0
 		if vel > 18.0:
 			_botoes["frear"] = 0.7
