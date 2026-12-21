@@ -17,6 +17,9 @@ services:
       MATCH_SERVER_TOKEN: ${MATCH_SERVER_TOKEN:?defina MATCH_SERVER_TOKEN no .env}
       MATCH_SERVER_BIN: /usr/local/bin/godot
       MATCH_SERVER_PROJECT: /game
+      MATCH_SERVER_SCENE: ${MATCH_SERVER_SCENE:-res://servidor/partida.tscn}
+      # vazio = http://127.0.0.1:8080, a própria API dentro do container
+      MATCH_SERVER_API_URL: ${MATCH_SERVER_API_URL:-}
       # dentro do container: o Docker publica as portas só no loopback do host
       MATCH_SERVER_BIND: 0.0.0.0
       MATCH_SERVER_PORT_MIN: ${MATCH_SERVER_PORT_MIN:-9100}

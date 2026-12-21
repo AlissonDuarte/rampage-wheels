@@ -300,7 +300,7 @@ pronto e testado. **Pendente: o cliente Godot** (por conta do GODOT ENGINEER).
 ### Fase 2 — Autoridade de movimento + predição
 
 **Status: servidor em protótipo ✅** (`jogo/servidor/`; contrato, protocolo, medições e levantamento da fase 3
-na §9). **Pendente:** predição no cliente e alocador no backend.
+na §9). Predição no cliente e alocador no backend ✅ (ligar em produção: `DEPLOY.md` §15).
 
 - **Match server (Godot headless):** passa a rodar a **física dos carros** como
   autoridade. Clientes enviam **input** (acelerar/frear/virar/derrapar/nitro) em
@@ -408,6 +408,15 @@ sem placar, gravaria estatísticas falsas. O alocador encerra sem pontuar a part
 
 **Token por jogador:** antes o `server_token` era um só por partida, o que deixaria um jogador dirigir o
 carro do outro. O backend passa a gerar um por participante humano; o formato das respostas não muda.
+
+**Campos que o backend já envia** (o servidor atual ignora; são para a fase 3):
+`mode` (`solo`|`duo`), `participantes` (`[{car, role, bot}]`, todas as linhas da
+partida), `regras` (`{alvo_abates, duracao_s}`) e `finish_url`. A credencial vem
+na variável de ambiente `MATCH_SERVER_TOKEN`, nunca no arquivo; o processo não
+recebe `DATABASE_URL` nem `JWT_SECRET`. Na fase 3: chamar o `/finish` só quando a
+partida acabar de verdade, com um item por participante (no duo, `kills` e dano só
+no assento que causou; `deaths` e distância nos dois). O backend espera até 45 s
+pela linha `SERVIDOR_PRONTO`.
 
 ### 9.2 Protocolo
 

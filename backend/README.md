@@ -2,8 +2,9 @@
 
 Backend do jogo de carros de combate **Rampage Wheels** (Godot 4.6, PC e iPhone).
 Escrito em **Go**, API **HTTP REST + WebSocket** e **PostgreSQL**, deploy com
-**Docker Compose**. A simulação da partida em si é de outro serviço: aqui só
-entregamos ao cliente o endereço + token do servidor de partida (stub).
+**Docker Compose**. Na partida, o padrão é o relay (o backend repassa as
+posições). Opcionalmente o backend sobe um servidor de partida Godot por partida
+(desligado por padrão). Deploy e atualização: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Como subir
 
@@ -96,4 +97,4 @@ docs/                   API.md e DADOS.md
 - **Papéis (motorista/atirador)**: atribuídos por padrão na formação; trocáveis no lobby via WebSocket (`choose_role`); a troca em partida é do servidor de partida (fora do escopo).
 
 
-O encerramento de partidas exige `MATCH_SERVER_TOKEN` distinto de `JWT_SECRET`; vazio mant?m o endpoint desabilitado. Configure apenas no ambiente do servidor, nunca no cliente. Veja docs/API.md e docs/PONTOS.md. Sign in with Apple permanece pendente; avalie os requisitos da Apple antes de publicar no iOS. A simula??o de 8 minutos/alvo de elimina??es depende do futuro servidor de partida.
+O encerramento de partidas exige `MATCH_SERVER_TOKEN` distinto de `JWT_SECRET`; vazio mantém o endpoint desabilitado. Configure apenas no ambiente do servidor, nunca no cliente. Veja docs/API.md e docs/PONTOS.md. Sign in with Apple permanece pendente; avalie os requisitos da Apple antes de publicar no iOS. A simulação de 8 minutos/alvo de eliminações depende do combate no servidor de partida (fase 3).
