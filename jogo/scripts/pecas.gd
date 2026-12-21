@@ -72,6 +72,7 @@ func _chapa(pai: Control, r: Rect2, estilo := "vidro", corte := 16.0, rebite := 
 		"ouro": [Color("5c4417"), Color("1d1406"), OURO],
 		"ouro_cheio": [Color("e9a81c"), Color("a85f00"), OURO],
 		"verde": [Color("4fd97c"), Color("0d6e34"), Color("4dff94")],
+		"cinza": [Color(0.17, 0.2, 0.25, 0.9), Color(0.07, 0.08, 0.11, 0.92), Color(0, 0, 0, 0)], # em breve / desligado
 	}[estilo]
 	return _desenho(pai, r, _pinta_chapa.bind(c[0], c[1], c[2], corte, rebite))
 
