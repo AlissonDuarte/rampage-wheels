@@ -16,6 +16,7 @@ import (
 	"github.com/clashofcars/backend/internal/logging"
 	"github.com/clashofcars/backend/internal/matchalloc"
 	"github.com/clashofcars/backend/internal/matchmaking"
+	"github.com/clashofcars/backend/internal/scoring"
 	"github.com/clashofcars/backend/internal/store/pg"
 )
 
@@ -53,6 +54,11 @@ func main() {
 	// Matchmaking + alocador do servidor de partida headless (Fase 2).
 	engine := matchmaking.New(cfg.MatchSize, cfg.MatchTimeout, cfg.FillWithBots)
 	hub := httpapi.NewHub(authSvc, st, log)
+	scoreCfg, err := scoring.LoadConfig()
+	if err != nil {
+		slog.Error("configuração de pontuação inválida", "err", err)
+		os.Exit(1)
+	}
 	alloc := matchalloc.New(matchalloc.Config{
 		Bin:        cfg.MatchServerBin,
 		Project:    cfg.MatchServerProject,
@@ -65,8 +71,10 @@ func main() {
 
 		StartTimeout: cfg.MatchServerStart,
 		Rules: matchalloc.Rules{
-			KillTarget: cfg.KillTarget,
-			DurationS:  int(cfg.MatchDuration.Seconds()),
+			TargetScore: cfg.MatchTargetScore,
+			KillPoints:  scoreCfg.KillPoints,
+			DeathPoints: scoreCfg.DeathPoints,
+			DurationS:   int(cfg.MatchDuration.Seconds()),
 		},
 	}, func(matchID string, exitErr error) {
 		// O servidor headless saiu (qualquer código): se /finish não chegou,

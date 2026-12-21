@@ -3,7 +3,7 @@ package scoring
 import "testing"
 
 func TestRankingDuoBotsAndTies(t *testing.T) {
-	p := []Participant{{ID: "a", CarIndex: 0, Stats: Stats{Kills: 2, Deaths: 1, DamageDealt: 10}}, {ID: "b", CarIndex: 0, Stats: Stats{Kills: 3, Deaths: 1, DamageDealt: 20}}, {ID: "c", CarIndex: 1, Stats: Stats{Kills: 5, Deaths: 2, DamageDealt: 30}}, {ID: "bot", CarIndex: 2, IsBot: true, Stats: Stats{Kills: 4}}}
+	p := []Participant{{ID: "a", CarIndex: 0, Stats: Stats{Kills: 2, Deaths: 1, DamageDealt: 10}}, {ID: "b", CarIndex: 0, Stats: Stats{Kills: 3, Deaths: 1, DamageDealt: 20}}, {ID: "c", CarIndex: 1, Stats: Stats{Kills: 5, Deaths: 2, DamageDealt: 30}}, {ID: "bot", CarIndex: 2, IsBot: true, Stats: Stats{Kills: 1}}}
 	r, e := Calculate(p, Defaults())
 	if e != nil {
 		t.Fatal(e)

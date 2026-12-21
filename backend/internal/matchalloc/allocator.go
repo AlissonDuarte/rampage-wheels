@@ -62,9 +62,13 @@ type Participant struct {
 }
 
 // Rules são as regras da partida que o servidor de jogo aplica.
+// Saldo = pontos_abate*abates - pontos_morte*mortes; a partida acaba quando
+// alguem chega a alvo_pontos ou quando passa duracao_s (o que vier primeiro).
 type Rules struct {
-	KillTarget int `json:"alvo_abates"`
-	DurationS  int `json:"duracao_s"`
+	TargetScore int   `json:"alvo_pontos"`
+	KillPoints  int64 `json:"pontos_abate"`
+	DeathPoints int64 `json:"pontos_morte"`
+	DurationS   int   `json:"duracao_s"`
 }
 
 // Match descreve a partida a alocar.

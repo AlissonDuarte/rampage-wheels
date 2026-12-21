@@ -208,6 +208,13 @@ Envie exatamente um item para cada assento da partida, incluindo bots:
 | `401` / `503` | token errado / `MATCH_SERVER_TOKEN` vazio |
 | `409` | partida cancelada ou ainda não pronta |
 
+Colocação pelo **saldo** da partida (+2 por abate, -1 por morte; `SCORE_KILL_POINTS`
+e `SCORE_DEATH_POINTS`): maior saldo fica em 1º. Empate: menos mortes, depois mais dano
+causado; empate total divide a colocação. No duo, os dois ocupantes somam e recebem a
+mesma colocação. A partida acaba quando alguém chega a `MATCH_TARGET_SCORE` (20) ou em
+`MATCH_DURATION` (12 min), o que vier primeiro: o backend não verifica o motivo do fim,
+só a sanidade dos números. Os pontos de recompensa estão em `PONTOS.md`.
+
 Com os tetos padrão, os limites são: `kills` e `deaths` 500, `distance_m` 100000,
 `damage_dealt` e `damage_healed` 250000, `orbs_collected` 1000. O servidor de
 partida atual (fase 2) ainda não chama esta rota.

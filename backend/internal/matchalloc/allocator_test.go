@@ -104,7 +104,7 @@ func TestAllocatorDisabled(t *testing.T) {
 }
 
 func TestWriteConfig(t *testing.T) {
-	a := New(Config{APIURL: "http://127.0.0.1:8080/", Rules: Rules{KillTarget: 20, DurationS: 480}}, nil, nil)
+	a := New(Config{APIURL: "http://127.0.0.1:8080/", Rules: Rules{TargetScore: 20, KillPoints: 2, DeathPoints: 1, DurationS: 480}}, nil, nil)
 	path, err := a.writeConfig(9101, Match{ID: "match-1", Mode: "duo", Seats: []Seat{
 		{Car: 0, Role: "driver", Token: "tok1"},
 		{Car: 1, Role: "gunner", Token: "tok2"},
@@ -151,7 +151,7 @@ func TestWriteConfig(t *testing.T) {
 	if extra.Mode != "duo" || len(extra.Participantes) != 2 || !extra.Participantes[1].Bot {
 		t.Fatalf("participantes inesperados: %+v", extra)
 	}
-	if extra.Regras.KillTarget != 20 || extra.Regras.DurationS != 480 {
+	if extra.Regras.TargetScore != 20 || extra.Regras.KillPoints != 2 || extra.Regras.DeathPoints != 1 || extra.Regras.DurationS != 480 {
 		t.Fatalf("regras inesperadas: %+v", extra.Regras)
 	}
 	if extra.FinishURL != "http://127.0.0.1:8080/v1/service/matches/match-1/finish" {
