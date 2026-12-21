@@ -136,6 +136,12 @@ func _rodar() -> void:
 	# garagem 3D: SubViewport, mouse drag, toque 1 dedo, pinca 2 dedos, sem auto-giro, sem botao RESETAR VISTA e fallback PNG
 	var g: Node3D = menu._garagem
 	ver(g != null and menu._vp is SubViewport and bool(g.estado_vista().modelo_ok), "garagem usa SubViewport com modelo 3D carregado")
+	ver(is_equal_approx(menu._vp.scaling_3d_scale, 1.0) and menu._vp.msaa_3d == Viewport.MSAA_2X, "palco da garagem a 100% com MSAA 2x (tambem no celular)")
+	var nitidas := true
+	for arq in ["carro_neon_roxo", "carro_ferrugem", "tanque_urutu_x"]:
+		var tx: Texture2D = load("res://modelos/skins/%s.png" % arq)
+		nitidas = nitidas and tx != null and tx.get_image() != null and tx.get_image().has_mipmaps()
+	ver(nitidas, "texturas das skins com mipmaps")
 	var todos_3d := true
 	for ci in 4:
 		menu.ver_carro(ci)

@@ -61,7 +61,6 @@ func _ready() -> void:
 func _garantir_garagem() -> void:
 	if _palco != null:
 		return
-	var eh_mobile := Mobile.ativo()
 	_palco = SubViewportContainer.new()
 	_palco.name = "PalcoGaragem"
 	_palco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -72,8 +71,10 @@ func _garantir_garagem() -> void:
 	_vp.own_world_3d = true
 	_vp.handle_input_locally = false
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	_vp.msaa_3d = Viewport.MSAA_DISABLED if eh_mobile else Viewport.MSAA_2X
-	_vp.scaling_3d_scale = 0.80 if eh_mobile else 1.0
+	# celular tambem a 100% com MSAA 2x (mesmo AA da partida no mobile; em GPU de tiles como a do iPhone
+	# o 2x sai quase de graça) -- a 0.80 sem AA as skins ficavam borradas e serrilhadas
+	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.scaling_3d_scale = 1.0
 	_palco.add_child(_vp)
 	_garagem = Garagem.new()
 	_vp.add_child(_garagem)
