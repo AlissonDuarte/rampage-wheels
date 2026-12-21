@@ -19,9 +19,9 @@ def material(nome,emissao):
     m=bpy.data.materials.new(nome)
     m.use_backface_culling=not emissao
     bs=m.node_tree.nodes['Principled BSDF']
-    bs.inputs['Metallic'].default_value= .04 if not emissao else 0
-    bs.inputs['Roughness'].default_value= .86 if not emissao else .4
-    bs.inputs['Specular IOR Level'].default_value=.12
+    bs.inputs['Metallic'].default_value= .22 if not emissao else 0
+    bs.inputs['Roughness'].default_value= .62 if not emissao else .4
+    bs.inputs['Specular IOR Level'].default_value=.3
     if emissao:
         bs.inputs['Emission Color'].default_value=(.235,.004,1.,1.)
         bs.inputs['Emission Strength'].default_value=1.45

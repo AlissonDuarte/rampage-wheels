@@ -1,4 +1,4 @@
-﻿"""Night City. Acabamento em RGB linear por painel no espaço original do GLB."""
+"""Night City. Acabamento em RGB linear por painel no espaço original do GLB."""
 import numpy as np
 
 def acabamento(nome, v, f, foto, pivo):
@@ -49,7 +49,10 @@ def acabamento(nome, v, f, foto, pivo):
         np.add.at(avg,f.ravel(),np.repeat(n,3,axis=0))
         count=np.maximum(1,np.bincount(f.ravel(),minlength=len(v)))
         edge=np.clip((1-np.linalg.norm(avg,axis=1)/count-.085)*3,0,1)
-        c+=edge[:,None]*(.002+.054*lum[:,None])*[.8,.9,1.15]
+        # Grafite, nao preto chapado: levanta as chapas e mantem cavidades escuras.
+        chapa=c.max(axis=1)>preto[2]+.001
+        c[chapa]*=[1.85,1.75,1.55]
+        c+=edge[:,None]*(.010+.085*lum[:,None])*[.9,.95,1.1]
     elif nome.startswith('roda'):
         r=np.hypot(y-pivo[1],z-pivo[2])
         c[:] = borracha
@@ -71,6 +74,10 @@ def acabamento(nome, v, f, foto, pivo):
             c[(y>.569)&(z>-.04)] = ferro*.68
         else:
             c[y<.4]=ferro*.7
+    if nome!='chassi' and not nome.startswith('roda'):
+        c*=[1.5,1.45,1.3]
+    elif nome.startswith('roda'):
+        c[r<=.111]*=1.35
     return c
 
 def vidros(v,f,cores):
@@ -85,10 +92,10 @@ def vidros(v,f,cores):
     vigia=lateral&(z<-.239)&(z>-.62+.97*y)&(y>.176-.19*(z+.23))
     frente=(a<.279)&(z>.12)&(z<.303)&(y>.212)&(y<.307)&(n[:,2]>.32)
     tras=(a<.235)&(z<-.325)&(z>-.56)&(y>.225)&(y<.321)&(n[:,2]<-.17)
-    cores[janela|vigia]=[.010,.006,.027]
-    cores[frente|tras]=[.005,.004,.019]
+    cores[janela|vigia]=[.030,.012,.085]
+    cores[frente|tras]=[.022,.012,.068]
     for h in [.18,.232,.286]:
         barra=lateral&(z>-.18)&(abs(y-h)<.006)
-        cores[barra]=[.048,.048,.074]
+        cores[barra]=[.085,.090,.125]
     cores[(z<-.735)&(y<.112)&(y>.032)&(a>.271)&(a<.35)]=[.006,.003,.018]
 
