@@ -34,7 +34,14 @@ func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	already, err := s.store.FinishMatch(r.Context(), chi.URLParam(r, "id"), req.Participants, cfg)
+	matchID := chi.URLParam(r, "id")
+	if errors.Is(err, store.ErrMatchClosed) {
+		s.log.Warn("finish recusado: partida fechada", "match", matchID)
+		writeError(w, http.StatusConflict, "partida não está aberta")
+		return
+	}
 	if errors.Is(err, store.ErrInvalidResult) {
+		s.log.Warn("finish recusado: resultado inválido", "match", matchID)
 		writeError(w, 400, "resultado inv?lido")
 		return
 	}
@@ -42,5 +49,6 @@ func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
+	s.log.Info("resultado da partida gravado", "match", matchID, "already_finished", already)
 	writeJSON(w, 200, map[string]bool{"already_finished": already})
 }

@@ -1,36 +1,50 @@
 // Package matchalloc sobe e monitora um processo do servidor de partida
 // headless (Godot) por partida. Não simula nada: apenas gerencia o ciclo de vida
 // do processo — escolhe uma porta livre, escreve o arquivo de configuração,
-// lança o processo, observa a saída e libera os recursos. A autoridade de
-// encerrar a partida fica com o chamador (callback OnExit).
+// lança o processo, espera ele ficar pronto, observa a saída e libera os
+// recursos. A autoridade de encerrar a partida fica com o chamador (callback
+// OnExit) e com o próprio servidor, via /finish.
 package matchalloc
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
 
-// Constantes do contrato de lançamento do servidor headless (Fase 2). Os três
-// tempos são os mesmos que o processo usa para se auto-encerrar.
+// Constantes do contrato de lançamento do servidor headless. Os três tempos são
+// os mesmos que o processo usa para se auto-encerrar.
 const (
-	DefaultScene   = "res://servidor/partida.tscn"
-	WaitSeconds    = 60  // espera_s: sem ninguém conectar, sai
-	EmptySeconds   = 30  // vazio_s: sem jogadores, sai
-	MaxSeconds     = 900 // max_s: teto da partida
-	hardTimeout    = time.Duration(MaxSeconds+60) * time.Second
-	configFileMode = 0o600
+	DefaultScene        = "res://servidor/partida.tscn"
+	DefaultBind         = "127.0.0.1"
+	DefaultStartTimeout = 45 * time.Second
+	WaitSeconds         = 60  // espera_s: sem ninguém conectar, sai
+	EmptySeconds        = 30  // vazio_s: sem jogadores, sai
+	MaxSeconds          = 900 // max_s: teto mínimo da partida
+	endMarginSeconds    = 120 // folga de max_s sobre a duração da partida
+	configFileMode      = 0o600
+	readyPrefix         = "SERVIDOR_PRONTO "
 )
 
-// ErrDisabled indica que o alocador está desligado (binário/projeto ausentes).
-var ErrDisabled = errors.New("alocador de partidas desligado")
+var (
+	// ErrDisabled indica que o alocador está desligado (binário/projeto ausentes).
+	ErrDisabled = errors.New("alocador de partidas desligado")
+	// ErrClosed indica que o alocador já foi encerrado.
+	ErrClosed = errors.New("alocador de partidas encerrado")
+)
+
+// Variáveis do backend que o processo do jogo não precisa (e não deve) ver.
+var secretEnv = []string{"DATABASE_URL", "TEST_DATABASE_URL", "JWT_SECRET", "POSTGRES_", "APPLE_"}
 
 // Seat é um assento humano entregue ao servidor headless no arquivo de config.
 type Seat struct {
@@ -39,25 +53,53 @@ type Seat struct {
 	Token string `json:"token"`
 }
 
-// Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
-type Config struct {
-	Bin        string // MATCH_SERVER_BIN (binário godot)
-	Project    string // MATCH_SERVER_PROJECT (diretório do projeto Godot)
-	Scene      string // cena do servidor (res://servidor/partida.tscn)
-	PortMin    int    // MATCH_SERVER_PORT_MIN
-	PortMax    int    // MATCH_SERVER_PORT_MAX
-	PublicBase string // ex.: wss://api.rampwheel.online/match (sem a porta)
+// Participant é uma linha da partida (humano ou bot). O /finish precisa de
+// exatamente um item para cada uma.
+type Participant struct {
+	Car  int    `json:"car"`
+	Role string `json:"role"`
+	Bot  bool   `json:"bot"`
 }
 
-// OnExit é chamado quando o processo termina (qualquer código, inclusive limpo).
-// O chamador decide o que fazer: na fase 2 nada de /finish, então o típico é
-// marcar a partida como encerrada sem pontuar (idempotente).
+// Rules são as regras da partida que o servidor de jogo aplica.
+type Rules struct {
+	KillTarget int `json:"alvo_abates"`
+	DurationS  int `json:"duracao_s"`
+}
+
+// Match descreve a partida a alocar.
+type Match struct {
+	ID           string
+	Mode         string
+	Seats        []Seat
+	Participants []Participant
+}
+
+// Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
+type Config struct {
+	Bin          string // MATCH_SERVER_BIN (binário godot)
+	Project      string // MATCH_SERVER_PROJECT (diretório do projeto Godot)
+	Scene        string // cena do servidor (res://servidor/partida.tscn)
+	Bind         string // MATCH_SERVER_BIND (0.0.0.0 dentro do Docker)
+	APIURL       string // MATCH_SERVER_API_URL: onde o processo chama o /finish
+	PortMin      int    // MATCH_SERVER_PORT_MIN
+	PortMax      int    // MATCH_SERVER_PORT_MAX
+	PublicBase   string // ex.: wss://api.rampwheel.online/match (sem a porta)
+	StartTimeout time.Duration
+	Rules        Rules
+}
+
+// OnExit é chamado quando um processo que chegou a ficar pronto termina
+// (qualquer código, inclusive limpo). O chamador decide o que fazer: o típico é
+// marcar a partida como encerrada sem pontuar se o /finish não chegou.
 type OnExit func(matchID string, exitErr error)
 
 type entry struct {
 	cmd     *exec.Cmd
 	port    int
 	cfgPath string
+	exited  chan struct{} // fechado quando o processo termina
+	exitErr error         // válido depois de exited
 }
 
 // Allocator mantém os processos de partida em memória.
@@ -72,12 +114,19 @@ type Allocator struct {
 	mu      sync.Mutex
 	running map[string]*entry // matchID -> processo
 	used    map[int]bool      // portas ocupadas
+	closed  bool
 	wg      sync.WaitGroup
 }
 
 func New(cfg Config, onExit OnExit, log *slog.Logger) *Allocator {
 	if cfg.Scene == "" {
 		cfg.Scene = DefaultScene
+	}
+	if cfg.Bind == "" {
+		cfg.Bind = DefaultBind
+	}
+	if cfg.StartTimeout <= 0 {
+		cfg.StartTimeout = DefaultStartTimeout
 	}
 	if log == nil {
 		log = slog.Default()
@@ -98,10 +147,11 @@ func (a *Allocator) Enabled() bool {
 	return a.cfg.Bin != "" && a.cfg.Project != ""
 }
 
-// Allocate lança um processo para a partida e devolve o endereço público.
-// Quando desligado devolve ErrDisabled. O processo é monitorado em background:
-// ao sair (ou no teto de segurança) a porta é liberada e OnExit é chamado.
-func (a *Allocator) Allocate(ctx context.Context, matchID string, seats []Seat) (string, error) {
+// Allocate lança um processo para a partida, espera a linha SERVIDOR_PRONTO e
+// devolve o endereço público. Quando desligado devolve ErrDisabled. Se o
+// processo não ficar pronto a tempo ele é morto, a porta é liberada, OnExit NÃO
+// é chamado e o erro volta para o chamador decidir o plano B.
+func (a *Allocator) Allocate(ctx context.Context, m Match) (string, error) {
 	if !a.Enabled() {
 		return "", ErrDisabled
 	}
@@ -111,29 +161,69 @@ func (a *Allocator) Allocate(ctx context.Context, matchID string, seats []Seat) 
 		return "", err
 	}
 
-	cfgPath, err := a.writeConfig(port, matchID, seats)
+	cfgPath, err := a.writeConfig(port, m)
 	if err != nil {
 		a.releasePort(port)
 		return "", err
 	}
+	// O arquivo tem os tokens: não precisa existir depois que o processo o leu.
+	defer os.Remove(cfgPath)
 
+	ready := newReadyWriter(os.Stdout)
 	cmd := a.launchCmd(port, cfgPath)
+	cmd.Stdout = ready
+	cmd.WaitDelay = 5 * time.Second
+	e := &entry{cmd: cmd, port: port, cfgPath: cfgPath, exited: make(chan struct{})}
+
+	a.mu.Lock()
+	if a.closed {
+		a.mu.Unlock()
+		a.releasePort(port)
+		return "", ErrClosed
+	}
 	if err := cmd.Start(); err != nil {
-		_ = os.Remove(cfgPath)
+		a.mu.Unlock()
 		a.releasePort(port)
 		return "", fmt.Errorf("iniciar servidor de partida: %w", err)
 	}
-
-	e := &entry{cmd: cmd, port: port, cfgPath: cfgPath}
-	a.mu.Lock()
-	a.running[matchID] = e
+	a.running[m.ID] = e
+	a.wg.Add(1)
 	a.mu.Unlock()
 
-	a.log.Info("servidor de partida iniciado", "match", matchID, "porta", port, "pid", cmd.Process.Pid)
-	a.wg.Add(1)
+	go func() {
+		e.exitErr = cmd.Wait()
+		close(e.exited)
+	}()
+	a.log.Info("servidor de partida iniciado", "match", m.ID, "porta", port, "pid", cmd.Process.Pid)
+
+	timer := time.NewTimer(a.cfg.StartTimeout)
+	defer timer.Stop()
+	var startErr error
+	select {
+	case <-ready.ready:
+	case <-e.exited:
+		// pronto e saída podem chegar juntos: o select escolhe qualquer um.
+		select {
+		case <-ready.ready:
+		default:
+			startErr = fmt.Errorf("servidor de partida saiu antes de ficar pronto: %v", e.exitErr)
+		}
+	case <-timer.C:
+		startErr = fmt.Errorf("servidor de partida não ficou pronto em %s", a.cfg.StartTimeout)
+	case <-ctx.Done():
+		startErr = ctx.Err()
+	}
+	if startErr != nil {
+		_ = cmd.Process.Kill()
+		<-e.exited
+		a.forget(m.ID, e)
+		a.wg.Done()
+		return "", startErr
+	}
+
 	go func() {
 		defer a.wg.Done()
-		a.monitor(matchID, e)
+		a.monitor(m.ID, e)
 	}()
 
 	return a.cfg.PublicBase + "/" + strconv.Itoa(port), nil
@@ -143,54 +233,64 @@ func (a *Allocator) Allocate(ctx context.Context, matchID string, seats []Seat) 
 // de cada um dispara, encerrando as partidas órfãs sem pontuar).
 func (a *Allocator) Shutdown() {
 	a.mu.Lock()
-	entries := make([]*entry, 0, len(a.running))
+	a.closed = true
 	for _, e := range a.running {
-		entries = append(entries, e)
+		_ = e.cmd.Process.Kill()
 	}
 	a.mu.Unlock()
-
-	for _, e := range entries {
-		if e.cmd.Process != nil {
-			_ = e.cmd.Process.Kill()
-		}
-	}
 	a.wg.Wait()
 }
 
-func (a *Allocator) defaultLaunch(port int, cfgPath string) *exec.Cmd {
+func (a *Allocator) defaultLaunch(_ int, cfgPath string) *exec.Cmd {
 	cmd := exec.Command(a.cfg.Bin,
 		"--headless", "--path", a.cfg.Project, a.cfg.Scene, "--", "--config="+cfgPath)
 	cmd.Dir = a.cfg.Project
-	cmd.Stdout = os.Stdout
+	cmd.Env = childEnv(os.Environ())
 	cmd.Stderr = os.Stderr
 	return cmd
 }
 
-func (a *Allocator) monitor(matchID string, e *entry) {
-	wait := make(chan error, 1)
-	go func() { wait <- e.cmd.Wait() }()
+// childEnv repassa o ambiente sem os segredos que o jogo não usa. O
+// MATCH_SERVER_TOKEN fica: é com ele que o servidor chama o /finish.
+func childEnv(env []string) []string {
+	out := make([]string, 0, len(env))
+next:
+	for _, kv := range env {
+		name, _, _ := strings.Cut(kv, "=")
+		for _, s := range secretEnv {
+			if name == s || (strings.HasSuffix(s, "_") && strings.HasPrefix(name, s)) {
+				continue next
+			}
+		}
+		out = append(out, kv)
+	}
+	return out
+}
 
-	var exitErr error
+func (a *Allocator) monitor(matchID string, e *entry) {
+	// teto de segurança: o processo deveria ter saído sozinho em max_s.
+	timer := time.NewTimer(time.Duration(a.maxSeconds()+60) * time.Second)
+	defer timer.Stop()
 	select {
-	case exitErr = <-wait:
-		// o processo saiu sozinho (qualquer código).
-	case <-time.After(hardTimeout):
-		// teto de segurança: o servidor não se encerrou a tempo.
+	case <-e.exited:
+	case <-timer.C:
 		a.log.Warn("matando servidor de partida que não encerrou", "match", matchID, "porta", e.port)
 		_ = e.cmd.Process.Kill()
-		exitErr = <-wait
+		<-e.exited
 	}
 
+	a.forget(matchID, e)
+	a.log.Info("servidor de partida encerrado", "match", matchID, "porta", e.port, "exit", e.exitErr)
+	if a.onExit != nil {
+		a.onExit(matchID, e.exitErr)
+	}
+}
+
+func (a *Allocator) forget(matchID string, e *entry) {
 	a.mu.Lock()
 	delete(a.running, matchID)
 	delete(a.used, e.port)
 	a.mu.Unlock()
-	_ = os.Remove(e.cfgPath)
-
-	a.log.Info("servidor de partida encerrado", "match", matchID, "porta", e.port, "exit", exitErr)
-	if a.onExit != nil {
-		a.onExit(matchID, exitErr)
-	}
 }
 
 func (a *Allocator) pickPort() (int, error) {
@@ -211,23 +311,39 @@ func (a *Allocator) releasePort(port int) {
 	a.mu.Unlock()
 }
 
-func (a *Allocator) writeConfig(port int, matchID string, seats []Seat) (string, error) {
+func (a *Allocator) maxSeconds() int {
+	return max(MaxSeconds, a.cfg.Rules.DurationS+endMarginSeconds)
+}
+
+func (a *Allocator) writeConfig(port int, m Match) (string, error) {
+	finishURL := ""
+	if a.cfg.APIURL != "" {
+		finishURL = strings.TrimRight(a.cfg.APIURL, "/") + "/v1/service/matches/" + m.ID + "/finish"
+	}
 	cfg := struct {
-		Porta    int    `json:"porta"`
-		Bind     string `json:"bind"`
-		MatchID  string `json:"match_id"`
-		Assentos []Seat `json:"assentos"`
-		EsperaS  int    `json:"espera_s"`
-		VazioS   int    `json:"vazio_s"`
-		MaxS     int    `json:"max_s"`
+		Porta         int           `json:"porta"`
+		Bind          string        `json:"bind"`
+		MatchID       string        `json:"match_id"`
+		Mode          string        `json:"mode"`
+		Assentos      []Seat        `json:"assentos"`
+		Participantes []Participant `json:"participantes"`
+		Regras        Rules         `json:"regras"`
+		FinishURL     string        `json:"finish_url"`
+		EsperaS       int           `json:"espera_s"`
+		VazioS        int           `json:"vazio_s"`
+		MaxS          int           `json:"max_s"`
 	}{
-		Porta:    port,
-		Bind:     "127.0.0.1",
-		MatchID:  matchID,
-		Assentos: seats,
-		EsperaS:  WaitSeconds,
-		VazioS:   EmptySeconds,
-		MaxS:     MaxSeconds,
+		Porta:         port,
+		Bind:          a.cfg.Bind,
+		MatchID:       m.ID,
+		Mode:          m.Mode,
+		Assentos:      m.Seats,
+		Participantes: m.Participants,
+		Regras:        a.cfg.Rules,
+		FinishURL:     finishURL,
+		EsperaS:       WaitSeconds,
+		VazioS:        EmptySeconds,
+		MaxS:          a.maxSeconds(),
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {
@@ -252,4 +368,43 @@ func (a *Allocator) writeConfig(port int, matchID string, seats []Seat) (string,
 		return "", err
 	}
 	return path, nil
+}
+
+// readyWriter repassa o stdout do processo e avisa quando passa a linha
+// SERVIDOR_PRONTO. O exec escreve nele de uma única goroutine.
+type readyWriter struct {
+	out   io.Writer
+	line  []byte
+	done  bool
+	ready chan struct{}
+}
+
+func newReadyWriter(out io.Writer) *readyWriter {
+	return &readyWriter{out: out, ready: make(chan struct{})}
+}
+
+func (w *readyWriter) Write(p []byte) (int, error) {
+	// falha ao repassar o log não pode derrubar o processo da partida.
+	_, _ = w.out.Write(p)
+	if w.done {
+		return len(p), nil
+	}
+	w.line = append(w.line, p...)
+	for {
+		i := bytes.IndexByte(w.line, '\n')
+		if i < 0 {
+			break
+		}
+		if bytes.HasPrefix(w.line[:i], []byte(readyPrefix)) {
+			w.done = true
+			w.line = nil
+			close(w.ready)
+			return len(p), nil
+		}
+		w.line = w.line[i+1:]
+	}
+	if len(w.line) > 4096 { // linha sem fim: não é a que interessa
+		w.line = w.line[len(w.line)-len(readyPrefix):]
+	}
+	return len(p), nil
 }

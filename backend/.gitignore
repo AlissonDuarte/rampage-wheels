@@ -10,3 +10,6 @@
 
 # Go
 vendor/
+
+# Pacote do jogo enviado por scp para o build do servidor de partida
+game.tar.gz

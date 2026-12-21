@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+# Imagem da API COM o servidor de partida (Godot headless). Usada pelo
+# docker-compose.match.yml. Precisa de game.tar.gz nesta pasta (projeto Godot do
+# repositório do jogo, ver docs/DEPLOY.md, seção 15).
+
+# ---- API ----
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+RUN apk add --no-cache git ca-certificates
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY migrations ./migrations
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+
+# ---- Godot oficial, versão e hash fixos ----
+FROM debian:bookworm-slim AS godot
+ARG GODOT_VERSION=4.6.1
+ARG GODOT_SHA512=a76fd0fe1d44a2dd6c065b6f7b434ad75f5593c07bda3d3017f8304f2d069acbcf0f39cb5d0976f0434b56e9ea852032ddbcbdb7e0ce1c75a47e1dacb6794bd7
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip
+RUN curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+    && echo "${GODOT_SHA512}  /tmp/godot.zip" | sha512sum -c - \
+    && unzip -q /tmp/godot.zip -d /tmp \
+    && install -m 0755 "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+
+# ---- Imagem final ----
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata wget libfontconfig1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app \
+    && useradd --system --gid app --create-home app \
+    && install -d -o app -g app /game
+COPY --from=godot /usr/local/bin/godot /usr/local/bin/godot
+COPY --from=build /out/api /app/api
+ADD --chown=app:app game.tar.gz /game/
+USER app
+# Importa os recursos e sobe o servidor de partida uma vez: se o pacote do jogo
+# estiver quebrado, o build falha aqui e a versão no ar continua.
+RUN godot --headless --path /game --import
+RUN timeout 120 godot --headless --path /game res://servidor/partida.tscn -- \
+        --porta=9999 --partida=build --tokens=build --espera_s=1 > /tmp/smoke.log 2>&1 \
+    ; cat /tmp/smoke.log; grep -q SERVIDOR_PRONTO /tmp/smoke.log && rm /tmp/smoke.log
+WORKDIR /app
+EXPOSE 8080
+ENTRYPOINT ["/app/api"]

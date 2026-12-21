@@ -31,7 +31,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		return true, nil
 	}
 	if status != "ready" && status != "in_progress" {
-		return false, store.ErrInvalidResult
+		return false, store.ErrMatchClosed
 	}
 	rows, err := tx.Query(ctx, `SELECT id::text,user_id::text,car_index,role,is_bot FROM match_participants WHERE match_id=$1`, matchID)
 	if err != nil {
@@ -58,6 +58,9 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	for _, p := range seats {
 		k := fmt.Sprintf("%d:%s", p.CarIndex, p.Role)
 		if _, ok := bySeat[k]; ok {
+			return false, store.ErrInvalidResult
+		}
+		if !scoring.Plausible(p.Stats, cfg) {
 			return false, store.ErrInvalidResult
 		}
 		bySeat[k] = p.Stats

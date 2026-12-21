@@ -94,6 +94,21 @@ func valid(s Stats) bool {
 	return true
 }
 
+// limitFactor separa o teto de pontuação (corta o excesso) do limite de
+// sanidade do /finish (recusa o resultado inteiro).
+const limitFactor = 5
+
+// Plausible é a checagem anti-trapaça básica do resultado: nada negativo e nada
+// acima de 5x o teto de pontuação.
+func Plausible(s Stats, c Config) bool {
+	for i, v := range values(s) {
+		if v < 0 || v > c.Caps[i]*limitFactor {
+			return false
+		}
+	}
+	return true
+}
+
 type team struct {
 	car                   int
 	kills, deaths, damage int64

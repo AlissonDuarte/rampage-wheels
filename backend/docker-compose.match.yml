@@ -1,0 +1,27 @@
+# Liga o servidor de partida (um processo Godot headless por partida) dentro do
+# container da API. Use junto dos outros arquivos, por último:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.match.yml
+# Sem este arquivo volta a imagem só com a API (partidas pelo relay).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.match
+    image: rampage-api:match
+    init: true
+    stop_grace_period: 30s
+    # A VPS é compartilhada: limita o que as partidas podem consumir.
+    cpus: "${MATCH_CPUS:-3}"
+    mem_limit: ${MATCH_MEMORY:-3g}
+    environment:
+      MATCH_SERVER_TOKEN: ${MATCH_SERVER_TOKEN:?defina MATCH_SERVER_TOKEN no .env}
+      MATCH_SERVER_BIN: /usr/local/bin/godot
+      MATCH_SERVER_PROJECT: /game
+      # dentro do container: o Docker publica as portas só no loopback do host
+      MATCH_SERVER_BIND: 0.0.0.0
+      MATCH_SERVER_PORT_MIN: ${MATCH_SERVER_PORT_MIN:-9100}
+      MATCH_SERVER_PORT_MAX: ${MATCH_SERVER_PORT_MAX:-9105}
+      MATCH_SERVER_PUBLIC_BASE: ${MATCH_SERVER_PUBLIC_BASE:-wss://api.rampwheel.online/match}
+      MATCH_SERVER_START_TIMEOUT: ${MATCH_SERVER_START_TIMEOUT:-45s}
+    ports:
+      - "127.0.0.1:${MATCH_SERVER_PORT_MIN:-9100}-${MATCH_SERVER_PORT_MAX:-9105}:${MATCH_SERVER_PORT_MIN:-9100}-${MATCH_SERVER_PORT_MAX:-9105}"

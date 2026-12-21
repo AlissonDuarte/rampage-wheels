@@ -196,11 +196,14 @@ func (s *Store) SetMatchHandoff(ctx context.Context, matchID, serverAddr string)
 	return err
 }
 
-func (s *Store) AbortMatchIfActive(ctx context.Context, matchID string) error {
-	_, err := s.pool.Exec(ctx,
+func (s *Store) AbortMatchIfActive(ctx context.Context, matchID string) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
 		`UPDATE matches SET status = 'cancelled' WHERE id = $1 AND status IN ('ready','in_progress')`,
 		matchID)
-	return err
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (s *Store) AbortStaleMatches(ctx context.Context, olderThan time.Time) (int64, error) {

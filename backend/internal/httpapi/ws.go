@@ -42,6 +42,10 @@ type Hub struct {
 	auth    *auth.Service
 	store   store.Store
 	log     *slog.Logger
+
+	// LockRoles recusa choose_role quando os assentos já foram entregues ao
+	// servidor de partida.
+	LockRoles bool
 }
 
 func NewHub(a *auth.Service, st store.Store, log *slog.Logger) *Hub {
@@ -184,6 +188,10 @@ func (h *Hub) handleChooseRole(c *client, data json.RawMessage) {
 	role := domain.MatchRole(req.Role)
 	if role != domain.RoleDriver && role != domain.RoleGunner {
 		h.sendError(c, "role deve ser driver ou gunner")
+		return
+	}
+	if h.LockRoles {
+		h.sendError(c, "troca de papel indisponível nesta partida")
 		return
 	}
 	ctx := context.Background()

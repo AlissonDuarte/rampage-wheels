@@ -3,6 +3,8 @@ package matchalloc
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"runtime"
@@ -20,16 +22,23 @@ func TestHelperProcess(t *testing.T) {
 	}
 	mode := os.Getenv("GO_HELPER_MODE")
 	switch mode {
+	case "crash": // morre antes de ficar pronto
+		os.Exit(3)
+	case "mute": // nunca fica pronto
+		time.Sleep(time.Minute)
+		os.Exit(0)
+	}
+	if !validConfigFile() {
+		os.Exit(2)
+	}
+	fmt.Println(`SERVIDOR_PRONTO {"porta":9100}`)
+	switch mode {
 	case "exit1":
 		os.Exit(1)
 	case "hang":
-		select {} // bloqueia até o alocador matar
-	default: // exit0: valida o arquivo de config e sai limpo
-		if !validConfigFile() {
-			os.Exit(2)
-		}
-		os.Exit(0)
+		time.Sleep(time.Minute) // até o alocador matar
 	}
+	os.Exit(0)
 }
 
 func validConfigFile() bool {
@@ -69,6 +78,10 @@ func testConfig(onExit OnExit) *Allocator {
 	}, onExit, nil)
 }
 
+func oneSeat(id string) Match {
+	return Match{ID: id, Mode: "solo", Seats: []Seat{{Car: 0, Role: "driver", Token: "t"}}}
+}
+
 func waitExit(t *testing.T, exited chan error) error {
 	t.Helper()
 	select {
@@ -85,17 +98,17 @@ func TestAllocatorDisabled(t *testing.T) {
 	if a.Enabled() {
 		t.Fatal("deveria estar desligado")
 	}
-	if _, err := a.Allocate(context.Background(), "m", nil); err != ErrDisabled {
+	if _, err := a.Allocate(context.Background(), Match{ID: "m"}); err != ErrDisabled {
 		t.Fatalf("esperava ErrDisabled, obteve %v", err)
 	}
 }
 
 func TestWriteConfig(t *testing.T) {
-	a := New(Config{}, nil, nil)
-	path, err := a.writeConfig(9101, "match-1", []Seat{
+	a := New(Config{APIURL: "http://127.0.0.1:8080/", Rules: Rules{KillTarget: 20, DurationS: 480}}, nil, nil)
+	path, err := a.writeConfig(9101, Match{ID: "match-1", Mode: "duo", Seats: []Seat{
 		{Car: 0, Role: "driver", Token: "tok1"},
 		{Car: 1, Role: "gunner", Token: "tok2"},
-	})
+	}, Participants: []Participant{{Car: 0, Role: "driver"}, {Car: 1, Role: "driver", Bot: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,6 +139,24 @@ func TestWriteConfig(t *testing.T) {
 	if cfg.EsperaS != WaitSeconds || cfg.VazioS != EmptySeconds || cfg.MaxS != MaxSeconds {
 		t.Fatalf("tempos inesperados: %+v", cfg)
 	}
+	var extra struct {
+		Mode          string        `json:"mode"`
+		Participantes []Participant `json:"participantes"`
+		Regras        Rules         `json:"regras"`
+		FinishURL     string        `json:"finish_url"`
+	}
+	if err := json.Unmarshal(raw, &extra); err != nil {
+		t.Fatal(err)
+	}
+	if extra.Mode != "duo" || len(extra.Participantes) != 2 || !extra.Participantes[1].Bot {
+		t.Fatalf("participantes inesperados: %+v", extra)
+	}
+	if extra.Regras.KillTarget != 20 || extra.Regras.DurationS != 480 {
+		t.Fatalf("regras inesperadas: %+v", extra.Regras)
+	}
+	if extra.FinishURL != "http://127.0.0.1:8080/v1/service/matches/match-1/finish" {
+		t.Fatalf("finish_url inesperada: %s", extra.FinishURL)
+	}
 	// permissões: só o dono (0600). O Windows ignora chmod, então só verificamos
 	// em sistemas POSIX (onde a chave importa de fato).
 	if runtime.GOOS != "windows" {
@@ -144,7 +175,7 @@ func TestAllocateNormalExitReleasesPort(t *testing.T) {
 	a := testConfig(func(matchID string, exitErr error) { exited <- exitErr })
 	a.launchCmd = helperLaunch("exit0")
 
-	addr, err := a.Allocate(context.Background(), "m1", []Seat{{Car: 0, Role: "driver", Token: "t"}})
+	addr, err := a.Allocate(context.Background(), oneSeat("m1"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +187,7 @@ func TestAllocateNormalExitReleasesPort(t *testing.T) {
 	}
 
 	// A porta foi liberada: a próxima partida reutiliza 9100.
-	addr2, err := a.Allocate(context.Background(), "m2", []Seat{{Car: 0, Role: "driver", Token: "t"}})
+	addr2, err := a.Allocate(context.Background(), oneSeat("m2"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +202,7 @@ func TestAllocateAbnormalExit(t *testing.T) {
 	a := testConfig(func(matchID string, exitErr error) { exited <- exitErr })
 	a.launchCmd = helperLaunch("exit1")
 
-	if _, err := a.Allocate(context.Background(), "m1", []Seat{{Car: 0, Role: "driver", Token: "t"}}); err != nil {
+	if _, err := a.Allocate(context.Background(), oneSeat("m1")); err != nil {
 		t.Fatal(err)
 	}
 	if err := waitExit(t, exited); err == nil {
@@ -184,12 +215,68 @@ func TestShutdownKillsHangingProcess(t *testing.T) {
 	a := testConfig(func(matchID string, exitErr error) { exited <- exitErr })
 	a.launchCmd = helperLaunch("hang")
 
-	if _, err := a.Allocate(context.Background(), "m1", []Seat{{Car: 0, Role: "driver", Token: "t"}}); err != nil {
+	if _, err := a.Allocate(context.Background(), oneSeat("m1")); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(200 * time.Millisecond) // deixa o filho subir
 	a.Shutdown()
 	if err := waitExit(t, exited); err == nil {
 		t.Fatal("esperava erro (processo morto)")
+	}
+}
+
+// Sem SERVIDOR_PRONTO não há endereço: erro, porta livre e OnExit calado.
+func TestAllocateNotReady(t *testing.T) {
+	for _, mode := range []string{"crash", "mute"} {
+		exited := make(chan error, 1)
+		a := testConfig(func(matchID string, exitErr error) { exited <- exitErr })
+		a.cfg.StartTimeout = 3 * time.Second
+		a.launchCmd = helperLaunch(mode)
+		if addr, err := a.Allocate(context.Background(), oneSeat("m1")); err == nil {
+			t.Fatalf("%s: esperava erro, obteve %s", mode, addr)
+		}
+		a.launchCmd = helperLaunch("exit0")
+		if _, err := a.Allocate(context.Background(), oneSeat("m2")); err != nil {
+			t.Fatalf("%s: porta não liberada: %v", mode, err)
+		}
+		waitExit(t, exited) // só o m2
+		a.Shutdown()
+		if len(exited) != 0 {
+			t.Fatalf("%s: OnExit disparou para quem não ficou pronto", mode)
+		}
+	}
+}
+
+func TestAllocateAfterShutdown(t *testing.T) {
+	a := testConfig(nil)
+	a.launchCmd = helperLaunch("exit0")
+	a.Shutdown()
+	if _, err := a.Allocate(context.Background(), oneSeat("m1")); err != ErrClosed {
+		t.Fatalf("esperava ErrClosed, obteve %v", err)
+	}
+}
+
+func TestReadyWriterSplitLines(t *testing.T) {
+	w := newReadyWriter(io.Discard)
+	for _, chunk := range []string{"Godot Engine\nx SERVIDOR_PRONTO no meio\nSERVI", "DOR_PRONTO {}"} {
+		_, _ = w.Write([]byte(chunk))
+	}
+	select {
+	case <-w.ready:
+		t.Fatal("pronto antes da linha terminar")
+	default:
+	}
+	_, _ = w.Write([]byte("\r\n"))
+	select {
+	case <-w.ready:
+	default:
+		t.Fatal("linha de pronto não reconhecida")
+	}
+}
+
+func TestChildEnvHidesSecrets(t *testing.T) {
+	got := childEnv([]string{"PATH=/bin", "JWT_SECRET=a", "DATABASE_URL=b", "POSTGRES_PASSWORD=c", "APPLE_KEY_ID=d", "MATCH_SERVER_TOKEN=e"})
+	if strings.Join(got, ",") != "PATH=/bin,MATCH_SERVER_TOKEN=e" {
+		t.Fatalf("ambiente inesperado: %v", got)
 	}
 }

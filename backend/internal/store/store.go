@@ -45,6 +45,9 @@ type FinalSeat struct {
 
 var ErrInvalidResult = errors.New("resultado inv?lido")
 
+// ErrMatchClosed: a partida já foi cancelada (ou ainda não está pronta).
+var ErrMatchClosed = errors.New("partida não está aberta")
+
 type Store interface {
 	FinishMatch(ctx context.Context, matchID string, seats []FinalSeat, cfg scoring.Config) (bool, error)
 	Ping(ctx context.Context) error
@@ -110,7 +113,7 @@ type Store interface {
 	SetMatchHandoff(ctx context.Context, matchID string, serverAddr string) error
 	// AbortMatchIfActive marca a partida como cancelada apenas se ainda estiver
 	// em ready/in_progress (não pontua). Idempotente: se já terminou, no-op.
-	AbortMatchIfActive(ctx context.Context, matchID string) error
+	AbortMatchIfActive(ctx context.Context, matchID string) (bool, error)
 	// AbortStaleMatches cancela partidas ativas (ready/in_progress) criadas
 	// antes de olderThan, devolvendo quantas foram marcadas.
 	AbortStaleMatches(ctx context.Context, olderThan time.Time) (int64, error)

@@ -60,19 +60,30 @@ func main() {
 		PortMin:    cfg.MatchServerPortMin,
 		PortMax:    cfg.MatchServerPortMax,
 		PublicBase: cfg.MatchServerPublicBase,
+		Bind:       cfg.MatchServerBind,
+		APIURL:     cfg.MatchServerAPIURL,
+
+		StartTimeout: cfg.MatchServerStart,
+		Rules: matchalloc.Rules{
+			KillTarget: cfg.KillTarget,
+			DurationS:  int(cfg.MatchDuration.Seconds()),
+		},
 	}, func(matchID string, exitErr error) {
 		// O servidor headless saiu (qualquer código): se /finish não chegou,
 		// encerra a partida sem pontuar (idempotente).
 		abortCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if err := st.AbortMatchIfActive(abortCtx, matchID); err != nil {
+		aborted, err := st.AbortMatchIfActive(abortCtx, matchID)
+		if err != nil {
 			log.Error("falha ao encerrar partida órfã", "match", matchID, "err", err)
-		} else {
+		} else if aborted {
 			log.Info("partida encerrada sem pontuar (servidor saiu)", "match", matchID, "exit", exitErr)
 		}
 	}, log)
 	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 500*time.Millisecond, cfg.MatchTimeout, alloc)
 	mm.Start(ctx)
+	// Com servidor de partida, os assentos são fixados na alocação.
+	hub.LockRoles = alloc.Enabled()
 
 	// Sweeper de partidas órfãs: cancela partidas ativas que ficaram para trás
 	// (ex.: processo morto sem /finish, ou backend reiniciado).
@@ -120,5 +131,6 @@ func main() {
 	// Mata os servidores de partida ainda vivos e espera o OnExit de cada um
 	// encerrar a partida (sem pontuar).
 	alloc.Shutdown()
+	mm.Wait()
 	log.Info("encerrado")
 }

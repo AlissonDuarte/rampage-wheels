@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/clashofcars/backend/internal/domain"
@@ -44,6 +45,7 @@ type Service struct {
 	alloc           *matchalloc.Allocator
 	tickInterval    time.Duration
 	timeout         time.Duration
+	handoffs        sync.WaitGroup
 }
 
 func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logger, matchServerAddr string, tickInterval, timeout time.Duration, alloc *matchalloc.Allocator) *Service {
@@ -91,6 +93,9 @@ func (s *Service) step(ctx context.Context) {
 		}
 	}
 }
+
+// Wait espera as partidas que ainda estão subindo o servidor.
+func (s *Service) Wait() { s.handoffs.Wait() }
 
 // Join cria o ticket, persiste e entra na fila do engine.
 func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode, partyID string, prefRole *domain.MatchRole) (domain.MatchmakingTicket, error) {
@@ -198,13 +203,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 	}
 
 	participants := make([]domain.MatchParticipant, 0, len(m.Cars)*2)
-	type seat struct {
-		userID   string
-		carIndex int
-		role     domain.MatchRole
-		token    string
-	}
-	var seats []seat
+	var seats []humanSeat
 
 	for i, car := range m.Cars {
 		if car.Driver != nil {
@@ -215,7 +214,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 			participants = append(participants, domain.MatchParticipant{
 				UserID: car.Driver.UserID, IsBot: false, CarIndex: i, Role: domain.RoleDriver, Token: token,
 			})
-			seats = append(seats, seat{car.Driver.UserID, i, domain.RoleDriver, token})
+			seats = append(seats, humanSeat{car.Driver.UserID, i, domain.RoleDriver, token})
 		} else {
 			participants = append(participants, domain.MatchParticipant{
 				IsBot: true, CarIndex: i, Role: domain.RoleDriver,
@@ -230,7 +229,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 				participants = append(participants, domain.MatchParticipant{
 					UserID: car.Gunner.UserID, IsBot: false, CarIndex: i, Role: domain.RoleGunner, Token: token,
 				})
-				seats = append(seats, seat{car.Gunner.UserID, i, domain.RoleGunner, token})
+				seats = append(seats, humanSeat{car.Gunner.UserID, i, domain.RoleGunner, token})
 			} else {
 				participants = append(participants, domain.MatchParticipant{
 					IsBot: true, CarIndex: i, Role: domain.RoleGunner,
@@ -243,38 +242,71 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		return err
 	}
 
+	if s.alloc != nil && s.alloc.Enabled() {
+		// Subir o servidor leva alguns segundos (carregar a arena): não pode
+		// travar o loop de matchmaking.
+		s.handoffs.Add(1)
+		go func() {
+			defer s.handoffs.Done()
+			hctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+			defer cancel()
+			if err := s.handoff(hctx, match.ID, m, participants, seats); err != nil {
+				s.log.Error("falha ao entregar partida", "match", match.ID, "err", err)
+			}
+		}()
+		return nil
+	}
+	return s.handoff(ctx, match.ID, m, participants, seats)
+}
+
+type humanSeat struct {
+	userID   string
+	carIndex int
+	role     domain.MatchRole
+	token    string
+}
+
+// handoff sobe o servidor da partida (se houver alocador) e só então avisa os
+// jogadores, para que ninguém receba um endereço que ainda não atende.
+func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, participants []domain.MatchParticipant, seats []humanSeat) error {
+	addr := s.matchServerAddr
+	if s.alloc != nil && s.alloc.Enabled() {
+		spec := matchalloc.Match{ID: matchID, Mode: string(m.Mode)}
+		for _, st := range seats {
+			spec.Seats = append(spec.Seats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
+		}
+		for _, p := range participants {
+			spec.Participants = append(spec.Participants, matchalloc.Participant{Car: p.CarIndex, Role: string(p.Role), Bot: p.IsBot})
+		}
+		realAddr, err := s.alloc.Allocate(ctx, spec)
+		if err != nil {
+			// Sem servidor (falha ou sem porta livre): endereço vazio faz o
+			// jogo usar o relay do backend.
+			s.log.Error("alocador falhou ao subir a partida", "match", matchID, "err", err)
+			addr = ""
+		} else {
+			addr = realAddr
+		}
+	}
+
 	now := time.Now()
 	for _, tid := range m.TicketIDs() {
 		if err := s.store.UpdateTicket(ctx, tid, store.TicketUpdate{
 			Status:    domain.TicketMatched,
-			MatchID:   &match.ID,
+			MatchID:   &matchID,
 			MatchedAt: &now,
 		}); err != nil {
 			s.log.Warn("falha ao marcar ticket", "ticket", tid, "err", err)
 		}
 	}
-
-	// Endereço do servidor de partida: real (alocador) ou o stub de fallback.
-	addr := s.matchServerAddr
-	if s.alloc != nil && s.alloc.Enabled() {
-		allocSeats := make([]matchalloc.Seat, 0, len(seats))
-		for _, st := range seats {
-			allocSeats = append(allocSeats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
-		}
-		if realAddr, err := s.alloc.Allocate(ctx, match.ID, allocSeats); err == nil {
-			addr = realAddr
-		} else if !errors.Is(err, matchalloc.ErrDisabled) {
-			s.log.Error("alocador falhou ao subir a partida", "match", match.ID, "err", err)
-		}
-	}
-	if err := s.store.SetMatchHandoff(ctx, match.ID, addr); err != nil {
+	if err := s.store.SetMatchHandoff(ctx, matchID, addr); err != nil {
 		return err
 	}
 
 	// Notifica cada jogador com seu carro e papel.
 	for _, st := range seats {
 		s.notify.NotifyUsers([]string{st.userID}, Event{Type: EventMatched, Data: map[string]any{
-			"match_id":  match.ID,
+			"match_id":  matchID,
 			"car_index": st.carIndex,
 			"role":      st.role,
 			"mode":      m.Mode,
@@ -284,14 +316,14 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 	// Sala pronta: cada jogador recebe o próprio token de assento.
 	for _, st := range seats {
 		s.notify.NotifyUsers([]string{st.userID}, Event{Type: EventRoomReady, Data: map[string]any{
-			"match_id":     match.ID,
+			"match_id":     matchID,
 			"server_addr":  addr,
 			"server_token": st.token,
 		}})
 	}
 
 	userIDs := m.UserIDs()
-	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": match.ID}})
+	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": matchID}})
 
 	return nil
 }

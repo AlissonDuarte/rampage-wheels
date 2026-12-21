@@ -6,6 +6,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -47,6 +48,9 @@ type Config struct {
 	MatchServerPortMin    int
 	MatchServerPortMax    int
 	MatchServerPublicBase string
+	MatchServerBind       string
+	MatchServerAPIURL     string
+	MatchServerStart      time.Duration
 	// Sweeper de partidas órfãs (ativas sem processo vivo).
 	MatchSweepInterval time.Duration
 	MatchStaleAfter    time.Duration
@@ -82,8 +86,11 @@ func Load() (Config, error) {
 		MatchServerProject:    os.Getenv("MATCH_SERVER_PROJECT"),
 		MatchServerScene:      env("MATCH_SERVER_SCENE", "res://servidor/partida.tscn"),
 		MatchServerPortMin:    envInt("MATCH_SERVER_PORT_MIN", 9100),
-		MatchServerPortMax:    envInt("MATCH_SERVER_PORT_MAX", 9299),
+		MatchServerPortMax:    envInt("MATCH_SERVER_PORT_MAX", 9105),
 		MatchServerPublicBase: env("MATCH_SERVER_PUBLIC_BASE", "wss://api.rampwheel.online/match"),
+		MatchServerBind:       env("MATCH_SERVER_BIND", "127.0.0.1"),
+		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
+		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),
 		MatchSweepInterval:    envDuration("MATCH_SWEEP_INTERVAL", time.Minute),
 		MatchStaleAfter:       envDuration("MATCH_STALE_AFTER", 30*time.Minute),
 		AppleClientID:         os.Getenv("APPLE_CLIENT_ID"),
@@ -95,6 +102,13 @@ func Load() (Config, error) {
 
 	if err := c.validate(); err != nil {
 		return Config{}, err
+	}
+	if c.MatchServerAPIURL == "" { // o servidor de partida roda ao lado da API
+		_, port, err := net.SplitHostPort(c.HTTPAddr)
+		if err != nil {
+			return Config{}, fmt.Errorf("HTTP_ADDR inválido: %w", err)
+		}
+		c.MatchServerAPIURL = "http://127.0.0.1:" + port
 	}
 	return c, nil
 }
@@ -114,6 +128,12 @@ func (c Config) validate() error {
 	}
 	if (c.MatchServerBin == "") != (c.MatchServerProject == "") {
 		return fmt.Errorf("MATCH_SERVER_BIN e MATCH_SERVER_PROJECT devem ser definidos juntos")
+	}
+	if c.MatchServerBin != "" && c.MatchServerToken == "" {
+		return fmt.Errorf("MATCH_SERVER_TOKEN é obrigatória com o servidor de partida ligado (sem ela o /finish fica desligado)")
+	}
+	if c.MatchServerPortMin < 1 || c.MatchServerPortMax > 65535 {
+		return fmt.Errorf("MATCH_SERVER_PORT_MIN/MAX fora do intervalo 1-65535")
 	}
 	if c.MatchServerPortMin > c.MatchServerPortMax {
 		return fmt.Errorf("MATCH_SERVER_PORT_MIN deve ser <= MATCH_SERVER_PORT_MAX")
