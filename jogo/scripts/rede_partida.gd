@@ -167,11 +167,17 @@ func _physics_process(delta: float) -> void:
 			elif modo == "servidor" and _ws.get_close_code() in SEM_VOLTA:
 				_tentativa = TENTATIVAS
 			_escrever()
-		elif modo == "servidor" and not _abriu:
+		elif modo == "servidor":
 			_t_conectando += delta
 			if _t_conectando > ESPERA_SERVIDOR:
 				_ws.close()
-				_cair_para_relay()
+				if not _abriu:
+					_cair_para_relay()
+				else: # reconexao pendurada: larga e tenta de novo
+					_aberto = false
+					estado = "caiu"
+					_t_retomar = 2.0
+					_escrever()
 	elif estado == "caiu" and _tentativa < TENTATIVAS:
 		_t_retomar -= delta
 		if _t_retomar <= 0.0:
@@ -534,6 +540,8 @@ func _tirar(idx: int) -> void:
 		_escrever()
 
 func _mostrar_remotos(delta: float) -> void:
+	if modo == "servidor" and _relogio == -INF:
+		return # reconectando: ficam onde estavam ate chegar o primeiro snapshot
 	var agora := Time.get_ticks_msec() / 1000.0
 	var quando := agora - ATRASO
 	if modo == "servidor":

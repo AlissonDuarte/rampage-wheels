@@ -19,6 +19,7 @@ var seq := 0 # ultimo passo simulado; volta no "ack" do snapshot
 var sem_input := 0 # passos de fisica desde a ultima mensagem de input
 var palpites := 0 # passos simulados sem o input de verdade (estatistica)
 var pedido_poder := false # acionar o poder guardado; o servidor consome
+var so_gatilho := false # assento de atirador: so tiro, mira e poder
 var _botoes := {}
 var _fila := {} # seq -> [a, f, d, bits]
 var _maior := 0 # maior seq recebido
@@ -102,6 +103,9 @@ func aplicar(d: Variant) -> bool:
 			_maior = s
 			_ultimo = novos[0]
 			_voltar_atrasado = _voltar_atrasado or bool(novos[0][3] & 4)
+		return true
+	if so_gatilho:
+		_maior = s
 		return true
 	var primeiro := s - novos.size() + 1
 	for i in novos.size():

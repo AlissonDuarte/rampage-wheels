@@ -210,6 +210,7 @@ func _montar() -> void:
 	for a in assentos:
 		if a.role == "gunner":
 			var entrada := PilotoRemoto.new()
+			entrada.so_gatilho = true
 			add_child(entrada)
 			atiradores[int(a.car)] = entrada
 	esferas_poder = EsferasPoder.new()
@@ -595,7 +596,16 @@ func _encerrar(motivo: String) -> void:
 	await get_tree().create_timer(0.3).timeout # deixa o aviso de fechamento sair
 	get_tree().quit(0)
 
+static func _curto(v: Variant) -> Variant:
+	if v is float:
+		return snappedf(v, 0.001)
+	if v is Array:
+		return v.map(_curto)
+	return v
+
 func _evento(e: Dictionary) -> void:
+	for k in e:
+		e[k] = _curto(e[k])
 	evento_seq += 1
 	e.id = evento_seq
 	eventos.append(e)

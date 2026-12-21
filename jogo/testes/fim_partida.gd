@@ -22,7 +22,7 @@ func _atender_http() -> void:
 		var corpo: Variant = JSON.parse_string(txt.substr(corte + 4))
 		if not corpo is Dictionary:
 			continue
-		pedidos.append({"cab": txt.left(corte), "corpo": corpo})
+		pedidos.append({"cab": txt.left(corte), "corpo": corpo, "texto": txt.substr(corte + 4)})
 		var codigo := "503 Unavailable" if pedidos.size() == 1 else "200 OK"
 		c.tcp.put_data(("HTTP/1.1 %s\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}" % codigo).to_utf8_buffer())
 		_conexoes.erase(c)
@@ -56,6 +56,8 @@ func _partida(regras: Dictionary, participantes: Array, motivo: String) -> void:
 	ver(placar.motivo == motivo and str(placar.linhas) == str(fim.call(b)[0].data.linhas), "%s: mesmo placar final nos dois aparelhos" % motivo)
 	ver(pedidos.size() == 2 and registro.call(a)[0].data.ok, "%s: /finish repetido apos 503 e aceito" % motivo)
 	ver("Authorization: Bearer segredo-de-teste" in pedidos.back().cab, "%s: usa o token de servico" % motivo)
+	var decimal := RegEx.create_from_string("\\d\\.\\d")
+	ver(decimal.search(pedidos.back().texto) == null, "%s: /finish so leva numeros inteiros" % motivo)
 	var itens: Array = pedidos.back().corpo.participants
 	ver(itens.size() == participantes.size(), "%s: um item por participante (%d)" % [motivo, itens.size()])
 	print(motivo, " placar ", placar.linhas, " finish ", itens)

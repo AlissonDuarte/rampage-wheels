@@ -76,6 +76,8 @@ func ranking() -> Array:
 	for l in linhas:
 		l.saldo = saldo(l)
 		l.dano = roundi(l.dano)
+		l.kills = int(l.kills)
+		l.deaths = int(l.deaths)
 	linhas.sort_custom(func(a, b):
 		if a.saldo != b.saldo:
 			return a.saldo > b.saldo
@@ -99,8 +101,8 @@ func corpo_finish() -> Dictionary:
 	var lista := []
 	for chave in assentos:
 		var s: Dictionary = assentos[chave]
-		lista.append({"car_index": chave[0], "role": chave[1], "kills": s.kills, "deaths": s.deaths, "distance_m": roundi(s.distance_m),
-			"damage_dealt": roundi(s.damage_dealt), "damage_healed": roundi(s.damage_healed), "orbs_collected": s.orbs_collected})
+		lista.append({"car_index": chave[0], "role": chave[1], "kills": int(s.kills), "deaths": int(s.deaths), "distance_m": roundi(s.distance_m),
+			"damage_dealt": roundi(s.damage_dealt), "damage_healed": roundi(s.damage_healed), "orbs_collected": int(s.orbs_collected)})
 	return {"participants": lista}
 
 ## Envia o resultado (idempotente no backend, entao pode repetir). Devolve true se ficou gravado.

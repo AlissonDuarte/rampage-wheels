@@ -36,6 +36,7 @@ class Proxy extends Node:
 	var perda := 0.0
 	var pares: Array = []
 	var perdidos := 0
+	var jitter := 0.0 # s: atraso extra sorteado por pedaco
 	var pedacos := 0
 	var rng := RandomNumberGenerator.new()
 	func iniciar(porta: int, para: int) -> void:
@@ -74,7 +75,7 @@ class Proxy extends Node:
 		if r[0] != OK:
 			return
 		pedacos += 1
-		var quando := agora + atraso
+		var quando := agora + atraso + rng.randf() * jitter
 		if rng.randf() < perda:
 			perdidos += 1
 			quando += atraso * 2.0
@@ -101,7 +102,7 @@ func _orquestrar() -> void:
 	var bots := []
 	for i in int(_arg("bots", "0")):
 		bots.append({"car": 2 + i, "role": "driver", "bot": true})
-	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
+	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 30 if float(_arg("queda", "0")) > 0.0 else 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
 		"participantes": bots, "poderes_teste": ["iscas", "granadas"] if not bots.is_empty() else [],
 		"assentos": [{"car": 0, "role": "driver", "token": "tok-0"}, {"car": 1, "role": "driver", "token": "tok-1"}]}))
 	f.close()
@@ -111,6 +112,8 @@ func _orquestrar() -> void:
 	var proxy := Proxy.new()
 	proxy.atraso = ida_volta * 0.5
 	proxy.perda = perda
+	proxy.jitter = float(_arg("jitter", "0")) / 1000.0
+	var queda := float(_arg("queda", "0")) # s: derruba as conexoes uma vez
 	root.add_child(proxy)
 	proxy.iniciar(porta + 1, porta)
 	print("rede simulada: ida e volta %d ms, perda %.0f%%" % [roundi(ida_volta * 1000.0), perda * 100.0])
@@ -132,12 +135,20 @@ func _orquestrar() -> void:
 			"--papel=cliente", "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
 			"--bots=" + _arg("bots", "0"), "--segundos=" + seg, "--saida=" + saida, "--modelo=" + _arg("modelo", "0")] + extra))
 	var limite := Time.get_ticks_msec() + (float(seg) + 60.0) * 1000.0
+	var t_queda := Time.get_ticks_msec() + queda * 1000.0
 	while Time.get_ticks_msec() < limite and pids.any(func(p): return OS.is_process_running(p)):
 		await process_frame
+		if queda > 0.0 and Time.get_ticks_msec() >= t_queda:
+			queda = 0.0
+			print("QUEDA: derrubando %d conexoes" % proxy.pares.size())
+			for par in proxy.pares:
+				par.c.disconnect_from_host()
+				par.s.disconnect_from_host()
+			proxy.pares.clear()
 	for p in pids:
 		if OS.is_process_running(p):
 			OS.kill(p)
-	var fim := Time.get_ticks_msec() + 8000
+	var fim := Time.get_ticks_msec() + (40000 if float(_arg("queda", "0")) > 0.0 else 8000)
 	while Time.get_ticks_msec() < fim and OS.is_process_running(srv):
 		await process_frame
 	if OS.is_process_running(srv):
@@ -158,7 +169,8 @@ func _orquestrar() -> void:
 			continue
 		resultados.append(r)
 		print("MEDIDA jogador=%d %s" % [i, JSON.stringify(r)])
-		ver(r.snaps > 20 * float(seg) * 0.8, "jogador %d recebe snapshots (%d)" % [i, r.snaps])
+		ver(r.estado == "online", "jogador %d termina conectado (%s)" % [i, r.estado])
+		ver(r.snaps > 20 * float(seg) * (0.6 if _arg("queda", "0") != "0" else 0.8), "jogador %d recebe snapshots (%d)" % [i, r.snaps])
 		ver(r.paredes > 0, "jogador %d encostou em obstaculo (%d passos)" % [i, r.paredes])
 		ver(r.erro_p95 < 0.5, "jogador %d: erro de predicao p95 %.3f m (medio %.3f, max %.2f)" % [i, r.erro_p95, r.erro_medio, r.erro_max])
 		ver(r.teleportes == 0, "jogador %d: nenhum teleporte (%d)" % [i, r.teleportes])
@@ -365,7 +377,7 @@ func _cliente() -> void:
 		"comparacoes": erros.size(), "teleportes": rede.estat.teleportes, "sincronias": rede.estat.sincronias,
 		"passo_visual_max": rede.estat.passo_visual_max, "paredes": _paredes, "voltou_base": dist_base < 3.0, "dist_base": dist_base, "r_rapido_nao_volta": r_rapido_nao_volta,
 		"remoto_visto": not rede.remotos.is_empty(), "remoto_passo_max": remoto_passo_max, "remoto_saltos": remoto_saltos,
-		"ping_ms": rede.ping_ms, "voltas_base": rede.estat.voltas_base, "mundo": rede.mundo.estat, "inimigos": jogo.combate.inimigos.size(), "erros_script": 0}
+		"ping_ms": rede.ping_ms, "voltas_base": rede.estat.voltas_base, "mundo": rede.mundo.estat, "estado": rede.estado, "inimigos": jogo.combate.inimigos.size(), "erros_script": 0}
 	var f := FileAccess.open(_arg("saida", "user://cliente_online.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(saida))
 	f.close()

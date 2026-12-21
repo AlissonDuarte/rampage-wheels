@@ -18,6 +18,9 @@ func rastro(_tipo: String, _de: Vector3, _direcao: Vector3, _velocidade: float, 
 func disparo(_tipo: String, _boca: Vector3, _direcao: Vector3, _autor: Node3D, _lado := 0, _arma: Node3D = null) -> void:
 	pass
 
+func fumegar(_autor: Node3D, _tipo: String, _lado: int, _segundos: float) -> void:
+	pass
+
 func mover(_id: int, _pos: Vector3, _vel: Vector3) -> void:
 	pass
 
