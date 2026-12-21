@@ -98,7 +98,11 @@ func _orquestrar() -> void:
 	var cfg := pasta.path_join("cliente_online_%d.json" % porta)
 	var log_srv := pasta.path_join("cliente_online_%d.log" % porta)
 	var f := FileAccess.open(cfg, FileAccess.WRITE)
+	var bots := []
+	for i in int(_arg("bots", "0")):
+		bots.append({"car": 2 + i, "role": "driver", "bot": true})
 	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
+		"participantes": bots, "poderes_teste": ["iscas", "granadas"] if not bots.is_empty() else [],
 		"assentos": [{"car": 0, "role": "driver", "token": "tok-0"}, {"car": 1, "role": "driver", "token": "tok-1"}]}))
 	f.close()
 	var exe := OS.get_executable_path()
@@ -126,7 +130,7 @@ func _orquestrar() -> void:
 					extra.append("--toque")
 		pids.append(OS.create_process(exe, janela + ["--path", proj, "--log-file", saida + ".log", "--script", "res://testes/cliente_online.gd", "--",
 			"--papel=cliente", "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
-			"--segundos=" + seg, "--saida=" + saida] + extra))
+			"--bots=" + _arg("bots", "0"), "--segundos=" + seg, "--saida=" + saida, "--modelo=" + _arg("modelo", "0")] + extra))
 	var limite := Time.get_ticks_msec() + (float(seg) + 60.0) * 1000.0
 	while Time.get_ticks_msec() < limite and pids.any(func(p): return OS.is_process_running(p)):
 		await process_frame
@@ -162,7 +166,7 @@ func _orquestrar() -> void:
 		ver(r.voltou_base, "jogador %d: segurar R por 1,5 s leva a base (%.2f m da base)" % [i, r.dist_base])
 		ver(r.r_rapido_nao_volta, "jogador %d: toque curto em R nao volta" % i)
 		ver(r.remoto_visto and r.remoto_saltos == 0, "jogador %d ve o outro carro, sem saltos (maior passo num quadro %.2f m)" % [i, r.remoto_passo_max])
-		ver(r.erros_script == 0, "jogador %d: nenhum erro de script" % i)
+		ver(not "SCRIPT ERROR" in FileAccess.get_file_as_string(saidas[i] + ".log"), "jogador %d: nenhum erro de script" % i)
 	var log_txt := FileAccess.get_file_as_string(log_srv)
 	for l in log_txt.split("\n"):
 		if l.begins_with("SERVIDOR_FIM"):
@@ -185,9 +189,11 @@ var rede: Node
 var carro: Node3D
 var _paredes := 0
 var _remoto_ant := {}
+var _remoto_vida := {}
 var _remoto_passo_max := 0.0
 var _remoto_saltos := 0
 var _t_quadro := 0
+var _fisica_ant := 0
 
 func _botoes(a := 0.0, f := 0.0, d := 0.0, derrapar := false) -> void:
 	for par in [["acelerar", a], ["frear", f], ["direita", maxf(d, 0.0)], ["esquerda", maxf(-d, 0.0)], ["derrapar", 1.0 if derrapar else 0.0]]:
@@ -207,9 +213,20 @@ func _medir_quadro() -> void:
 	var agora := Time.get_ticks_usec()
 	var dt := (agora - _t_quadro) / 1e6 if _t_quadro > 0 else 0.0
 	_t_quadro = agora
+	# depois de um quadro lento o motor roda varios passos de fisica juntos: vale o tempo simulado
+	var passos := Engine.get_physics_frames() - _fisica_ant
+	_fisica_ant = Engine.get_physics_frames()
+	dt = maxf(dt, passos / 60.0)
 	for idx in rede.remotos:
 		var no: Node3D = rede.remotos[idx].no
 		if not is_instance_valid(no):
+			continue
+		# renascer, voltar a base ou trocar de lugar e um salto de verdade, nao falha de rede
+		var vida := int(rede.remotos[idx].get("saltos_servidor", 0))
+		if no.morto or vida != _remoto_vida.get(idx, vida):
+			_remoto_ant.erase(idx)
+		_remoto_vida[idx] = vida
+		if no.morto:
 			continue
 		if _remoto_ant.has(idx):
 			var passo: float = no.global_position.distance_to(_remoto_ant[idx])
@@ -267,7 +284,7 @@ func _cliente() -> void:
 	var seg := float(_arg("segundos", "40"))
 	var Perfil := load("res://scripts/perfil.gd")
 	Perfil.do_menu = true
-	Perfil.escolhido = 0 if car == 0 else 2 # Buggy e Interceptador
+	Perfil.escolhido = int(_arg("modelo", "0")) if car == 0 else 2 # Buggy e Interceptador
 	Perfil.online = {"url": "http://127.0.0.1:9", "match_id": PARTIDA, "car": car, "token": "-",
 		"servidor": _arg("servidor", ""), "token_servidor": _arg("token", "")}
 	change_scene_to_file("res://main.tscn")
@@ -294,8 +311,13 @@ func _cliente() -> void:
 	while (Time.get_ticks_msec() - t0) / 1000.0 < seg - 14.0:
 		var r: Array = roteiro[parte % roteiro.size()]
 		_botoes(r[1], r[2], r[3], r[4])
+		if _arg("bots", "0") != "0":
+			Input.action_press("atirar")
+			if parte == 1:
+				jogo.carro.usar_poder()
 		await _quadros(r[0])
 		parte += 1
+	Input.action_release("atirar")
 	var remoto_passo_max := _remoto_passo_max # a volta a base do outro e um salto de verdade: mede antes
 	var remoto_saltos := _remoto_saltos
 	# para, toque curto em R (nao pode voltar) e depois R segurado
@@ -343,7 +365,7 @@ func _cliente() -> void:
 		"comparacoes": erros.size(), "teleportes": rede.estat.teleportes, "sincronias": rede.estat.sincronias,
 		"passo_visual_max": rede.estat.passo_visual_max, "paredes": _paredes, "voltou_base": dist_base < 3.0, "dist_base": dist_base, "r_rapido_nao_volta": r_rapido_nao_volta,
 		"remoto_visto": not rede.remotos.is_empty(), "remoto_passo_max": remoto_passo_max, "remoto_saltos": remoto_saltos,
-		"ping_ms": rede.ping_ms, "voltas_base": rede.estat.voltas_base, "erros_script": 0}
+		"ping_ms": rede.ping_ms, "voltas_base": rede.estat.voltas_base, "mundo": rede.mundo.estat, "inimigos": jogo.combate.inimigos.size(), "erros_script": 0}
 	var f := FileAccess.open(_arg("saida", "user://cliente_online.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(saida))
 	f.close()

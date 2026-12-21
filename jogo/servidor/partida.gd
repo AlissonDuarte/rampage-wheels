@@ -9,6 +9,9 @@ const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
 const MiraRemota := preload("res://servidor/mira_remota.gd")
 const PilotoRemoto := preload("res://servidor/piloto_remoto.gd")
+const BotServidor := preload("res://servidor/bot_servidor.gd")
+const EsferasPoder := preload("res://scripts/esferas_poder.gd")
+const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 
 const TICK_HZ := 60
 const PASSOS_POR_SNAP := 3 # 60 Hz / 3 = 20 Hz
@@ -34,7 +37,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": []}
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": []}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -44,6 +47,10 @@ var eventos: Array = []
 var evento_seq := 0
 var placar := {}
 var atiradores := {}
+var bots := {} # car_index -> BotServidor
+var esferas_poder: Node
+var efeitos_poder: Node
+var _ativacoes := {} # carro -> poderes ja acionados
 
 var _srv := TCPServer.new()
 var _pendentes: Array[Dictionary] = [] # {ws, ate}
@@ -138,7 +145,21 @@ func _montar() -> void:
 	combate.arena = arena
 	combate.evento.connect(_evento)
 	var bases: Array[Transform3D] = arena.pontos_de_partida()
+	var lugares: Array[Dictionary] = assentos.duplicate()
+	var humanos := {} # carros com motorista humano
 	for a in assentos:
+		if a.role == "driver":
+			humanos[int(a.car)] = true
+	var de_bot := {}
+	if cfg.participantes is Array:
+		for p in cfg.participantes:
+			if p is Dictionary and p.get("bot", false) == true and str(p.get("role", "")) == "driver":
+				var car := int(p.get("car", -1))
+				if car >= 0 and car <= 4 and not humanos.has(car):
+					de_bot[car] = true
+					lugares.append({"car": car, "role": "driver", "modelo": car % CarroServidor.MODELOS.size()})
+	lugares.sort_custom(func(x, y): return int(x.car) < int(y.car))
+	for a in lugares:
 		if carros.has(a.car):
 			if a.role == "driver" and a.modelo >= 0:
 				carros[a.car].modelo = a.modelo
@@ -150,13 +171,25 @@ func _montar() -> void:
 		c.skin_rede = "padrao"
 		c.set_meta("car", int(a.car))
 		placar[int(a.car)] = {"car": int(a.car), "kills": 0, "deaths": 0, "saldo": 0}
-		c.piloto = PilotoRemoto.new()
-		c.add_child(c.piloto)
-		c.mira = MiraRemota.new()
-		c.mira.carro = c
-		c.mira.combate = combate
-		c.mira.entrada = c.piloto
-		c.add_child(c.mira)
+		if de_bot.has(int(a.car)):
+			var bot := BotServidor.new()
+			bot.carro = c
+			bot.combate = combate
+			bot.nivel = str(cfg.nivel_bots) if BotServidor.NIVEIS.has(str(cfg.nivel_bots)) else "medio"
+			c.modelo = int(a.car) % CarroServidor.MODELOS.size()
+			c.piloto = bot
+			c.mira = bot
+			c._armas_tick = true # o bot anda um passo por tick: as armas tambem
+			c.add_child(bot)
+			bots[int(a.car)] = bot
+		else:
+			c.piloto = PilotoRemoto.new()
+			c.add_child(c.piloto)
+			c.mira = MiraRemota.new()
+			c.mira.carro = c
+			c.mira.combate = combate
+			c.mira.entrada = c.piloto
+			c.add_child(c.mira)
 		c.transform = bases[a.car % bases.size()]
 		if a.car < cfg.bases.size(): # so para teste: carros na mesma base, um a frente do outro
 			c.transform = bases[int(cfg.bases[a.car]) % bases.size()].translated_local(Vector3(0, 0, -12.0 * a.car))
@@ -168,13 +201,28 @@ func _montar() -> void:
 	add_child(combate)
 	for c in carros.values():
 		add_child(c)
-		c.set_physics_process(false) # quem chama o passo e _physics_process daqui, pelo piloto
+		c.set_physics_process(false) # humano: o passo vem do piloto; bot: liga quando alguem entrar
 		c.nitro = float(cfg.nitro) # so para teste: sem dano, nada enche a barra nesta fase
 	for a in assentos:
 		if a.role == "gunner":
 			var entrada := PilotoRemoto.new()
 			add_child(entrada)
 			atiradores[int(a.car)] = entrada
+	esferas_poder = EsferasPoder.new()
+	esferas_poder.combate = combate
+	esferas_poder.coletada.connect(func(car: Node3D, i: int, _poder: String): _evento({"tipo": "coleta", "autor": car.get_meta("car", -1), "orb": i}))
+	add_child(esferas_poder)
+	efeitos_poder = EfeitosPoder.new()
+	efeitos_poder.combate = combate
+	combate.poderes = efeitos_poder
+	add_child(efeitos_poder)
+	for i in mini(cfg.poderes_teste.size(), carros.size()): # so para teste: comeca com um poder guardado
+		if carros.has(i):
+			carros[i].poder.guardar(str(cfg.poderes_teste[i]))
+	for bot in bots.values():
+		bot.set_physics_process(false)
+	for no in [esferas_poder, efeitos_poder, combate.tanuki]:
+		no.set_physics_process(false) # o mundo so comeca com o primeiro jogador
 	var depois := Depois.new()
 	depois.process_physics_priority = 100
 	depois.chamar = _fim_do_passo
@@ -191,6 +239,9 @@ func _physics_process(delta: float) -> void:
 			_atender(a, delta)
 	# cada carro anda pelo seu piloto: um passo por input, na ordem em que o cliente simulou
 	for c in carros.values():
+		if bots.has(int(c.get_meta("car"))):
+			_bot_atirador(int(c.get_meta("car")))
+			continue
 		c.piloto.sem_input += 1
 		if c.piloto.sem_input > SEM_INPUT:
 			c.piloto.soltar()
@@ -216,6 +267,34 @@ func _physics_process(delta: float) -> void:
 		c.piloto.tiro = entrada.tiro
 		c.armas_tick(delta)
 		c.piloto.tiro = tiro_motorista
+		var duo: bool = entrada != c.piloto
+		if c.piloto.pedido_poder:
+			c.piloto.pedido_poder = false
+			c.usar_poder("motorista" if duo else "")
+		if duo and entrada.pedido_poder:
+			entrada.pedido_poder = false
+			c.usar_poder("atirador")
+
+func _bot_atirador(car: int) -> void:
+	var bot: Node = bots[car]
+	bot.atirador = null
+	for a in assentos:
+		if int(a.car) == car and a.role == "gunner" and a.ws != null:
+			var e: Node = atiradores[car]
+			e.sem_input += 1
+			if e.sem_input > SEM_INPUT:
+				e.soltar()
+			bot.atirador = e
+			if e.pedido_poder:
+				e.pedido_poder = false
+				carros[car].usar_poder("atirador")
+
+func _comecar_mundo() -> void:
+	for no in [esferas_poder, efeitos_poder, combate.tanuki]:
+		no.set_physics_process(true)
+	for car in bots:
+		bots[car].set_physics_process(true)
+		carros[car].set_physics_process(true)
 
 func _aceitar() -> void:
 	var agora := Time.get_ticks_msec()
@@ -264,6 +343,8 @@ func _identificar(ws: WebSocketPeer) -> void:
 		a.credito = float(MSG_POR_S)
 		a.excesso = 0
 		a.evento_seq = evento_seq
+		if not _alguem_entrou:
+			_comecar_mundo()
 		_alguem_entrou = true
 		var c: CharacterBody3D = carros[a.car]
 		if a.role == "driver":
@@ -275,6 +356,8 @@ func _identificar(ws: WebSocketPeer) -> void:
 		for o in assentos:
 			if o != a and o.ws != null:
 				outros.append({"car": o.car, "role": o.role, "bot": false})
+		for car in bots:
+			outros.append({"car": car, "role": "driver", "bot": true})
 		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true})
 		if not voltou:
 			_avisar(a, "peer_joined")
@@ -297,6 +380,8 @@ func _escolher_visual(a: Dictionary, c: CharacterBody3D, q: Dictionary) -> void:
 		c.skin_rede = skin
 		c._montar()
 		c.nitro = float(cfg.nitro)
+		if a.car < cfg.poderes_teste.size():
+			c.poder.guardar(str(cfg.poderes_teste[a.car]))
 
 func _atender(a: Dictionary, delta: float) -> void:
 	var ws: WebSocketPeer = a.ws
@@ -350,7 +435,13 @@ func _mandar(ws: WebSocketPeer, tipo: String, dados: Dictionary) -> void:
 func _fim_do_passo() -> void:
 	if not is_physics_processing():
 		return
+	for i in carros:
+		var p: RefCounted = carros[i].poder
+		if p.ativacoes != _ativacoes.get(i, 0):
+			_ativacoes[i] = p.ativacoes
+			_evento({"tipo": "poder", "autor": i, "id": p.ultimo_acionado})
 	if tick % PASSOS_POR_SNAP == 0:
+		combate.soltar_danos()
 		_enviar_snapshot()
 	_durou.append(Time.get_ticks_usec() - _inicio_us)
 	if tick % TICK_HZ == 0:
@@ -364,14 +455,38 @@ func _enviar_snapshot() -> void:
 	for i in arena._quebraveis.size():
 		if not arena._quebraveis[i][0].visible:
 			quebrados.append(i)
-	var corpo := '%s,"qb":%s' % [JSON.stringify(lista), JSON.stringify(quebrados)] # igual para todos; so o ack muda
+	var orbs := [] # esferas coletadas, esperando voltar
+	for i in esferas_poder.esferas.size():
+		if not esferas_poder.esferas[i].ativa:
+			orbs.append(i)
+	var granadas := [] # em voo: [id, x, y, z]
+	for g in efeitos_poder._granadas + combate.tanuki.granadas:
+		var gp: Vector3 = g.no.global_position
+		granadas.append([g.no.get_instance_id(), snappedf(gp.x, 0.01), snappedf(gp.y, 0.01), snappedf(gp.z, 0.01)])
+	var iscas := [] # [id, carro dono, x, y, z]
+	for i in efeitos_poder.iscas:
+		if is_instance_valid(i) and not i.morto:
+			var ip: Vector3 = i.global_position
+			iscas.append([i.get_instance_id(), i.dono.get_meta("car", -1), snappedf(ip.x, 0.01), snappedf(ip.y, 0.01), snappedf(ip.z, 0.01)])
+	var corpo := '%s,"qb":%s,"orbs":%s,"gr":%s,"iscas":%s,"ms":%s' % [JSON.stringify(lista), JSON.stringify(quebrados),
+		JSON.stringify(orbs), JSON.stringify(granadas), JSON.stringify(iscas), JSON.stringify(combate.foguetes())] # igual para todos
 	for a in assentos:
 		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 			continue
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
 		var novos: Array = eventos.filter(func(e): return int(e.id) > int(a.get("evento_seq", 0)))
 		var eu := JSON.stringify(carros[a.car].estado_fisico()) if a.role == "driver" else "[]"
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values())]
+		# mina de inimigo que ainda nao apareceu nao sai do servidor
+		var minas := []
+		for m in combate.tanuki.minas:
+			var dono: int = m.dono.get_meta("car", -1)
+			if m.visivel or dono == int(a.car):
+				var mp: Vector3 = m.no.global_position
+				var mq: Quaternion = m.no.global_basis.get_rotation_quaternion()
+				minas.append([m.no.get_instance_id(), dono, m.visivel, mp.x, mp.y, mp.z, mq.x, mq.y, mq.z, mq.w])
+		var meu: CharacterBody3D = carros[a.car]
+		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"minas":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(minas), arm]
 		a.ws.send_text(txt)
 		a.evento_seq = evento_seq
 		_bytes += txt.length()
@@ -381,7 +496,8 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 	var p := c.global_position
 	var q := c.global_basis.get_rotation_quaternion()
 	var v := c.velocity
-	return {"car": i, "m": c.modelo, "skin": Skins.id_de(c), "vida": c.vida, "morto": c.morto, "renasce": c.renasce, "geracao": c.geracao, "municao": c.municao,
+	return {"car": i, "bot": bots.has(i), "vm": c.vida_max, "es": snappedf(efeitos_poder._escudo.get(c, 0.0), 0.1),
+		"pw": [c.poder.id, c.poder.ativo, snappedf(c.poder.restante, 0.01), c.poder.usos, c.poder.duracao_total], "m": c.modelo, "skin": Skins.id_de(c), "vida": c.vida, "morto": c.morto, "renasce": c.renasce, "geracao": c.geracao, "municao": c.municao,
 		"p": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
 		"q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
 		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],

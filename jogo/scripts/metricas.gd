@@ -47,6 +47,8 @@ func dano(autor: Object, alvo: Object, valor: float) -> void:
 		_de(alvo).mortes += 1
 
 func _physics_process(delta: float) -> void:
+	if combate.autoridade_remota:
+		return # online com servidor: quem conta e ele (placar do snapshot)
 	tempo += delta
 	for c in combate.todos():
 		if c.get("modelo") == null:

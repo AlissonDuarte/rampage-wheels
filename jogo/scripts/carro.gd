@@ -135,6 +135,8 @@ var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
 var autoridade_remota := false # cliente prediz so movimento; combate vem do snapshot
 var skin_rede := "" # vazio: perfil local/bot; rede usa id explicito, inclusive padrao
 var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
+var nome := "" # online: nome no kill feed
+var pedido_poder := false # online: o botao de poder vai para o servidor
 var sem_dano := false # partida no servidor de movimento (fase 2): o dano local fica desligado
 var pedido_base := false # o jogador local pediu "voltar a base" (voltar_base.gd); vale no proximo passo
 var desvio_visual := Vector3.ZERO # online: a carroceria fica onde estava e alcanca a correcao do servidor aos poucos
@@ -817,9 +819,10 @@ func _atualizar_cortina() -> void:
 ## (ataque); vazio = o jogador local de hoje, que responde pelo carro inteiro.
 ## Poderes.quem_aciona(id) diz de quem e o poder guardado.
 func usar_poder(quem := "") -> bool:
-	if autoridade_remota:
-		return false
 	if morto:
+		return false
+	if autoridade_remota:
+		pedido_poder = true
 		return false
 	return poder.usar(quem)
 
@@ -863,7 +866,7 @@ func _physics_process(delta: float) -> void:
 		poder.atualizar(delta)
 	_atualizar_cortina()
 	_tempo_invertido = maxf(_tempo_invertido - delta, 0.0)
-	if not autoridade_remota and InputMap.has_action("poder") and _apertou("poder"):
+	if InputMap.has_action("poder") and _apertou("poder"):
 		usar_poder()
 	usando_nitro = _segura("nitro") and nitro > 0.0 and chao
 	if usando_nitro:

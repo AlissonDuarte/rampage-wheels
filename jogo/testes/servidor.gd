@@ -17,6 +17,7 @@ class Cliente:
 	var snap := {}
 	var snaps := 0
 	var eventos: Array = []
+	var todos: Array = [] # eventos de jogo de todos os snapshots
 	var seq := 0
 	var bytes := 0
 	var pong := false
@@ -38,6 +39,7 @@ class Cliente:
 					if not snap.is_empty() and m.data.ack < snap.ack or m.data.ack > seq:
 						acks_fora += 1
 					snap = m.data
+					todos.append_array(snap.get("eventos", []))
 					snaps += 1
 				_: eventos.append(m)
 		if not comando.is_empty() and ws.get_ready_state() == WebSocketPeer.STATE_OPEN and Time.get_ticks_msec() >= _prox:

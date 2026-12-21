@@ -58,6 +58,8 @@ func proximo_modo() -> void:
 	mudar(MODOS[(MODOS.find(modo) + 1) % MODOS.size()])
 
 func mudar(novo: String) -> void:
+	if combate.autoridade_remota:
+		return # online com servidor: os bots sao simulados la
 	var salvo: String = combate.metricas.salvar()
 	var minha: Node = combate.carro.mira # a mira nao pode ficar presa num carro que vai sumir
 	if minha:

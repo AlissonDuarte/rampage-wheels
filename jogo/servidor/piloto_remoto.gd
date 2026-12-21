@@ -18,6 +18,7 @@ var nivel := "humano" # metricas.gd pergunta
 var seq := 0 # ultimo passo simulado; volta no "ack" do snapshot
 var sem_input := 0 # passos de fisica desde a ultima mensagem de input
 var palpites := 0 # passos simulados sem o input de verdade (estatistica)
+var pedido_poder := false # acionar o poder guardado; o servidor consome
 var _botoes := {}
 var _fila := {} # seq -> [a, f, d, bits]
 var _maior := 0 # maior seq recebido
@@ -43,6 +44,7 @@ func recomecar() -> void:
 	_fila.clear()
 	_ultimo = [0.0, 0.0, 0.0, 0]
 	_voltar_atrasado = false
+	pedido_poder = false
 	soltar()
 
 func soltar() -> void:
@@ -73,7 +75,7 @@ func aplicar(d: Variant) -> bool:
 	for e in lista:
 		if not e is Array or e.size() != 4 or not (_num(e[0]) and _num(e[1]) and _num(e[2]) and _num(e[3])):
 			return false
-		novos.append([clampf(e[0], 0.0, 1.0), clampf(e[1], 0.0, 1.0), clampf(e[2], -1.0, 1.0), int(e[3]) & 7])
+		novos.append([clampf(e[0], 0.0, 1.0), clampf(e[1], 0.0, 1.0), clampf(e[2], -1.0, 1.0), int(e[3]) & 15])
 	if s < 1 or s > _maior + FILA_MAX:
 		return false
 	if d.has("tiro") and not d.tiro is bool:
@@ -87,6 +89,9 @@ func aplicar(d: Variant) -> bool:
 			return false
 	if s <= _maior:
 		return false
+	for e in novos: # o palpite repete os bits 1 e 2 apenas: o poder vale uma vez, na chegada
+		if e[3] & 8:
+			pedido_poder = true
 	tiro = d.get("tiro", false) == true
 	manual = d.has("mira")
 	if manual:

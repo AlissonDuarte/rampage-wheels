@@ -181,8 +181,28 @@ func _carro(car: Node3D, delta: float) -> void:
 		_bolha_mostrar(car)
 	elif _bolha.has(car):
 		_bolha_tirar(car)
-	if BOTS_USAM and car.get("piloto") != null:
+	if BOTS_USAM and car.get("piloto") != null and car.piloto.get("nivel") != null:
 		_bot_decide(car, delta)
+
+## Online com servidor: o efeito e decidido la; aqui so o que se ve (e a travessia/gravidade que a predicao precisa).
+func apresentar(car: Node3D, escudo: float, delta: float) -> void:
+	var p: Variant = car.poder
+	var id: String = p.id if p.ativo and not car.morto else ""
+	if (id == "fantasma") != _fantasma.has(car):
+		_fantasma_mudou(car, id == "fantasma")
+	if id == "escudo":
+		if escudo < _escudo.get(car, escudo):
+			_flash[car] = 1.0
+		_escudo[car] = escudo
+		_flash[car] = maxf(_flash.get(car, 0.0) - delta * 3.0, 0.0)
+		_bolha_mostrar(car)
+	elif _bolha.has(car):
+		_bolha_tirar(car)
+	if id == "em_chamas":
+		combate._arder(car)
+	if id == "baixa_gravidade" and car == combate.carro and not car.is_on_floor():
+		car.velocity.y += car.GRAVIDADE * GRAV_BAIXA * delta
+	car._atualizar_cortina()
 
 ## Morreu: tudo que o poder tinha ligado para.
 func _apagar(car: Node3D) -> void:

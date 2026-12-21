@@ -12,6 +12,7 @@ extends Node
 const Skins := preload("res://scripts/skins.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
+const MundoRede := preload("res://scripts/mundo_rede.gd")
 
 const ENVIO := 0.05          # 20 Hz
 const ATRASO := 0.12         # os outros carros sao mostrados 120 ms no passado, para suavizar
@@ -40,6 +41,7 @@ var papel := "driver"
 var meu_car := -1
 var ping_ms := -1.0
 var remotos := {}            # indice do carro -> {"no", "buf", "ultimo", "nome"}
+var mundo := MundoRede.new()
 var placar: Array = []
 var _evento_seq := 0
 var _geracao := -1
@@ -74,6 +76,8 @@ var _rotulo := Label.new()
 
 func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
+	mundo.rede = self
+	add_child(mundo)
 	modo = "servidor" if _tem_servidor() else "relay"
 	if carro:
 		_modo_autoridade(modo == "servidor")
@@ -235,6 +239,9 @@ func _passo_de_input() -> void:
 		bits |= 4
 		carro.pedido_base = false
 		_volta_seq = seq
+	if carro.pedido_poder or (carro.remoto and Input.is_action_just_pressed("poder")):
+		bits |= 8
+		carro.pedido_poder = false
 	_a_enviar.append([snappedf(Input.get_action_strength("acelerar"), 0.001), snappedf(Input.get_action_strength("frear"), 0.001),
 		snappedf(Input.get_action_strength("direita") - Input.get_action_strength("esquerda"), 0.001), bits])
 	if _a_enviar.size() >= PASSOS_POR_ENVIO:
@@ -272,14 +279,20 @@ func _snapshot(d: Dictionary) -> void:
 		var idx := int(c.get("car", -1))
 		if idx == meu_car:
 			_vital(carro, c)
+			mundo.carro_estado(carro, c)
 			_reconciliar(c, int(d.get("ack", 0)), d.get("e", []) if d.get("e") is Array else [])
 		elif idx >= 0:
 			_guardar(idx, c, t_srv)
-			_vital(remotos[idx].no, c)
+			if remotos.has(idx):
+				_vital(remotos[idx].no, c)
+				mundo.carro_estado(remotos[idx].no, c)
+				if bool(c.get("bot", false)) and not str(remotos[idx].nome).begins_with("Bot"):
+					_batizar(idx, "Bot %d" % (idx + 1))
 			recebidos += 1
 	placar = d.get("placar", [])
 	for e in d.get("eventos", []):
 		_evento(e)
+	mundo.snapshot(d)
 	if d.get("qb") is Array:
 		_caixotes(d.qb)
 
@@ -447,6 +460,12 @@ func _guardar(idx: int, d, t_servidor := -1.0) -> void:
 		_escrever()
 	var r: Dictionary = remotos[idx]
 	r.ultimo = agora
+	# 8 m entre dois snapshots (50 ms) nao e direcao: renasceu, voltou a base ou trocou de lugar. Vai direto.
+	if not r.buf.is_empty() and (r.buf.back().p as Vector3).distance_to(Vector3(p[0], p[1], p[2])) > TELEPORTE * 2.0:
+		r.buf.clear()
+		r.erase("mostrado")
+		r.erase("desvio")
+		r.saltos_servidor = int(r.get("saltos_servidor", 0)) + 1
 	r.buf.append({"t": t_servidor if t_servidor >= 0.0 else agora, "p": Vector3(p[0], p[1], p[2]), "q": Quaternion(q[0], q[1], q[2], q[3]).normalized(),
 		"v": float(d.get("v", 0.0)), "torre": float(d.get("t", 0.0)), "lv": _vetor(d.get("lv"))})
 	while r.buf.size() > 12:
@@ -473,11 +492,23 @@ func _criar(idx: int, modelo: int, pos: Vector3, rot: Quaternion, skin := "padra
 	etiqueta.texto = nome
 	etiqueta.cor = Color("4dd2ff")
 	c.add_child(etiqueta)
+	c.nome = nome
 	remotos[idx] = {"no": c, "buf": [], "ultimo": Time.get_ticks_msec() / 1000.0, "nome": nome}
+	if modo == "servidor": # minimapa, mira e kill feed enxergam os outros carros
+		combate.inimigos.append(c)
+
+func _batizar(idx: int, nome: String) -> void:
+	remotos[idx].nome = nome
+	remotos[idx].no.nome = nome
+	var etiqueta: Node = remotos[idx].no.get_node("Etiqueta")
+	etiqueta.texto = nome
+	if etiqueta.is_node_ready():
+		etiqueta._nome.text = nome
 
 func _tirar(idx: int) -> void:
 	if remotos.has(idx):
 		var c: Node = remotos[idx].no
+		combate.inimigos.erase(c)
 		if is_instance_valid(c):
 			c.queue_free()
 		remotos.erase(idx)
@@ -554,14 +585,11 @@ func _modo_autoridade(ativo: bool) -> void:
 func _vital(c: Node3D, d: Dictionary) -> void:
 	if not d.has("vida"):
 		return # servidor fase 2 antigo
-	var morreu: bool = not c.morto and bool(d.get("morto", false))
 	c.vida = float(d.vida)
 	c.morto = bool(d.get("morto", false))
 	c.renasce = float(d.get("renasce", 0.0))
 	c.municao = int(d.get("municao", c.municao))
 	c._visual.visible = not c.morto
-	if morreu:
-		combate.explodir(c.global_position, 1.4, Skins.estilo_de(c))
 	if c == carro:
 		var geracao := int(d.get("geracao", 0))
 		if _geracao >= 0 and geracao != _geracao:
@@ -581,8 +609,5 @@ func _evento(e: Dictionary) -> void:
 		var vitima := _carro_id(int(e.get("vitima", -1)))
 		if autor and vitima:
 			combate.abatido.emit(autor, vitima, str(e.arma))
-	elif e.get("tipo") == "tiro" and autor:
-		var de := _vetor(e.p)
-		var dir := _vetor(e.dir)
-		combate.vfx.rastro(str(e.arma), de, dir, float(e.v), float(e.dur), autor, Vector2(float(e.alcance), float(e.queda)))
-		combate.vfx.disparo(str(e.arma), de, dir, autor)
+	else:
+		mundo.evento(e)

@@ -6,6 +6,8 @@ extends Node
 const Poderes := preload("res://scripts/poderes.gd")
 const EfeitoColeta := preload("res://scripts/efeito_coleta.gd")
 
+signal coletada(carro: Node3D, indice: int, poder: String)
+
 const ESPERA := 25.0 # segundos (GDD) para a esfera voltar ao mesmo lugar
 const ESPERA_VERMELHO := 15.0 # esferas vermelhas (belicas/municao) voltam mais cedo (BALANCEAMENTO_BUGGY.md)
 const RAIO_EXTRA := 1.9 # folga entre o centro do carro e o centro da esfera, alem do raio dela
@@ -112,6 +114,7 @@ func _physics_process(delta: float) -> void:
 			orb.resta = ESPERA_VERMELHO if str(orb.categoria) == Poderes.VERMELHO else ESPERA
 			no.visible = false
 			coletas += 1
+			coletada.emit(car, esferas.find(orb), sorteado)
 			ultima_coleta = {"carro": car, "esfera": no, "poder": sorteado, "categoria": orb.categoria}
 			var eh_bot_c: bool = car.get("piloto") != null
 			if efeito_coleta:
