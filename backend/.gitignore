@@ -13,3 +13,7 @@ vendor/
 
 # Pacote do jogo enviado por scp para o build do servidor de partida
 game.tar.gz
+
+# trava e arquivo temporario do scripts/deploy.sh
+.deploy.lock
+game.tar.gz.tmp
