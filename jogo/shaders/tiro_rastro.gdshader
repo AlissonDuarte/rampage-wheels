@@ -41,7 +41,8 @@ void vertex() {
 		v_cor = COLOR.rgb * forca_cor;
 		v_filete = INSTANCE_CUSTOM.rgb * forca_cor;
 		// pixels minimos negativos marcam rastro de skin: miolo claro da propria cor, nao marfim
-		v_nucleo = f.y < 0.0 ? mix(COLOR.rgb, vec3(1.0), 0.5) * 1.6 : nucleo;
+		// alem de -3 px (skin no celular) o miolo fica mais saturado, para nao sumir na areia clara
+		v_nucleo = f.y < 0.0 ? mix(COLOR.rgb, vec3(1.0), f.y < -3.0 ? 0.25 : 0.5) * (f.y < -3.0 ? 2.0 : 1.6) : nucleo;
 		v_alfa = perto_da_camera(dist) * (f.z > 0.0 ? clamp((d.y - ponta) / f.z, 0.0, 1.0) : 1.0);
 	}
 }
