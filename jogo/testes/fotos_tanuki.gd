@@ -107,4 +107,12 @@ func _na_arena() -> void:
 	cam2.look_at_from_position(olho, p + base.basis.x * 1.0)
 	cam2.make_current()
 	await _foto("mina_jogo")
+	# a mina do proprio jogador, sem inimigo perto: ele a ve transparente
+	main.combate.tanuki.limpar()
+	alvo.global_position = p + base.basis.x * 30.0
+	main.combate.tanuki.soltar_mina(carro, p)
+	for i in 20:
+		await physics_frame
+	cam2.look_at_from_position(p - frente * 3.2 + Vector3.UP * 1.8 - base.basis.x * 1.0, p)
+	await _foto("mina_dono")
 	main.queue_free()
