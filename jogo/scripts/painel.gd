@@ -90,12 +90,12 @@ func _estado(fonte: Font) -> void:
 	# pente: tiros carregados (embaixo, a reserva); enquanto troca, um preenchimento fraco sobe
 	var cheio: int = dados.municao * dados.pentes
 	var x := meio + 92.0
-	_barra(fonte, x, float(carro.municao) / cheio, Color.WHITE, str(carro.reserva_total()), str(carro.municao), cheio if cheio <= 16 else 5)
+	_barra(fonte, x, float(carro.municao) / cheio, Color.WHITE, "MINAS" if dados.arma == "mina" else str(carro.reserva_total()), str(carro.municao), cheio if cheio <= 16 else 5)
 	var feita: float = carro.recarga_feita()
 	if feita > 0.0:
 		var alto := 122.0 * feita
 		draw_rect(Rect2(x, size.y - 54.0 - alto, 18.0, alto), Color(1, 1, 1, 0.28))
-	if mira.ativa and not carro.morto:
+	if mira.ativa and not carro.morto and dados.arma != "mina": # o Tanuki nao mira: solta minas atras
 		_mira()
 	if mira.aviso > 0.0:
 		var lugar := "ATIRADOR" if mira.ativa else "MOTORISTA (mira automática)"

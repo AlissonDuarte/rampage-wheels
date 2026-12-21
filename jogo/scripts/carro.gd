@@ -41,6 +41,10 @@ const FISICA := {
 	"Razor": {"mola": 2.8, "amort": 0.48, "vmax": 35.71, "arranque": 9.60, "mu": 1.75, "traseira": 0.68, "eixos": 3.2, "bitola": 1.9, "cg": 0.42, "frente": 0.50,
 		"curso": 1.49, "estab": 6.0, "inercia": 0.85, "drift": 1.0, "terreno": 1.15, "obstaculo": 1.1,
 		"curva": 1.33, "curva_agua": 1.0, "agua": 0.55, "gelo": 0.65},
+	# caminhonete antiga, alta e pesada de frente: anda bem na terra, pouco derrapa
+	"Tanuki": {"mola": 2.4, "amort": 0.56, "vmax": 33.0, "arranque": 8.6, "mu": 1.5, "traseira": 0.6, "eixos": 2.5, "bitola": 1.9, "cg": 0.55, "frente": 0.52,
+		"curso": 1.1, "estab": 9.0, "inercia": 1.05, "drift": 0.3, "terreno": 0.6, "obstaculo": 0.55,
+		"curva": 1.2, "curva_agua": 1.0, "agua": 0.7, "gelo": 0.8},
 }
 const GRAVIDADE := 26.0
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
@@ -71,6 +75,14 @@ const MODELOS := [
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
 		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 10.4, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
+	# sem arma de tiro: o gatilho solta minas atras (armas_tanuki.gd); municao = cargas de mina, uma nova a cada
+	# "recarga" s. pancada = batendo num inimigo, empurra e lanca uma granada pelo cano traseiro (torre fica no cano)
+	{"nome": "Tanuki", "cena": preload("res://modelos/tanuki.glb"), "raio_roda": 0.565, "raio_corpo": 1.15, "comprimento": 5.0,
+		"fogo": [Vector3(-0.96, 1.71, 2.0), Vector3(0.93, 1.71, 2.0)], "largura_fogo": 0.34, "camera": Vector2(10.4, 4.2),
+		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.05, "alcance": 2.8,
+		"pancada": true, "torre_em": Vector3(0.93, 1.71, 2.16),
+		"vida": 220.0, "arma": "mina", "municao": 3, "reserva": 0, "dano": 35.0, "intervalo": 0.5, "recarga": 8.0, "tiro_vel": 1.0, "alcance_tiro": 0.0,
+		"pentes": 1, "bocas": [Vector3(-0.93, -1.3, 0.6), Vector3(-0.93, -1.3, 0.6)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py
 const BITOLA := 1.672
@@ -272,6 +284,12 @@ func _montar() -> void:
 	_colisao.shape = forma
 	_colisao.position.y = dados.raio_corpo
 	_torre = no.find_child("torre", true, false)
+	if _torre == null: # carro sem torre (Tanuki): um ponto fixo no cano traseiro, de onde sai a granada
+		_torre = Node3D.new()
+		_torre.name = "torre"
+		_torre.position = dados.get("torre_em", Vector3(0, 1.5, 0))
+		no.add_child(_torre)
+	_lento = 0.0
 	vida = dados.vida
 	vida_max = dados.vida
 	nitro = 0.0
@@ -304,6 +322,9 @@ func pose_remota(t: Transform3D, vel: float, torre: float, delta: float) -> void
 		r.rotation = Vector3(_giro_roda, 0.0, 0.0)
 
 ## Velocidade atual, para quem bate medir a pancada relativa (os alvos de treino tambem tem).
+## Velocidade de antes do ultimo move_and_slide (a pancada do Tanuki mede por ela, nao pela velocidade ja amassada pela colisao).
+var vel_batida := Vector3.ZERO
+
 func deslocamento() -> Vector3:
 	return velocity
 
@@ -512,6 +533,7 @@ func _renascer() -> void:
 	vida = MODELOS[modelo].vida
 	_municiar()
 	nitro = 0.0
+	_lento = 0.0
 	global_transform = partida
 	velocity = Vector3.ZERO
 	velocidade = 0.0
@@ -528,6 +550,9 @@ func _armas(delta: float) -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
 	_imune = maxf(_imune - delta, 0.0)
+	if dados.arma == "mina":
+		_minas(delta, dados)
+		return
 	for i in _pente.size():
 		if _recarga[i] > 0.0:
 			_recarga[i] -= delta
@@ -573,6 +598,43 @@ func _armas(delta: float) -> void:
 		else:
 			_chama.acompanhar(global_position)
 			_chama.parar()
+
+## Tanuki: o gatilho solta uma mina atras do carro (uma por aperto, ou segurando, uma a cada "intervalo").
+## As cargas voltam sozinhas, uma a cada "recarga" segundos, ate o maximo ("municao").
+func _minas(delta: float, dados: Dictionary) -> void:
+	if _pente[0] < dados.municao:
+		if _recarga[0] <= 0.0:
+			_recarga[0] = dados.recarga
+		_recarga[0] -= delta
+		if _recarga[0] <= 0.0:
+			_pente[0] += 1
+			_recarga[0] = dados.recarga if _pente[0] < dados.municao else 0.0
+			combate.som.tocar("pronta", global_position + Vector3.UP)
+	else:
+		_recarga[0] = 0.0
+	if _segura("atirar") and _cadencia <= 0.001 and _pente[0] > 0 and combate.get("tanuki") != null:
+		_cadencia = dados.intervalo
+		_pente[0] -= 1
+		var atras: Vector3 = global_transform * Vector3(0, 0.0, dados.comprimento * 0.5 + 0.9)
+		combate.tanuki.soltar_mina(self, atras)
+	elif _apertou("atirar") and _pente[0] <= 0:
+		combate.som.tocar("vazio", global_position + Vector3.UP)
+	municao = _pente[0]
+
+## Lentidao (mina): o teto de velocidade cai pela metade por alguns segundos.
+const LENTIDAO := 0.5
+var _lento := 0.0
+
+func atrasar(segundos: float) -> void:
+	if morto or sem_dano:
+		return
+	_lento = maxf(_lento, segundos)
+	velocity.x *= 0.55
+	velocity.z *= 0.55
+	velocidade *= 0.55
+
+func esta_lento() -> bool:
+	return _lento > 0.0
 
 ## Lanca-chamas: um gole de combustivel a cada decimo de segundo, pelos dois bicos juntos.
 func _soprar(dados: Dictionary, alvo: Node3D) -> void:
@@ -803,6 +865,7 @@ func _physics_process(delta: float) -> void:
 
 	var piso: Vector2 = arena.terreno_em(global_position)
 	turbo = maxf(turbo - delta, 0.0)
+	_lento = maxf(_lento - delta, 0.0)
 	corte_troca = maxf(corte_troca - delta, 0.0)
 	_punta_taco = maxf(_punta_taco - delta, 0.0)
 	_pausa_re = maxf(_pausa_re - delta, 0.0)
@@ -840,6 +903,7 @@ func _physics_process(delta: float) -> void:
 		floor_snap_length = 0.45
 	_vel_y_ant = velocity.y
 	var antes_batida := velocity
+	vel_batida = velocity
 	move_and_slide()
 	_bater(delta, antes_batida)
 	arena.interagir(self)
@@ -1016,6 +1080,9 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	var teto_re: float = VEL_RE * piso.x
 	if lento_ali < 1.0:
 		teto = minf(teto, float(f.vmax) * lento_ali)
+	if _lento > 0.0: # pisou numa mina
+		teto *= LENTIDAO
+		lento_ali *= LENTIDAO
 
 	# motor e freio: aceleracao pedida no sentido do carro
 	var motor := 0.0

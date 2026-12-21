@@ -16,6 +16,7 @@ const CARROS := [
 	{"nome": "TANK", "arq": "tanque", "arma": "Escopetas duplas", "b": [5, 2, 3, 2], "esc": 0.72},
 	{"nome": "PHANTOM", "arq": "interceptador", "arma": "Metralhadora", "b": [4, 4, 4, 3], "esc": 0.82},
 	{"nome": "RAZOR", "arq": "razor", "arma": "Lança-chamas", "b": [2, 5, 5, 5], "esc": 0.8},
+	{"nome": "TANUKI", "arq": "tanuki", "arma": "Minas e granada na batida", "b": [3, 3, 3, 3], "esc": 0.8},
 ]
 
 var tela := "inicio" # "inicio" ou "garagem"
@@ -743,12 +744,13 @@ func _tela_garagem() -> void:
 
 	var esq := m + 134
 	var livre := W - m - 314 - esq
-	var larg := minf(196.0, (livre - 3 * 14) / 4.0)
-	var x0 := esq + (livre - (4 * larg + 3 * 14)) * 0.5
+	var qtd := CARROS.size()
+	var larg := minf(196.0, (livre - (qtd - 1) * 14) / float(qtd))
+	var x0 := esq + (livre - (qtd * larg + (qtd - 1) * 14)) * 0.5
 	if aba == "skins":
 		_carrossel(c.arq, esq + livre * 0.5, livre, H)
 	else:
-		for i in 4:
+		for i in qtd:
 			var sel := i == vendo
 			var r := Rect2(x0 + i * (larg + 14), H - (164 if sel else 148), larg, 150 if sel else 134)
 			_chapa(_ui, r, "ouro" if sel else "vidro", 20)

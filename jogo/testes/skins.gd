@@ -349,7 +349,8 @@ func _rodar() -> void:
 	carro.trocar_modelo()
 	await esperar(5)
 	ver(not _textura(carro._visual).ends_with("carro_neon_roxo.png"), "outro carro nao pega a skin do Buggy")
-	carro.trocar_modelo(); carro.trocar_modelo(); carro.trocar_modelo()
+	for i in carro.MODELOS.size() - 1: # da a volta pelos outros carros (5 desde o Tanuki) e chega de novo no Buggy
+		carro.trocar_modelo()
 	await esperar(5)
 	ver(carro.modelo == 0 and _textura(carro._visual).ends_with("carro_neon_roxo.png"), "voltando ao Buggy a skin continua")
 	# explosoes no estilo da skin

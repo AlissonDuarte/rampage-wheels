@@ -13,6 +13,7 @@ const MOTORES := {
 	"espingarda": ["motor_tanque", "motor_tanque", 0.7],
 	"metralha": ["motor_sedan_lento", "motor_sedan", 1.0],
 	"chama": ["motor_razor_lento", "motor_razor", 1.0],
+	"mina": ["motor_tanque", "motor_tanque", 0.8], # Tanuki: usa o motor grave que o jogo ja tinha
 }
 const VOLUME_LENTO := -12.5
 const VOLUME_FORTE := -6.5
