@@ -242,12 +242,23 @@ func _margem() -> float:
 # ---------------------------------------------------------------- tela inicial
 ## Layout da referencia (docs: tela inicial): barra de cima com perfil, abas, moedas e atalhos; logo no meio;
 ## a esquerda o passe e as missoes; embaixo GARAGEM/LOJA/PILOTOS; a direita JOGAR ONLINE, CRIAR SALA e JOGAR.
-## O que o jogo ainda nao tem fica no lugar, apagado e marcado "EM BREVE", sem numeros inventados.
+## O que o jogo ainda nao tem fica no lugar com um cadeado discreto (o toque avisa "em breve"), sem numeros inventados.
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
 const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", ""]]
+const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
+const CINZA_TXT := Color("a9b8c9")
+const FONTE_FORTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
+const FONTE_MEDIA := preload("res://fontes/RobotoCondensed-Medium.ttf")
+static var FONTE_TITULO := _inclinada(preload("res://fontes/RobotoCondensed-Black.ttf"))
 var alvos := {} # nome -> Rect2 dos botoes da tela atual (os testes clicam no centro)
 var _vitrine: Control
 var _vitrine_chave := ""
+
+static func _inclinada(base: Font) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = base
+	f.variation_transform = Transform2D(Vector2(1, 0.2), Vector2(0, 1), Vector2.ZERO) # inclina para a direita
+	return f
 
 func _baixo() -> float:
 	return 30.0 if size.x / size.y > 1.95 else 14.0 # barra do iPhone embaixo
@@ -256,13 +267,13 @@ func _fundo_inicio() -> void:
 	var arq: String = CARROS[Perfil.escolhido].arq
 	var fundo := TextureRect.new()
 	fundo.name = "FundoPalco"
-	fundo.texture = load("res://menu/palco_%s.jpg" % Vitrine.VARIANTE.get(arq, "a"))
+	fundo.texture = load("res://menu/palco/palco_%s.jpg" % Vitrine.VARIANTE.get(arq, "a"))
 	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(fundo)
-	# o carro equipado (com a skin) e desenhado uma vez por cima da plataforma do fundo
+	# o carro equipado (com a skin) entra por cima da plataforma do fundo
 	var chave := "%s:%s" % [arq, Perfil.skin_de(arq)]
 	if _vitrine == null or _vitrine_chave != chave:
 		_soltar_vitrine()
@@ -272,7 +283,7 @@ func _fundo_inicio() -> void:
 		_vitrine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ui.add_child(_vitrine)
 		_vitrine_chave = chave
-		if not _vitrine.montar(arq):
+		if not _vitrine.mostrar(arq, Perfil.skin_de(arq)):
 			_soltar_vitrine()
 	if _vitrine:
 		_vitrine.visible = true
@@ -281,7 +292,6 @@ func _fundo_inicio() -> void:
 		_ui.move_child(_vitrine, fundo.get_index() + 1)
 	else: # sem 3D: a foto do carro em cima da plataforma
 		_foto(_ui, _icone(arq), Rect2(size.x * 0.5 - 190, size.y * 0.47, 380, 250))
-	_desenho(_ui, Rect2(0, 0, size.x, 720), _pinta_veu.bind(size.x))
 
 func _soltar_vitrine() -> void:
 	if _vitrine:
@@ -332,19 +342,6 @@ func _mexer(g: Variant, alvo: float, tempo: float) -> void:
 	var t := c.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(c, "scale", Vector2.ONE * alvo, tempo)
 
-## Selo "EM BREVE": o que ainda nao existe no jogo.
-func _selo(pai: Control, centro: Vector2, tam := 15) -> void:
-	var largura := fonte.get_string_size("EM BREVE", HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + 22.0
-	var r := Rect2(centro - Vector2(largura, tam + 12.0) * 0.5, Vector2(largura, tam + 12.0))
-	_desenho(pai, r, _pinta_selo)
-	_texto(pai, "EM BREVE", r, tam, OURO, HORIZONTAL_ALIGNMENT_CENTER, false)
-
-func _pinta_selo(d: Control) -> void:
-	var r := Rect2(Vector2.ZERO, d.size)
-	d.draw_colored_polygon(_poli(r, 6), BORDA)
-	_grad(d, _poli(r.grow(-2), 5), Color("3b2c10"), Color("1c1406"), 2, r.size.y - 2)
-	d.draw_polyline(_fecha(_poli(r.grow(-2), 5)), Color(OURO, 0.55), 1.5, true)
-
 func _inicio() -> void:
 	alvos.clear()
 	var W := size.x
@@ -353,263 +350,147 @@ func _inicio() -> void:
 	var mb := _baixo()
 	_fundo_inicio()
 	_barra_topo(W, m)
-	_foto(_ui, _icone("logo"), Rect2(W * 0.5 - 180, 80, 360, 196))
+	_foto(_ui, _icone("logo_inicio"), Rect2(W * 0.5 - 205, 64, 410, 220))
 	_lado_esquerdo(m, H, mb)
 	_lado_direito(W, m, H, mb)
 
-# barra de cima: perfil, abas, moedas e atalhos
+## Placa pronta (menu/ui/<nome>.png, feita por arte/tela_inicial/pecas.py): 2x, com PECA_FOLGA de sombra em volta.
+func _peca(pai: Control, nome: String, pos := Vector2.ZERO) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load("res://menu/ui/%s.png" % nome)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.position = pos - Vector2.ONE * PECA_FOLGA
+	t.size = t.texture.get_size() * 0.5
+	pai.add_child(t)
+	return t
+
+## Texto da tela inicial: fonte condensada do modelo aprovado, sombra curta e contorno so quando pedido.
+func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := CREME, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> void:
+	var l := Label.new()
+	l.text = t
+	l.position = r.position
+	l.size = r.size
+	l.horizontal_alignment = alinhar
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", fonte_r)
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", cor)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	if contorno.a > 0.0:
+		l.add_theme_color_override("font_outline_color", contorno)
+		l.add_theme_constant_override("outline_size", maxi(4, tam / 7))
+	pai.add_child(l)
+
+func _largura(t: String, tam: int, f: Font = FONTE_FORTE) -> float:
+	return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+
+# barra de cima: perfil, abas, moedas e atalhos. Cadeado = ainda nao existe (o toque avisa "em breve")
 func _barra_topo(W: float, m: float) -> void:
-	_desenho(_ui, Rect2(0, 0, W, 76), _pinta_barra_topo)
+	var barra := _peca(_ui, "barra")
+	barra.size.x = maxf(barra.size.x, W + PECA_FOLGA * 2.0)
 	# perfil
-	var pg := _grupo(Rect2(m, 4, 250, 70))
-	_chapa(pg, Rect2(34, 10, 216, 54), "vidro", 14)
-	_desenho(pg, Rect2(0, 0, 70, 70), _pinta_avatar)
-	_foto(pg, _icone("capacete"), Rect2(12, 11, 46, 48))
-	_texto(pg, "PILOTO", Rect2(80, 12, 160, 28), 21, CREME, HORIZONTAL_ALIGNMENT_LEFT)
-	_texto(pg, "NÍVEL", Rect2(80, 38, 60, 22), 15, APAGADO, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_selo(pg, Vector2(186, 49), 13)
-	# atalhos da direita: opcoes (existe), correio e amigos (em breve)
-	var x := W - m - 62.0
-	var icones := [["opcoes", _pinta_engrenagem_pq, true], ["correio", _pinta_envelope, false], ["amigos", _pinta_amigos, false]]
+	var pg := _grupo(Rect2(m, 3, 290, 96))
+	_peca(pg, "perfil")
+	_rotulo(pg, "PILOTO", Rect2(98, 21, 130, 28), 22)
+	_rotulo(pg, "NÍVEL", Rect2(98, 48, 40, 20), 15, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	# atalhos da direita: opcoes (existe), correio e amigos (em breve). Opcoes entra por ultimo: fica por cima
+	var passo := 84.0 if W / size.y > 1.95 else 58.0
+	var icones := [["amigos", 2.0, false], ["correio", 1.0, false], ["opcoes", 0.0, true]]
 	for ic in icones:
-		var g := _grupo(Rect2(x, 9, 58, 58))
-		_chapa(g, Rect2(Vector2.ZERO, g.size), "ciano" if ic[2] else "cinza", 12)
-		var desenho := _desenho(g, Rect2(13, 13, 32, 32), ic[1])
-		if not ic[2]:
-			desenho.modulate = Color(1, 1, 1, 0.45)
+		var g := _grupo(Rect2(W - m - 44.0 - ic[1] * passo, 8, 44, 42))
+		_peca(g, ic[0])
 		_acao(g, abrir_janela.bind("opcoes") if ic[2] else em_breve.bind(str(ic[0]).capitalize()), ic[0], ic[2])
-		x -= 84.0
 	# moedas: trofeus, ouro e gemas ainda nao existem
-	var mx := x + 84.0 - 12.0 - 214.0
-	var mg := _grupo(Rect2(mx, 11, 214, 54))
-	_chapa(mg, Rect2(Vector2.ZERO, mg.size), "cinza", 12)
-	var it := [["trofeu", 10.0], ["moeda", 74.0]]
-	for i in it:
-		_foto(mg, _icone(i[0]), Rect2(i[1], 6, 42, 42))
-	_desenho(mg, Rect2(140, 8, 38, 38), _pinta_gema)
-	_desenho(mg, Rect2(184, 16, 22, 22), _pinta_mais)
-	_selo(mg, Vector2(107, 52), 13)
+	var mx := W - m - 44.0 - 2.0 * passo - (34.0 if passo > 60.0 else 10.0) - 262.0
+	var mg := _grupo(Rect2(mx, 12, 262, 34))
+	_peca(mg, "trofeus")
+	_peca(mg, "moedas_topo", Vector2(82, 0))
+	_peca(mg, "gemas", Vector2(164, 0))
 	_acao(mg, em_breve.bind("Moedas"), "moedas", false)
 	# abas no meio do que sobra
-	var tam := 19
 	var larguras := []
 	var total := 0.0
 	for a in ABAS:
-		var l := maxf(fonte.get_string_size(a[0], HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + 30.0, 86.0)
+		var fechada: bool = a[0] != ABAS[0][0] and a[1] == ""
+		var l := maxf(_largura(a[0], 19) + (42.0 if fechada else 28.0), TOQUE_MIN)
 		larguras.append(l)
 		total += l
-	var esq := m + 262.0
-	var dir := mx - 10.0
+	var esq := m + 298.0
+	var dir := mx - 8.0
 	var ax := clampf(W * 0.5 - total * 0.5, esq, maxf(esq, dir - total))
 	for i in ABAS.size():
 		var a: Array = ABAS[i]
-		var r := Rect2(ax, 0, larguras[i], 76)
 		var ativa := i == 0
 		var existe: bool = ativa or a[1] != ""
-		var g := _grupo(r)
-		_desenho(g, Rect2(Vector2.ZERO, r.size), _pinta_aba.bind(ativa, i > 0))
-		_texto(g, a[0], Rect2(0, 18, r.size.x, 36), tam, CREME if existe else Color(APAGADO, 0.7), HORIZONTAL_ALIGNMENT_CENTER, existe)
+		var g := _grupo(Rect2(ax, 0, larguras[i], 60))
+		if ativa:
+			var luz := _peca(g, "aba")
+			luz.size.x = larguras[i] + PECA_FOLGA * 2.0
+		if i > 1:
+			_desenho(g, Rect2(0, 18, 2, 26), func(d: Control): d.draw_rect(Rect2(0, 0, 1.2, 26), Color("6d7f93", 0.6)))
+		var tw := _largura(a[0], 19)
+		var x0: float = (larguras[i] - tw - (0.0 if existe else 15.0)) * 0.5
+		_rotulo(g, a[0], Rect2(x0, 15, tw + 2.0, 30), 19, Color.WHITE if ativa else (Color("c6d2df") if existe else Color("8495a8")))
 		if not existe:
-			_texto(g, "EM BREVE", Rect2(0, 48, r.size.x, 18), 12, Color(OURO, 0.75), HORIZONTAL_ALIGNMENT_CENTER, false)
+			_peca(g, "cadeado", Vector2(x0 + tw + 5.0, 22))
 		var acao: Callable = (func(): pass) if ativa else (abrir.bind(a[1]) if existe else em_breve.bind(str(a[0]).capitalize()))
 		_acao(g, acao, "aba_" + str(a[0]).to_lower(), existe and not ativa)
 		ax += larguras[i]
 
 func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	# passe (em breve)
-	var py := H - mb - 100.0 - 18.0 - 84.0 - 12.0 - 194.0
-	var pg := _grupo(Rect2(m, py, 300, 194))
-	_chapa(pg, Rect2(Vector2.ZERO, pg.size), "vidro", 20, true)
-	_foto(pg, _icone("estrela"), Rect2(14, 12, 60, 60))
-	_texto(pg, "PASSE DO DESERTO", Rect2(82, 14, 210, 30), 21, OURO, HORIZONTAL_ALIGNMENT_LEFT)
-	_selo(pg, Vector2(124, 58), 14)
-	_desenho(pg, Rect2(16, 88, 268, 16), _pinta_trilho)
-	_texto(pg, "PROGRESSO", Rect2(18, 104, 200, 22), 15, APAGADO, HORIZONTAL_ALIGNMENT_LEFT, false)
-	var bg := Control.new()
-	bg.position = Vector2(16, 128)
-	bg.size = Vector2(268, 54)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pg.add_child(bg)
-	_chapa(bg, Rect2(Vector2.ZERO, bg.size), "cinza", 14)
-	_texto(bg, "COMPRAR PASSE", Rect2(0, 0, 230, 52), 22, Color(CREME, 0.5), HORIZONTAL_ALIGNMENT_CENTER, false)
-	_cadeado(bg, Vector2(226, 11))
+	var py := roundf(H * 0.371)
+	var pg := _grupo(Rect2(m, py, 282, 192))
+	_peca(pg, "passe")
+	_rotulo(pg, "PASSE DO DESERTO", Rect2(87, 14, 188, 30), 23)
+	_rotulo(pg, "EM BREVE", Rect2(86, 40, 180, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_rotulo(pg, "PROGRESSO", Rect2(18, 73, 160, 22), 17)
+	_rotulo(pg, "COMPRAR PASSE", Rect2(36, 123, 180, 50), 23, Color("fffaf0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_FORTE, Color("6b3a04"))
 	_acao(pg, em_breve.bind("Passe"), "passe", false)
 	# missoes diarias (em breve)
-	var mg := _grupo(Rect2(m, py + 194.0 + 12.0, 300, 72))
-	_chapa(mg, Rect2(Vector2.ZERO, mg.size), "vidro", 14)
-	_desenho(mg, Rect2(16, 18, 30, 36), _pinta_prancheta)
-	_texto(mg, "MISSÕES DIÁRIAS", Rect2(56, 8, 170, 56), 18, CREME, HORIZONTAL_ALIGNMENT_LEFT)
-	_selo(mg, Vector2(254, 36), 12)
+	var mg := _grupo(Rect2(m, py + 192.0 + 13.0, 282, 50))
+	_peca(mg, "missoes")
+	_rotulo(mg, "MISSÕES DIÁRIAS", Rect2(48, 8, 150, 34), 20)
 	_acao(mg, em_breve.bind("Missões"), "missoes", false)
 	# garagem, loja e pilotos
-	var nomes := [["GARAGEM", CARROS[Perfil.escolhido].arq, "garagem"], ["LOJA", "moedas", ""], ["PILOTOS", "capacete", ""]]
+	var arq: String = CARROS[Perfil.escolhido].arq
+	var nomes := [["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""]]
 	for i in 3:
-		var r := Rect2(m + i * 102.0, H - mb - 100.0, 94, 100)
-		var existe: bool = nomes[i][2] != ""
-		var g := _grupo(r)
-		_chapa(g, Rect2(Vector2.ZERO, r.size), "ciano" if existe else "cinza", 16)
-		var f := Control.new()
-		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		f.size = r.size
-		f.modulate = Color.WHITE if existe else Color(1, 1, 1, 0.5)
-		g.add_child(f)
-		_foto(f, _icone(nomes[i][1]), Rect2(10, 8, 74, 56))
-		_texto(g, nomes[i][0], Rect2(0, 62, 94, 26), 17, CREME if existe else Color(CREME, 0.55), HORIZONTAL_ALIGNMENT_CENTER, existe)
-		if not existe:
-			_selo(g, Vector2(47, 8), 12)
-		_acao(g, abrir.bind("garagem") if existe else em_breve.bind(nomes[i][0].capitalize()), str(nomes[i][0]).to_lower(), existe)
+		var existe: bool = nomes[i][1] != ""
+		var chave := str(nomes[i][0]).to_lower()
+		var g := _grupo(Rect2(m + i * 119.0, H - mb - 86.0, 112, 84))
+		_peca(g, "atalho_" + chave)
+		if existe:
+			_foto(g, _icone(Skins.achar(arq, Perfil.skin_de(arq)).icone), Rect2(14, -10, 88, 66))
+		_rotulo(g, nomes[i][0], Rect2(2, 53, 105, 26), 19, Color.WHITE if existe else Color("c6d2df"), HORIZONTAL_ALIGNMENT_CENTER)
+		_acao(g, abrir.bind("garagem") if existe else em_breve.bind(nomes[i][0].capitalize()), chave, existe)
 
 func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
-	var x := W - m - 330.0
 	# JOGAR (partida rapida contra bots)
-	var jr := Rect2(x, H - mb - 124.0, 330, 124)
-	var jg := _grupo(jr)
-	_chapa(jg, Rect2(Vector2.ZERO, jr.size), "verde", 24, true)
-	_texto(jg, "JOGAR", Rect2(22, 4, 220, 88), 60, CREME)
-	_texto(jg, "PARTIDA RÁPIDA · CONTRA BOTS", Rect2(16, 84, 236, 26), 15, Color("e9ffe9"), HORIZONTAL_ALIGNMENT_CENTER, false)
-	_desenho(jg, Rect2(250, 30, 64, 64), _pinta_play)
+	var jy := H - mb - 112.0
+	var jg := _grupo(Rect2(W - m - 350.0, jy, 350, 110))
+	_peca(jg, "jogar")
+	_rotulo(jg, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
+	_rotulo(jg, "PARTIDA RÁPIDA · CONTRA BOTS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 	_acao(jg, jogar, "jogar")
 	# CRIAR SALA (em breve: nao ha salas privadas no backend)
-	var cr := Rect2(x, jr.position.y - 12.0 - 78.0, 330, 78)
-	var cg := _grupo(cr)
-	_chapa(cg, Rect2(Vector2.ZERO, cr.size), "cinza", 16)
-	_texto(cg, "CRIAR SALA", Rect2(22, 6, 220, 40), 25, Color(CREME, 0.6), HORIZONTAL_ALIGNMENT_LEFT, false)
-	_selo(cg, Vector2(66, 56), 13)
-	var sl := _desenho(cg, Rect2(266, 20, 40, 38), _pinta_ajustes)
-	sl.modulate = Color(1, 1, 1, 0.45)
+	var cy := jy - 13.0 - 72.0
+	var cg := _grupo(Rect2(W - m - 326.0, cy, 322, 72))
+	_peca(cg, "criar")
+	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
+	_rotulo(cg, "EM BREVE", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(cg, em_breve.bind("Criar sala"), "criar_sala", false)
 	# JOGAR ONLINE (fila do servidor)
-	var orr := Rect2(x, cr.position.y - 14.0 - 172.0, 330, 172)
-	var og := _grupo(orr)
-	_chapa(og, Rect2(Vector2.ZERO, orr.size), "ciano", 22, true)
-	var arte := TextureRect.new()
-	arte.texture = load("res://menu/cartao_online.jpg")
-	arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	arte.position = Vector2(8, 8)
-	arte.size = Vector2(314, 110)
-	arte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	og.add_child(arte)
-	_desenho(og, Rect2(8, 8, 314, 110), _pinta_vinheta)
-	_texto(og, "JOGAR ONLINE", Rect2(20, 104, 240, 38), 28, CREME, HORIZONTAL_ALIGNMENT_LEFT)
-	_texto(og, "ARENA MULTIPLAYER", Rect2(21, 136, 240, 22), 15, Color("bfefff"), HORIZONTAL_ALIGNMENT_LEFT, false)
-	_desenho(og, Rect2(262, 116, 50, 42), _pinta_pessoas)
+	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
+	_peca(og, "online")
+	_rotulo(og, "JOGAR ONLINE", Rect2(28, 101, 220, 34), 28)
+	_rotulo(og, "ARENA MULTIPLAYER", Rect2(28, 130, 220, 20), 16, Color("c9dcef"), HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(og, abrir_janela.bind("salas"), "jogar_online")
-
-# ---------------------------------------------------------------- desenhos da tela inicial
-func _pinta_barra_topo(d: Control) -> void:
-	var w := d.size.x
-	_grad(d, PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 72), Vector2(0, 72)]), Color(0.03, 0.05, 0.09, 0.92), Color(0.06, 0.09, 0.15, 0.78), 0, 72)
-	d.draw_line(Vector2(0, 72.5), Vector2(w, 72.5), BORDA, 3.0)
-	d.draw_line(Vector2(0, 74.5), Vector2(w, 74.5), Color(OURO, 0.28), 1.0)
-
-func _pinta_aba(d: Control, ativa: bool, divisor: bool) -> void:
-	var w := d.size.x
-	if ativa:
-		_grad(d, PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 72), Vector2(0, 72)]), Color(1, 1, 1, 0.02), Color(1, 1, 1, 0.16), 0, 72)
-		d.draw_rect(Rect2(4, 66, w - 8, 5), OURO)
-		d.draw_rect(Rect2(4, 64, w - 8, 2), Color(1, 0.95, 0.7, 0.8))
-	if divisor:
-		d.draw_line(Vector2(0, 20), Vector2(0, 54), Color(1, 1, 1, 0.16), 1.5)
-
-func _pinta_avatar(d: Control) -> void:
-	var c := d.size * 0.5
-	var pts := PackedVector2Array()
-	for i in 6:
-		var a := TAU * i / 6.0 + PI / 6.0
-		pts.append(c + Vector2(cos(a), sin(a)) * (d.size.x * 0.5))
-	d.draw_colored_polygon(pts, BORDA)
-	var dentro := PackedVector2Array()
-	var miolo := PackedVector2Array()
-	for p in pts:
-		dentro.append(c + (p - c) * 0.9)
-		miolo.append(c + (p - c) * 0.8)
-	_grad(d, dentro, Color("9fd8ff"), Color("1d5a8a"), c.y - d.size.y * 0.45, c.y + d.size.y * 0.45)
-	_grad(d, miolo, Color("1b3550"), Color("0a1626"), c.y - d.size.y * 0.4, c.y + d.size.y * 0.4)
-
-func _pinta_trilho(d: Control) -> void:
-	var w := d.size.x
-	var h := d.size.y
-	d.draw_colored_polygon(_poli(Rect2(0, 0, w, h), 5), BORDA)
-	d.draw_colored_polygon(_poli(Rect2(2, 2, w - 4, h - 4), 4), Color("1d2533"))
-	for k in range(1, 10):
-		d.draw_line(Vector2(w * k / 10.0, 3), Vector2(w * k / 10.0, h - 3), Color(1, 1, 1, 0.06), 1.0)
-
-func _pinta_engrenagem_pq(d: Control) -> void:
-	var c := d.size * 0.5
-	for i in 8:
-		var a := TAU * i / 8.0
-		d.draw_line(c, c + Vector2(cos(a), sin(a)) * 15.5, CREME, 7.0, true)
-	d.draw_circle(c, 11, CREME)
-	d.draw_circle(c, 5, Color("12476a"))
-
-func _pinta_envelope(d: Control) -> void:
-	var r := Rect2(1, 6, 30, 21)
-	d.draw_rect(r, CREME)
-	d.draw_polyline(PackedVector2Array([Vector2(2, 8), Vector2(16, 19), Vector2(30, 8)]), Color("2a3346"), 3.0, true)
-
-func _pinta_amigos(d: Control) -> void:
-	d.draw_circle(Vector2(21, 9), 5.5, Color(CREME, 0.75))
-	d.draw_colored_polygon(PackedVector2Array([Vector2(13, 28), Vector2(15, 18), Vector2(27, 18), Vector2(31, 28)]), Color(CREME, 0.75))
-	d.draw_circle(Vector2(12, 11), 6.5, CREME)
-	d.draw_colored_polygon(PackedVector2Array([Vector2(1, 31), Vector2(4, 20), Vector2(20, 20), Vector2(23, 31)]), CREME)
-
-func _pinta_pessoas(d: Control) -> void:
-	d.draw_circle(Vector2(34, 10), 7, Color(CREME, 0.8))
-	d.draw_colored_polygon(PackedVector2Array([Vector2(22, 38), Vector2(25, 22), Vector2(43, 22), Vector2(48, 38)]), Color(CREME, 0.8))
-	d.draw_circle(Vector2(18, 13), 8.5, CREME)
-	d.draw_colored_polygon(PackedVector2Array([Vector2(2, 42), Vector2(6, 26), Vector2(30, 26), Vector2(34, 42)]), CREME)
-
-func _pinta_prancheta(d: Control) -> void:
-	d.draw_colored_polygon(_poli(Rect2(0, 3, 30, 33), 4), CREME)
-	d.draw_rect(Rect2(8, 0, 14, 7), Color("8fa3bd"))
-	for k in 3:
-		d.draw_polyline(PackedVector2Array([Vector2(5, 14 + k * 7), Vector2(8, 17 + k * 7), Vector2(12, 11 + k * 7)]), Color("2fa14f"), 2.5, true)
-		d.draw_line(Vector2(15, 15 + k * 7), Vector2(25, 15 + k * 7), Color("2a3346"), 2.0)
-
-func _pinta_ajustes(d: Control) -> void:
-	for k in 3:
-		var y := 6.0 + k * 13.0
-		d.draw_line(Vector2(0, y), Vector2(40, y), CREME, 3.0, true)
-		var px: float = [28.0, 12.0, 24.0][k]
-		d.draw_circle(Vector2(px, y), 5.5, CREME)
-		d.draw_circle(Vector2(px, y), 2.5, Color("2a3346"))
-
-func _pinta_play(d: Control) -> void:
-	var c := d.size * 0.5
-	var r := d.size.x * 0.5
-	d.draw_circle(c, r, BORDA)
-	d.draw_circle(c, r - 3, Color("e9fff0"))
-	d.draw_circle(c, r - 8, Color("1d9a4c"))
-	var t := PackedVector2Array([c + Vector2(-8, -13), c + Vector2(14, 0), c + Vector2(-8, 13)])
-	d.draw_colored_polygon(t, CREME)
-
-func _pinta_gema(d: Control) -> void:
-	var w := d.size.x
-	var h := d.size.y
-	var topo := [Vector2(w * 0.22, h * 0.12), Vector2(w * 0.78, h * 0.12), Vector2(w, h * 0.38), Vector2(w * 0.5, h), Vector2(0, h * 0.38)]
-	d.draw_colored_polygon(PackedVector2Array(topo), BORDA)
-	var dentro := []
-	for p in topo:
-		dentro.append(Vector2(w * 0.5, h * 0.48) + (p - Vector2(w * 0.5, h * 0.48)) * 0.82)
-	d.draw_colored_polygon(PackedVector2Array([dentro[0], dentro[1], dentro[2], dentro[4]]), Color("8fe6ff"))
-	d.draw_colored_polygon(PackedVector2Array([dentro[4], dentro[2], dentro[3]]), Color("1f8fd6"))
-	d.draw_colored_polygon(PackedVector2Array([dentro[4], Vector2(w * 0.5, h * 0.38), dentro[3]]), Color("43b6f2"))
-	d.draw_colored_polygon(PackedVector2Array([dentro[0], Vector2(w * 0.5, h * 0.12 + 2), Vector2(w * 0.5, h * 0.38), dentro[4]]), Color("d4f6ff"))
-
-func _pinta_mais(d: Control) -> void:
-	var r := Rect2(Vector2.ZERO, d.size)
-	d.draw_colored_polygon(_poli(r, 4), BORDA)
-	_grad(d, _poli(r.grow(-2), 3), Color("6fe08c"), Color("1f8a40"), 2, r.size.y - 2)
-	var c := d.size * 0.5
-	d.draw_line(c - Vector2(6, 0), c + Vector2(6, 0), CREME, 3.0)
-	d.draw_line(c - Vector2(0, 6), c + Vector2(0, 6), CREME, 3.0)
-
-func _pinta_vinheta(d: Control) -> void:
-	var w := d.size.x
-	var h := d.size.y
-	_grad(d, PackedVector2Array([Vector2(0, h * 0.45), Vector2(w, h * 0.45), Vector2(w, h), Vector2(0, h)]), Color(0.03, 0.1, 0.2, 0.0), Color(0.03, 0.1, 0.2, 0.92), h * 0.45, h)
-	d.draw_rect(Rect2(0, 0, w, h), BORDA, false, 2.0)
 
 # ---------------------------------------------------------------- janelas
 func _moldura(titulo: String, tam: Vector2) -> Vector2:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://it46kiynmvhc"
-path="res://.godot/imported/logo.png-27fb6b5bbe263423da3f70ed315b172f.ctex"
+uid="uid://c71ftu6w4idtk"
+path="res://.godot/imported/trofeus.png-77070f7b143d2c5fafb5d443df1b7b80.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/logo.png"
-dest_files=["res://.godot/imported/logo.png-27fb6b5bbe263423da3f70ed315b172f.ctex"]
+source_file="res://menu/ui/trofeus.png"
+dest_files=["res://.godot/imported/trofeus.png-77070f7b143d2c5fafb5d443df1b7b80.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

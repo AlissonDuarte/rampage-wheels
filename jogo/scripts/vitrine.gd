@@ -1,7 +1,7 @@
-## Vitrine da tela inicial: a plataforma com o carro equipado (com a skin), desenhada UMA vez num SubViewport
-## transparente por cima do fundo assado (menu/palco_a.jpg e palco_b.jpg, feitos por testes/fundo_menu.gd).
-## Mesma camera, mesmo sol e mesma proporcao do fundo: a plataforma cai em cima da plataforma do fundo.
-## Depois do primeiro quadro o SubViewport para de desenhar e o 3D e liberado: nada roda no menu.
+## Carro equipado na tela inicial. O normal e um recorte ja assado (menu/palco/heroi_<carro>_<skin>.jpg, feito por
+## testes/fundo_menu.gd com a mesma camera do fundo): cai em cima da plataforma com sombra e reflexo certos e o menu
+## nao carrega nenhum modelo 3D. Skin sem recorte assado: o carro e a plataforma sao desenhados UMA vez num SubViewport
+## transparente e o 3D e solto em seguida.
 extends Control
 
 const Carro := preload("res://scripts/carro.gd")
@@ -10,17 +10,22 @@ const Escapes := preload("res://scripts/escapes.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 
 const ASPECTO := 2.2 # largura / altura do fundo assado
-const FOV := 34.0
+const FOV := 36.0
 # camera em relacao ao centro da plataforma (o carro fica em 0,0,0 sobre o deck)
-const CAMERA := Vector3(0.0, 3.9, 14.5)
-const OLHAR := Vector3(0.0, 2.1, -3.0)
-const PALCO_GIRO := -168.0 # graus: giro do conjunto no mundo (o sol e girado junto na vitrine)
-const SOL_GRAUS := Vector3(-33, -55, 0) # o mesmo da arena
-const DECK_Y := 0.42 # altura do piso da plataforma
-const CARRO_GIRO := 222.0 # graus: frente para a camera, um pouco de lado
+const CAMERA := Vector3(0.0, 3.0, 10.9)
+const OLHAR := Vector3(0.0, 1.72, -10.0)
+const PLATAFORMA_GIRO := -34.0 # graus
+const PLATAFORMA_POS := Vector3(0.3, 0.0, -0.55)
+const SOL_GRAUS := Vector3(-36, -48, 0) # vem da esquerda, por tras da camera
+const DECK_Y := 0.55 # altura do piso da plataforma
+const CARRO_GIRO := 143.0 # graus: frente para a camera, um pouco de lado
 # variante do fundo pelo carro em destaque: os dois das rampas nunca repetem o do meio
 const VARIANTE := {"carro": "a", "interceptador": "a", "tanque": "b", "razor": "b", "tanuki": "b"}
 const RAMPAS := {"a": ["razor", "tanque"], "b": ["interceptador", "carro"]}
+# parte do fundo coberta pelo recorte do carro (fracao da imagem assada)
+const RECORTE := Rect2(0.24, 0.22, 0.52, 0.68)
+# tamanho em cima da plataforma (os maiores encolhem para caber como na garagem)
+const ESCALA := {"tanque": 0.62, "interceptador": 0.9, "razor": 0.92, "tanuki": 0.92}
 const FRENTE := {} # modelos cuja frente aponta para o outro lado
 
 var arq := "carro"
@@ -97,37 +102,105 @@ static func _bloco(pai: Node3D, tam: Vector3, pos: Vector3, mat: Material, rot :
 	pai.add_child(mi)
 	return mi
 
-## Plataforma de exibicao: deck de chapa xadrez, moldura de aco chanfrada, luzes nas bordas e pes.
+## Prisma: contorno (sentido horario visto de cima) entre duas alturas, com o topo recuado (chanfro).
+static func _prisma(pai: Node3D, pts: PackedVector2Array, y0: float, y1: float, recuo: float, mat: Material) -> MeshInstance3D:
+	var cima := pts
+	if recuo > 0.0:
+		var r := Geometry2D.offset_polygon(pts, -recuo, Geometry2D.JOIN_MITER)
+		if not r.is_empty() and r[0].size() == pts.size():
+			# o recuo pode devolver outro ponto inicial: casa cada ponto com o mais perto
+			cima = PackedVector2Array()
+			for p in pts:
+				var melhor: Vector2 = r[0][0]
+				for q in r[0]:
+					if q.distance_to(p) < melhor.distance_to(p):
+						melhor = q
+				cima.append(melhor)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var meio := Vector3(0, (y0 + y1) * 0.5, 0)
+	var n := pts.size()
+	for i in n:
+		var k := (i + 1) % n
+		var a := Vector3(pts[i].x, y0, pts[i].y)
+		var b := Vector3(pts[k].x, y0, pts[k].y)
+		var c := Vector3(cima[k].x, y1, cima[k].y)
+		var d := Vector3(cima[i].x, y1, cima[i].y)
+		Formas.tri(st, a, b, c, meio)
+		Formas.tri(st, a, c, d, meio)
+	for t in range(0, Geometry2D.triangulate_polygon(cima).size(), 3):
+		var ix := Geometry2D.triangulate_polygon(cima)
+		Formas.tri(st, Vector3(cima[ix[t]].x, y1, cima[ix[t]].y), Vector3(cima[ix[t + 1]].x, y1, cima[ix[t + 1]].y), Vector3(cima[ix[t + 2]].x, y1, cima[ix[t + 2]].y), meio)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	pai.add_child(mi)
+	return mi
+
+static func _chanfrado(w: float, d: float, c: float) -> PackedVector2Array:
+	var x := w * 0.5
+	var z := d * 0.5
+	return PackedVector2Array([Vector2(-x + c, -z), Vector2(x - c, -z), Vector2(x, -z + c), Vector2(x, z - c), Vector2(x - c, z), Vector2(-x + c, z), Vector2(-x, z - c), Vector2(-x, -z + c)])
+
+## Plataforma de exibicao: laje de aco de cantos cortados, chapas xadrez no piso, luzes embutidas, parafusos,
+## escoras e uma rampinha na frente. Frente = +Z.
 static func plataforma(normal := true) -> Node3D:
 	var p := Node3D.new()
 	p.name = "Plataforma"
-	var xadrez := _metal("DiamondPlate008C", Color("a7b0ba"), 0.55, 0.45, 0.5, normal)
-	var aco := _metal("Metal032", Color("4a505a"), 0.4, 0.5, 0.5, normal)
-	var escuro := _liso(Color("1b1e23"), 0.6, 0.6)
-	var luz := _liso(Color("fff1c4"), 0.0, 0.3, 3.2)
-	var w := 6.0
-	var d := 4.8
+	p.position = PLATAFORMA_POS
+	p.rotation_degrees.y = PLATAFORMA_GIRO
+	var xadrez := _metal("DiamondPlate008C", Color("a8968a"), 0.62, 0.55, 0.62, normal)
+	var aco := _metal("Metal032", Color("7d7069"), 0.45, 0.6, 0.55, normal)
+	var claro := _metal("Metal032", Color("a5988e"), 0.5, 0.65, 0.45, normal)
+	var escuro := _metal("Metal032", Color("3d3733"), 0.5, 0.5, 0.7, normal)
+	var luz := _liso(Color("ffd48a"), 0.0, 0.3, 3.4)
+	var w := 4.7
+	var d := 6.3
 	var h := DECK_Y
-	_bloco(p, Vector3(w + 0.9, 0.16, d + 0.9), Vector3(0, 0.08, 0), escuro) # sapata no chao
-	_bloco(p, Vector3(w, h - 0.06, d), Vector3(0, (h - 0.06) * 0.5, 0), aco)
-	_bloco(p, Vector3(w - 0.5, 0.06, d - 0.5), Vector3(0, h - 0.03, 0), xadrez)
-	# moldura chanfrada em volta do deck
-	for lado in [-1, 1]:
-		_bloco(p, Vector3(w + 0.1, 0.12, 0.42), Vector3(0, h - 0.04, lado * (d * 0.5 - 0.12)), aco, Vector3(lado * 16, 0, 0))
-		_bloco(p, Vector3(0.42, 0.12, d + 0.1), Vector3(lado * (w * 0.5 - 0.12), h - 0.04, 0), aco, Vector3(0, 0, -lado * 16))
-	# luzes nas bordas (frente e laterais), em segmentos
-	for i in 4:
-		var x := -w * 0.36 + i * w * 0.24
-		_bloco(p, Vector3(0.9, 0.05, 0.05), Vector3(x, h * 0.55, d * 0.5 + 0.01), luz)
-		_bloco(p, Vector3(0.9, 0.05, 0.05), Vector3(x, h * 0.55, -d * 0.5 - 0.01), luz)
-	for lado in [-1, 1]:
-		for i in 3:
-			var z := -d * 0.3 + i * d * 0.3
-			_bloco(p, Vector3(0.05, 0.05, 0.9), Vector3(lado * (w * 0.5 + 0.01), h * 0.55, z), luz)
-	# pes triangulares nos cantos
+	_prisma(p, _chanfrado(w - 0.5, d - 0.5, 0.7), 0.0, 0.2, 0.0, escuro)
+	_prisma(p, _chanfrado(w, d, 0.8), 0.14, h - 0.12, 0.0, aco)
+	_prisma(p, _chanfrado(w + 0.1, d + 0.1, 0.82), h - 0.14, h - 0.02, 0.1, claro) # aro de cima
+	_prisma(p, _chanfrado(w - 0.62, d - 0.62, 0.62), h - 0.05, h, 0.03, escuro) # canaleta
+	# piso em quatro chapas, com fresta entre elas
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			_bloco(p, Vector3(0.18, 0.5, 0.9), Vector3(sx * (w * 0.5 + 0.25), 0.22, sz * (d * 0.5 - 0.6)), escuro, Vector3(0, 0, sx * 28))
+			_bloco(p, Vector3((w - 1.5) * 0.5, 0.05, (d - 1.5) * 0.5), Vector3(sx * (w - 1.42) * 0.25, h - 0.005, sz * (d - 1.42) * 0.25), xadrez)
+	# luzes embutidas nas laterais e no piso, junto da borda
+	for lado in [-1, 1]:
+		for z in [-1.8, 0.0, 1.8]:
+			_bloco(p, Vector3(0.10, 0.17, 1.12), Vector3(lado * (w * 0.5 + 0.005), 0.29, z), escuro)
+			_bloco(p, Vector3(0.12, 0.075, 0.94), Vector3(lado * (w * 0.5 + 0.02), 0.29, z), luz)
+			_bloco(p, Vector3(0.2, 0.05, 1.0), Vector3(lado * (w * 0.5 - 0.42), h - 0.005, z), escuro)
+			_bloco(p, Vector3(0.09, 0.06, 0.84), Vector3(lado * (w * 0.5 - 0.42), h, z), luz)
+		_bloco(p, Vector3(1.0, 0.17, 0.10), Vector3(lado * 1.15, 0.29, d * 0.5 + 0.005), escuro)
+		_bloco(p, Vector3(0.8, 0.075, 0.12), Vector3(lado * 1.15, 0.29, d * 0.5 + 0.02), luz)
+	# parafusos no aro
+	var paraf := CylinderMesh.new()
+	paraf.top_radius = 0.045
+	paraf.bottom_radius = 0.055
+	paraf.height = 0.05
+	paraf.radial_segments = 8
+	for lado in [-1, 1]:
+		for k in 7:
+			for alvo in [Vector3(lado * (w * 0.5 - 0.16), h - 0.005, -2.1 + k * 0.7), Vector3(-1.5 + k * 0.5, h - 0.005, lado * (d * 0.5 - 0.16))]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = paraf
+				mi.material_override = claro
+				mi.position = alvo
+				p.add_child(mi)
+	# escoras em volta
+	for lado in [-1, 1]:
+		for z in [-2.35, -0.9, 0.9, 2.35]:
+			_bloco(p, Vector3(0.62, 0.12, 0.16), Vector3(lado * (w * 0.5 + 0.2), 0.17, z), aco, Vector3(0, 0, -lado * 34))
+			_bloco(p, Vector3(0.34, 0.07, 0.34), Vector3(lado * (w * 0.5 + 0.44), 0.035, z), escuro)
+	# rampinha da frente
+	var r := Node3D.new()
+	r.position = Vector3(0, h * 0.5 - 0.03, d * 0.5 + 0.62)
+	r.rotation_degrees.x = rad_to_deg(atan2(h - 0.06, 1.3))
+	p.add_child(r)
+	_bloco(r, Vector3(2.7, 0.09, 1.5), Vector3.ZERO, aco)
+	_bloco(r, Vector3(2.35, 0.05, 1.22), Vector3(0, 0.04, 0), xadrez)
 	return p
 
 ## Rampa de exibicao (fundo): chapa inclinada que sai do chao, com laterais triangulares e pes atras.
@@ -135,8 +208,8 @@ const RAMPA_GRAUS := 13.0
 const RAMPA_COMP := 8.0
 static func rampa(normal := true) -> Node3D:
 	var r := Node3D.new()
-	var xadrez := _metal("DiamondPlate008C", Color("8d959e"), 0.55, 0.85, 0.6, normal)
-	var aco := _metal("Metal032", Color("383c44"), 0.4, 0.9, 0.5, normal)
+	var xadrez := _metal("DiamondPlate008C", Color("9c8a7e"), 0.55, 0.5, 0.65, normal)
+	var aco := _metal("Metal032", Color("6d615a"), 0.4, 0.6, 0.55, normal)
 	var alto := sin(deg_to_rad(RAMPA_GRAUS)) * RAMPA_COMP
 	var tampa := Node3D.new()
 	tampa.position = Vector3(0, alto * 0.5, 0)
@@ -164,9 +237,36 @@ static func pose_na_rampa() -> Transform3D:
 	return t.translated_local(Vector3(0, 0.0, -0.6))
 
 static func sol_local() -> Vector3:
-	return Vector3(SOL_GRAUS.x, SOL_GRAUS.y - PALCO_GIRO, SOL_GRAUS.z)
+	return Vector3(SOL_GRAUS.x, SOL_GRAUS.y, SOL_GRAUS.z)
 
 # ---------------------------------------------------------------- na tela inicial
+
+static func recorte_de(nome: String, skin: String) -> String:
+	return "res://menu/palco/heroi_%s_%s.jpg" % [nome, skin if skin != "" else "padrao"]
+
+## Poe o carro na tela: o recorte assado se existir, senao o desenho 3D de um quadro so.
+func mostrar(nome: String, skin: String) -> bool:
+	arq = nome
+	var c := recorte_de(nome, skin)
+	if not ResourceLoader.exists(c):
+		return montar(nome)
+	_tela = TextureRect.new()
+	_tela.name = "VitrineRecorte"
+	_tela.texture = load(c)
+	_tela.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tela)
+	resized.connect(_encaixar)
+	_encaixar()
+	pronto = true
+	return true
+
+## Mesma conta do fundo (cobre a tela mantendo a proporcao): o recorte cai no lugar exato dele.
+func _encaixar() -> void:
+	var t := Vector2(maxf(size.x, size.y * ASPECTO), 0)
+	t.y = t.x / ASPECTO
+	_tela.position = (size - t) * 0.5 + RECORTE.position * t
+	_tela.size = RECORTE.size * t
 
 ## Monta e desenha uma vez. Retorna false se o carro nao carregou (a tela usa a foto PNG).
 func montar(nome: String) -> bool:
@@ -191,6 +291,7 @@ func montar(nome: String) -> bool:
 		return false
 	raiz.add_child(plataforma(not leve))
 	car.position = Vector3(0, DECK_Y, 0)
+	car.scale = Vector3.ONE * float(ESCALA.get(nome, 1.0))
 	car.rotation_degrees.y = CARRO_GIRO + float(FRENTE.get(nome, 0.0))
 	raiz.add_child(car)
 	var env := Environment.new()
