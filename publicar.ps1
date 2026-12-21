@@ -11,7 +11,7 @@ param(
     [switch]$Build,
     [switch]$Deploy,
     [switch]$Simular,
-    [string]$Servidor = "root@api.rampwheel.online",
+    [string]$Servidor = "admin@api.rampwheel.online",
     [string]$PastaServidor = "/opt/app/rampage-backend"
 )
 $ErrorActionPreference = "Stop"
@@ -47,7 +47,8 @@ if ($Build) {
 }
 
 if ($Deploy) {
-    Invoke-Passo ssh @("-t", $Servidor, "cd $PastaServidor && git pull --ff-only && bash scripts/deploy.sh")
+    # entra como usuario comum e vira root la dentro (-t deixa o sudo pedir a senha)
+    Invoke-Passo ssh @("-t", $Servidor, "sudo -H bash -c 'cd $PastaServidor && git pull --ff-only && bash scripts/deploy.sh'")
 }
 
 Write-Host "Pronto."
