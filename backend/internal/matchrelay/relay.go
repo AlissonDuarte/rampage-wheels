@@ -6,6 +6,7 @@ package matchrelay
 
 import (
 	"encoding/json"
+	"regexp"
 	"sort"
 	"sync"
 )
@@ -13,6 +14,40 @@ import (
 // MaxStateDataBytes é o tamanho máximo do campo `data` opaco de uma mensagem
 // `state`, em bytes (contando o JSON).
 const MaxStateDataBytes = 512
+
+// SkinPadrao é o id de skin usado quando o cliente não manda um válido.
+const SkinPadrao = "padrao"
+
+// skinRe aceita só ids curtos em minúsculas (ex.: "neon_roxo"). O catálogo por
+// modelo fica no cliente e no servidor de partida: skin desconhecida nesses
+// lugares cai em SkinPadrao; aqui só se valida o formato.
+var skinRe = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
+
+// NormalizeState valida o `data` de uma mensagem `state` sem interpretar o resto
+// (o relay continua opaco). O campo `skin` (string) é validado pelo formato: se
+// vier inválido (tipo errado ou fora do formato) vira SkinPadrao; se faltar, a
+// mensagem passa intacta e quem recebe usa o padrão. Devolve false se `data` não
+// for um objeto JSON (a mensagem é descartada).
+func NormalizeState(data json.RawMessage) (json.RawMessage, bool) {
+	var campos map[string]json.RawMessage
+	if err := json.Unmarshal(data, &campos); err != nil || campos == nil {
+		return nil, false
+	}
+	bruto, ok := campos["skin"]
+	if !ok {
+		return data, true // sem skin: bytes originais, sem regravar o JSON
+	}
+	var skin string
+	if err := json.Unmarshal(bruto, &skin); err == nil && skinRe.MatchString(skin) {
+		return data, true
+	}
+	campos["skin"] = json.RawMessage(`"` + SkinPadrao + `"`)
+	regravado, err := json.Marshal(campos)
+	if err != nil {
+		return nil, false
+	}
+	return regravado, true
+}
 
 // Peer é um assento da partida (motorista ou atirador de um carro, ou um bot).
 type Peer struct {

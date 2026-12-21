@@ -156,8 +156,17 @@ Mensagens **cliente → servidor** (`{"type":"...","data":{...}}`):
 
 | Tipo | `data` | Efeito |
 | --- | --- | --- |
-| `state` | objeto JSON opaco, até 512 bytes | repassado aos demais conectados |
+| `state` | objeto JSON, até 512 bytes; opaco, exceto o campo `skin` (ver abaixo) | repassado aos demais conectados |
 | `ping` | `{"t":<ms>}` | responde `pong` com o mesmo `t` |
+
+Validação do `state` (`internal/matchrelay/relay.go`, `NormalizeState`):
+
+- `data` precisa ser um objeto JSON; array, string, `null` ou lixo são descartados.
+- `skin` (string opcional): precisa casar com `^[a-z0-9_]{1,32}$`. Se vier com tipo ou
+  formato errado, o relay troca por `"padrao"`. Se faltar, a mensagem passa intacta e
+  quem recebe usa `padrao`. O relay **não** conhece o catálogo de skins por modelo: skin
+  de formato válido mas desconhecida é tratada pelo cliente (cai em `padrao`).
+- Os demais campos (`p`, `q`, `v`, `t`, `m`...) continuam opacos para o relay.
 
 A taxa é limitada a 30 msg/s por conexão (rajadas curtas são toleradas). Acima
 disso a mensagem é descartada; excesso sustentado derruba a conexão.

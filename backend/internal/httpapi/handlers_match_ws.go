@@ -164,7 +164,11 @@ func (c *matchClient) handleMessage(s *Server, matchID string, seat *matchrelay.
 		if len(in.Data) > matchrelay.MaxStateDataBytes {
 			return // dado maior que o permitido: descarta
 		}
-		s.relay.RelayState(matchID, seat, in.Data)
+		dados, ok := matchrelay.NormalizeState(in.Data)
+		if !ok {
+			return // não é um objeto JSON: descarta
+		}
+		s.relay.RelayState(matchID, seat, dados)
 	case "ping":
 		var p struct {
 			T any `json:"t"`
