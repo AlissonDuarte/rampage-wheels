@@ -36,11 +36,22 @@ type Config struct {
 	Caps        [6]int64
 	Multipliers [5]float64
 	Minimum     int64
+	// KillPoints e DeathPoints formam o saldo da partida (ranking e alvo de
+	// 20 pontos): saldo = KillPoints*abates - DeathPoints*mortes.
+	KillPoints  int64
+	DeathPoints int64
 }
 
 // Defaults s?o sugest?es iniciais, n?o regras finais de economia.
 func Defaults() Config {
-	return Config{Weights: [6]float64{10, 4, .01, .02, .02, 2}, Caps: [6]int64{100, 100, 20000, 50000, 50000, 200}, Multipliers: [5]float64{3, 2, 1.5, .2, .1}, Minimum: 1}
+	return Config{Weights: [6]float64{10, 4, .01, .02, .02, 2}, Caps: [6]int64{100, 100, 20000, 50000, 50000, 200}, Multipliers: [5]float64{3, 2, 1.5, .2, .1}, Minimum: 1,
+		KillPoints: 2, DeathPoints: 1}
+}
+
+// Saldo e o placar da partida de um conjunto de estatisticas (pode ser negativo).
+// Padrao da regra: +2 por abate, -1 por morte.
+func Saldo(s Stats, c Config) int64 {
+	return c.KillPoints*s.Kills - c.DeathPoints*s.Deaths
 }
 
 // LoadConfig rejeita valores inv?lidos em vez de assumir um padr?o silenciosamente.
@@ -71,6 +82,18 @@ func LoadConfig() (Config, error) {
 				return c, fmt.Errorf("multiplicador inv?lido: %s", key)
 			}
 			c.Multipliers[i] = f
+		}
+	}
+	for _, p := range []struct {
+		key string
+		dst *int64
+	}{{"SCORE_KILL_POINTS", &c.KillPoints}, {"SCORE_DEATH_POINTS", &c.DeathPoints}} {
+		if v, ok := os.LookupEnv(p.key); ok && v != "" {
+			x, e := strconv.ParseInt(v, 10, 64)
+			if e != nil || x < 0 || x > 1000 {
+				return c, fmt.Errorf("pontos de saldo inválidos: %s", p.key)
+			}
+			*p.dst = x
 		}
 	}
 	if v := os.Getenv("SCORE_MINIMUM"); v != "" {
@@ -115,6 +138,11 @@ type team struct {
 	place                 int
 }
 
+// saldo do carro (soma dos ocupantes): KillPoints*abates - DeathPoints*mortes.
+func (t *team) saldo(c Config) int64 {
+	return c.KillPoints*t.kills - c.DeathPoints*t.deaths
+}
+
 // Calculate agrega desempenho para classificar carros. Empates exatos compartilham
 // coloca??o; o pr?ximo carro ocupa a posi??o correspondente (ranking de competi??o).
 // Bots entram no ranking mas nunca recebem pontos.
@@ -144,8 +172,8 @@ func Calculate(ps []Participant, c Config) ([]Result, error) {
 	}
 	sort.Slice(ts, func(i, j int) bool {
 		a, b := ts[i], ts[j]
-		if a.kills != b.kills {
-			return a.kills > b.kills
+		if sa, sb := a.saldo(c), b.saldo(c); sa != sb {
+			return sa > sb // maior saldo (abates x2, mortes x-1) vence
 		}
 		if a.deaths != b.deaths {
 			return a.deaths < b.deaths
@@ -157,7 +185,7 @@ func Calculate(ps []Participant, c Config) ([]Result, error) {
 	})
 	for i, t := range ts {
 		t.place = i + 1
-		if i > 0 && t.kills == ts[i-1].kills && t.deaths == ts[i-1].deaths && t.damage == ts[i-1].damage {
+		if i > 0 && t.saldo(c) == ts[i-1].saldo(c) && t.deaths == ts[i-1].deaths && t.damage == ts[i-1].damage {
 			t.place = ts[i-1].place
 		}
 	}

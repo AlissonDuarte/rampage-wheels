@@ -32,8 +32,10 @@ type Config struct {
 	MatchTimeout time.Duration
 	FillWithBots bool
 	// Regras da partida (usadas pelo servidor de partida; entregues no handoff).
-	KillTarget    int
-	MatchDuration time.Duration
+	// MatchTargetScore: a partida acaba quando alguém chega a este saldo
+	// (abates x KillPoints - mortes x DeathPoints; padrão 20 pts = +2/-1).
+	MatchTargetScore int
+	MatchDuration    time.Duration // limite de tempo; padrão 12 min (720 s)
 	// Stub do servidor de partida: endereço entregue ao cliente junto com o
 	// token quando a sala fica pronta.
 	MatchServerAddr string
@@ -78,8 +80,8 @@ func Load() (Config, error) {
 		MatchSize:             envInt("MATCH_SIZE", 5),
 		MatchTimeout:          envDuration("MATCH_TIMEOUT", 30*time.Second),
 		FillWithBots:          envBool("FILL_WITH_BOTS", true),
-		KillTarget:            envInt("KILL_TARGET", 20),
-		MatchDuration:         envDuration("MATCH_DURATION", 8*time.Minute),
+		MatchTargetScore:      envInt("MATCH_TARGET_SCORE", 20),
+		MatchDuration:         envDuration("MATCH_DURATION", 12*time.Minute),
 		MatchServerAddr:       env("MATCH_SERVER_ADDR", "ws://match.local:9100"),
 		MatchServerToken:      os.Getenv("MATCH_SERVER_TOKEN"),
 		MatchServerBin:        os.Getenv("MATCH_SERVER_BIN"),
@@ -125,6 +127,12 @@ func (c Config) validate() error {
 	}
 	if c.MatchSize < 1 {
 		return fmt.Errorf("MATCH_SIZE deve ser >= 1")
+	}
+	if c.MatchTargetScore < 1 || c.MatchTargetScore > 1000 {
+		return fmt.Errorf("MATCH_TARGET_SCORE deve estar entre 1 e 1000")
+	}
+	if c.MatchDuration < time.Minute || c.MatchDuration > 60*time.Minute {
+		return fmt.Errorf("MATCH_DURATION deve estar entre 1m e 60m")
 	}
 	if (c.MatchServerBin == "") != (c.MatchServerProject == "") {
 		return fmt.Errorf("MATCH_SERVER_BIN e MATCH_SERVER_PROJECT devem ser definidos juntos")

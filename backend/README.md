@@ -97,4 +97,4 @@ docs/                   API.md e DADOS.md
 - **Papéis (motorista/atirador)**: atribuídos por padrão na formação; trocáveis no lobby via WebSocket (`choose_role`); a troca em partida é do servidor de partida (fora do escopo).
 
 
-O encerramento de partidas exige `MATCH_SERVER_TOKEN` distinto de `JWT_SECRET`; vazio mantém o endpoint desabilitado. Configure apenas no ambiente do servidor, nunca no cliente. Veja docs/API.md e docs/PONTOS.md. Sign in with Apple permanece pendente; avalie os requisitos da Apple antes de publicar no iOS. A simulação de 8 minutos/alvo de eliminações depende do combate no servidor de partida (fase 3).
+O encerramento de partidas exige `MATCH_SERVER_TOKEN` distinto de `JWT_SECRET`; vazio mantém o endpoint desabilitado. Configure apenas no ambiente do servidor, nunca no cliente. Veja docs/API.md e docs/PONTOS.md. Sign in with Apple permanece pendente; avalie os requisitos da Apple antes de publicar no iOS. A partida acaba no saldo alvo (MATCH_TARGET_SCORE, 20 pontos: +2 por abate, -1 por morte) ou em MATCH_DURATION (12 min), o que vier primeiro; a simulação dessa regra depende do combate no servidor de partida (fase 3).

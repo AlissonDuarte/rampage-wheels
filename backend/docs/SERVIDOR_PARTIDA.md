@@ -411,7 +411,7 @@ carro do outro. O backend passa a gerar um por participante humano; o formato da
 
 **Campos que o backend já envia** (o servidor atual ignora; são para a fase 3):
 `mode` (`solo`|`duo`), `participantes` (`[{car, role, bot}]`, todas as linhas da
-partida), `regras` (`{alvo_abates, duracao_s}`) e `finish_url`. A credencial vem
+partida), `regras` (`{alvo_pontos, pontos_abate, pontos_morte, duracao_s}`) e `finish_url`. A credencial vem
 na variável de ambiente `MATCH_SERVER_TOKEN`, nunca no arquivo; o processo não
 recebe `DATABASE_URL` nem `JWT_SECRET`. Na fase 3: chamar o `/finish` só quando a
 partida acabar de verdade, com um item por participante (no duo, `kills` e dano só
