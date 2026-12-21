@@ -20,6 +20,9 @@ const SEM_INPUT := 30 # passos (0,5 s) sem input: solta os pedais
 const MSG_MAX := 512 # bytes
 const MSG_POR_S := 60
 const FILA_MAX := 65536 # bytes parados na saida: o cliente esta lento, pula snapshots
+## Passos (60/s) entre o ultimo snapshot enviado e o ultimo que o aparelho disse ter recebido. Acima disso ha fila no
+## caminho (Nginx, Docker, rede), que FILA_MAX nao enxerga: para de enviar ate o aparelho alcancar.
+const ATRASO_MAX := 60
 const APERTO_MAX_MS := 5000 # tempo para completar o handshake
 const PENDENTES_MAX := 16
 
@@ -350,6 +353,8 @@ func _identificar(ws: WebSocketPeer) -> void:
 		if voltou: # mesmo jogador em outra conexao: vale a nova
 			_fechar(a.ws, WS_SUBSTITUIDO, "conectado em outro lugar")
 		a.ws = ws
+		a.visto = -1 # -1: ainda nao informou (app antigo nunca informa e recebe tudo)
+		a.enviado = 0
 		a.credito = float(MSG_POR_S)
 		a.excesso = 0
 		a.evento_seq = evento_seq
@@ -416,6 +421,9 @@ func _atender(a: Dictionary, delta: float) -> void:
 			continue
 		match json.data.get("type"):
 			"input":
+				var entrada_d: Variant = json.data.get("data")
+				if entrada_d is Dictionary and entrada_d.get("visto") is float:
+					a.visto = int(entrada_d.visto)
 				if a.role == "driver": # o atirador so assiste nesta fase
 					carros[a.car].piloto.aplicar(json.data.get("data"))
 				elif atiradores.has(int(a.car)):
@@ -487,6 +495,9 @@ func _enviar_snapshot() -> void:
 	for a in assentos:
 		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 			continue
+		if int(a.get("visto", -1)) >= 0 and int(a.get("enviado", 0)) - int(a.visto) > ATRASO_MAX:
+			continue
+		a.enviado = tick
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
 		var novos: Array = eventos.filter(func(e): return int(e.id) > int(a.get("evento_seq", 0)))
 		var eu := JSON.stringify(carros[a.car].estado_fisico()) if a.role == "driver" else "[]"

@@ -41,6 +41,7 @@ var estado := "conectando"   # conectando, online, caiu
 var papel := "driver"
 var meu_car := -1
 var ping_ms := -1.0
+var _tick_visto := 0 # tick do ultimo snapshot recebido
 var remotos := {}            # indice do carro -> {"no", "buf", "ultimo", "nome"}
 var mundo := MundoRede.new()
 var tela_fim := FimPartida.new()
@@ -244,6 +245,7 @@ func _receber(txt: String) -> void:
 
 func _recomecar_predicao() -> void:
 	seq = 0 # o servidor recomeca a contagem a cada conexao
+	_tick_visto = 0
 	ack = 0
 	_hist.clear()
 	_a_enviar.clear()
@@ -270,7 +272,8 @@ func _passo_de_input() -> void:
 	_a_enviar.append([snappedf(Input.get_action_strength("acelerar"), 0.001), snappedf(Input.get_action_strength("frear"), 0.001),
 		snappedf(Input.get_action_strength("direita") - Input.get_action_strength("esquerda"), 0.001), bits])
 	if _a_enviar.size() >= PASSOS_POR_ENVIO:
-		var comando := {"seq": seq, "l": _a_enviar.slice(-30), "tiro": Input.is_action_pressed("atirar")}
+		var comando := {"seq": seq, "l": _a_enviar.slice(-30), "tiro": Input.is_action_pressed("atirar"),
+			"visto": _tick_visto} # o servidor segura o envio se este aparelho ficar para tras
 		if carro.mira and carro.mira.ativa:
 			var dir: Vector3 = (carro.mira.destino() - carro.centro()).normalized()
 			comando.mira = [dir.x, dir.y, dir.z]
@@ -288,6 +291,7 @@ func _gravar_passo() -> void:
 
 func _snapshot(d: Dictionary) -> void:
 	estat.snaps += 1
+	_tick_visto = int(d.get("tick", 0))
 	var t_srv := float(d.get("tick", 0)) / 60.0
 	# a estimativa so cresce com um snapshot mais rapido; desce 10 ms por segundo se a rede ficar mais lenta
 	# segue o snapshot mais rapido, mas sem pulos: adiantar o relogio de uma vez faz os outros carros darem um salto
