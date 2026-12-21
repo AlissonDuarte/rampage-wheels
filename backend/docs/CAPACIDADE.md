@@ -6,6 +6,24 @@ no PC de desenvolvimento (`backend/docs/SERVIDOR_PARTIDA.md`, seção 9.3: Ryzen
 Godot 4.6.1, 60 passos por segundo, 30 s por medida). Antes de fixar limites, rode a
 medição na própria VPS (seção 4).
 
+## 0. Carga final com combate (etapa 4, substitui os numeros das secoes 1 e 2)
+
+Medido no PC de desenvolvimento com `jogo/testes/carga.gd`: 5 carros, 10 clientes (5 duplas) dirigindo, atirando e
+usando poderes por 90 s, Godot 4.6 do editor, Windows. A VPS continua sem medicao.
+
+| Medida | Com combate | Antes (so movimento) |
+| --- | --- | --- |
+| CPU por partida | 49% de um nucleo | 40 a 42% |
+| Memoria do processo | 345 MB | 330 MB |
+| Saida por cliente | 42,6 KB/s (~0,35 Mbit/s) | 14,8 KB/s |
+| Passo de fisica | medio 6,7 ms, p99 12,5 ms (limite 16,7 ms) | |
+
+- Partida com 10 clientes: ~426 KB/s (~3,5 Mbit/s) de saida; 6 partidas: ~21 Mbit/s.
+- Cada jogador baixa ~30 MB numa partida de 12 min (importa em 4G).
+- Partidas simultaneas: `MATCH_CPUS / (0,49 * k)`, maximo 6 pelas portas. Com `MATCH_CPUS=3`: ~6 se k=1, ~3 se k=2.
+- Na VPS: `docker compose exec api godot --headless --path /game --script res://testes/carga.gd`
+  (a CPU e a memoria do processo sao lidas via PowerShell; no Linux use `docker stats` durante o teste).
+
 ## 1. Dados medidos (PC)
 
 | Carros na partida | CPU (fração de um núcleo) | Memória por processo | Saída por cliente |
