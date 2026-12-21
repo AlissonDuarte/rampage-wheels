@@ -45,6 +45,67 @@ func esperar(n := 4) -> void:
 	for i in n:
 		await process_frame
 
+## Tela inicial: tudo dentro da tela, alvos de toque >= 84 (44 pt no iPhone), textos sem corte, nenhum numero
+## inventado, o que existe abre e o que nao existe so avisa "em breve".
+func _tela_inicial(menu: Control, t: Vector2) -> void:
+	var tela := Rect2(Vector2.ZERO, t)
+	var dentro := true
+	var grandes := true
+	for nome in menu.alvos:
+		var r: Rect2 = menu.alvos[nome]
+		if not tela.encloses(r):
+			dentro = false
+			print("  fora da tela: ", nome, " ", r)
+		if r.size.x < 84.0 - 0.01 or r.size.y < 84.0 - 0.01:
+			grandes = false
+			print("  alvo pequeno: ", nome, " ", r.size)
+	ver(menu.alvos.size() >= 14, "tela inicial tem os botoes da referencia (%d)" % menu.alvos.size())
+	ver(dentro, "nenhum botao sai da tela")
+	ver(grandes, "todos os alvos de toque com 84 x 84 ou mais")
+	var cortados := []
+	var numeros := []
+	var regex := RegEx.create_from_string("[0-9]")
+	for l in menu._ui.find_children("*", "Label", true, false):
+		var lb := l as Label
+		if not lb.is_visible_in_tree():
+			continue
+		var f: Font = lb.get_theme_font("font")
+		var tam := lb.get_theme_font_size("font_size")
+		var largura := f.get_string_size(lb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		if largura > lb.size.x + 1.0:
+			cortados.append(lb.text)
+		var g := lb.get_global_rect()
+		if not tela.grow(1.0).encloses(g):
+			cortados.append(lb.text + " (fora)")
+		if regex.search(lb.text):
+			numeros.append(lb.text)
+	ver(cortados.is_empty(), "nenhum texto cortado na tela inicial %s" % str(cortados))
+	ver(numeros.is_empty(), "nenhum numero inventado (moedas, nivel, passe) %s" % str(numeros))
+	# o que nao existe so avisa; abre a janela de opcoes e volta
+	for nome in ["loja", "pilotos", "passe", "missoes", "criar_sala", "moedas", "amigos", "correio", "aba_loja", "aba_missões"]:
+		if menu.alvos.has(nome):
+			await clicar(menu.alvos[nome].get_center())
+			await esperar(2)
+	ver(menu.tela == "inicio" and menu.janela == "" and current_scene == menu, "itens EM BREVE nao mudam de tela")
+	await clicar(menu.alvos["opcoes"].get_center())
+	await esperar()
+	ver(menu.janela == "opcoes", "engrenagem abre as opcoes (controles)")
+	await _salvar("menu_opcoes")
+	menu.abrir_janela("")
+	await esperar()
+	# 4 cliques rapidos seguidos numa aba EM BREVE nao travam e a GARAGEM da barra de cima abre
+	for i in 4:
+		await clicar(menu.alvos["aba_loja"].get_center())
+	await clicar(menu.alvos["aba_garagem"].get_center())
+	await esperar(6)
+	ver(menu.tela == "garagem", "aba GARAGEM abre a garagem")
+	menu.abrir("inicio")
+	await esperar(10)
+	ver(menu.tela == "inicio" and menu.alvos.has("jogar"), "volta para a tela inicial")
+	var vit: Control = menu.get("_vitrine")
+	ver(vit != null and vit.pronto, "carro equipado desenhado na plataforma (vitrine 3D de um quadro)")
+	ver(vit == null or vit.find_children("*", "SubViewport", true, false).is_empty(), "vitrine solta o 3D depois de desenhar")
+
 func _rodar() -> void:
 	change_scene_to_file("res://menu.tscn")
 	await esperar(10)
@@ -52,7 +113,8 @@ func _rodar() -> void:
 	var t: Vector2 = menu.size
 	var m: float = menu._margem()
 	await _salvar("menu_inicio")
-	await clicar(Vector2(m + 75, t.y - 72)) # GARAGEM
+	await _tela_inicial(menu, t)
+	await clicar(menu.alvos["garagem"].get_center()) # GARAGEM
 	await esperar(10)
 	ver(menu.tela == "garagem" and menu.find_child("*", false, false) != null, "botao abre a garagem")
 	await _salvar("menu_garagem")
@@ -184,16 +246,16 @@ func _rodar() -> void:
 	await clicar(Vector2(t.x - m - 42, 54)) # casa
 	await esperar()
 	ver(menu.tela == "inicio", "casa volta ao inicio")
-	await clicar(Vector2(t.x - m - 150, t.y - 211)) # ENTRAR EM SALA
+	await clicar(menu.alvos["jogar_online"].get_center()) # JOGAR ONLINE
 	await esperar()
 	ver(menu.janela == "salas", "abre a janela de salas")
 	await _salvar("menu_salas")
-	await clicar(Vector2(t.x - m - 170, t.y - 80)) # JOGAR atras da janela
+	await clicar(menu.alvos["jogar"].get_center()) # JOGAR atras da janela
 	await esperar()
 	ver(current_scene == menu, "janela segura os toques de tras")
 	menu.abrir_janela("")
 	await esperar()
-	await clicar(Vector2(t.x - m - 170, t.y - 80)) # JOGAR
+	await clicar(menu.alvos["jogar"].get_center()) # JOGAR
 	for i in 900:
 		await process_frame
 		if current_scene and current_scene != menu and current_scene.get("carro"):
