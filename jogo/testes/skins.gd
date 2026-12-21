@@ -142,7 +142,7 @@ func _razor_punk() -> void:
 
 func _night_city() -> void:
 	var lista := Skins.do_carro("interceptador")
-	ver(lista.size() == 2 and lista[1].id == "night_city" and lista[1].nome == "NIGHT CITY", "Phantom oferece Night City")
+	ver(lista.size() == 3 and lista[1].id == "night_city" and lista[1].nome == "NIGHT CITY", "Phantom oferece Night City")
 	ver(ResourceLoader.exists("res://menu/skins/phantom_night_city.png"), "icone Night City")
 	var base: PackedScene = Carro.MODELOS[2].cena
 	ver(Skins.cena_de(base, "interceptador", "padrao") == base, "Phantom padrao preservado")
@@ -176,7 +176,34 @@ func _night_city() -> void:
 	ver(Skins.ajuste("interceptador", "fogo", [], "night_city").size() == 4, "dois pares de escapes laterais")
 	no.free()
 
+func _police() -> void:
+	var lista := Skins.do_carro("interceptador")
+	ver(lista[2].id == "police" and lista[2].nome == "POLICE", "Phantom oferece Police")
+	ver(ResourceLoader.exists("res://menu/skins/phantom_police.png"), "icone Police")
+	var cena := Skins.cena_de(Carro.MODELOS[2].cena, "interceptador", "police")
+	ver(cena.resource_path == "res://modelos/phantom_police.glb", "Police usa cena propria")
+	var no := cena.instantiate()
+	var total := 0
+	var luzes := {}
+	for parte in no.find_children("*", "MeshInstance3D", true, false):
+		var mi := parte as MeshInstance3D
+		total += mi.mesh.get_faces().size() / 3
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			if mat != null and mat.emission_enabled:
+				luzes[mat.resource_name] = true
+	ver(total > 0 and total <= 80000 and luzes.size() == 3, "Police: %d triangulos e %d luzes emissivas" % [total, luzes.size()])
+	for nome in Carro.MODELOS[2].rodas:
+		var roda := no.find_child(nome, true, false) as MeshInstance3D
+		ver(roda != null and absf(roda.position.y + roda.get_aabb().position.y) < 0.015, "Police: %s encosta no chao" % nome)
+	var canos := no.find_child("canos", true, false) as MeshInstance3D
+	ver(canos != null and canos.get_parent().name == "arma_d" and canos.get_parent().get_parent().name == "torre", "Police: torre gira a arma")
+	ver(Skins.ajuste("interceptador", "bocas", [], "police") == Skins.ajuste("interceptador", "bocas", [], "night_city"), "mesma boca do Night City")
+	ver(Skins.ajuste("interceptador", "fogo", [], "police").size() == 4, "quatro escapes")
+	no.free()
+
 func _rodar() -> void:
+	_police()
 	_razor_punk()
 	_night_city()
 	# dados

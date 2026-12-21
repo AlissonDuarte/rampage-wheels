@@ -17,6 +17,11 @@ const LISTA := {
 			"bocas": [Vector3(0, 0.3724, -1.26)],
 			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
 				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
+		# mesma malha do Night City com pintura de viatura; bocas e escapes iguais
+		{"id": "police", "nome": "POLICE", "tex": "", "cena": "res://modelos/phantom_police.glb", "icone": "skins/phantom_police", "preco": 0,
+			"bocas": [Vector3(0, 0.3724, -1.26)],
+			"fogo": [Vector3(-1.288, 0.759, 0.784), Vector3(-1.288, 0.628, 0.784),
+				Vector3(1.288, 0.759, 0.784), Vector3(1.288, 0.628, 0.784)]},
 	],
 	"tanque": [
 		{"id": "padrao", "nome": "PADRÃO", "tex": "", "icone": "tanque", "preco": 0},
