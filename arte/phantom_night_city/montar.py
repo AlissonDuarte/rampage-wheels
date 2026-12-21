@@ -4,6 +4,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from pathlib import Path
 from math import pi, sin, cos
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from acabamento import acabamento, vidros
 bpy.ops.wm.read_factory_settings(use_empty=True)
 out=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 sc=bpy.context.scene
@@ -17,10 +19,11 @@ def material(nome,emissao):
     m=bpy.data.materials.new(nome)
     m.use_backface_culling=not emissao
     bs=m.node_tree.nodes['Principled BSDF']
-    bs.inputs['Metallic'].default_value=.12 if not emissao else 0
-    bs.inputs['Roughness'].default_value=.66 if not emissao else .4
+    bs.inputs['Metallic'].default_value= .04 if not emissao else 0
+    bs.inputs['Roughness'].default_value= .86 if not emissao else .4
+    bs.inputs['Specular IOR Level'].default_value=.12
     if emissao:
-        bs.inputs['Emission Color'].default_value=(.205,.015,1.,1.)
+        bs.inputs['Emission Color'].default_value=(.235,.004,1.,1.)
         bs.inputs['Emission Strength'].default_value=1.45
     ca=m.node_tree.nodes.new('ShaderNodeVertexColor')
     ca.layer_name='Cor'
@@ -35,7 +38,7 @@ def add(v,c):
     return len(V)-1
 def face(a,b,c,mat=1):
     F.append((a,b,c));M.append(mat)
-def tubo(points,r,mat=1,n=6,cor=(.45,.115,1.)):
+def tubo(points,r,mat=1,n=6,cor=(.36,.035,1.)):
     pts=np.array(points)
     if len(pts)<2:return
     last=None
@@ -64,7 +67,7 @@ def anel(centro,raio,axis,largura,n=36):
     for a in np.linspace(0,2*pi,n+1):
         pts.append(np.array(centro)+np.roll([0,cos(a),sin(a)],axis)*raio)
     tubo(pts,largura,n=5)
-def faixa(axis,path,r,mirror=True):
+def faixa(axis,path,r,mirror=True,tras=False):
     # Desenhar cada lado na própria superfície, inclusive onde o GLB não é simétrico.
     for s in ([1,-1] if mirror else [1]):
         pts=[]
@@ -74,6 +77,9 @@ def faixa(axis,path,r,mirror=True):
                 orig=[[.7*s,v,u],[u,.72,v],[u,v,1.2]][axis]
                 if axis!=0 and s<0:orig[0]=-.022-u
                 ray=Vector((0,0,0));ray[axis]=-s if axis==0 else -1
+                if tras:
+                    orig[2]=-1.2
+                    ray[2]=1
                 hit=tree.ray_cast(Vector(orig),ray)[0]
                 if hit is None:continue
                 if pts and (hit-Vector(pts[-1])).length>.045:
@@ -92,9 +98,20 @@ def detalhes():
     faixa(1,[(.281,.758),(.291,.643)],.0058)
     for z in [.426,.455]:
         faixa(1,[(.282,z),(.351,z-.009)],.0043)
-    # Insígnia angular no capô.
-    faixa(1,[(-.023,.812),(-.039,.784),(-.015,.763),(.012,.776),(-.023,.812)],.0045,False)
-    faixa(1,[(-.027,.826),(.005,.759)],.004,False)
+    # Dois raios centrais, cada um desenhado uma vez. Sem texto invertido.
+    for path in [[(-.035,.805),(-.021,.77),(.016,.756),(.003,.792),(-.035,.805)],
+                 [(-.039,.822),(.009,.764)]]:
+        faixa(1,path,.0042,False)
+    faixa(2,[(-.037,.065),(-.014,.046),(.013,.069)],.0038,False)
+    faixa(2,[(-.02,.042),(-.002,.075)],.003,False)
+    # Lanternas duplas verticais, repetidores e friso inferior do aerofólio.
+    for x in [.296,.322]:
+        faixa(2,[(x,.052),(x,.097)],.006,tras=True)
+    faixa(0,[(-.609,.091),(-.669,.091)],.0035)
+    faixa(2,[(.193,.251),(.299,.251)],.0028,tras=True)
+    faixa(2,[(.195,-.103),(.255,-.103),(.27,-.07)],.003,tras=True)
+    # Reforçar a continuidade do filete no tubo lateral.
+    faixa(0,[(.128,-.14),(.081,-.151),(.015,-.137)],.004)
     # Garras do para-choque, inclusive a central do GLB.
     for x,z1,z2 in [(-.01,.894,.956),(.126,.89,.951),(.267,.841,.91),(.382,.813,.852)]:
         faixa(1,[(x,z1),(x,z2)],.0068,x>0)
@@ -106,8 +123,9 @@ def detalhes():
     for sign in [-1,1]:
         for y in [-.113,-.16]:
             x=-.012+.46*sign
-            tubo([(x,y,-.168),(x,y,-.246)],.022,0,16,(.074,.065,.103))
+            tubo([(x,y,-.168),(x,y,-.246)],.022,0,16,(.061,.04,.135))
             tubo([(x,y,-.246),(x,y,-.248)],.018,0,16,(.006,.002,.013))
+            anel([x,y,-.221],.022,2,.002,12)
             anel([x,y,-.248],.017,2,.0026,16)
 for nome in pivos:
     d=np.load(nome+'.npz')
@@ -127,13 +145,18 @@ for nome in pivos:
     ids=np.array(sorted(max(islands,key=len)))
     index=np.full(len(v),-1);index[ids]=np.arange(len(ids))
     V=list(v[ids])
-    C=list(np.load('cor_'+nome+'.npz')['C'][ids]**1.25)
+    tinta=acabamento(nome,v,f,np.load('cor_'+nome+'.npz')['C'],pivos[nome])
+    C=list(tinta[ids])
     F=list(index[f[index[f[:,0]]>=0]])
+    malha=len(F)
     M=[0]*len(F)
     tree=BVHTree.FromPolygons(V,F,all_triangles=True)
     if nome=='chassi':detalhes()
     if nome.startswith('roda'):
         anel([-.012+(.433 if nome.endswith('e') else -.433),-.193,pivos[nome][2]],.086,0,.004,48)
+        s=1 if nome.endswith('e') else -1
+        x=-.012+.438*s
+        tubo([(x,-.193,pivos[nome][2]),(x+.043*s,-.193,pivos[nome][2])],[.03,.003],0,12,(.123,.127,.172))
     if nome=='torre':
         tubo([(.006,.37,-.075),(.006,.394,-.075)],.103,0,36,(.018,.016,.036))
     if nome=='canos':
@@ -157,7 +180,15 @@ for nome in pivos:
     m.validate()
     m.update()
     m.set_sharp_from_angle(angle=.83)
-    attr=m.color_attributes.new('Cor','FLOAT_COLOR','POINT')
+    if nome=='chassi':
+        indices=np.empty(len(m.loops),dtype=np.int32)
+        m.loops.foreach_get('vertex_index',indices)
+        F=indices.reshape(-1,3)
+        malha=np.count_nonzero(F[:,0]<len(ids))
+        cores=np.asarray(C)[F]
+        vidros(np.asarray(V),np.asarray(F[:malha]),cores[:malha])
+        C=cores.reshape(-1,3)
+    attr=m.color_attributes.new('Cor','FLOAT_COLOR','CORNER' if nome=='chassi' else 'POINT')
     attr.data.foreach_set('color',np.c_[C,np.ones(len(C))].astype('f').ravel())
     m.color_attributes.active_color=attr
     o=objs[nome]=bpy.data.objects.new(nome,m)

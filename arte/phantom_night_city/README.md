@@ -1,17 +1,17 @@
 # Phantom Night City
 
-O GLB de entrada tem uma peça contínua com 1.998.810 triângulos e não traz UV, textura nem normais. O carro pronto ocupa 3.172.972 bytes e tem 76.869 triângulos. Todos os componentes vêm dessa malha. Os frisos luminosos, aros, ponteiras, reforços nas articulações e os interiores das bocas foram detalhados na montagem. A quantidade de garras segue o GLB, que difere da foto.
+O GLB de entrada tem uma peça contínua com 1.998.810 triângulos e não traz UV, textura nem normais. O carro pronto ocupa 3.281.428 bytes e tem 78.717 triângulos, com pintura grafite fosca por painel (`acabamento.py`), vidros escuros com caixilhos por canto de face e detalhes emissivos sem reflexos/areia assados da foto. Todos os componentes vêm dessa malha. Os frisos luminosos, lanternas traseiras duplas, aros, ponteiras, cones de cubo, reforços nas articulações e os interiores das bocas foram detalhados na montagem. A quantidade de garras segue o GLB, que difere da foto.
 
 | Nó | Triângulos no GLB |
 |---|---:|
-| chassi | 42.901 |
+| chassi | 44.573 |
 | torre | 2.097 |
 | arma_d | 6.213 |
 | canos | 7.031 |
-| roda_fe | 4.621 |
-| roda_fd | 4.588 |
-| roda_te | 4.700 |
-| roda_td | 4.718 |
+| roda_fe | 4.665 |
+| roda_fd | 4.632 |
+| roda_te | 4.744 |
+| roda_td | 4.762 |
 
 A pintura usa a referência frontal esquerda, com ajuste de perspectiva por pontos de controle. A sobreposição das silhuetas antes da correção local é de aproximadamente 90% (IoU entre máscaras estimadas). O mapa de profundidade da malha reduzida descarta amostras ocultas. A lateral direita reflete as cores da esquerda. A parte traseira, o interior e áreas sem referência usam estimativas com menor peso das amostras distantes. A iluminação da arena ainda produz reflexos quentes. As linhas de emissão são geometria fina com um material compartilhado, sem luzes extras. A chama de turbo mantém a cor do jogo.
 
