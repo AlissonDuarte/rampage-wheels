@@ -1,12 +1,11 @@
 """blender -b --python-exit-code 1 -P montar.py -- <night|police> <pasta de trabalho> <saida.glb> [albedo]
 Separa as pecas na malha de 2M, reduz cada uma mantendo a UV, copia as normais da original e exporta."""
-import bpy, math, sys
+import bpy, math, os, subprocess, sys
 from pathlib import Path
 import numpy as np
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index('--') + 1:]
 nome, pasta, saida = a[0], Path(a[1]).resolve(), Path(a[2]).resolve()
-albedo = a[3] if len(a) > 3 else 'cor2048'
 d = np.load(pasta / 'malha.npz')
 V, UV, F = d['V'].astype(float), d['UV'], d['F']
 # solda por posicao (a glb duplica vertices nas costuras de UV; a UV continua por canto)
@@ -57,82 +56,110 @@ def malha(nome_no, co, faces, uvs):
 def material():
     m = bpy.data.materials.new('phantom_' + nome)
     m.use_backface_culling = True
-    nt = m.node_tree
-    bs = nt.nodes['Principled BSDF']
-
-    def tex(arq, cor=True):
-        t = nt.nodes.new('ShaderNodeTexImage')
-        t.image = bpy.data.images.load(str(pasta / (arq + '.jpg')))
-        t.image.name = 'cor' if arq.startswith('cor') else arq
-        if not cor:
-            t.image.colorspace_settings.name = 'Non-Color'
-        return t
-    nt.links.new(tex(albedo).outputs['Color'], bs.inputs['Base Color'])
-    sep = nt.nodes.new('ShaderNodeSeparateColor')
-    nt.links.new(tex('orm', False).outputs['Color'], sep.inputs['Color'])
-    nt.links.new(sep.outputs['Blue'], bs.inputs['Metallic'])
-    nt.links.new(sep.outputs['Green'], bs.inputs['Roughness'])
-    nt.links.new(tex('neon').outputs['Color'], bs.inputs['Emission Color'])
-    bs.inputs['Emission Strength'].default_value = 1.7 if nome == 'night' else 1.5
+    m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 1.7 if nome == 'night' else 1.5
     return m
 
 mat = material()
-LADO = 2048
-relevo = np.zeros((LADO, LADO, 4), np.float32)
 sc.render.engine = 'CYCLES'
 sc.cycles.device = 'CPU'
-sc.cycles.samples = 4
+final = pasta / 'final'
+final.mkdir(exist_ok=True)
+# mapa: lado, arquivo de origem, dado linear (sem sRGB)
+MAPAS = {'relevo': (2048, None, True), 'cor': (2048, 'cor4096.jpg', False),
+         'orm': (1024, 'orm.jpg', True), 'neon': (1024, 'neon.jpg', False)}
+telas = {k: np.zeros((v[0], v[0], 4), np.float32) for k, v in MAPAS.items()}
+
+def emissor(arq, linear):
+    m = bpy.data.materials.new('fonte')
+    nt = m.node_tree
+    t = nt.nodes.new('ShaderNodeTexImage')
+    t.image = bpy.data.images.load(str(pasta / arq), check_existing=True)
+    if linear:
+        t.image.colorspace_settings.name = 'Non-Color'
+    e = nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(t.outputs['Color'], e.inputs['Color'])
+    nt.links.new(e.outputs['Emission'], nt.nodes['Material Output'].inputs['Surface'])
+    return m
+
+fontes = {k: emissor(v[1], v[2]) for k, v in MAPAS.items() if v[1]}
 
 def assar(alta, baixa):
-    """normais da malha original -> mapa na UV original, so nos texels desta peca"""
-    img = bpy.data.images.new('assar', LADO, LADO, alpha=True, float_buffer=True)
-    img.colorspace_settings.name = 'Non-Color'
-    img.pixels.foreach_set(np.zeros(LADO * LADO * 4, np.float32))
-    m = bpy.data.materials.new('assar')
-    t = m.node_tree.nodes.new('ShaderNodeTexImage')
-    t.image = img
-    m.node_tree.nodes.active = t
-    baixa.data.materials.clear()
-    baixa.data.materials.append(m)
-    bpy.ops.object.select_all(action='DESELECT')
-    alta.select_set(True)
-    baixa.select_set(True)
-    bpy.context.view_layer.objects.active = baixa
-    bpy.ops.object.bake(type='NORMAL', use_selected_to_active=True, cage_extrusion=.025,
-                        max_ray_distance=.06, margin=0, use_clear=False)
-    px = np.empty(LADO * LADO * 4, np.float32)
-    img.pixels.foreach_get(px)
-    px = px.reshape(LADO, LADO, 4)
-    novo = px[:, :, 3] > .5
-    relevo[novo] = px[novo]
-    print('assado', baixa.name, int(novo.sum()), flush=True)
-    baixa.data.materials.clear()
-    bpy.data.materials.remove(m)
-    bpy.data.images.remove(img)
+    """reprojeta cor, metal/rugosidade, emissivo e as normais da malha original na UV da reduzida;
+    assim as linhas nao entortam quando a reducao estica a UV"""
+    for k, (lado, arq, linear) in MAPAS.items():
+        img = bpy.data.images.new('assar', lado, lado, alpha=True, float_buffer=k == 'relevo')
+        if linear:
+            img.colorspace_settings.name = 'Non-Color'
+        img.pixels.foreach_set(np.zeros(lado * lado * 4, np.float32))
+        alta.data.materials.clear()
+        if arq:
+            alta.data.materials.append(fontes[k])
+        m = bpy.data.materials.new('alvo')
+        t = m.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image = img
+        m.node_tree.nodes.active = t
+        baixa.data.materials.clear()
+        baixa.data.materials.append(m)
+        bpy.ops.object.select_all(action='DESELECT')
+        alta.select_set(True)
+        baixa.select_set(True)
+        bpy.context.view_layer.objects.active = baixa
+        sc.cycles.samples = 4 if k == 'relevo' else 8
+        bpy.ops.object.bake(type='EMIT' if arq else 'NORMAL', use_selected_to_active=True, cage_extrusion=.025,
+                            max_ray_distance=.06, margin=0, use_clear=False)
+        px = np.empty(lado * lado * 4, np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(lado, lado, 4)
+        novo = px[:, :, 3] > .5
+        telas[k][novo] = px[novo]
+        baixa.data.materials.clear()
+        bpy.data.materials.remove(m)
+        bpy.data.images.remove(img)
+    print('assado', baixa.name, flush=True)
 
-def fechar_relevo():
-    cheio = relevo[:, :, 3] > .5
-    for _ in range(12):  # margem das ilhas
-        for eixo, passo in ((0, 1), (0, -1), (1, 1), (1, -1)):
-            viz = np.roll(cheio, passo, eixo) & ~cheio
-            relevo[viz] = np.roll(relevo, passo, eixo)[viz]
-            cheio |= viz
-    relevo[~cheio] = (.5, .5, 1, 1)
-    relevo[:, :, 3] = 1
-    img = bpy.data.images.new('relevo', LADO, LADO, alpha=False)
-    img.colorspace_settings.name = 'Non-Color'
-    img.pixels.foreach_set(relevo.ravel())
-    img.filepath_raw = str(pasta / 'relevo.png')
-    img.file_format = 'PNG'
-    img.save()
+def fechar():
     nt = mat.node_tree
-    tx = nt.nodes.new('ShaderNodeTexImage')
-    tx.image = bpy.data.images.load(str(pasta / 'relevo.png'))
-    tx.image.name = 'relevo'
-    tx.image.colorspace_settings.name = 'Non-Color'
+    bs = nt.nodes['Principled BSDF']
+    nos = {}
+    for k, (lado, arq, linear) in MAPAS.items():
+        tela = telas[k]
+        cheio = tela[:, :, 3] > .5
+        for _ in range(12):  # margem das ilhas
+            for eixo, passo in ((0, 1), (0, -1), (1, 1), (1, -1)):
+                viz = np.roll(cheio, passo, eixo) & ~cheio
+                tela[viz] = np.roll(tela, passo, eixo)[viz]
+                cheio |= viz
+        tela[~cheio] = (.5, .5, 1, 1) if k == 'relevo' else (0, 0, 0, 1)
+        tela[:, :, 3] = 1
+        img = bpy.data.images.new('saida', lado, lado, alpha=False)
+        if linear:
+            img.colorspace_settings.name = 'Non-Color'
+        img.pixels.foreach_set(tela.ravel())
+        png = final / (k + '.png')
+        img.filepath_raw = str(png)
+        img.file_format = 'PNG'
+        img.save()
+        if k != 'relevo':  # JPEG do Blender nao abre no Godot: converte com o Pillow
+            jpg = final / (k + '.jpg')
+            subprocess.run([os.environ.get('PYTHON', 'python'), '-P', '-c', 'import sys;from PIL import Image;'
+                            'Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=92)',
+                            str(png), str(jpg)], check=True)
+            png = jpg
+        t = nos[k] = nt.nodes.new('ShaderNodeTexImage')
+        t.image = bpy.data.images.load(str(png))
+        t.image.name = k
+        if linear:
+            t.image.colorspace_settings.name = 'Non-Color'
+    nt.links.new(nos['cor'].outputs['Color'], bs.inputs['Base Color'])
+    sep = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(nos['orm'].outputs['Color'], sep.inputs['Color'])
+    nt.links.new(sep.outputs['Blue'], bs.inputs['Metallic'])
+    nt.links.new(sep.outputs['Green'], bs.inputs['Roughness'])
+    nt.links.new(nos['neon'].outputs['Color'], bs.inputs['Emission Color'])
     nm = nt.nodes.new('ShaderNodeNormalMap')
-    nt.links.new(tx.outputs['Color'], nm.inputs['Color'])
-    nt.links.new(nm.outputs['Normal'], nt.nodes['Principled BSDF'].inputs['Normal'])
+    nt.links.new(nos['relevo'].outputs['Color'], nm.inputs['Color'])
+    nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
+
 feitos = {}
 pivos = {'chassi': Vector(), 'torre': jogo(0, CFG['teto'] + .012, CFG['zt']),
          'arma_d': jogo(0, CFG['eixo'], CFG['zt']), 'canos': jogo(0, CFG['eixo'], .17)}
@@ -171,7 +198,7 @@ for i, no in enumerate(NOMES):
     lo, hi = co.min(0) - p, co.max(0) - p
     print('PECA', no, len(faces), '->', len(baixa.data.polygons), 'pivo', [round(v, 3) for v in pivos[no]],
           'min', lo.round(3).tolist(), 'max', hi.round(3).tolist(), flush=True)
-fechar_relevo()
+fechar()
 for o in feitos.values():
     o.data.materials.clear()
     o.data.materials.append(mat)
