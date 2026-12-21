@@ -154,6 +154,8 @@ Se o passo 5 mostrou `2` e a versão nova já estava com `3`, o comando acima é
 
 O backup `~/rampage_antes.sql.gz` é o último recurso: restaurá-lo perde o que entrou depois dele.
 
+**Regra de saldo (etapa 3):** não tem migração nova. Para voltar ao ranking antigo, use a versão anterior do código; as variáveis `MATCH_TARGET_SCORE`, `MATCH_DURATION`, `SCORE_KILL_POINTS` e `SCORE_DEATH_POINTS` são ignoradas por ela (`KILL_TARGET` também saiu; se estiver no `.env`, não faz efeito). Para só mudar os números, edite o `.env` e rode `docker compose up -d --no-build api`.
+
 ---
 
 ## 0. O que você precisa antes
@@ -508,6 +510,13 @@ Variáveis (no `.env`; os padrões servem):
 | `MATCH_SERVER_START_TIMEOUT` | `45s` | tempo para o servidor ficar pronto antes de cair no relay |
 | `MATCH_CPUS` / `MATCH_MEMORY` | `3` / `3g` | limites do container (a VPS é compartilhada) |
 | `MATCH_SWEEP_INTERVAL` / `MATCH_STALE_AFTER` | `1m` / `30m` | cancelamento de partidas órfãs |
+| `MATCH_TARGET_SCORE` | `20` | saldo que encerra a partida (+2 por abate, -1 por morte); vai no campo `regras` ao servidor |
+| `MATCH_DURATION` | `12m` | tempo máximo da partida (720 s); o que vier primeiro entre saldo e tempo encerra |
+| `SCORE_KILL_POINTS` / `SCORE_DEATH_POINTS` | `2` / `1` | pesos do saldo, usados no ranking e nas regras enviadas |
+
+Capacidade e limites (quantas partidas a VPS aguenta, como medir): `docs/CAPACIDADE.md`.
+Antes de ligar, confirme que o `.env` tem `MATCH_SERVER_TOKEN` (obrigatório com este arquivo)
+e que `MATCH_SERVER_PUBLIC_BASE` bate com a rota do Nginx (`wss://api.rampwheel.online/match`).
 
 `MATCH_SERVER_BIN`, `PROJECT` e `BIND` são fixados pelo arquivo Compose.
 
@@ -516,11 +525,11 @@ Comportamento:
 - O jogador só recebe o endereço depois que o processo imprime `SERVIDOR_PRONTO`. Se falhar ou não houver porta livre, recebe `server_addr` vazio e o jogo usa o relay.
 - Cada jogador humano recebe um token próprio.
 - O processo sai sozinho (ninguém entrou, todos saíram ou tempo máximo); sem `/finish`, a partida é cancelada sem pontuar.
-- Consumo medido no PC com o servidor atual: ~220 MB por partida. A VPS não foi medida: acompanhe com `docker stats` antes de aumentar a faixa.
+- Consumo medido no PC com o servidor atual (fase 2, `SERVIDOR_PARTIDA.md` §9.3): ~330 MB de memória por processo e 17 a 42% de um núcleo, conforme o número de carros. A VPS não foi medida: rode a medição da `docs/CAPACIDADE.md` (seção 4) e acompanhe com `docker stats` antes de aumentar a faixa.
 
 ## Pendências do projeto que afetam a produção
 
-- **Combate no servidor (fase 3):** dano, bots, placar e `/finish` pelo Godot ainda não existem.
+- **Combate no servidor (fase 3):** dano, bots, placar e `/finish` pelo Godot ainda não existem. O backend já tem a regra de saldo (20 pontos ou 12 min) e o ranking por saldo, mas só se aplicam quando o servidor de partida passar a encerrar e chamar `/finish`.
 - **WebSocket aceita qualquer origem** (`CheckOrigin` retorna `true` no código). Para app nativo isso é aceitável, mas vale restringir se algum dia houver cliente web.
 - **Sign in with Apple** está pendente; exigência da Apple se houver login social no iOS.
 - **Rate limit** é em memória e por IP: com mais de uma instância da API ele não é compartilhado.
