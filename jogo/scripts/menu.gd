@@ -67,6 +67,7 @@ func _ready() -> void:
 	if servidor != "":
 		_online.usar_url(servidor)
 	_online.mudou.connect(_ao_online)
+	_online.precisa_conta.connect(_ao_precisa_conta)
 	salas = Salas.new()
 	salas.online = _online
 	add_child(salas)
@@ -81,7 +82,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	resized.connect(montar)
 	montar()
-	if _online.logado():
+	if Online.recado != "":
+		abrir_conta.call_deferred(Online.recado)
+		Online.recado = ""
+	elif _online.logado():
 		diario.atualizar()
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
 	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
@@ -769,6 +773,14 @@ func _moldura(titulo: String, tam: Vector2) -> Vector2:
 func _ao_online() -> void:
 	if tela == "inicio" and janela == "salas" and not _pede_conta():
 		montar.call_deferred()
+
+## O servidor recusou a fila, a sala ou o WebSocket: a sessao nao e de uma conta.
+func _ao_precisa_conta(texto: String) -> void:
+	if _saindo:
+		return
+	diario.esquecer()
+	abrir_conta(texto)
+	salas.fechar()
 
 ## So quem tem conta joga online. A sessao pode vencer com a janela ja aberta: volta para a tela de conta.
 func _pede_conta() -> bool:

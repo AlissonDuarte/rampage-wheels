@@ -10,6 +10,7 @@
 extends Node
 
 const Skins := preload("res://scripts/skins.gd")
+const Online := preload("res://scripts/online.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
 const FimPartida := preload("res://scripts/fim_partida.gd")
@@ -179,6 +180,8 @@ func _physics_process(delta: float) -> void:
 				_cair_para_relay() # nunca abriu: o servidor nao existe ou nao responde
 			elif modo == "servidor" and _ws.get_close_code() in SEM_VOLTA:
 				_tentativa = TENTATIVAS
+			elif modo == "relay" and not _abriu:
+				_conferir_conta()
 			_escrever()
 		elif modo == "servidor":
 			_t_conectando += delta
@@ -197,6 +200,20 @@ func _physics_process(delta: float) -> void:
 			_tentativa += 1
 			_conectar()
 	_mostrar_remotos(delta)
+
+## O relay recusou a conexao: se foi por falta de conta, volta ao menu, que abre a tela de entrar/criar conta.
+func _conferir_conta() -> void:
+	var acesso := str(dados.get("token", ""))
+	var base := str(dados.get("url", ""))
+	if not base.begins_with("http") or acesso == "":
+		return
+	var texto := await Online.motivo_do_ws(self, "%s/v1/match/ws?match_id=%s&token=%s" % [base, str(dados.get("match_id", "")), acesso], acesso)
+	if texto == "" or not is_inside_tree():
+		return
+	Online.recado = texto
+	Online.esquecer_sessao(Online.arquivo_padrao, base)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://menu.tscn")
 
 func _enviar(delta: float) -> void:
 	_t_envio += delta
