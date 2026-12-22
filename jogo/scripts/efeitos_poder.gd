@@ -181,7 +181,7 @@ func _carro(car: Node3D, delta: float) -> void:
 		_bolha_mostrar(car)
 	elif _bolha.has(car):
 		_bolha_tirar(car)
-	if BOTS_USAM and car.get("piloto") != null and car.piloto.get("nivel") != null:
+	if BOTS_USAM and car.get("piloto") != null and car.piloto.get("nivel") not in [null, "humano"]: # "humano" = jogador no servidor
 		_bot_decide(car, delta)
 
 ## Online com servidor: o efeito e decidido la; aqui so o que se ve (e a travessia/gravidade que a predicao precisa).
