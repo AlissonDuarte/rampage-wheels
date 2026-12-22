@@ -2,6 +2,7 @@
 extends SceneTree
 
 const Perfil := preload("res://scripts/perfil.gd")
+const Online := preload("res://scripts/online.gd")
 
 var falhas := 0
 var foto := false
@@ -10,7 +11,17 @@ func _initialize() -> void:
 	foto = "--foto" in OS.get_cmdline_user_args()
 	Perfil.arquivo = "user://perfil_teste.cfg" # nunca mexe no perfil de quem joga
 	DirAccess.remove_absolute(Perfil.arquivo)
+	_conta_de_teste("token-de-teste")
 	_rodar.call_deferred()
+
+## Conta de mentira, num arquivo proprio: o menu aparece como logado sem falar com servidor.
+func _conta_de_teste(refresh: String, url := "http://127.0.0.1:9") -> void:
+	Online.arquivo_padrao = "user://online_teste_menu.cfg"
+	Online._sessoes.clear()
+	var c := ConfigFile.new()
+	c.set_value("servidor", "url", url)
+	c.set_value("conta", "refresh", refresh)
+	c.save(Online.arquivo_padrao)
 
 func ver(ok: bool, texto: String) -> void:
 	print("ok    " if ok else "FALHA ", texto)

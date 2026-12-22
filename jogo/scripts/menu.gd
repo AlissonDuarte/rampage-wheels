@@ -11,6 +11,7 @@ const Online := preload("res://scripts/online.gd")
 const Vitrine := preload("res://scripts/vitrine.gd")
 const Diario := preload("res://scripts/diario.gd")
 const MenuDiario := preload("res://scripts/menu_diario.gd")
+const MenuConta := preload("res://scripts/menu_conta.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -30,6 +31,7 @@ var diario: Node # saldos, missoes e bonus de login (diario.gd)
 var pagina_missoes := 0
 static var bonus_visto := "" # data do bonus que ja abriu sozinho nesta execucao
 var _saindo := false
+var conta: Control # tela de conta aberta (menu_conta.gd) ou null
 var _ui: Control
 var _palco: SubViewportContainer
 var _vp: SubViewport
@@ -63,7 +65,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	resized.connect(montar)
 	montar()
-	diario.atualizar()
+	if _online.logado():
+		diario.atualizar()
+	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
+	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
+		abrir_conta.call_deferred("", true)
 
 func _garantir_garagem() -> void:
 	if _palco != null:
@@ -136,6 +142,8 @@ func montar() -> void:
 	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
+	if conta: # a tela de conta continua por cima
+		move_child(conta, -1)
 	_aviso = null
 	if tela == "inicio":
 		_liberar_garagem()
@@ -169,6 +177,9 @@ func abrir(nova: String) -> void:
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
 
 func abrir_janela(qual: String) -> void:
+	if qual in ["salas", "missoes", "bonus"] and not _online.logado():
+		abrir_conta("Entre ou crie uma conta para usar o online." if qual == "salas" else "Missões e bônus diário precisam de uma conta.")
+		return
 	janela = qual
 	if qual == "salas":
 		_online.verificar()
@@ -242,9 +253,42 @@ func entrar_na_arena() -> void:
 		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", ""))}
 	jogar()
 
+func abrir_conta(motivo := "", primeira := false) -> void:
+	if conta != null or _saindo:
+		return
+	janela = ""
+	conta = MenuConta.new()
+	conta.menu = self
+	conta.online = _online
+	conta.motivo = motivo
+	conta.primeira = primeira
+	add_child(conta)
+	montar.call_deferred()
+
+func fechar_conta() -> void:
+	if conta:
+		conta.queue_free()
+		conta = null
+	montar.call_deferred()
+
+func conta_entrou() -> void:
+	bonus_visto = ""
+	fechar_conta()
+	diario.url = _online.url
+	diario.atualizar()
+
+func conta_saiu() -> void:
+	diario.esquecer()
+	fechar_conta()
+	abrir_conta.call_deferred("Você saiu da conta.", true)
+
 ## Chegou resposta do backend: redesenha e, se o bonus do dia esta esperando, abre o popup uma vez.
 func _ao_diario() -> void:
 	if _saindo:
+		return
+	if not _online.logado() and not _online.sem_conta() and not diario.falso.is_valid():
+		diario.esquecer()
+		abrir_conta.call_deferred("Sua sessão expirou. Entre de novo.", true)
 		return
 	if tela == "inicio" and janela == "" and diario.bonus_pendente() and bonus_visto != str(diario.daily.get("date", "")):
 		bonus_visto = str(diario.daily.get("date", ""))
@@ -493,8 +537,14 @@ func _barra_topo(W: float, m: float) -> void:
 	var pg := _grupo(Rect2(m, 3, 290, 96))
 	_peca(pg, "perfil")
 	_arte(pg, "avatar", Rect2(4, 0, 84, 96))
-	_rotulo(pg, "PILOTO", Rect2(98, 21, 130, 28), 22)
-	_rotulo(pg, "NÍVEL", Rect2(98, 48, 40, 20), 15, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	var logado: bool = _online.logado()
+	var nome: String = (_online.apelido if _online.apelido != "" else "PILOTO") if logado else "SEM CONTA"
+	var tam := 22
+	while tam > 13 and _largura(nome, tam) > 128.0:
+		tam -= 1
+	_rotulo(pg, nome, Rect2(98, 21, 130, 28), tam).clip_text = true
+	_rotulo(pg, "NÍVEL" if logado else "SEM PRÊMIOS", Rect2(98, 48, 40 if logado else 104, 20), 15, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_acao(pg, abrir_conta, "perfil")
 	# atalhos da direita: opcoes (existe), correio e amigos (em breve). Opcoes entra por ultimo: fica por cima
 	var passo := 84.0 if W / size.y > 1.95 else 58.0
 	var icones := [["amigos", 2.0, false], ["correio", 1.0, false], ["opcoes", 0.0, true]]
@@ -505,8 +555,13 @@ func _barra_topo(W: float, m: float) -> void:
 	# moedas: trofeus, ouro e gemas ainda nao existem
 	var mx := W - m - 44.0 - 2.0 * passo - (34.0 if passo > 60.0 else 10.0) - 262.0
 	var mg := _grupo(Rect2(mx, 12, 262, 34))
-	MenuDiario.pilulas(self, mg, [["trofeus", "trophies", 0.0], ["moedas_topo", "coins", 82.0], ["gemas", "gems", 164.0]])
-	_acao(mg, em_breve.bind("Loja"), "moedas", false)
+	if _online.logado():
+		MenuDiario.pilulas(self, mg, [["trofeus", "trophies", 0.0], ["moedas_topo", "coins", 82.0], ["gemas", "gems", 164.0]])
+		_acao(mg, em_breve.bind("Loja"), "moedas", false)
+	else: # sem conta nao ha saldo: no lugar, o convite
+		_chapa(mg, Rect2(8, -3, 246, 40), "ouro", 10.0)
+		_rotulo(mg, "ENTRAR / CRIAR CONTA", Rect2(8, -3, 246, 40), 19, BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+		_acao(mg, abrir_conta, "entrar")
 	# abas no meio do que sobra
 	var larguras := []
 	var total := 0.0
@@ -561,6 +616,8 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	_painel(mg, Rect2(0, 0, 282, 50))
 	_peca(mg, "missoes_ic")
 	_rotulo(mg, "MISSÕES DIÁRIAS", Rect2(48, 8, 150, 34), 20)
+	if not _online.logado():
+		_peca(mg, "cadeado", Vector2(205, 18))
 	if diario.ha_premio():
 		MenuDiario.ponto(self, mg, Vector2(212, 25))
 	_acao(mg, abrir_janela.bind("missoes"), "missoes")
@@ -584,7 +641,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	var jg := _grupo(Rect2(W - m - 350.0, jy, 350, 110))
 	_peca(jg, "jogar")
 	_rotulo(jg, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
-	_rotulo(jg, "PARTIDA RÁPIDA · CONTRA BOTS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
+	_rotulo(jg, "PARTIDA RÁPIDA · CONTRA BOTS" if _online.logado() else "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 	_acao(jg, jogar, "jogar")
 	# CRIAR SALA (em breve: nao ha salas privadas no backend)
 	var cy := jy - 13.0 - 72.0
@@ -608,7 +665,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	mini.material = sm
 	_peca(og, "pessoas_ic", Vector2(260, 108))
 	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28)
-	_rotulo(og, "ARENA MULTIPLAYER", Rect2(22, 130, 220, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_rotulo(og, "ARENA MULTIPLAYER" if _online.logado() else "PRECISA DE UMA CONTA", Rect2(22, 130, 220, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(og, abrir_janela.bind("salas"), "jogar_online")
 
 # ---------------------------------------------------------------- janelas
@@ -749,8 +806,9 @@ func _barra_garagem(W: float, m: float) -> void:
 	_peca(cg, "g_casa")
 	_acao(cg, abrir.bind("inicio"), "casa")
 	var mg := _grupo(Rect2(W - x - 82.0 - 22.0 - 180.0, 12, 180, 34))
-	MenuDiario.pilulas(self, mg, [["moedas_topo", "coins", 0.0], ["gemas", "gems", 82.0]])
-	_acao(mg, em_breve.bind("Loja"), "moedas", false)
+	if _online.logado():
+		MenuDiario.pilulas(self, mg, [["moedas_topo", "coins", 0.0], ["gemas", "gems", 82.0]])
+		_acao(mg, em_breve.bind("Loja"), "moedas", false)
 
 func _abas_garagem(m: float) -> void:
 	var x := m - 6.0

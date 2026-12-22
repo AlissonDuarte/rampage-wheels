@@ -1,4 +1,4 @@
-## Cliente do backend online: login de convidado, fila de partida e lobby (WebSocket).
+## Cliente do backend online: conta (usuario e senha), fila de partida e lobby (WebSocket).
 ## O servidor de partida ainda nao existe: ao parear, o jogo so mostra a partida formada.
 ## Estados: "parado", "conectando", "fila", "pareado", "erro".
 extends Node
@@ -10,7 +10,11 @@ const INTERVALO_STATUS := 2.5
 const INTERVALO_BATIDA := 15.0
 const TEMPO_LIMITE := 10.0
 
-var arquivo := "user://online.cfg"
+static var arquivo_padrao := "user://online.cfg" # os testes trocam para nao mexer na conta de quem joga
+## Uma sessao por arquivo, dividida por todos os que o usam: o refresh token roda a cada renovacao, entao duas
+## copias dele se anulariam.
+static var _sessoes := {}
+var arquivo := arquivo_padrao
 var url := URL_PADRAO
 var estado := "parado"
 var mensagem := ""
@@ -20,9 +24,7 @@ var meu_id := ""
 var servidor_ok := false # resultado do ultimo teste do /healthz
 var segundos_na_fila := 0.0
 
-var _device_id := ""
-var _acesso := ""
-var _renovar := ""
+var _s := {} # sessao: device_id, acesso, renovar, visitante, meu_id, apelido, renovando
 var _ws := WebSocketPeer.new()
 var _ws_aberto := false
 var _t_status := 0.0
@@ -35,20 +37,86 @@ func _ready() -> void:
 
 func carregar() -> void:
 	var c := ConfigFile.new()
-	if c.load(arquivo) == OK:
+	var achou := c.load(arquivo) == OK
+	if achou:
 		url = str(c.get_value("servidor", "url", URL_PADRAO))
-		_device_id = str(c.get_value("conta", "device_id", ""))
-		_renovar = str(c.get_value("conta", "refresh", ""))
-	if _device_id == "":
-		_device_id = "dev-" + Crypto.new().generate_random_bytes(12).hex_encode()
+	if not _sessoes.has(arquivo):
+		_sessoes[arquivo] = {"device_id": str(c.get_value("conta", "device_id", "")), "acesso": "",
+			"renovar": str(c.get_value("conta", "refresh", "")), "visitante": bool(c.get_value("conta", "sem_conta", false)),
+			"meu_id": str(c.get_value("conta", "id", "")), "apelido": str(c.get_value("conta", "apelido", "")), "renovando": false}
+	_s = _sessoes[arquivo]
+	meu_id = _s.meu_id
+	apelido = _s.apelido
+	if _s.device_id == "":
+		_s.device_id = "dev-" + Crypto.new().generate_random_bytes(12).hex_encode()
 		salvar()
 
 func salvar() -> void:
+	_gravar(arquivo, url, _s)
+
+## Guarda o refresh token, nunca a senha.
+static func _gravar(onde: String, servidor: String, s: Dictionary) -> void:
 	var c := ConfigFile.new()
-	c.set_value("servidor", "url", url)
-	c.set_value("conta", "device_id", _device_id)
-	c.set_value("conta", "refresh", _renovar)
-	c.save(arquivo)
+	c.set_value("servidor", "url", servidor)
+	c.set_value("conta", "device_id", s.device_id)
+	c.set_value("conta", "refresh", s.renovar)
+	c.set_value("conta", "sem_conta", s.visitante)
+	c.set_value("conta", "id", s.meu_id)
+	c.set_value("conta", "apelido", s.apelido)
+	c.save(onde)
+
+# ---------------------------------------------------------------- conta
+func logado() -> bool:
+	return _s.renovar != ""
+
+## Escolheu jogar sem conta (fica guardado; a tela de login nao volta a abrir sozinha).
+func sem_conta() -> bool:
+	return _s.visitante
+
+func jogar_sem_conta() -> void:
+	_s.visitante = true
+	salvar()
+
+func _limpar_sessao() -> void:
+	cancelar()
+	_s.acesso = ""
+	_s.renovar = ""
+	_s.meu_id = ""
+	_s.apelido = ""
+	meu_id = ""
+	apelido = ""
+
+## Cria a conta ou entra nela. Devolve "" se deu certo, ou a mensagem para mostrar.
+func autenticar(criar: bool, usuario: String, senha: String) -> String:
+	var r := await _http(HTTPClient.METHOD_POST, "/v1/auth/register" if criar else "/v1/auth/login",
+		{"username": usuario, "password": senha, "device_id": _s.device_id})
+	var d: Variant = r.dados
+	if not r.ok or not d is Dictionary or not d.get("tokens") is Dictionary:
+		match int(r.codigo):
+			401: return "Usuário ou senha errados."
+			403: return "Esta conta foi banida."
+			409: return "Esse nome de usuário já existe."
+			429: return "Muitas tentativas. Espere um pouco e tente de novo."
+			404: return "O servidor ainda não aceita contas. Tente mais tarde."
+		return _msg_erro(r)
+	_s.acesso = str(d.tokens.get("access_token", ""))
+	_s.renovar = str(d.tokens.get("refresh_token", ""))
+	_s.meu_id = str(d.get("user", {}).get("id", ""))
+	_s.apelido = str(d.get("profile", {}).get("nickname", usuario))
+	_s.visitante = false
+	meu_id = _s.meu_id
+	apelido = _s.apelido
+	servidor_ok = true
+	salvar()
+	return ""
+
+## Sai da conta: avisa o servidor (se der) e apaga o token daqui.
+func sair() -> void:
+	if logado() and await entrar():
+		await _http(HTTPClient.METHOD_POST, "/v1/auth/logout", {"refresh_token": _s.renovar})
+	_limpar_sessao()
+	salvar()
+	mudou.emit()
 
 func usar_url(nova: String) -> void:
 	nova = nova.strip_edges().rstrip("/")
@@ -58,27 +126,33 @@ func usar_url(nova: String) -> void:
 		nova = URL_PADRAO
 	if nova == url:
 		return
-	cancelar()
 	url = nova
-	_acesso = ""
-	_renovar = ""
+	_limpar_sessao() # a conta e do outro servidor
 	servidor_ok = false
 	salvar()
 	mudou.emit()
 
 ## Token de acesso atual (a partida usa o mesmo para entrar no WebSocket dela).
 func token() -> String:
-	return _acesso
+	return _s.acesso
 
 # ---------------------------------------------------------------- HTTP
 ## Devolve {"ok": bool, "codigo": int, "dados": Variant}. codigo 0 = sem conexao.
 func _http(metodo: int, rota: String, corpo = null) -> Dictionary:
+	var usado: String = _s.acesso
+	var r := await _enviar(metodo, rota, corpo)
+	# token de acesso vencido: renova e repete uma vez
+	if r.codigo == 401 and usado != "" and not rota.begins_with("/v1/auth/") and await renovar_sessao(usado):
+		r = await _enviar(metodo, rota, corpo)
+	return r
+
+func _enviar(metodo: int, rota: String, corpo = null) -> Dictionary:
 	var req := HTTPRequest.new()
 	req.timeout = TEMPO_LIMITE
 	add_child(req)
 	var cab := PackedStringArray(["Content-Type: application/json", "Accept: application/json"])
-	if _acesso != "":
-		cab.append("Authorization: Bearer " + _acesso)
+	if _s.acesso != "" and rota != "/v1/auth/login" and rota != "/v1/auth/register":
+		cab.append("Authorization: Bearer " + _s.acesso)
 	var txt := "" if corpo == null else JSON.stringify(corpo)
 	var erro := req.request(url + rota, cab, metodo, txt)
 	if erro != OK:
@@ -110,20 +184,53 @@ func verificar() -> void:
 		servidor_ok = ok
 		mudou.emit()
 
-## Login de convidado (mesmo aparelho = mesma conta). Devolve true se ficou logado.
+## Garante um token de acesso (renova pelo refresh token). False: sem conta, sessao vencida ou sem rede.
 func entrar() -> bool:
-	var r := await _http(HTTPClient.METHOD_POST, "/v1/auth/guest", {"device_id": _device_id})
-	if not r.ok or not r.dados is Dictionary:
-		mensagem = _msg_erro(r)
+	if _s.acesso != "":
+		return true
+	return await renovar_sessao("")
+
+## "usado" e o token que o servidor recusou: se outro ja renovou nesse meio tempo, nao renova de novo.
+func renovar_sessao(usado: String) -> bool:
+	while _s.renovando:
+		await get_tree().process_frame
+	if _s.acesso != "" and _s.acesso != usado:
+		return true
+	if _s.renovar == "":
 		return false
-	var d: Dictionary = r.dados
-	_acesso = str(d.tokens.access_token)
-	_renovar = str(d.tokens.refresh_token)
-	meu_id = str(d.user.id)
-	apelido = str(d.profile.nickname)
-	servidor_ok = true
-	salvar()
-	return true
+	_s.renovando = true
+	await _refresh(get_tree(), url, arquivo, _s)
+	if not logado():
+		mensagem = "Sua sessão expirou. Entre de novo."
+		meu_id = ""
+		apelido = ""
+	elif _s.acesso == "" or _s.acesso == usado:
+		mensagem = "Sem conexão com o servidor."
+		return false
+	return _s.acesso != ""
+
+## Estatica e pendurada na raiz: a troca de tela nao pode perder a resposta, porque o token antigo ja nao vale.
+static func _refresh(arvore: SceneTree, servidor: String, onde: String, s: Dictionary) -> void:
+	var req := HTTPRequest.new()
+	req.timeout = TEMPO_LIMITE
+	arvore.root.add_child.call_deferred(req)
+	await req.tree_entered
+	var enviado: String = s.renovar
+	if req.request(servidor + "/v1/auth/refresh", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"refresh_token": enviado})) == OK:
+		var r: Array = await req.request_completed
+		var d: Variant = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200 else null
+		if d is Dictionary and s.renovar == enviado:
+			s.acesso = str(d.get("access_token", ""))
+			s.renovar = str(d.get("refresh_token", ""))
+			_gravar(onde, servidor, s)
+		elif r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 401 and s.renovar == enviado: # vencido ou de convidado antigo
+			s.acesso = ""
+			s.renovar = ""
+			s.meu_id = ""
+			s.apelido = ""
+			_gravar(onde, servidor, s)
+	req.queue_free()
+	s.renovando = false
 
 # ---------------------------------------------------------------- fila
 func _mudar(novo: String, texto := "") -> void:
@@ -139,19 +246,15 @@ func buscar(modo := "solo") -> void:
 	partida = {}
 	segundos_na_fila = 0.0
 	_mudar("conectando")
-	if not await entrar():
+	# token novo: a partida usa o mesmo para entrar no WebSocket dela
+	if not await renovar_sessao(_s.acesso):
 		if g == _geracao:
-			_mudar("erro", mensagem)
+			_mudar("erro", mensagem if mensagem != "" else "Entre na sua conta para jogar online.")
 		return
 	if g != _geracao:
 		return
 	_abrir_ws()
 	var r := await _http(HTTPClient.METHOD_POST, "/v1/matchmaking/join", {"mode": modo})
-	if g != _geracao:
-		return
-	if r.codigo == 401: # token vencido: entra de novo e tenta uma vez
-		if await entrar():
-			r = await _http(HTTPClient.METHOD_POST, "/v1/matchmaking/join", {"mode": modo})
 	if g != _geracao:
 		return
 	if not r.ok:
@@ -168,7 +271,7 @@ func cancelar() -> void:
 	partida = {}
 	if estado != "parado":
 		_mudar("parado")
-	if estava == "fila" and _acesso != "":
+	if estava == "fila" and _s.acesso != "":
 		_http(HTTPClient.METHOD_POST, "/v1/matchmaking/cancel")
 
 func _consultar() -> void:
@@ -179,9 +282,6 @@ func _consultar() -> void:
 	var r := await _http(HTTPClient.METHOD_GET, "/v1/matchmaking/status")
 	_consultando = false
 	if g != _geracao or estado != "fila":
-		return
-	if r.codigo == 401:
-		await entrar()
 		return
 	if not r.ok or not r.dados is Dictionary:
 		return # falha de rede passageira: tenta de novo no proximo ciclo
@@ -199,7 +299,7 @@ func _abrir_ws() -> void:
 	_fechar_ws()
 	var base := url.replace("https://", "wss://").replace("http://", "ws://")
 	_ws = WebSocketPeer.new()
-	if _ws.connect_to_url(base + "/v1/ws?token=" + _acesso) == OK:
+	if _ws.connect_to_url(base + "/v1/ws?token=" + _s.acesso) == OK:
 		_ws_aberto = true
 		_t_batida = 0.0
 

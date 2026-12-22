@@ -9,6 +9,7 @@ const Perfil := preload("res://scripts/perfil.gd")
 
 ## Testes: func(metodo, rota) -> {"ok", "codigo", "dados"} no lugar do servidor.
 static var falso := Callable()
+static var rede_em_teste := false # testes com servidor local de mentira
 
 var url := Online.URL_PADRAO
 var saldos := {} # moeda -> saldo; vazio = indisponivel
@@ -26,15 +27,18 @@ func _pedir(metodo: int, rota: String) -> Dictionary:
 	var nada := {"ok": false, "codigo": 0, "dados": null}
 	if falso.is_valid():
 		return await falso.call(metodo, rota)
-	if Perfil.arquivo != "user://perfil.cfg": # testes e ferramentas nunca criam conta no servidor de verdade
+	if Perfil.arquivo != "user://perfil.cfg" and not rede_em_teste: # testes e ferramentas nunca criam conta no servidor de verdade
 		return nada
 	_online.url = url
-	if _online.token() == "" and not await _online.entrar():
+	if not await _online.entrar():
 		return nada
-	var r: Dictionary = await _online._http(metodo, rota)
-	if r.codigo == 401 and await _online.entrar():
-		r = await _online._http(metodo, rota)
-	return r
+	return await _online._http(metodo, rota)
+
+## Sem conta: nada de saldos nem missoes.
+func esquecer() -> void:
+	saldos = {}
+	daily = {}
+	erro = ""
 
 func atualizar() -> void:
 	if carregando:

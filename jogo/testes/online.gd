@@ -52,20 +52,25 @@ func _rodar() -> void:
 	ver(ruim.url == "http://127.0.0.1:1", "usar_url guarda o endereco")
 	ruim.buscar()
 	ver(await esperar_estado(ruim, "erro", 15.0), "servidor fora do ar vira erro")
-	ver(ruim.mensagem.contains("conexão"), "mensagem de erro e clara (%s)" % ruim.mensagem)
+	ver(ruim.mensagem.contains("conta"), "sem conta, pede para entrar (%s)" % ruim.mensagem)
 	ruim.usar_url("api.exemplo.com")
 	ver(ruim.url == "https://api.exemplo.com", "usar_url completa o https")
 
-	# servidor de verdade
+	# servidor de verdade (so com --url: cria uma conta de teste nele)
 	await o.verificar()
 	ver(o.servidor_ok, "servidor responde ao /healthz (%s)" % url)
 	if not o.servidor_ok:
 		_fim()
 		return
+	if not Array(OS.get_cmdline_user_args()).any(func(a: String): return a.begins_with("--url=")):
+		_fim()
+		return
+	var senha := Crypto.new().generate_random_bytes(12).hex_encode()
+	ver(await o.autenticar(true, "teste_" + senha.left(10), senha) == "", "conta de teste criada")
 	o.buscar("solo")
 	ver(o.estado == "conectando", "buscar vai para conectando")
-	ver(await esperar_estado(o, "fila", 15.0), "login de convidado e entrada na fila")
-	ver(o.meu_id != "" and o.apelido != "", "conta de convidado criada (%s)" % o.apelido)
+	ver(await esperar_estado(o, "fila", 15.0), "entrada na fila")
+	ver(o.meu_id != "" and o.apelido != "", "conta com id e apelido (%s)" % o.apelido)
 	ver(o._ws_aberto, "WebSocket aberto")
 	# cancelar no meio da fila
 	o.cancelar()

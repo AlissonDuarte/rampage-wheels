@@ -103,6 +103,9 @@ func _rodar() -> void:
 		car_b = 0 # o relay numera por ordem de chegada: B entra primeiro
 		car_a = 1
 	else:
+		for o in [oa, ob]: # precisa de --url com um servidor de teste: cria duas contas nele
+			var senha := Crypto.new().generate_random_bytes(12).hex_encode()
+			ver(await o.autenticar(true, "teste_" + senha.left(10), senha) == "", "conta de teste criada")
 		oa.buscar("solo")
 		ob.buscar("solo")
 		ver(await esperar(func(): return oa.estado == "pareado" and ob.estado == "pareado", 80.0), "os dois aparelhos pareiam")
