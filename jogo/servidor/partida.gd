@@ -398,6 +398,7 @@ func _escolher_visual(a: Dictionary, c: CharacterBody3D, q: Dictionary) -> void:
 	var arq := str(CarroServidor.MODELOS[modelo].cena.resource_path.get_file().get_basename())
 	var skin := Skins.normalizar(arq, q.get("skin", "padrao"))
 	a.visual_escolhido = true
+	resultado.visuais[int(a.car)] = {"modelo": modelo, "skin": skin}
 	if c.modelo != modelo or c.skin_rede != skin:
 		c.modelo = modelo
 		c.skin_rede = skin

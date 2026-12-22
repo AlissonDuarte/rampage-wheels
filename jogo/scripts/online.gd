@@ -4,16 +4,19 @@
 extends Node
 
 signal mudou
+signal precisa_conta(texto: String) # o servidor recusou: esta sessao nao e de uma conta
 
 const URL_PADRAO := "https://api.rampwheel.online"
 const INTERVALO_STATUS := 2.5
 const INTERVALO_BATIDA := 15.0
 const TEMPO_LIMITE := 10.0
+const CONTA_NECESSARIA := "Entre ou crie uma conta para jogar online."
 
 static var arquivo_padrao := "user://online.cfg" # os testes trocam para nao mexer na conta de quem joga
 ## Uma sessao por arquivo, dividida por todos os que o usam: o refresh token roda a cada renovacao, entao duas
 ## copias dele se anulariam.
 static var _sessoes := {}
+static var recado := "" # a partida foi recusada por falta de conta: o menu mostra ao abrir
 var arquivo := arquivo_padrao
 var url := URL_PADRAO
 var estado := "parado"
@@ -27,6 +30,7 @@ var segundos_na_fila := 0.0
 var _s := {} # sessao: device_id, acesso, renovar, visitante, meu_id, apelido, renovando
 var _ws := WebSocketPeer.new()
 var _ws_aberto := false
+var _ws_abriu := false
 var _t_status := 0.0
 var _t_batida := 0.0
 var _consultando := false
@@ -67,7 +71,53 @@ static func _gravar(onde: String, servidor: String, s: Dictionary) -> void:
 
 # ---------------------------------------------------------------- conta
 func logado() -> bool:
-	return _s.renovar != ""
+	return _s.renovar != "" and not de_convidado(_s.acesso)
+
+## Token de convidado (claim "prv" do JWT): nao vale como conta.
+static func de_convidado(jwt: String) -> bool:
+	var partes := jwt.split(".")
+	if partes.size() != 3:
+		return false
+	var b := partes[1].replace("-", "+").replace("_", "/")
+	while b.length() % 4 != 0:
+		b += "="
+	var d: Variant = JSON.parse_string(Marshalls.base64_to_utf8(b))
+	return d is Dictionary and str(d.get("prv", "")) == "guest"
+
+## O texto do 403 "conta_necessaria", ou "" se a resposta e outra.
+static func pede_conta(codigo: int, dados: Variant) -> String:
+	if codigo != 403 or not dados is Dictionary or str(dados.get("code", "")) != "conta_necessaria":
+		return ""
+	return str(dados.get("error", CONTA_NECESSARIA))
+
+## Apaga a sessao que o servidor nao aceita como conta (o convidado nao vira conta sozinho).
+static func esquecer_sessao(onde: String, servidor: String) -> void:
+	var s: Dictionary = _sessoes.get(onde, {})
+	if s.is_empty():
+		return
+	for k in ["acesso", "renovar", "meu_id", "apelido"]:
+		s[k] = ""
+	_gravar(onde, servidor, s)
+
+## O WebSocket nao diz por que foi recusado: a mesma rota por HTTP responde o 403 com o motivo.
+static func motivo_do_ws(no: Node, rota_http: String, acesso: String) -> String:
+	var req := HTTPRequest.new()
+	req.timeout = TEMPO_LIMITE
+	no.add_child(req)
+	var texto := ""
+	if req.request(rota_http, PackedStringArray(["Accept: application/json", "Authorization: Bearer " + acesso])) == OK:
+		var r: Array = await req.request_completed
+		if r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 403:
+			# nas rotas de WebSocket o backend responde so o texto, sem JSON
+			var corpo := (r[3] as PackedByteArray).get_string_from_utf8().strip_edges()
+			texto = corpo if corpo == CONTA_NECESSARIA else (pede_conta(r[1], JSON.parse_string(corpo)) if corpo.begins_with("{") else "")
+	req.queue_free()
+	return texto
+
+func _recusar(texto: String) -> void:
+	_limpar_sessao()
+	salvar()
+	precisa_conta.emit(texto)
 
 ## Escolheu jogar sem conta (fica guardado; a tela de login nao volta a abrir sozinha).
 func sem_conta() -> bool:
@@ -144,6 +194,9 @@ func _http(metodo: int, rota: String, corpo = null) -> Dictionary:
 	# token de acesso vencido: renova e repete uma vez
 	if r.codigo == 401 and usado != "" and not rota.begins_with("/v1/auth/") and await renovar_sessao(usado):
 		r = await _enviar(metodo, rota, corpo)
+	var texto := pede_conta(r.codigo, r.dados)
+	if texto != "":
+		_recusar(texto)
 	return r
 
 func _enviar(metodo: int, rota: String, corpo = null) -> Dictionary:
@@ -223,6 +276,8 @@ static func _refresh(arvore: SceneTree, servidor: String, onde: String, s: Dicti
 			s.acesso = str(d.get("access_token", ""))
 			s.renovar = str(d.get("refresh_token", ""))
 			_gravar(onde, servidor, s)
+			if de_convidado(s.acesso):
+				esquecer_sessao(onde, servidor)
 		elif r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 401 and s.renovar == enviado: # vencido ou de convidado antigo
 			s.acesso = ""
 			s.renovar = ""
@@ -301,6 +356,7 @@ func _abrir_ws() -> void:
 	_ws = WebSocketPeer.new()
 	if _ws.connect_to_url(base + "/v1/ws?token=" + _s.acesso) == OK:
 		_ws_aberto = true
+		_ws_abriu = false
 		_t_batida = 0.0
 
 func _fechar_ws() -> void:
@@ -313,6 +369,7 @@ func _process(delta: float) -> void:
 		_ws.poll()
 		var s := _ws.get_ready_state()
 		if s == WebSocketPeer.STATE_OPEN:
+			_ws_abriu = true
 			while _ws.get_available_packet_count() > 0:
 				_evento(_ws.get_packet().get_string_from_utf8())
 			_t_batida += delta
@@ -321,12 +378,20 @@ func _process(delta: float) -> void:
 				_ws.send_text(JSON.stringify({"type": "heartbeat", "data": {}}))
 		elif s == WebSocketPeer.STATE_CLOSED:
 			_ws_aberto = false
+			if not _ws_abriu:
+				_conferir_ws()
 	if estado == "fila":
 		segundos_na_fila += delta
 		_t_status += delta
 		if _t_status >= INTERVALO_STATUS:
 			_t_status = 0.0
 			_consultar()
+
+func _conferir_ws() -> void:
+	var usado := token()
+	var texto := await motivo_do_ws(self, url + "/v1/ws?token=" + usado, usado)
+	if texto != "" and usado == token():
+		_recusar(texto)
 
 func _evento(txt: String) -> void:
 	var m = JSON.parse_string(txt)

@@ -42,7 +42,7 @@ class Servidor extends Node:
 				continue
 			var linha := cab.get_slice("\r\n", 0).split(" ")
 			var r := _rota(linha[0], linha[1], JSON.parse_string(corpo) if corpo != "" else {}, auth)
-			var txt := "" if r[1] == null else JSON.stringify(r[1])
+			var txt := "" if r[1] == null else (str(r[1]) if r[1] is String else JSON.stringify(r[1]))
 			c.put_data(("HTTP/1.1 %d X\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [r[0], txt.to_utf8_buffer().size(), txt]).to_utf8_buffer())
 			abertas.erase(a)
 
@@ -209,8 +209,11 @@ func _rodar() -> void:
 	outro.queue_free()
 	# conta e sair
 	await clicar(menu.alvos.perfil.get_center())
+	await esperar(8)
+	ver(menu.tela == "perfil", "com conta, o cartao abre o perfil")
+	await clicar(menu.alvos.conta.get_center())
 	await esperar()
-	ver(menu.conta != null and menu.conta.alvos.has("sair") and "piloto_1" in _textos(menu.conta), "perfil abre a conta com SAIR")
+	ver(menu.conta != null and menu.conta.alvos.has("sair") and "piloto_1" in _textos(menu.conta), "CONTA, no perfil, abre a conta com SAIR")
 	await _foto_em("conta_logado")
 	await _tocar(menu.conta.alvos.sair)
 	await _ate(func(): return menu.conta != null and menu.conta.login != null)

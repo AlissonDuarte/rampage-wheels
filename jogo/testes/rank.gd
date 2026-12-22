@@ -90,8 +90,7 @@ func _rodar() -> void:
 	await esperar()
 	await clicar(menu.alvos["perfil"].position + Vector2(30, 40))
 	await esperar()
-	ver(menu.conta != null, "o resto do cartao continua abrindo a conta")
-	menu.fechar_conta()
+	ver(menu.tela == "perfil" and menu.conta == null, "o resto do cartao abre o perfil")
 	for m in ["antigo", "sem_rede"]:
 		modo = m
 		menu = await _abrir_menu()

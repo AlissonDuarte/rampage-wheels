@@ -10,6 +10,7 @@ var url := ""
 var tempo := 0.0 # s de mundo (conta a partir do primeiro jogador)
 var assentos := {} # [car, role] -> estatisticas do assento
 var bots := {} # [car, role] -> bool
+var visuais := {} # car -> {"modelo", "skin"} que o motorista humano usou (maestria do perfil)
 
 func configurar(regras: Variant, participantes: Array, finish_url: String) -> void:
 	if regras is Dictionary:
@@ -106,8 +107,12 @@ func corpo_finish() -> Dictionary:
 	var lista := []
 	for chave in assentos:
 		var s: Dictionary = assentos[chave]
-		lista.append({"car_index": chave[0], "role": chave[1], "kills": int(s.kills), "deaths": int(s.deaths), "distance_m": roundi(s.distance_m),
-			"damage_dealt": roundi(s.damage_dealt), "damage_healed": roundi(s.damage_healed), "orbs_collected": int(s.orbs_collected)})
+		var item := {"car_index": chave[0], "role": chave[1], "kills": int(s.kills), "deaths": int(s.deaths), "distance_m": roundi(s.distance_m),
+			"damage_dealt": roundi(s.damage_dealt), "damage_healed": roundi(s.damage_healed), "orbs_collected": int(s.orbs_collected)}
+		if chave[1] == "driver" and not bots[chave] and visuais.has(chave[0]):
+			item["car_model"] = int(visuais[chave[0]].modelo)
+			item["skin"] = str(visuais[chave[0]].skin)
+		lista.append(item)
 	return {"participants": lista}
 
 ## Envia o resultado (idempotente no backend, entao pode repetir). Devolve true se ficou gravado.
