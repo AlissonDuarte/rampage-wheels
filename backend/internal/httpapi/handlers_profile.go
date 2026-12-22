@@ -7,15 +7,6 @@ import (
 	"github.com/clashofcars/backend/internal/domain"
 )
 
-func (s *Server) handleGetProfile(w http.ResponseWriter, r *http.Request) {
-	p, err := s.store.GetProfile(r.Context(), userID(r))
-	if err != nil {
-		writeStoreError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, p)
-}
-
 func (s *Server) handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Nickname *string `json:"nickname"`

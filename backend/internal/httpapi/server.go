@@ -53,17 +53,17 @@ func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hu
 		cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst = 0.5, 20
 	}
 	return &Server{
-		store:   st,
-		auth:    a,
-		mm:      mm,
-		hub:     hub,
-		relay:   matchrelay.New(),
-		cfg:     cfg,
-		log:     log,
-		limiter: ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
+		store:          st,
+		auth:           a,
+		mm:             mm,
+		hub:            hub,
+		relay:          matchrelay.New(),
+		cfg:            cfg,
+		log:            log,
+		limiter:        ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
 		roomJoinByUser: ratelimit.New(cfg.RoomJoinUserRPS, cfg.RoomJoinUserBurst),
 		roomJoinByIP:   ratelimit.New(cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst),
-		rooms:   rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
+		rooms:          rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
 	}
 }
 
@@ -109,6 +109,8 @@ func (s *Server) Router() http.Handler {
 
 			r.Get("/profile", s.handleGetProfile)
 			r.Patch("/profile", s.handleUpdateProfile)
+			r.Get("/profile/history", s.handleProfileHistory)
+			r.Post("/profile/avatar", s.handleSetAvatar)
 
 			r.Get("/stats", s.handleGetStats)
 			r.Get("/wallet", s.handleGetWallet)

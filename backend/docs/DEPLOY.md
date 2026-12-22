@@ -197,6 +197,31 @@ convidado (`403`, `code: conta_necessaria`). Antes de atualizar, confira que `AU
 (é o padrão). Reverter é voltar o código/imagem anterior; não há `down`. Quem estava logado como convidado deixa
 de conseguir renovar a sessão (`401`) e precisa entrar ou criar conta para jogar online.
 
+### H. Perfil do jogador (migração 000007)
+
+A versão com o perfil acrescenta a migração **000007**: duas colunas em `match_participants` (`car_model`,
+`skin`, nulas nas partidas antigas) e um índice em `currency_transactions`. Roda sozinha quando a API sobe; as
+linhas antigas não mudam e não há variável nova. Rotas novas: `GET /v1/profile/history` e `POST /v1/profile/avatar`
+(HTTP comum, sem Nginx novo); `GET /v1/profile` passa a trazer os agregados. É o roteiro B de sempre (passos 5 a 7),
+com backup antes. A maestria dos carros só aparece para partidas encerradas **depois** da atualização, com o
+servidor de partida novo (ele precisa mandar `car_model` e `skin` no encerramento).
+
+```bash
+docker compose exec -T postgres psql -U rampage rampage -c "SELECT version, dirty FROM schema_migrations"   # 7 e false
+```
+
+**Voltar atrás.** A versão anterior **não sobe** com a migração 7 aplicada. Desfaça a 7 antes de subir o código antigo
+(só apaga as duas colunas e o índice; partidas e carteiras ficam):
+
+```bash
+docker compose stop api
+docker compose exec -T postgres psql -U rampage rampage -v ON_ERROR_STOP=1 < migrations/000007_profile_cars.down.sql
+docker compose exec -T postgres psql -U rampage rampage -v ON_ERROR_STOP=1 -c "UPDATE schema_migrations SET version = 6, dirty = false"
+# volte o código/imagem anterior e: docker compose up -d --build api
+```
+
+Use `version = 6` só se antes da atualização o número era 6 (senão o anterior a 7 no seu histórico).
+
 
 ## 0. O que você precisa antes
 

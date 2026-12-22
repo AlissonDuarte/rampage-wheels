@@ -36,14 +36,58 @@ type TicketUpdate struct {
 	MatchedAt *time.Time
 }
 
+// CarUse resume o uso de um modelo de carro (só partidas com o modelo gravado).
+type CarUse struct {
+	Model   int
+	Skin    *string // skin da partida mais recente com esse modelo
+	Matches int64
+	Wins    int64
+}
+
+// ProfileAgg são os totais do jogador nas partidas online encerradas (fila e salas).
+type ProfileAgg struct {
+	Matches, Wins                   int64
+	Kills, Deaths                   int64
+	Damage, Healed, Orbs, DistanceM int64
+	RankedMatches                   int64 // partidas que mexeram em troféus (0 = sem elo)
+	Trophies                        int64
+	TopCars                         []CarUse // até 3, mais usados primeiro
+	Recent                          []string // "win"/"loss", mais recente primeiro (até 5)
+	BestWinStreak                   int
+}
+
+// HistoryEntry é uma partida do histórico do jogador.
+type HistoryEntry struct {
+	MatchID     string
+	FinishedAt  time.Time
+	Mode        string
+	Arena       string
+	Custom      bool // partida de sala
+	Result      string
+	Placement   int
+	Kills       int64
+	Deaths      int64
+	Damage      int64
+	Healed      int64
+	Orbs        int64
+	DistanceM   int64
+	Points      int64
+	CarModel    *int
+	Skin        *string
+	TrophyDelta *int64 // nil quando a partida não valeu troféus
+}
+
 // FinalSeat identifica um assento existente pelo carro e papel.
 type FinalSeat struct {
 	CarIndex int    `json:"car_index"`
 	Role     string `json:"role"`
+	// Opcionais: modelo (0..63) e skin do carro do motorista, para a maestria do perfil.
+	CarModel *int    `json:"car_model,omitempty"`
+	Skin     *string `json:"skin,omitempty"`
 	scoring.Stats
 }
 
-var ErrInvalidResult = errors.New("resultado inv?lido")
+var ErrInvalidResult = errors.New("resultado inválido")
 
 // DailyState é o que o jogador tem hoje de login e missões.
 type DailyState struct {
@@ -107,6 +151,9 @@ type Store interface {
 
 	// ---- Stats ----
 	GetStats(ctx context.Context, userID string) (domain.PlayerStats, error)
+	// Perfil: agregados das partidas online encerradas e histórico (mais recentes primeiro).
+	GetProfileAgg(ctx context.Context, userID string) (ProfileAgg, error)
+	ListHistory(ctx context.Context, userID string, limit, offset int) ([]HistoryEntry, error)
 
 	// ---- Garagem ----
 	ListCars(ctx context.Context) ([]domain.Car, error)

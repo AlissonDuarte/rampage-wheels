@@ -16,6 +16,24 @@ func TestFinalSeatAceitaDecimalIntegral(t *testing.T) {
 	}
 }
 
+func TestFinalSeatModeloESkin(t *testing.T) {
+	var s FinalSeat
+	if err := json.Unmarshal([]byte(`{"car_index":0,"role":"driver","car_model":2.0,"skin":"tanuki"}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	if s.CarModel == nil || *s.CarModel != 2 || s.Skin == nil || *s.Skin != "tanuki" {
+		t.Fatalf("modelo/skin: %+v", s)
+	}
+	var vazio FinalSeat
+	if err := json.Unmarshal([]byte(`{"car_index":1,"role":"driver","skin":""}`), &vazio); err != nil || vazio.CarModel != nil || vazio.Skin != nil {
+		t.Fatalf("sem modelo/skin deveria ser nulo: %+v %v", vazio, err)
+	}
+	var ruim FinalSeat
+	if err := json.Unmarshal([]byte(`{"car_model":1.5}`), &ruim); err == nil {
+		t.Fatal("modelo fracionado deveria falhar")
+	}
+}
+
 func TestFinalSeatRecusaFracaoETexto(t *testing.T) {
 	for _, in := range []string{`{"kills":2.5}`, `{"kills":1e400}`} {
 		var s FinalSeat
