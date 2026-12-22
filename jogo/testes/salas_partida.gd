@@ -113,6 +113,7 @@ func _rodar() -> void:
 	var main: Node = current_scene
 	var rede: Node = main.get_node("Rede")
 	ver(await _ate(func(): return rede.estado == "online" and rede.estat.snaps > 5, 25.0), "conectou ao servidor de partida (modo %s)" % rede.modo)
+	var rede_papel: String = rede.papel
 	ver(rede.modo == "servidor", "partida com autoridade do servidor, nao relay")
 	var carros := int(_arg("total", "2"))
 	ver(await _ate(func(): return rede.remotos.size() == carros - 1, 15.0), "ve os %d carros na arena (%d)" % [carros, rede.remotos.size() + 1])
@@ -149,7 +150,7 @@ func _rodar() -> void:
 	print("      [%s] placar: %s" % [eu, rede.tela_fim._placar.get("linhas", []).map(func(l): return "%dº carro %d%s %+d (%d/%d)" % [int(l.pos), int(l.car), " bot" if l.get("bot", false) else "", int(l.saldo), int(l.kills), int(l.deaths)])])
 	ver("Você ganhou" in rede.tela_fim._premio.text, "resultado gravado com XP e moedas")
 	if not pela_fila:
-		ver("+0 troféus" in rede.tela_fim._premio.text, "sala nao da trofeus")
+		ver(rede.tela_fim._trofeus.text == "Sem troféus: partida personalizada", "sala nao da trofeus")
 	await _foto_real("fim_real")
 	for b in rede.tela_fim.find_children("*", "Button", true, false):
 		b.pressed.emit()
@@ -157,6 +158,28 @@ func _rodar() -> void:
 	await esperar(20)
 	menu = current_scene
 	ver(menu._online.logado() and not menu.salas.dentro(), "volta logado e fora da sala")
+	# perfil de verdade: a partida que acabou de terminar
+	load("res://scripts/diario.gd").rede_em_teste = true
+	menu.abrir_perfil()
+	ver(await _ate(func(): return menu.diario.estado_perfil == "ok"), "perfil do servidor")
+	await esperar(6)
+	var MenuPerfil: GDScript = load("res://scripts/menu_perfil.gd")
+	var perfil: Dictionary = menu.diario.perfil
+	print("      [%s] perfil: %s" % [eu, perfil])
+	ver(MenuPerfil._num(perfil.totals, "matches") == 1.0 and perfil.recent.size() == 1 and menu._ui.find_child("Nota_damage", true, false).text in MenuPerfil.NOTAS, "perfil: 1 partida, com notas")
+	if rede_papel == "driver":
+		var usado: Dictionary = MenuPerfil.carro(menu, perfil.top_cars[0]) if not perfil.top_cars.is_empty() else {}
+		ver(usado == menu.CARROS[Perfil.escolhido] and menu._ui.find_child("Usado_" + menu.CARROS[Perfil.escolhido].arq, true, false) != null, "perfil: carro usado, com maestria")
+	if not pela_fila:
+		ver(MenuPerfil.elo(menu) == {}, "so sala: SEM ELO")
+	await _foto_real("perfil_real_" + eu)
+	menu.mudar_aba_perfil("historico")
+	ver(await _ate(func(): return menu.diario.historico.size() == 1), "historico com a partida")
+	await esperar(6)
+	ver(menu._ui.find_child("Partida_0", true, false) != null, "historico na tela")
+	ver(await menu.diario.trocar_avatar("piloto_roxo"), "troca de foto aceita")
+	await menu.diario.carregar_perfil()
+	ver(str(menu.diario.perfil.avatar) == "piloto_roxo", "foto guardada no servidor")
 	DirAccess.remove_absolute(Online.arquivo_padrao)
 	DirAccess.remove_absolute(Perfil.arquivo)
 	print("FIM falhas=%d" % falhas)
