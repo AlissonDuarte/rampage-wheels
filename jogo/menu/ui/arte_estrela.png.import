@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da76316wnohlc"
-path="res://.godot/imported/online.png-755aacf49fbcdc82be091f25fd05710f.ctex"
+uid="uid://df0tmo2u0q1ju"
+path="res://.godot/imported/arte_estrela.png-ee7b7a3c4c66f5a6540d5c3a5720d293.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/online.png"
-dest_files=["res://.godot/imported/online.png-755aacf49fbcdc82be091f25fd05710f.ctex"]
+source_file="res://menu/ui/arte_estrela.png"
+dest_files=["res://.godot/imported/arte_estrela.png-ee7b7a3c4c66f5a6540d5c3a5720d293.ctex"]
 
 [params]
 

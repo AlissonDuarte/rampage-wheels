@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csvfo4dlbo3ic"
-path="res://.godot/imported/atalho_pilotos.png-0bd46e2ccaedfced5dc0548703b5bcbb.ctex"
+uid="uid://dbfhpovk2vexu"
+path="res://.godot/imported/arte_online.jpg-5789a8ba2a7fe5b98f705f674b04b1b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/atalho_pilotos.png"
-dest_files=["res://.godot/imported/atalho_pilotos.png-0bd46e2ccaedfced5dc0548703b5bcbb.ctex"]
+source_file="res://menu/ui/arte_online.jpg"
+dest_files=["res://.godot/imported/arte_online.jpg-5789a8ba2a7fe5b98f705f674b04b1b0.ctex"]
 
 [params]
 

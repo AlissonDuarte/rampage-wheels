@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxk5ou0s6cror"
-path="res://.godot/imported/cartao_online.jpg-e3836221af1ce62b9bebbf24924e726f.ctex"
+uid="uid://d3bwhhva7b7ep"
+path="res://.godot/imported/arte_pilotos.png-47847c2591dee03412e7b72f08a39a5a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/cartao_online.jpg"
-dest_files=["res://.godot/imported/cartao_online.jpg-e3836221af1ce62b9bebbf24924e726f.ctex"]
+source_file="res://menu/ui/arte_pilotos.png"
+dest_files=["res://.godot/imported/arte_pilotos.png-47847c2591dee03412e7b72f08a39a5a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

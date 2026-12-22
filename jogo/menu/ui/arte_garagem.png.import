@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hn61ghodkbkh"
-path="res://.godot/imported/atalho_loja.png-c16c053fc3fc7df38cefdaff21fcbfd7.ctex"
+uid="uid://cqe6ei8yabfoe"
+path="res://.godot/imported/arte_garagem.png-bd83e05ffb7be1a04cffb91c40eda851.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/atalho_loja.png"
-dest_files=["res://.godot/imported/atalho_loja.png-c16c053fc3fc7df38cefdaff21fcbfd7.ctex"]
+source_file="res://menu/ui/arte_garagem.png"
+dest_files=["res://.godot/imported/arte_garagem.png-bd83e05ffb7be1a04cffb91c40eda851.ctex"]
 
 [params]
 

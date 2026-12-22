@@ -81,6 +81,17 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 			numeros.append(lb.text)
 	ver(cortados.is_empty(), "nenhum texto cortado na tela inicial %s" % str(cortados))
 	ver(numeros.is_empty(), "nenhum numero inventado (moedas, nivel, passe) %s" % str(numeros))
+	# artes oficiais: todas na tela, com mipmaps e sem distorcer (proporcao da caixa x da imagem quando nao cabe centrada)
+	var ruins := []
+	for nome in ["avatar", "comprar_passe", "estrela", "online", "garagem", "loja", "pilotos"]:
+		var a := menu._ui.find_child("Arte_" + nome, true, false) as TextureRect
+		if a == null or a.texture == null or not a.texture.get_image().has_mipmaps():
+			ruins.append(nome)
+		elif a.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED and absf(a.size.aspect() / a.texture.get_size().aspect() - 1.0) > 0.01:
+			ruins.append(nome + " (distorcida)")
+	ver(ruins.is_empty(), "artes oficiais carregam com mipmaps e sem distorcao %s" % str(ruins))
+	var molduras: int = menu._ui.find_children("Moldura*", "NinePatchRect", true, false).size() + menu._ui.find_children("@NinePatchRect*", "NinePatchRect", true, false).size()
+	ver(molduras >= 7, "cartoes e atalhos usam a moldura oficial em 9-slice (%d)" % molduras)
 	# o que nao existe so avisa; abre a janela de opcoes e volta
 	for nome in ["loja", "pilotos", "passe", "missoes", "criar_sala", "moedas", "amigos", "correio", "aba_loja", "aba_missões"]:
 		if menu.alvos.has(nome):
