@@ -108,7 +108,7 @@ func TestWriteConfig(t *testing.T) {
 	path, err := a.writeConfig(9101, Match{ID: "match-1", Mode: "duo", Seats: []Seat{
 		{Car: 0, Role: "driver", Token: "tok1"},
 		{Car: 1, Role: "gunner", Token: "tok2"},
-	}, Participants: []Participant{{Car: 0, Role: "driver"}, {Car: 1, Role: "driver", Bot: true}}})
+	}, Participants: []Participant{{Car: 0, Role: "driver", Name: "Ana"}, {Car: 1, Role: "driver", Bot: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,6 +150,9 @@ func TestWriteConfig(t *testing.T) {
 	}
 	if extra.Mode != "duo" || len(extra.Participantes) != 2 || !extra.Participantes[1].Bot {
 		t.Fatalf("participantes inesperados: %+v", extra)
+	}
+	if extra.Participantes[0].Name != "Ana" || extra.Participantes[1].Name != "" {
+		t.Fatalf("nome dos participantes inesperado: %+v", extra.Participantes)
 	}
 	if extra.Regras.TargetScore != 20 || extra.Regras.KillPoints != 2 || extra.Regras.DeathPoints != 1 || extra.Regras.DurationS != 480 {
 		t.Fatalf("regras inesperadas: %+v", extra.Regras)

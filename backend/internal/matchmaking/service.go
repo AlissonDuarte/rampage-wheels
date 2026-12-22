@@ -274,6 +274,25 @@ type humanSeat struct {
 	token    string
 }
 
+// specParticipants monta a lista do servidor de partida; cada humano leva o
+// apelido da conta (bots não têm). Falha ao ler o perfil deixa o nome vazio:
+// o placar usa "Jogador N" e a partida não é afetada.
+func (s *Service) specParticipants(ctx context.Context, participants []domain.MatchParticipant) []matchalloc.Participant {
+	out := make([]matchalloc.Participant, 0, len(participants))
+	for _, p := range participants {
+		item := matchalloc.Participant{Car: p.CarIndex, Role: string(p.Role), Bot: p.IsBot}
+		if !p.IsBot && p.UserID != "" {
+			if prof, err := s.store.GetProfile(ctx, p.UserID); err != nil {
+				s.log.Warn("sem apelido para o placar", "user", p.UserID, "err", err)
+			} else {
+				item.Name = prof.Nickname
+			}
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
 // handoff sobe o servidor da partida (se houver alocador) e só então avisa os
 // jogadores, para que ninguém receba um endereço que ainda não atende.
 func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, participants []domain.MatchParticipant, seats []humanSeat) error {
@@ -283,9 +302,7 @@ func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, pa
 		for _, st := range seats {
 			spec.Seats = append(spec.Seats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
 		}
-		for _, p := range participants {
-			spec.Participants = append(spec.Participants, matchalloc.Participant{Car: p.CarIndex, Role: string(p.Role), Bot: p.IsBot})
-		}
+		spec.Participants = s.specParticipants(ctx, participants)
 		if !m.Custom && domain.IsRanked(participants) {
 			spec.BotLevel = "ultra"
 		}
