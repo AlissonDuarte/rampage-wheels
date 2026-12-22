@@ -74,6 +74,15 @@ var ErrUsernameTaken = errors.New("nome de usuário já está em uso")
 // ErrMatchClosed: a partida já foi cancelada (ou ainda não está pronta).
 var ErrMatchClosed = errors.New("partida não está aberta")
 
+// Erros das salas personalizadas.
+var (
+	ErrRoomFull      = errors.New("sala cheia")
+	ErrRoomStarted   = errors.New("sala já iniciada")
+	ErrNotHost       = errors.New("só o dono da sala pode fazer isso")
+	ErrCodeTaken     = errors.New("código de sala já existe")
+	ErrAlreadyInRoom = errors.New("jogador já está em outra sala")
+)
+
 type Store interface {
 	FinishMatch(ctx context.Context, matchID string, seats []FinalSeat, cfg scoring.Config) (bool, error)
 	Ping(ctx context.Context) error
@@ -154,4 +163,26 @@ type Store interface {
 	GetMatch(ctx context.Context, matchID string) (domain.Match, error)
 	ListMatchHistory(ctx context.Context, userID string, limit int) ([]domain.Match, error)
 	SwapParticipantRole(ctx context.Context, matchID, userID string, role domain.MatchRole) error
+
+	// ---- Salas personalizadas ----
+	// Salas de lobby vencidas (expires_at <= now) contam como inexistentes.
+	// CreateRoom devolve ErrCodeTaken se o código já existe e ErrAlreadyInRoom
+	// se o dono já está em outro lobby.
+	CreateRoom(ctx context.Context, r domain.Room, now time.Time, ttl time.Duration) (domain.Room, error)
+	// JoinRoom é idempotente para quem já está na sala. maxCars é o limite de
+	// carros (solo: maxCars jogadores; duo: 2*maxCars).
+	JoinRoom(ctx context.Context, code, userID string, maxCars int, now time.Time, ttl time.Duration) (domain.Room, error)
+	// LeaveRoom passa o dono ao próximo jogador; sala vazia é apagada (closed).
+	LeaveRoom(ctx context.Context, code, userID string, now time.Time, ttl time.Duration) (closed bool, err error)
+	LeaveLobbies(ctx context.Context, userID string, now time.Time, ttl time.Duration) error
+	GetRoom(ctx context.Context, code string, now time.Time) (domain.Room, error)
+	GetRoomByUser(ctx context.Context, userID string, now time.Time) (domain.Room, error)
+	// LockRoomForStart confere dono e estado, roda validate com a sala travada
+	// e passa a sala para "starting" (só uma chamada vence).
+	LockRoomForStart(ctx context.Context, code, userID string, now time.Time, validate func(domain.Room) error) (domain.Room, error)
+	FinishRoomStart(ctx context.Context, code, matchID string) error
+	ReopenRoom(ctx context.Context, code string, now time.Time, ttl time.Duration) error
+	// SweepRooms apaga lobbies vencidos, partidas "starting" paradas e salas
+	// iniciadas antes de startedBefore.
+	SweepRooms(ctx context.Context, now, startedBefore time.Time) (int64, error)
 }

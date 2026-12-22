@@ -113,6 +113,25 @@ func main() {
 		}
 	}()
 
+	// Salas personalizadas: apaga lobbies vencidos e salas antigas.
+	go func() {
+		ticker := time.NewTicker(cfg.MatchSweepInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				now := time.Now()
+				if n, err := st.SweepRooms(ctx, now, now.Add(-2*time.Hour)); err != nil {
+					log.Error("sweep de salas falhou", "err", err)
+				} else if n > 0 {
+					log.Info("salas vencidas apagadas", "count", n)
+				}
+			}
+		}
+	}()
+
 	server := httpapi.NewServer(st, authSvc, mm, hub, cfg, log)
 
 	srv := &http.Server{

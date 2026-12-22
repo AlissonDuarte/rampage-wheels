@@ -156,6 +156,38 @@ O backup `~/rampage_antes.sql.gz` é o último recurso: restaurá-lo perde o que
 
 **Regra de saldo (etapa 3):** não tem migração nova. Para voltar ao ranking antigo, use a versão anterior do código; as variáveis `MATCH_TARGET_SCORE`, `MATCH_DURATION`, `SCORE_KILL_POINTS` e `SCORE_DEATH_POINTS` são ignoradas por ela (`KILL_TARGET` também saiu; se estiver no `.env`, não faz efeito). Para só mudar os números, edite o `.env` e rode `docker compose up -d --no-build api`.
 
+### F. Salas personalizadas (migração 000006)
+
+A versão com salas acrescenta a migração **000006** (tabelas `rooms` e `room_players` e três colunas em
+`matches`: `arena`, `bot_difficulty`, `custom`). Ela roda sozinha quando a API sobe; as linhas antigas não
+mudam. Não precisa de Nginx novo (as rotas `/v1/rooms` são HTTP comum) nem de variável nova (opcionais:
+`ROOM_LOBBY_TTL=30m`, `ROOM_ARENAS=parque_do_deserto`).
+
+**Atualizar:** é o roteiro B de sempre (passos 5 a 7), com backup antes. Depois confira:
+
+```bash
+docker compose exec -T postgres psql -U rampage rampage -c "SELECT version, dirty FROM schema_migrations"   # 6 e false
+curl -s -o /dev/null -w '%{http_code}\n' https://api.rampwheel.online/v1/rooms/current                       # 401 (sem login)
+```
+
+**Voltar atrás.** A versão anterior **não sobe** com a migração 6 aplicada (`no migration found for version 6`).
+Desfaça a 6 antes de subir o código antigo (apaga as salas e as três colunas; as partidas continuam):
+
+```bash
+docker compose stop api
+docker compose exec -T postgres psql -U rampage rampage -v ON_ERROR_STOP=1 < migrations/000006_rooms.down.sql
+docker compose exec -T postgres psql -U rampage rampage -v ON_ERROR_STOP=1 -c "UPDATE schema_migrations SET version = 5, dirty = false"
+# volte o código: git checkout <commit-anterior>  (ou a imagem rampage-api:anterior, passo 5)
+docker compose up -d --build api
+```
+
+Use `version = 5` só se o passo 5 mostrou `5` antes da atualização; se mostrou outro número, use esse (e,
+se for menor que 5, rode também os `.down.sql` das migrações entre os dois, do maior para o menor).
+Rodar o `down` duas vezes não dá erro. O backup `~/rampage_antes.sql.gz` é o último recurso.
+
+**Cuidados.** Salas vivem no banco, então reiniciar a API não derruba lobbies. O limite de tentativas do
+`join` fica na memória (zera ao reiniciar). Uma partida de sala em andamento não é afetada pelo `down`.
+
 ---
 
 ## 0. O que você precisa antes

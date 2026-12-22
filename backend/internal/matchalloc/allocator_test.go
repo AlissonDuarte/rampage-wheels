@@ -280,3 +280,35 @@ func TestChildEnvHidesSecrets(t *testing.T) {
 		t.Fatalf("ambiente inesperado: %v", got)
 	}
 }
+
+// Arena e nível dos bots (salas personalizadas) vão na configuração do
+// servidor de jogo; partida da fila não leva nenhum dos dois.
+func TestWriteConfigArenaAndBotLevel(t *testing.T) {
+	read := func(m Match) map[string]any {
+		a := New(Config{}, nil, nil)
+		path, err := a.writeConfig(9101, m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer os.Remove(path)
+		raw, _ := os.ReadFile(path)
+		var cfg map[string]any
+		if err := json.Unmarshal(raw, &cfg); err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	for _, want := range []string{"facil", "medio", "dificil"} {
+		cfg := read(Match{ID: "m", Arena: "parque_do_deserto", BotLevel: want})
+		if cfg["arena"] != "parque_do_deserto" || cfg["nivel_bots"] != want {
+			t.Fatalf("%s: %v", want, cfg)
+		}
+	}
+	cfg := read(Match{ID: "m"})
+	if _, ok := cfg["arena"]; ok {
+		t.Fatalf("fila não deve levar arena: %v", cfg)
+	}
+	if _, ok := cfg["nivel_bots"]; ok {
+		t.Fatalf("fila não deve levar nivel_bots: %v", cfg)
+	}
+}

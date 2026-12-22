@@ -56,6 +56,9 @@ type Config struct {
 	MatchServerBind       string
 	MatchServerAPIURL     string
 	MatchServerStart      time.Duration
+	// Salas personalizadas: expiração do lobby e lista fixa de arenas.
+	RoomLobbyTTL time.Duration
+	RoomArenas   []string
 	// Sweeper de partidas órfãs (ativas sem processo vivo).
 	MatchSweepInterval time.Duration
 	MatchStaleAfter    time.Duration
@@ -97,6 +100,8 @@ func Load() (Config, error) {
 		MatchServerBind:       env("MATCH_SERVER_BIND", "127.0.0.1"),
 		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
 		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),
+		RoomLobbyTTL:          envDuration("ROOM_LOBBY_TTL", 30*time.Minute),
+		RoomArenas:            envList("ROOM_ARENAS", []string{"parque_do_deserto"}),
 		MatchSweepInterval:    envDuration("MATCH_SWEEP_INTERVAL", time.Minute),
 		MatchStaleAfter:       envDuration("MATCH_STALE_AFTER", 30*time.Minute),
 		AppleClientID:         os.Getenv("APPLE_CLIENT_ID"),
@@ -144,6 +149,9 @@ func (c Config) validate() error {
 	if c.MatchServerBin != "" && c.MatchServerToken == "" {
 		return fmt.Errorf("MATCH_SERVER_TOKEN é obrigatória com o servidor de partida ligado (sem ela o /finish fica desligado)")
 	}
+	if c.RoomLobbyTTL < time.Minute || c.RoomLobbyTTL > 24*time.Hour {
+		return fmt.Errorf("ROOM_LOBBY_TTL deve estar entre 1m e 24h")
+	}
 	if c.MatchServerPortMin < 1 || c.MatchServerPortMax > 65535 {
 		return fmt.Errorf("MATCH_SERVER_PORT_MIN/MAX fora do intervalo 1-65535")
 	}
@@ -156,6 +164,13 @@ func (c Config) validate() error {
 func env(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
+	}
+	return def
+}
+
+func envList(k string, def []string) []string {
+	if l := splitCSV(os.Getenv(k)); len(l) > 0 {
+		return l
 	}
 	return def
 }

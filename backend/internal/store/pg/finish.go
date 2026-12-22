@@ -27,7 +27,8 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	}
 	defer tx.Rollback(ctx)
 	var status string
-	err = tx.QueryRow(ctx, `SELECT status FROM matches WHERE id=$1 FOR UPDATE`, matchID).Scan(&status)
+	var custom bool
+	err = tx.QueryRow(ctx, `SELECT status, custom FROM matches WHERE id=$1 FOR UPDATE`, matchID).Scan(&status, &custom)
 	if err != nil {
 		return false, mapErr(err)
 	}
@@ -93,7 +94,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	for _, p := range all {
 		humans = append(humans, domain.MatchParticipant{CarIndex: p.car, IsBot: p.bot})
 	}
-	ranked := domain.IsRanked(humans)
+	ranked := !custom && domain.IsRanked(humans) // sala personalizada nunca vale troféus
 	var finishedAt time.Time
 	if err = tx.QueryRow(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1 RETURNING finished_at`, matchID).Scan(&finishedAt); err != nil {
 		return false, err
