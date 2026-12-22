@@ -80,6 +80,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_cancel"):
 		alternar()
 
+## Partida local chegou ao alvo de pontos ou ao tempo limite.
+func encerrar_local() -> void:
+	if Perfil.online.is_empty() and not get_tree().paused:
+		_sair()
+
 func _para_base() -> void:
 	alternar()
 	var base := get_tree().current_scene.find_child("VoltarBase", true, false)
@@ -91,6 +96,7 @@ func _sair() -> void:
 	var combate: Node = get_parent().get("combate")
 	if Perfil.online.is_empty() and combate and combate.metricas.linhas().size() > 0:
 		get_tree().paused = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_fundo.visible = false
 		set_process_unhandled_input(false) # Esc nao volta ao jogo por baixo do resultado
 		var fim := FimPartida.new()

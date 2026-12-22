@@ -461,6 +461,10 @@ Servidor → cliente:
   positivo = direita), `n` = nitro (0..100), `tb` = segundos restantes do turbo das setas,
   `fs` = segundos restantes do freio de quem passou contra as setas.
 - `carros` traz todos os assentos, inclusive quem ainda não conectou.
+- `placar` = uma linha por carro (`car`, `kills`, `deaths`, `saldo` com os pesos de `regras`, `pos` = colocação) e
+  `jogo` = `[segundos que faltam, saldo alvo]`. O HUD do placar usa só isto. Cliente novo com servidor antigo mostra o saldo sem o tempo.
+- `welcome.gente` = `[carro, papel, é bot, nome]` por assento. O nome vem de `participantes[].nome`, que é opcional;
+  sem ele o jogo mostra "Jogador N", "Bot N" ou, no duo, "Dupla N".
 
 | Fechamento | Motivo |
 | --- | --- |

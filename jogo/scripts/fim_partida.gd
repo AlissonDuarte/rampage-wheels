@@ -87,7 +87,10 @@ func mostrar_local(metricas: Array) -> void:
 	var linhas := []
 	for d in metricas:
 		linhas.append({"car": 0 if d.nivel == "jogador" else 1, "nome": d.nome, "kills": d.abates, "deaths": d.mortes, "saldo": 2 * int(d.abates) - int(d.mortes), "dano": d.dano_causado})
-	linhas.sort_custom(func(a, b): return a.saldo > b.saldo if a.saldo != b.saldo else a.dano > b.dano)
+	linhas.sort_custom(func(a, b): # a mesma ordem do placar e do servidor
+		if a.saldo != b.saldo:
+			return a.saldo > b.saldo
+		return a.deaths < b.deaths if a.deaths != b.deaths else a.dano > b.dano)
 	for i in linhas.size():
 		linhas[i]["pos"] = i + 1
 	var coluna := _tabela("RESULTADO", "Partida local contra bots", linhas, 0)
