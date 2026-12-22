@@ -3,8 +3,10 @@ package pg
 import (
 	"context"
 	"fmt"
+	"github.com/clashofcars/backend/internal/rank"
 	"github.com/clashofcars/backend/internal/scoring"
 	"github.com/clashofcars/backend/internal/store"
+	"github.com/jackc/pgx/v5"
 	"time"
 )
 
@@ -119,20 +121,36 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err = addMissionProgress(ctx, tx, *p.user, finishedAt, st.Kills, st.OrbsCollected); err != nil {
 			return false, err
 		}
-		for _, reward := range []struct {
-			currency string
-			amount   int64
-		}{{"coins", r.Points}, {"trophies", r.Points / 10}} {
-			var bal int64
-			err = tx.QueryRow(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,$2,$3) ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallets.balance+EXCLUDED.balance RETURNING balance`, *p.user, reward.currency, reward.amount).Scan(&bal)
-			if err != nil {
-				return false, err
-			}
-			_, err = tx.Exec(ctx, `INSERT INTO currency_transactions(user_id,currency,amount,reason,ref_type,ref_id,balance_after) VALUES($1,$2,$3,'match_reward','match',$4,$5)`, *p.user, reward.currency, reward.amount, matchID, bal)
-			if err != nil {
-				return false, err
-			}
+		if err = credit(ctx, tx, *p.user, "coins", r.Points, matchID); err != nil {
+			return false, err
+		}
+		if err = applyRank(ctx, tx, *p.user, r.Placement, matchID); err != nil {
+			return false, err
 		}
 	}
 	return false, tx.Commit(ctx)
+}
+
+// applyRank move os troféus conforme a colocação. O lock na carteira garante o
+// piso quando duas partidas do mesmo jogador encerram juntas.
+func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, matchID string) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,'trophies',0) ON CONFLICT(user_id,currency) DO NOTHING`, userID); err != nil {
+		return err
+	}
+	var have int64
+	if err := tx.QueryRow(ctx, `SELECT balance FROM wallets WHERE user_id=$1 AND currency='trophies' FOR UPDATE`, userID).Scan(&have); err != nil {
+		return err
+	}
+	// O ledger recebe o valor de fato aplicado (pode ser 0 ou negativo).
+	return credit(ctx, tx, userID, "trophies", rank.Apply(have, placement)-have, matchID)
+}
+
+func credit(ctx context.Context, tx pgx.Tx, userID, currency string, amount int64, matchID string) error {
+	var bal int64
+	err := tx.QueryRow(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,$2,$3) ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallets.balance+EXCLUDED.balance RETURNING balance`, userID, currency, amount).Scan(&bal)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO currency_transactions(user_id,currency,amount,reason,ref_type,ref_id,balance_after) VALUES($1,$2,$3,'match_reward','match',$4,$5)`, userID, currency, amount, matchID, bal)
+	return err
 }
