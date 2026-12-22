@@ -11,6 +11,8 @@ const Online := preload("res://scripts/online.gd")
 const Vitrine := preload("res://scripts/vitrine.gd")
 const Diario := preload("res://scripts/diario.gd")
 const MenuDiario := preload("res://scripts/menu_diario.gd")
+const Salas := preload("res://scripts/salas.gd")
+const MenuSalas := preload("res://scripts/menu_salas.gd")
 const MenuConta := preload("res://scripts/menu_conta.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
@@ -26,9 +28,11 @@ var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
 var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
-var janela := "" # "salas", "controles", "missoes", "bonus" ou nada
+var janela := "" # "salas" (partida online), "criar", "codigo", "lobby", "controles", "missoes", "bonus" ou nada
 var diario: Node # saldos, missoes e bonus de login (diario.gd)
 var pagina_missoes := 0
+var salas: Node # sala personalizada (salas.gd)
+var copiado := "" # codigo de sala que ja foi para a area de transferencia
 static var bonus_visto := "" # data do bonus que ja abriu sozinho nesta execucao
 var _saindo := false
 var conta: Control # tela de conta aberta (menu_conta.gd) ou null
@@ -53,9 +57,17 @@ func _ready() -> void:
 	get_tree().paused = false
 	Perfil.carregar()
 	Perfil.online = {}
+	var servidor := _conta_de_teste_local(args)
 	_online = Online.new()
 	add_child(_online)
+	if servidor != "":
+		_online.usar_url(servidor)
 	_online.mudou.connect(_ao_online)
+	salas = Salas.new()
+	salas.online = _online
+	add_child(salas)
+	salas.mudou.connect(_ao_salas)
+	salas.iniciou.connect(_sala_iniciou)
 	vendo = Perfil.escolhido
 	diario = Diario.new()
 	diario.url = _online.url
@@ -70,6 +82,20 @@ func _ready() -> void:
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
 	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
 		abrir_conta.call_deferred("", true)
+
+## Teste local com varios clientes no mesmo PC: -- --conta=a --servidor=http://127.0.0.1:8080
+## Cada --conta usa um arquivo proprio (user://online_teste_<conta>.cfg); a conta e o endereco de quem joga nao mudam.
+func _conta_de_teste_local(args: PackedStringArray) -> String:
+	var servidor := ""
+	var quem := ""
+	for a in args:
+		if a.begins_with("--servidor="):
+			servidor = a.get_slice("=", 1)
+		elif a.begins_with("--conta="):
+			quem = a.get_slice("=", 1).validate_filename()
+	if servidor != "" or quem != "":
+		Online.arquivo_padrao = "user://online_teste_%s.cfg" % (quem if quem != "" else "local")
+	return servidor
 
 func _garantir_garagem() -> void:
 	if _palco != null:
@@ -156,7 +182,13 @@ func montar() -> void:
 			_palco.visible = not _fallback_ok
 		_tela_garagem()
 	if janela == "salas":
-		_janela_salas()
+		MenuSalas.fila(self)
+	elif janela == "criar":
+		MenuSalas.criar(self)
+	elif janela == "codigo":
+		MenuSalas.entrar(self)
+	elif janela == "lobby":
+		MenuSalas.lobby(self)
 	elif janela == "opcoes" or janela == "controles":
 		_janela_controles()
 	elif janela == "missoes":
@@ -177,10 +209,12 @@ func abrir(nova: String) -> void:
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
 
 func abrir_janela(qual: String) -> void:
-	if qual in ["salas", "missoes", "bonus"] and not _online.logado():
-		abrir_conta("Entre ou crie uma conta para usar o online." if qual == "salas" else "Missões e bônus diário precisam de uma conta.")
+	var rede := qual in ["salas", "criar", "codigo"]
+	if (rede or qual == "missoes" or qual == "bonus") and not _online.logado():
+		abrir_conta("Entre ou crie uma conta para usar o online." if rede else "Missões e bônus diário precisam de uma conta.")
 		return
 	janela = qual
+	salas.erro = ""
 	if qual == "salas":
 		_online.verificar()
 	if qual == "missoes" or qual == "bonus":
@@ -241,7 +275,7 @@ func jogar() -> void:
 	_texto(_ui, "CARREGANDO A ARENA…", Rect2(0, size.y * 0.5 - 40, size.x, 80), 44, OURO)
 	for i in 3:
 		await get_tree().process_frame
-	get_tree().change_scene_to_file("res://main.tscn")
+	get_tree().change_scene_to_file(Salas.arena(str(Perfil.online.get("arena", ""))).cena)
 
 ## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
 func entrar_na_arena() -> void:
@@ -250,7 +284,8 @@ func entrar_na_arena() -> void:
 		if str(p.get("user_id", "")) == String(_online.meu_id):
 			meu = int(p.get("car_index", 0))
 	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token(),
-		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", ""))}
+		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", "")),
+		"arena": str(_online.partida.get("arena", ""))}
 	jogar()
 
 func abrir_conta(motivo := "", primeira := false) -> void:
@@ -293,7 +328,7 @@ func _ao_diario() -> void:
 	if tela == "inicio" and janela == "" and diario.bonus_pendente() and bonus_visto != str(diario.daily.get("date", "")):
 		bonus_visto = str(diario.daily.get("date", ""))
 		janela = "bonus"
-	if janela != "salas" and janela != "opcoes": # nao apagar o que se esta digitando
+	if not janela in ["salas", "opcoes", "codigo", "lobby"]: # nao apagar o que se esta digitando
 		montar.call_deferred()
 
 func em_breve(oque: String) -> void:
@@ -643,14 +678,14 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	_rotulo(jg, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
 	_rotulo(jg, "PARTIDA RÁPIDA · CONTRA BOTS" if _online.logado() else "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 	_acao(jg, jogar, "jogar")
-	# CRIAR SALA (em breve: nao ha salas privadas no backend)
+	# CRIAR SALA (partida personalizada com codigo)
 	var cy := jy - 13.0 - 72.0
 	var cg := _grupo(Rect2(W - m - 326.0, cy, 322, 72))
 	_painel(cg, Rect2(0, 0, 322, 72))
 	_peca(cg, "criar_ic", Vector2(254, 13))
 	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
-	_rotulo(cg, "EM BREVE", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
-	_acao(cg, em_breve.bind("Criar sala"), "criar_sala", false)
+	_rotulo(cg, "JOGUE COM AMIGOS", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_acao(cg, abrir_janela.bind("criar"), "criar_sala")
 	# JOGAR ONLINE (fila do servidor)
 	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
 	_painel(og, Rect2(0, 0, 326, 164))
@@ -684,62 +719,22 @@ func _ao_online() -> void:
 	if tela == "inicio" and janela == "salas":
 		montar.call_deferred()
 
-func _janela_salas() -> void:
-	var o := _moldura("PARTIDA ONLINE", Vector2(760, 560))
-	var st: String = _online.estado
-	var ocupado := st == "conectando" or st == "fila"
-	_bolinha(_ui, o + Vector2(54, 112), 8, Color("4dff94") if _online.servidor_ok else Color("ff5a4d"))
-	_texto(_ui, String(_online.url).replace("https://", "").replace("http://", ""), Rect2(o + Vector2(72, 96), Vector2(460, 32)), 20, APAGADO, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_texto(_ui, "servidor no ar" if _online.servidor_ok else "sem resposta", Rect2(o + Vector2(520, 96), Vector2(200, 32)), 20, APAGADO, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	var titulo := "Pronto para jogar online"
-	var sub := "Você entra na fila e o servidor forma a partida."
-	var cor := CREME
-	match st:
-		"conectando":
-			titulo = "Conectando…"
-			sub = ""
-		"fila":
-			titulo = "Procurando jogadores…"
-			sub = "Se faltar gente, bots completam a partida em cerca de 30 s."
-		"pareado":
-			titulo = "Partida encontrada!"
-			sub = ""
-			cor = Color("4dff94")
-		"erro":
-			titulo = "Não deu para entrar"
-			sub = String(_online.mensagem)
-			cor = Color("ff7a6b")
-	if st == "parado" and String(_online.mensagem) != "":
-		sub = String(_online.mensagem)
-	_texto(_ui, titulo, Rect2(o + Vector2(0, 140), Vector2(760, 46)), 34, cor)
-	if sub != "":
-		_texto(_ui, sub, Rect2(o + Vector2(20, 188), Vector2(720, 34)), 21, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-	if st == "pareado":
-		var gente: Array = _online.partida.get("participants", [])
-		for i in mini(gente.size(), 5):
-			var p: Dictionary = gente[i]
-			var quem := "você" if str(p.get("user_id", "")) == String(_online.meu_id) else ("bot" if p.get("is_bot", false) else "jogador")
-			var papel := "MOTORISTA" if str(p.get("role", "")) == "driver" else "ATIRADOR"
-			_texto(_ui, "Carro %d  ·  %s  ·  %s" % [int(p.get("car_index", i)) + 1, papel, quem], Rect2(o + Vector2(0, 232 + i * 28), Vector2(760, 28)), 21, CREME if quem == "você" else APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_texto(_ui, "Fase de teste: você vê os outros jogadores, mas ainda não dá para atirar neles.", Rect2(o + Vector2(20, 376), Vector2(720, 28)), 18, APAGADO, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_botao(Rect2(o + Vector2(40, 416), Vector2(330, 84)), "verde", "ENTRAR NA ARENA", 28, entrar_na_arena, 20)
-		_botao(Rect2(o + Vector2(390, 416), Vector2(330, 84)), "vidro", "BUSCAR OUTRA", 28, func():
-			_online.cancelar()
-			_online.buscar("solo"), 20)
-	elif ocupado:
-		_botao(Rect2(o + Vector2(190, 416), Vector2(380, 84)), "vidro", "CANCELAR", 32, _online.cancelar, 20)
-	else:
-		_botao(Rect2(o + Vector2(190, 280), Vector2(380, 100)), "verde", "BUSCAR PARTIDA", 34, _online.buscar.bind("solo"), 24)
-		var campo := LineEdit.new()
-		campo.text = String(_online.url)
-		campo.position = o + Vector2(40, 452)
-		campo.size = Vector2(500, 56)
-		campo.add_theme_font_override("font", fonte)
-		campo.add_theme_font_size_override("font_size", 22)
-		campo.placeholder_text = "endereço do servidor"
-		campo.text_submitted.connect(func(t: String): _online.usar_url(t))
-		_ui.add_child(campo)
-		_botao(Rect2(o + Vector2(560, 452), Vector2(160, 56)), "vidro", "USAR", 24, func(): _online.usar_url(campo.text), 14)
+## A sala mudou: entrar nela abre o lobby; sair (ou ela fechar) volta para PARTIDA ONLINE, que mostra o motivo.
+func _ao_salas() -> void:
+	if _saindo:
+		return
+	if salas.dentro():
+		janela = "lobby"
+	elif janela == "lobby":
+		janela = "salas"
+		if not _online.logado():
+			abrir_conta.call_deferred(salas.erro, true)
+	if janela in ["criar", "codigo", "lobby", "salas"]:
+		montar.call_deferred()
+
+func _sala_iniciou(partida: Dictionary) -> void:
+	_online.partida = partida
+	entrar_na_arena()
 
 func _janela_controles() -> void:
 	var o := _moldura("OPÇÕES · CONTROLES", Vector2(760, 600))
