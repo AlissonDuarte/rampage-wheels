@@ -7,8 +7,11 @@ import (
 	"github.com/clashofcars/backend/internal/store"
 	"github.com/go-chi/chi/v5"
 	"net/http"
+	"regexp"
 	"strings"
 )
+
+var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.MatchServerToken == "" {
@@ -18,7 +21,7 @@ func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 	h := r.Header.Get("Authorization")
 	token := strings.TrimPrefix(h, "Bearer ")
 	if token == h || subtle.ConstantTimeCompare([]byte(token), []byte(s.cfg.MatchServerToken)) != 1 {
-		writeError(w, http.StatusUnauthorized, "credencial de servi?o inv?lida")
+		writeError(w, http.StatusUnauthorized, "credencial de serviço inválida")
 		return
 	}
 	var req struct {
@@ -27,10 +30,16 @@ func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	// Só existe encerramento para partida criada pela fila ou por sala (id uuid no banco);
+	// id de partida local ou qualquer outra coisa é "não encontrada", nunca erro interno.
+	if !uuidRe.MatchString(chi.URLParam(r, "id")) {
+		writeError(w, http.StatusNotFound, "partida não encontrada")
+		return
+	}
 	cfg, err := scoring.LoadConfig()
 	if err != nil {
-		s.log.Error("configura??o de pontua??o inv?lida", "error", err)
-		writeError(w, 500, "configura??o inv?lida")
+		s.log.Error("configuração de pontuação inválida", "error", err)
+		writeError(w, 500, "configuração inválida")
 		return
 	}
 	already, err := s.store.FinishMatch(r.Context(), chi.URLParam(r, "id"), req.Participants, cfg)
@@ -42,7 +51,7 @@ func (s *Server) handleFinishMatch(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, store.ErrInvalidResult) {
 		s.log.Warn("finish recusado: resultado inválido", "match", matchID)
-		writeError(w, 400, "resultado inv?lido")
+		writeError(w, 400, "resultado inválido")
 		return
 	}
 	if err != nil {

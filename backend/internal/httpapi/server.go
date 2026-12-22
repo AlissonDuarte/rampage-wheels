@@ -16,6 +16,7 @@ import (
 
 	"github.com/clashofcars/backend/internal/auth"
 	"github.com/clashofcars/backend/internal/config"
+	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/matchrelay"
 	"github.com/clashofcars/backend/internal/ratelimit"
@@ -26,6 +27,7 @@ import (
 type ctxKey int
 
 const ctxUserIDKey ctxKey = iota
+const ctxProviderKey ctxKey = iota + 1
 
 type Server struct {
 	store   store.Store
@@ -128,21 +130,25 @@ func (s *Server) Router() http.Handler {
 			r.Delete("/friends/{id}", s.handleRemoveFriend)
 
 			r.Get("/party", s.handleGetParty)
-			r.Post("/party", s.handleCreateParty)
-			r.Post("/party/join", s.handleJoinParty)
-			r.Post("/party/leave", s.handleLeaveParty)
-			r.Post("/party/ready", s.handlePartyReady)
+			// Jogo online (grupo, salas e fila): só com conta registrada.
+			r.Group(func(r chi.Router) {
+				r.Use(s.requireAccount)
+				r.Post("/party", s.handleCreateParty)
+				r.Post("/party/join", s.handleJoinParty)
+				r.Post("/party/leave", s.handleLeaveParty)
+				r.Post("/party/ready", s.handlePartyReady)
 
-			r.Post("/rooms", s.handleCreateRoom)
-			r.Post("/rooms/join", s.handleJoinRoom)
-			r.Get("/rooms/current", s.handleCurrentRoom)
-			r.Get("/rooms/{code}", s.handleGetRoom)
-			r.Post("/rooms/{code}/leave", s.handleLeaveRoom)
-			r.Post("/rooms/{code}/start", s.handleStartRoom)
+				r.Post("/rooms", s.handleCreateRoom)
+				r.Post("/rooms/join", s.handleJoinRoom)
+				r.Get("/rooms/current", s.handleCurrentRoom)
+				r.Get("/rooms/{code}", s.handleGetRoom)
+				r.Post("/rooms/{code}/leave", s.handleLeaveRoom)
+				r.Post("/rooms/{code}/start", s.handleStartRoom)
 
-			r.Post("/matchmaking/join", s.handleMatchmakingJoin)
-			r.Post("/matchmaking/cancel", s.handleMatchmakingCancel)
-			r.Get("/matchmaking/status", s.handleMatchmakingStatus)
+				r.Post("/matchmaking/join", s.handleMatchmakingJoin)
+				r.Post("/matchmaking/cancel", s.handleMatchmakingCancel)
+				r.Get("/matchmaking/status", s.handleMatchmakingStatus)
+			})
 
 			r.Get("/matches", s.handleListMatches)
 			r.Get("/matches/{id}", s.handleGetMatch)
@@ -168,7 +174,33 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxUserIDKey, claims.UserID)
+		ctx = context.WithValue(ctx, ctxProviderKey, claims.Provider)
 		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// msgContaNecessaria é o aviso para quem tenta jogar online sem conta.
+const msgContaNecessaria = "Entre ou crie uma conta para jogar online."
+
+// isGuestProvider diz se o provedor do token é o de convidado (sem conta).
+func isGuestProvider(provider string) bool {
+	return provider == string(domain.ProviderGuest)
+}
+
+// writeAccountRequired responde 403 com código estável para o cliente abrir a tela de conta.
+func writeAccountRequired(w http.ResponseWriter) {
+	writeJSON(w, http.StatusForbidden, map[string]string{"error": msgContaNecessaria, "code": "conta_necessaria"})
+}
+
+// requireAccount recusa token de convidado: fila, salas e grupo são só para quem tem conta.
+func (s *Server) requireAccount(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, _ := r.Context().Value(ctxProviderKey).(string)
+		if isGuestProvider(p) {
+			writeAccountRequired(w)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

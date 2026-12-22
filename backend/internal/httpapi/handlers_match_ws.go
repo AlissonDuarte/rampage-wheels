@@ -30,6 +30,10 @@ func (s *Server) handleMatchWS(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "não autorizado", http.StatusUnauthorized)
 		return
 	}
+	if isGuestProvider(claims.Provider) {
+		http.Error(w, msgContaNecessaria, http.StatusForbidden)
+		return
+	}
 	matchID := r.URL.Query().Get("match_id")
 	if matchID == "" {
 		http.Error(w, "match_id ausente", http.StatusBadRequest)

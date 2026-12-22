@@ -24,6 +24,14 @@ Não há recuperação de senha. Quem não tem conta joga só localmente contra 
 backend, e por isso não recebe nada. Com convidado desativado, o refresh de sessão de
 convidado dá `401`.
 
+**Só online com conta dá recompensa.** Fila, salas, party e os WebSockets (`/v1/ws`,
+`/v1/match/ws`) recusam token de convidado com `403` e
+`{"error":"Entre ou crie uma conta para jogar online.","code":"conta_necessaria"}`
+(o WebSocket responde `403` antes do upgrade). O cliente usa esse `code` para abrir a
+tela de entrar/criar conta. Pontos, moedas, XP, troféus e missões só saem de partidas
+online (fila e salas) encerradas pelo servidor de partida; a partida local contra bots
+não existe no servidor e nunca recebe nada.
+
 `Session`:
 ```json
 {
@@ -337,6 +345,10 @@ Eventos **servidor → cliente**:
 `POST /v1/service/matches/{id}/finish` exige `Authorization: Bearer <MATCH_SERVER_TOKEN>`,
 separado do token do jogador. Nunca inclua essa credencial no cliente; o Nginx
 bloqueia `/v1/service/` para a internet.
+
+Só partidas criadas pela fila ou por sala existem aqui, e só participantes com conta
+recebem estatísticas, XP, moedas e missões (participante convidado, de partida criada
+antes da regra, fica apenas no registro da partida).
 
 Envie exatamente um item para cada assento da partida, incluindo bots:
 

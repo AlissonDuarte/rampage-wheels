@@ -11,7 +11,7 @@ import (
 
 func TestRankOnFinish(t *testing.T) {
 	st := openStore(t)
-	u := createGuest(t, "rank-device")
+	u := createUser(t, "rank-device")
 	tok := u.Tokens.AccessToken
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, testApp.dsn)
@@ -35,7 +35,7 @@ func TestRankOnFinish(t *testing.T) {
 	// play encerra uma partida com o humano fazendo kills abates e devolve o
 	// valor lançado no ledger.
 	play := func(win bool, repeats int) (delta int64) {
-		id := botMatch(t, st, u.User.ID, createGuest(t, "rank-b").User.ID, createGuest(t, "rank-c").User.ID)
+		id := botMatch(t, st, u.User.ID, createUser(t, "rank-b").User.ID, createUser(t, "rank-c").User.ID)
 		res := botResult(7)
 		if !win {
 			// o humano (carro 0) fica com o pior saldo: 5º lugar

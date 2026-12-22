@@ -41,8 +41,8 @@ func sendWS(t *testing.T, conn *websocket.Conn, payload any) {
 }
 
 func TestMatchWSRelayAndAuth(t *testing.T) {
-	a := createGuest(t, "device-ws-a")
-	b := createGuest(t, "device-ws-b")
+	a := createUser(t, "device-ws-a")
+	b := createUser(t, "device-ws-b")
 	doJSON(t, http.MethodPost, "/v1/matchmaking/join", a.Tokens.AccessToken, map[string]any{"mode": "solo"}, nil)
 	doJSON(t, http.MethodPost, "/v1/matchmaking/join", b.Tokens.AccessToken, map[string]any{"mode": "solo"}, nil)
 	m := waitMatched(t, a.Tokens.AccessToken)
@@ -112,7 +112,7 @@ func TestMatchWSRelayAndAuth(t *testing.T) {
 	}
 
 	// Não participante recebe 403.
-	c := createGuest(t, "device-ws-c")
+	c := createUser(t, "device-ws-c")
 	_, respC, err := dialMatch(t, m.ID, c.Tokens.AccessToken)
 	if err == nil {
 		t.Fatalf("não participante deveria receber 403, conectou")

@@ -190,6 +190,14 @@ Rodar o `down` duas vezes não dá erro. O backup `~/rampage_antes.sql.gz` é o 
 
 ---
 
+### G. Só online com conta (sem migração)
+
+Esta versão não tem migração nova nem variável nova. Fila, salas, party e WebSockets passam a recusar token de
+convidado (`403`, `code: conta_necessaria`). Antes de atualizar, confira que `AUTH_GUEST_ENABLED=false` no `.env`
+(é o padrão). Reverter é voltar o código/imagem anterior; não há `down`. Quem estava logado como convidado deixa
+de conseguir renovar a sessão (`401`) e precisa entrar ou criar conta para jogar online.
+
+
 ## 0. O que você precisa antes
 
 - Um VPS com Ubuntu, 1 vCPU / 1–2 GB de RAM já serve para começar.

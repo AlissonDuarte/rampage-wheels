@@ -9,8 +9,8 @@ import (
 )
 
 func TestFinishMatchAndIdempotency(t *testing.T) {
-	a := createGuest(t, "finish-device-a")
-	b := createGuest(t, "finish-device-b")
+	a := createUser(t, "finish-device-a")
+	b := createUser(t, "finish-device-b")
 	for _, p := range []sessionResp{a, b} {
 		if code := doJSON(t, http.MethodPost, "/v1/matchmaking/join", p.Tokens.AccessToken, map[string]any{"mode": "solo"}, nil); code != 201 {
 			t.Fatalf("join %d", code)
