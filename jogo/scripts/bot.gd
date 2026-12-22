@@ -7,13 +7,13 @@ extends "res://scripts/mira.gd"
 # (-1 nunca); antecipa = quanto compensa o movimento do alvo; foge = vida em que recua; esquiva = zigue-zague
 const NIVEIS := {
 	"facil": {"nome": "Fácil", "cor": Color("7ee081"), "reacao": 0.75, "erro": 7.0, "giro": 2.0, "gas": 0.65, "visao": 55.0, "folga": 14.0,
-		"rajada": [0.7, 1.0], "trava": -1.0, "trava_t": 99.0, "trava_tol": 0.0, "trava_cone": 0.0, "busca_mun": 0.0, "antecipa": 0.0, "nitro": false, "mao": false, "setas": false, "minimapa": false, "foge": 0.0, "esquiva": 0.0},
+		"rajada": [0.7, 1.0], "trava": -1.0, "trava_t": 99.0, "trava_tol": 0.0, "trava_cone": 0.0, "busca_mun": 0.0, "antecipa": 0.0, "nitro": false, "mao": false, "setas": false, "minimapa": false, "foge": 0.0, "esquiva": 0.0, "poder": 2.0},
 	"medio": {"nome": "Médio", "cor": Color("ffd23f"), "reacao": 0.42, "erro": 3.5, "giro": 4.0, "gas": 0.85, "visao": 75.0, "folga": 9.0,
-		"rajada": [1.3, 0.55], "trava": 25.0, "trava_t": 0.8, "trava_tol": 0.25, "trava_cone": 4.0, "busca_mun": 0.25, "antecipa": 0.5, "nitro": true, "mao": false, "setas": false, "minimapa": true, "foge": 0.2, "esquiva": 0.0},
+		"rajada": [1.3, 0.55], "trava": 25.0, "trava_t": 0.8, "trava_tol": 0.25, "trava_cone": 4.0, "busca_mun": 0.25, "antecipa": 0.5, "nitro": true, "mao": false, "setas": false, "minimapa": true, "foge": 0.2, "esquiva": 0.0, "poder": 1.0},
 	"dificil": {"nome": "Difícil", "cor": Color("ff8a3d"), "reacao": 0.22, "erro": 1.5, "giro": 8.0, "gas": 1.0, "visao": 95.0, "folga": 6.0,
-		"rajada": [2.2, 0.25], "trava": 14.0, "trava_t": 0.5, "trava_tol": 0.35, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 0.85, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.28, "esquiva": 0.35},
+		"rajada": [2.2, 0.25], "trava": 14.0, "trava_t": 0.5, "trava_tol": 0.35, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 0.85, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.28, "esquiva": 0.35, "poder": 0.6},
 	"ultra": {"nome": "Ultra", "cor": Color("ff3b6b"), "reacao": 0.08, "erro": 0.4, "giro": 16.0, "gas": 1.0, "visao": 130.0, "folga": 4.0,
-		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7},
+		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7, "poder": 0.6},
 }
 # distancia de luta que cada arma prefere (m)
 const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "mina": 0.0}

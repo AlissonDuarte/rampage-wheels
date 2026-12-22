@@ -28,17 +28,20 @@ static func ponto(menu: Control, pai: Control, centro: Vector2) -> void:
 		c.draw_circle(c.size * 0.5, 5.0, Color("ffc21f")))
 	d.name = "PontoPremio"
 
-static func _fundo(menu: Control, tam: Vector2, titulo: String, sub: String) -> Vector2:
+static func _fundo(menu: Control, tam: Vector2, titulo: String, sub: String, topo := -1.0, com_x := true) -> Vector2:
 	menu.alvos.clear() # so os botoes da janela respondem
 	var veu := ColorRect.new()
 	veu.color = Color(0.04, 0.025, 0.02, 0.72)
 	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu._ui.add_child(veu) # segura os toques nos botoes de tras
 	var o := ((menu.size - tam) * 0.5).floor()
+	if topo >= 0.0:
+		o.y = topo
 	menu._painel(menu._ui, Rect2(o, tam)).modulate = Color(1.0, 0.955, 0.91, 0.98)
 	menu._rotulo(menu._ui, titulo, Rect2(o + Vector2(30, 18), Vector2(tam.x - 130, 44)), 36, menu.DOURADO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_TITULO)
 	menu._rotulo(menu._ui, sub, Rect2(o + Vector2(30, 62), Vector2(tam.x - 130, 24)), 17, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
-	_botao(menu, Rect2(o + Vector2(tam.x - 92, 10), Vector2(84, 84)), "vidro", "X", 30, menu.abrir_janela.bind(""), "fechar")
+	if com_x:
+		_botao(menu, Rect2(o + Vector2(tam.x - 92, 10), Vector2(84, 84)), "vidro", "X", 30, menu.abrir_janela.bind(""), "fechar")
 	return o
 
 static func _botao(menu: Control, r: Rect2, estilo: String, texto: String, tam: int, acao: Callable, nome := "") -> void:

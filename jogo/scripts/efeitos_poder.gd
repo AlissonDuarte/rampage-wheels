@@ -503,6 +503,11 @@ func _sobrecarga_passo(car: Node3D, delta: float) -> void:
 
 # ---------------------------------------------------------------- bots
 
+## O nivel do bot muda so quanto ele demora para usar o poder guardado ("poder" em Bot.NIVEIS; medio = 1).
+func _demora(car: Node3D) -> float:
+	var b: Variant = car.piloto
+	return float(b.NIVEIS[b.nivel].poder) if b != null and "nivel" in b else 1.0
+
 ## Regras simples: o bot espera um pouco e usa o poder quando faz sentido.
 func _bot_decide(bot: Node3D, delta: float) -> void:
 	var p: Variant = bot.poder
@@ -510,7 +515,7 @@ func _bot_decide(bot: Node3D, delta: float) -> void:
 		_espera_bot.erase(bot)
 		return
 	if not _espera_bot.has(bot):
-		_espera_bot[bot] = randf_range(ESPERA_BOT[0], ESPERA_BOT[1])
+		_espera_bot[bot] = randf_range(ESPERA_BOT[0], ESPERA_BOT[1]) * _demora(bot)
 	_espera_bot[bot] -= delta
 	if _espera_bot[bot] > 0.0:
 		return
