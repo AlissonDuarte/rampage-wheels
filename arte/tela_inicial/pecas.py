@@ -3,6 +3,7 @@ Uso: python arte/tela_inicial/pecas.py [--mock]
 Grava jogo/menu/ui/<peca>.png. Cada PNG tem PAD de folga em volta (sombra e brilho); a tela posiciona descontando isso.
 --mock grava tambem mock.html/mock.png (prancha 1280x720 com textos, para comparar com a referencia)."""
 import math, os, subprocess, sys, base64
+import numpy as np
 from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -349,6 +350,13 @@ def chrome(html, png, w, h, esc):
 def svg(w, h, s, x, y):
     return '<svg style="position:absolute;left:%spx;top:%spx;overflow:hidden" width="%s" height="%s" viewBox="%s %s %s %s">%s</svg>' % (x, y, w + 2 * PAD, h + 2 * PAD, -PAD, -PAD, w + 2 * PAD, h + 2 * PAD, s)
 
+# cor suave, na luz da arte do deserto: (saturacao, preto levantado, tom quente)
+SUAVE = {"jogar": (.76, .035, (1.0, .985, .95))}
+def suavizar(im, sat, preto, tom):
+    a = np.asarray(im, np.float32) / 255; c = a[..., :3]; y = (c @ np.array([.3, .59, .11], np.float32))[..., None]
+    c = np.clip((y + (c - y) * sat) * np.array(tom) * (1 - preto) + preto, 0, 1)
+    return Image.fromarray((np.concatenate([c, a[..., 3:]], 2) * 255 + .5).astype("uint8"))
+
 def folha():
     os.makedirs(TMP, exist_ok=True); os.makedirs(SAIDA, exist_ok=True)
     corpo, caixas, x, y, alto = "", {}, 0, 0, 0
@@ -363,7 +371,7 @@ def folha():
     chrome(html, png, 1700, y + alto + 120, ESC)
     im = Image.open(png).convert("RGBA")
     for n, (x, y, W, H) in caixas.items():
-        im.crop((x * ESC, y * ESC, (x + W) * ESC, (y + H) * ESC)).save(os.path.join(SAIDA, n + ".png"), optimize=True)
+        suavizar(im.crop((x * ESC, y * ESC, (x + W) * ESC, (y + H) * ESC)), *SUAVE.get(n, (.72, .03, (1.0, .965, .92)))).save(os.path.join(SAIDA, n + ".png"), optimize=True)
     print("pecas", len(caixas), im.size)
 
 if __name__ == "__main__":

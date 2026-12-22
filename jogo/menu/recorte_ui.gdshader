@@ -8,6 +8,7 @@ uniform vec4 escuro : source_color = vec4(0.03, 0.06, 0.1, 0.9);
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	c.rgb = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.84) * vec3(0.97, 0.95, 0.92); // cor suave, na luz do fundo
 	float t = smoothstep(escuro_de, 1.0, UV.y);
 	c.rgb = mix(c.rgb, escuro.rgb, t * escuro.a);
 	vec2 p = UV * tam;
