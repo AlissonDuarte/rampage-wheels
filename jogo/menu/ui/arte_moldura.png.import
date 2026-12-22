@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://be4ejsv4n0ef8"
-path="res://.godot/imported/barra.png-0da702c447c6539bc81192cd1332a480.ctex"
+uid="uid://dpysay3ssrcre"
+path="res://.godot/imported/arte_moldura.png-81e43f9080f316712fc4f790f764a8fb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/barra.png"
-dest_files=["res://.godot/imported/barra.png-0da702c447c6539bc81192cd1332a480.ctex"]
+source_file="res://menu/ui/arte_moldura.png"
+dest_files=["res://.godot/imported/arte_moldura.png-81e43f9080f316712fc4f790f764a8fb.ctex"]
 
 [params]
 

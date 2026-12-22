@@ -1,11 +1,14 @@
 ## Assa a arte da tela inicial com os modelos, texturas, plantas e carros do jogo num cenario montado para a foto:
 ## penhascos, arquibancadas, rampas e a plataforma. Precisa de janela (renderiza); o menu so usa as imagens prontas.
-## godot --path jogo --resolution 320x180 --script res://testes/fundo_menu.gd -- --pasta=<tmp> [--so=a,b,cartao,carro:padrao]
+## godot --path jogo --resolution 320x180 --script res://testes/fundo_menu.gd -- --pasta=<tmp> [--so=a,b,carro:padrao]
 ## [--rascunho]. Depois: python arte/tela_inicial/palco_pos.py <tmp> (cor, brilho e recortes -> menu/palco).
+## Direcao de arte: camera baixa (Vitrine.FOV), ACES, nevoa areia #D8A373 logo atras da plataforma, sol de fim de
+## tarde #FFD4A3 com contraluz recortando o carro, poeira rente ao chao e fumaca leve no escape do carro em destaque.
 extends SceneTree
 
 const Vitrine := preload("res://scripts/vitrine.gd")
 const Skins := preload("res://scripts/skins.gd")
+const Escapes := preload("res://scripts/escapes.gd")
 const Construcoes := preload("res://scripts/construcoes.gd")
 const ALTURA := 1080
 
@@ -60,30 +63,31 @@ class Palco extends "res://scripts/arena.gd":
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.ambient_light_energy = 1.0
-		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = 1.0
-		env.tonemap_white = 5.0
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_exposure = 0.62
+		env.tonemap_white = 6.0
 		env.ssao_enabled = true
 		env.ssao_radius = 0.9
 		env.ssao_intensity = 2.2
 		env.ssil_enabled = true
 		env.ssil_radius = 3.0
 		# brilho das luzes: em palco_pos.py
+		# nevoa areia: comeca logo atras da plataforma e empurra rampas, arquibancadas e canyon para o fundo
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_light_color = Color("f2b684")
+		env.fog_light_color = Color("d8a373")
 		env.fog_light_energy = 0.95
-		env.fog_depth_begin = 16.0
-		env.fog_depth_end = 330.0
-		env.fog_depth_curve = 0.55
-		env.fog_density = 0.9
+		env.fog_depth_begin = 13.0
+		env.fog_depth_end = 190.0
+		env.fog_depth_curve = 0.5
+		env.fog_density = 0.95
 		env.fog_sky_affect = 0.0
 		var we := WorldEnvironment.new()
 		we.environment = env
 		add_child(we)
 		var sol := DirectionalLight3D.new()
 		sol.rotation_degrees = Vitrine.SOL_GRAUS
-		sol.light_color = Color("ffdcae")
+		sol.light_color = Color("ffd4a3") # golden hour
 		sol.light_energy = 2.5
 		sol.light_angular_distance = 0.6
 		sol.shadow_enabled = true
@@ -91,12 +95,20 @@ class Palco extends "res://scripts/arena.gd":
 		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sol.directional_shadow_max_distance = 130.0
 		add_child(sol)
-		# contraluz do por do sol, de tras e da esquerda
+		# contraluz do por do sol, de tras e da esquerda (rim light: recorta a silhueta do carro)
 		var contra := DirectionalLight3D.new()
 		contra.rotation_degrees = Vector3(-16, -141, 0)
 		contra.light_color = Color("ff9c4a")
-		contra.light_energy = 1.1
+		contra.light_energy = 2.4
 		add_child(contra)
+		# preenchimento suave da frente: a cara do carro nao fica na sombra (so alcanca a plataforma)
+		var frente := OmniLight3D.new()
+		frente.position = Vector3(2.6, 3.4, 6.8)
+		frente.light_color = Color("ffe6c8")
+		frente.light_energy = 5.0
+		frente.light_specular = 0.3
+		frente.omni_range = 11.0
+		add_child(frente)
 
 	func _chao() -> void:
 		var mat := _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal", "rocha_t": "rocha_cor",
@@ -284,6 +296,24 @@ class Palco extends "res://scripts/arena.gd":
 			_tambor(Vector2(d[0], d[1]), Color(d[2]))
 		_tambor(Vector2(7.4, -7.2), Color("8f3324"), true)
 
+	## Tufo de fumaca/poeira: ruido fractal com borda redonda que some (nada de disco liso).
+	static func tufo(semente: int, falha := 0.42) -> ImageTexture:
+		var ru := FastNoiseLite.new()
+		ru.seed = semente
+		ru.frequency = 0.016
+		ru.fractal_octaves = 5
+		ru.domain_warp_enabled = true
+		ru.domain_warp_amplitude = 34.0
+		var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+		for y in 256:
+			for x in 256:
+				var q := Vector2(x - 127.5, y - 127.5).length() / 127.5
+				var n := ru.get_noise_2d(x, y) * 1.1 + 0.5
+				var a := smoothstep(falha - 0.3, falha + 0.35, n) * smoothstep(1.0, 0.15, q)
+				img.set_pixel(x, y, Color(1, 1, 1, a))
+		img.generate_mipmaps()
+		return ImageTexture.create_from_image(img)
+
 	## Poeira baixa e macia entre os planos (separa o carro do fundo).
 	func _poeira() -> void:
 		var g := Gradient.new()
@@ -305,6 +335,29 @@ class Palco extends "res://scripts/arena.gd":
 			var q := QuadMesh.new()
 			q.size = Vector2(d[3], d[4])
 			Formas.no(self, q, m, Vector3(d[0], d[1], d[2])).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# poeira rente ao chao na frente e dos lados da plataforma (baixa e rala: nao vela o carro)
+		var rente: StandardMaterial3D = m.duplicate()
+		rente.albedo_color = Color(1.0, 0.84, 0.63, 0.8)
+		rente.albedo_texture = tufo(21, 0.36)
+		for d in [[-5.0, 0.5, 0.6, 5.2, 1.5], [5.4, 0.5, 0.2, 5.4, 1.5], [-6.6, 0.6, -3.2, 5.0, 1.7], [6.6, 0.6, -3.6, 5.0, 1.8], [-3.6, 0.34, 3.0, 3.6, 0.9], [4.4, 0.36, 2.6, 3.8, 1.0], [2.6, 0.7, -4.2, 5.0, 2.0], [-3.0, 0.6, -4.4, 5.0, 1.8]]:
+			var q := QuadMesh.new()
+			q.size = Vector2(d[3], d[4])
+			Formas.no(self, q, rente, Vector3(d[0], d[1], d[2])).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# graos de areia no ar, perto do chao (pontos de luz pequenos)
+		var grao := StandardMaterial3D.new()
+		grao.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		grao.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		grao.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		grao.albedo_texture = t
+		grao.albedo_color = Color(1.0, 0.86, 0.62, 0.55)
+		for i in 90:
+			var p := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(0.08, 1.3), _rng.randf_range(-12, 4))
+			if absf(p.x) < 2.6 and p.z > -2.5 and p.z < 2.0: # nada na frente do carro
+				continue
+			var q := QuadMesh.new()
+			var s := _rng.randf_range(0.035, 0.08)
+			q.size = Vector2(s, s)
+			Formas.no(self, q, grao, p).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	func _barraca(pos: Vector3, cor: Color, r: float) -> void:
 		var pano := Formas.mat(cor, 0.9)
@@ -457,6 +510,40 @@ func _contato(c: Node3D) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chao += 0.002
 
+## Fumaca leve saindo do escape do lado visivel: tufos que sobem, abrem e somem. Chamar com o carro na cena.
+func _fumaca(c: Node3D, nome: String) -> void:
+	var bocas := []
+	var cx := _caixa(c)
+	for lado in [1.0, -1.0]:
+		if Escapes.CANOS.has(nome):
+			var k: Vector3 = Escapes.CANOS[nome].centro
+			bocas.append(c.global_transform * Vector3(k.x * lado, k.y, k.z))
+		else:
+			var meio := cx.get_center()
+			bocas.append(c.global_transform * Vector3(meio.x + lado * cx.size.x * (0.26 if nome == "tanque" else 0.36), cx.position.y + cx.size.y * (0.66 if nome == "tanque" else 0.42), cx.end.z - (0.5 if nome == "tanque" else 0.0)))
+	var boca: Vector3 = bocas[0] if bocas[0].x > bocas[1].x else bocas[1]
+	var deriva := -0.32 if nome == "carro" else (0.0 if nome == "tanque" else 0.3) # vento: no Buggy sai da frente do carro da rampa, para a fumaca ler contra o ceu
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var texs := []
+	for k in 4:
+		texs.append(Palco.tufo(40 + k, 0.22))
+	for k in 16:
+		var f := float(k) / 15.0
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = texs[k % 4]
+		m.albedo_color = Color(0.24, 0.215, 0.205, 0.9).lerp(Color(0.46, 0.40, 0.36, 0.0), f * 0.9)
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * lerpf(0.24, 0.9, f)
+		var no := Formas.no(c, q, m)
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.top_level = true
+		# base propria (de frente para a camera): a do carro virava a face para tras
+		var onde := boca + Vector3(0.02 + f * deriva + rng.randf_range(-0.07, 0.07) * f, 0.06 + f * 1.6, 0.002 * k)
+		no.global_transform = Transform3D(Basis(Vector3.BACK, rng.randf() * TAU), onde)
+
 func _rampas(variante: String) -> Node3D:
 	var g := Node3D.new()
 	var lados: Array = Vitrine.RAMPAS[variante]
@@ -480,7 +567,7 @@ func _foto(nome: String) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
-	if img.get_height() > ALTURA and nome != "cartao":
+	if img.get_height() > ALTURA:
 		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 	img.save_png(pasta.path_join(nome + ".png"))
 	print("FUNDO ", nome)
@@ -527,25 +614,10 @@ func _rodar() -> void:
 				c.rotation_degrees.y = Vitrine.CARRO_GIRO
 				_contato(c)
 				palco.add_child(c)
+				_fumaca(c, nome)
 				await _foto("heroi_%s_%s" % [nome, sk.id])
 				palco.remove_child(c)
 				c.free()
 		palco.remove_child(g)
 		g.free()
-	if so.is_empty() or "cartao" in so:
-		await _cartao(plat, rascunho)
 	quit(0)
-
-## Arte do cartao JOGAR ONLINE: Buggy e Razor frente a frente, no mesmo cenario.
-func _cartao(plat: Node3D, _r: bool) -> void:
-	plat.visible = false
-	for d in [["carro", Vector3(-2.35, 0, 0.2), 226.0], ["razor", Vector3(2.45, 0, -0.5), 134.0]]:
-		var c := _carro(d[0], "padrao")
-		c.position = d[1] - Vector3(0, _base(c) + 0.02, 0)
-		_contato(c)
-		c.rotation_degrees.y = d[2]
-		palco.add_child(c)
-	vp.size = Vector2i(1908, 744)
-	cam.fov = 27.0
-	cam.look_at_from_position(Vector3(0.1, 1.7, 9.4), Vector3(0.05, 1.15, -1.0))
-	await _foto("cartao")

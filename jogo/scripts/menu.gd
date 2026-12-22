@@ -246,7 +246,14 @@ func _margem() -> float:
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
 const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", ""]]
 const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
-const CINZA_TXT := Color("a9b8c9")
+const CINZA_TXT := Color("b8c4d0") # subtitulos (direcao de arte)
+const BARRA_COR := Color(0.06, 0.09, 0.13, 0.78) # faixa fina translucida de cima
+const BARRA_ALTO := 58.0
+# moldura oficial (menu/ui/arte_moldura.png, 9-slice feita por arte/tela_inicial/artes_oficiais.py): margens em px da textura
+const MOLDURA_X := 96
+const MOLDURA_Y := 38
+const MOLDURA_ALFA := 0.85
+const RECORTE_UI := preload("res://menu/recorte_ui.gdshader")
 const FONTE_FORTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
 const FONTE_MEDIA := preload("res://fontes/RobotoCondensed-Medium.ttf")
 static var FONTE_TITULO := _inclinada(preload("res://fontes/RobotoCondensed-Black.ttf"))
@@ -326,21 +333,22 @@ func _acao(g: Control, acao: Callable, nome := "", ativo := true) -> void:
 		b.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
 	b.pressed.connect(acao)
 	if ativo:
-		b.mouse_entered.connect(_mexer.bind(g, 1.04, 0.12))
-		b.mouse_exited.connect(_mexer.bind(g, 1.0, 0.12))
-		b.button_down.connect(_mexer.bind(g, 0.94, 0.06))
-		b.button_up.connect(_mexer.bind(g, 1.0, 0.16))
+		b.mouse_entered.connect(_mexer.bind(g, 1.03, 0.12, 1.1))
+		b.mouse_exited.connect(_mexer.bind(g, 1.0, 0.12, 1.0))
+		b.button_down.connect(_mexer.bind(g, 0.97, 0.06, 1.16))
+		b.button_up.connect(_mexer.bind(g, 1.0, 0.16, 1.0))
 	_ui.add_child(b)
 	if nome != "":
 		alvos[nome] = r
 
-## Hover/pressao do grupo (escala com TRANS_BACK); o grupo pode ja ter sido solto ao trocar de tela.
-func _mexer(g: Variant, alvo: float, tempo: float) -> void:
+## Hover/pressao do grupo (escala 1,03 / 0,97 com TRANS_BACK e um leve brilho); o grupo pode ja ter sido solto ao trocar de tela.
+func _mexer(g: Variant, alvo: float, tempo: float, brilho := 1.0) -> void:
 	if not is_instance_valid(g):
 		return
 	var c: Control = g
-	var t := c.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var t := c.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(c, "scale", Vector2.ONE * alvo, tempo)
+	t.tween_property(c, "modulate", Color(brilho, brilho, brilho), tempo)
 
 func _inicio() -> void:
 	alvos.clear()
@@ -366,6 +374,39 @@ func _peca(pai: Control, nome: String, pos := Vector2.ZERO) -> TextureRect:
 	pai.add_child(t)
 	return t
 
+## Arte oficial (menu/ui/arte_<nome>, 2x) desenhada em r sem distorcer: cabe na caixa e fica centrada embaixo.
+func _arte(pai: Control, nome: String, r: Rect2) -> TextureRect:
+	var t := TextureRect.new()
+	var caminho := "res://menu/ui/arte_%s.png" % nome
+	t.texture = load(caminho if ResourceLoader.exists(caminho) else caminho.get_basename() + ".jpg")
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.position = r.position
+	t.size = r.size
+	t.name = "Arte_" + nome
+	pai.add_child(t)
+	return t
+
+## Painel com a moldura oficial em 9-slice (cantos chanfrados), a meia escala (textura 2x), alfa 0,85.
+func _painel(pai: Control, r: Rect2, escala := 0.5) -> NinePatchRect:
+	var n := NinePatchRect.new()
+	n.name = "Moldura"
+	n.texture = load("res://menu/ui/arte_moldura.png")
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	n.patch_margin_left = MOLDURA_X
+	n.patch_margin_right = MOLDURA_X
+	n.patch_margin_top = MOLDURA_Y
+	n.patch_margin_bottom = MOLDURA_Y
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n.position = r.position
+	n.size = r.size / escala
+	n.scale = Vector2.ONE * escala
+	n.modulate.a = MOLDURA_ALFA
+	pai.add_child(n)
+	return n
+
 ## Texto da tela inicial: fonte condensada do modelo aprovado, sombra curta e contorno so quando pedido.
 func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := CREME, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> void:
 	var l := Label.new()
@@ -378,7 +419,7 @@ func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := CREME, alinhar 
 	l.add_theme_font_override("font", fonte_r)
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", cor)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	if contorno.a > 0.0:
@@ -391,11 +432,15 @@ func _largura(t: String, tam: int, f: Font = FONTE_FORTE) -> float:
 
 # barra de cima: perfil, abas, moedas e atalhos. Cadeado = ainda nao existe (o toque avisa "em breve")
 func _barra_topo(W: float, m: float) -> void:
-	var barra := _peca(_ui, "barra")
-	barra.size.x = maxf(barra.size.x, W + PECA_FOLGA * 2.0)
-	# perfil
+	# faixa fina translucida, sem caixas em volta das abas
+	var faixa := _desenho(_ui, Rect2(0, 0, W, BARRA_ALTO), func(d: Control):
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), BARRA_COR)
+		d.draw_rect(Rect2(0, d.size.y - 1.0, d.size.x, 1.0), Color(1, 1, 1, 0.07)))
+	faixa.name = "BarraTopo"
+	# perfil: placa com nome e nivel, avatar oficial por cima
 	var pg := _grupo(Rect2(m, 3, 290, 96))
 	_peca(pg, "perfil")
+	_arte(pg, "avatar", Rect2(4, 0, 84, 96))
 	_rotulo(pg, "PILOTO", Rect2(98, 21, 130, 28), 22)
 	_rotulo(pg, "NÍVEL", Rect2(98, 48, 40, 20), 15, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	# atalhos da direita: opcoes (existe), correio e amigos (em breve). Opcoes entra por ultimo: fica por cima
@@ -427,14 +472,12 @@ func _barra_topo(W: float, m: float) -> void:
 		var a: Array = ABAS[i]
 		var ativa := i == 0
 		var existe: bool = ativa or a[1] != ""
-		var g := _grupo(Rect2(ax, 0, larguras[i], 60))
-		if ativa:
-			var luz := _peca(g, "aba")
-			luz.size.x = larguras[i] + PECA_FOLGA * 2.0
-		if i > 1:
-			_desenho(g, Rect2(0, 18, 2, 26), func(d: Control): d.draw_rect(Rect2(0, 0, 1.2, 26), Color("6d7f93", 0.6)))
+		var g := _grupo(Rect2(ax, 0, larguras[i], BARRA_ALTO))
 		var tw := _largura(a[0], 19)
 		var x0: float = (larguras[i] - tw - (0.0 if existe else 15.0)) * 0.5
+		if ativa: # so a linha dourada de 3 px sob a aba ativa
+			var linha := _desenho(g, Rect2(x0 - 6.0, BARRA_ALTO - 4.0, tw + 12.0, 3.0), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), OURO))
+			linha.name = "LinhaAtiva"
 		_rotulo(g, a[0], Rect2(x0, 15, tw + 2.0, 30), 19, Color.WHITE if ativa else (Color("c6d2df") if existe else Color("8495a8")))
 		if not existe:
 			_peca(g, "cadeado", Vector2(x0 + tw + 5.0, 22))
@@ -443,30 +486,40 @@ func _barra_topo(W: float, m: float) -> void:
 		ax += larguras[i]
 
 func _lado_esquerdo(m: float, H: float, mb: float) -> void:
-	# passe (em breve)
+	# passe (em breve): moldura oficial, estrela e botao COMPRAR PASSE com o texto na propria arte
 	var py := roundf(H * 0.371)
 	var pg := _grupo(Rect2(m, py, 282, 192))
-	_peca(pg, "passe")
-	_rotulo(pg, "PASSE DO DESERTO", Rect2(87, 14, 188, 30), 23)
-	_rotulo(pg, "EM BREVE", Rect2(86, 40, 180, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
-	_rotulo(pg, "PROGRESSO", Rect2(18, 73, 160, 22), 17)
-	_rotulo(pg, "COMPRAR PASSE", Rect2(36, 123, 180, 50), 23, Color("fffaf0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_FORTE, Color("6b3a04"))
+	_painel(pg, Rect2(0, 0, 282, 192))
+	_arte(pg, "estrela", Rect2(10, 8, 62, 66))
+	_rotulo(pg, "PASSE DO DESERTO", Rect2(80, 14, 192, 30), 23)
+	_rotulo(pg, "EM BREVE", Rect2(80, 40, 180, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_rotulo(pg, "PROGRESSO", Rect2(18, 76, 160, 22), 17)
+	var trilho := _desenho(pg, Rect2(18, 101, 246, 9), func(d: Control):
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color(0.02, 0.04, 0.07, 0.75))
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color("51647a", 0.8), false, 1.0))
+	trilho.name = "TrilhoProgresso"
 	_acao(pg, em_breve.bind("Passe"), "passe", false)
+	var cp := _grupo(Rect2(m + 11.0, py + 122.0, 260, 57))
+	_arte(cp, "comprar_passe", Rect2(0, 0, 260, 57))
+	_acao(cp, em_breve.bind("Passe"), "comprar_passe")
 	# missoes diarias (em breve)
 	var mg := _grupo(Rect2(m, py + 192.0 + 13.0, 282, 50))
-	_peca(mg, "missoes")
+	_painel(mg, Rect2(0, 0, 282, 50))
+	_peca(mg, "missoes_ic")
 	_rotulo(mg, "MISSÕES DIÁRIAS", Rect2(48, 8, 150, 34), 20)
+	_peca(mg, "cadeado", Vector2(205, 18))
 	_acao(mg, em_breve.bind("Missões"), "missoes", false)
 	# garagem, loja e pilotos
-	var arq: String = CARROS[Perfil.escolhido].arq
-	var nomes := [["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""]]
+	# icones oficiais saindo um pouco por cima da placa (profundidade)
+	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
 	for i in 3:
 		var existe: bool = nomes[i][1] != ""
 		var chave := str(nomes[i][0]).to_lower()
 		var g := _grupo(Rect2(m + i * 119.0, H - mb - 86.0, 112, 84))
-		_peca(g, "atalho_" + chave)
-		if existe:
-			_foto(g, _icone(Skins.achar(arq, Perfil.skin_de(arq)).icone), Rect2(14, -10, 88, 66))
+		_painel(g, Rect2(0, 20, 112, 64))
+		_arte(g, nomes[i][2], nomes[i][3])
+		if not existe:
+			_peca(g, "cadeado", Vector2(92, 30))
 		_rotulo(g, nomes[i][0], Rect2(2, 53, 105, 26), 19, Color.WHITE if existe else Color("c6d2df"), HORIZONTAL_ALIGNMENT_CENTER)
 		_acao(g, abrir.bind("garagem") if existe else em_breve.bind(nomes[i][0].capitalize()), chave, existe)
 
@@ -481,15 +534,26 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	# CRIAR SALA (em breve: nao ha salas privadas no backend)
 	var cy := jy - 13.0 - 72.0
 	var cg := _grupo(Rect2(W - m - 326.0, cy, 322, 72))
-	_peca(cg, "criar")
+	_painel(cg, Rect2(0, 0, 322, 72))
+	_peca(cg, "criar_ic", Vector2(254, 13))
 	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
 	_rotulo(cg, "EM BREVE", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(cg, em_breve.bind("Criar sala"), "criar_sala", false)
 	# JOGAR ONLINE (fila do servidor)
 	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
-	_peca(og, "online")
-	_rotulo(og, "JOGAR ONLINE", Rect2(28, 101, 220, 34), 28)
-	_rotulo(og, "ARENA MULTIPLAYER", Rect2(28, 130, 220, 20), 16, Color("c9dcef"), HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_painel(og, Rect2(0, 0, 326, 164))
+	# miniatura oficial no miolo da moldura: cantos chanfrados e gradiente escuro embaixo para o texto ler
+	var mini := _arte(og, "online", Rect2(7, 7, 312, 150))
+	mini.stretch_mode = TextureRect.STRETCH_SCALE # a arte ja vem cortada em 312:150
+	var sm := ShaderMaterial.new()
+	sm.shader = RECORTE_UI
+	sm.set_shader_parameter("tam", Vector2(312, 150))
+	sm.set_shader_parameter("corte", 9.0)
+	sm.set_shader_parameter("escuro_de", 0.45)
+	mini.material = sm
+	_peca(og, "pessoas_ic", Vector2(260, 108))
+	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28)
+	_rotulo(og, "ARENA MULTIPLAYER", Rect2(22, 130, 220, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(og, abrir_janela.bind("salas"), "jogar_online")
 
 # ---------------------------------------------------------------- janelas

@@ -1,0 +1,38 @@
+Você vai refatorar a cena do Menu Principal (`MainMenu.tscn`) para atingir fidelidade visual de nível AAA mobile, seguindo estritamente a imagem de referência anexada e utilizando os assets 2D oficiais já disponíveis em `res://assets/ui/`.
+
+### MAPA OBRIGATÓRIO DE ASSETS (`res://assets/ui/`)
+Use `TextureRect`, `TextureButton` e `StyleBoxTexture` (9-slice) com os arquivos abaixo. NÃO recrie estes elementos com código, `StyleBoxFlat` ou `Label` com contorno grosso:
+
+- `logo_rampage_wheels.png` -> `TextureRect` centralizado no terço superior (`expand_mode = KEEP_ASPECT_CENTERED`).
+- `btn_jogar.png` -> `TextureButton` no canto inferior direito (CTA principal). Como o texto já está na arte, NÃO coloque `Label` por cima; adicione apenas animação de hover/press (escala `1.03` no hover, `0.97` no clique e leve aumento de `modulate` para brilho).
+- `btn_comprar_passe.png` -> `TextureButton` dentro do card "Passe do Deserto" (mesmo feedback de hover/press, sem `Label` sobreposto).
+- `panel_frame_dark.png` -> `StyleBoxTexture` com 9-slice (`texture_margin_left/right/top/bottom = 28px`, `modulate_color = Color(1, 1, 1, 0.85)`) reutilizado em todos os cards laterais (Passe do Deserto, Missões Diárias, Jogar Online, Criar Sala e base dos botões inferiores).
+- `thumb_jogar_online.jpg` -> `TextureRect` (`expand_mode = EXPAND_IGNORE_SIZE`, `stretch_mode = KEEP_ASPECT_COVERED`) no topo do card "JOGAR ONLINE", com máscara/gradiente escuro na borda inferior para dar leitura ao texto "JOGAR ONLINE / ARENA MULTIPLAYER".
+- `icon_pilot_avatar.png` -> `TextureRect` no canto superior esquerdo (perfil do jogador), ao lado do texto "PILOTO / NV 1" e barra de progresso fina.
+- `icon_battlepass_star.png` -> `TextureRect` no topo esquerdo do card "PASSE DO DESERTO".
+- `icon_garage.png`, `icon_shop.png`, `icon_pilots.png` -> `TextureRect` centralizados acima dos labels `GARAGEM`, `LOJA` e `PILOTOS` nos 3 botões quadrados do canto inferior esquerdo (extrapolando levemente a borda superior do card para dar profundidade).
+
+### REGRAS INEGOCIÁVEIS (NÃO FAÇA ISSO)
+- NÃO use `outline_size` preto grosso em nenhum `Label`. Para contraste em textos brancos, use `shadow_color = Color(0, 0, 0, 0.65)` e `shadow_offset = Vector2(0, 2)`.
+- NÃO use `StyleBoxFlat` chapado com bordas brancas/ciano.
+- NÃO cubra o veículo 3D central com painéis ou com o logo.
+
+### 1. CÂMERA E COMPOSIÇÃO 3D
+- Câmera em ângulo baixo (hero shot), `FOV` entre `40` e `45`.
+- O veículo central deve ocupar ~38% da altura da tela, centralizado no eixo X e levemente abaixo do centro no eixo Y, deixando o terço superior livre para `logo_rampage_wheels.png`.
+- A plataforma metálica abaixo do veículo deve ter luzes emissivas sutis nas bordas e material metálico com desgaste (roughness/metallic), nunca um bloco preto chapado.
+
+### 2. ILUMINAÇÃO E ATMOSFERA (`WorldEnvironment`)
+- `Tonemap = ACES`.
+- `Fog` em tom areia quente (`#D8A373`), iniciando logo atrás da plataforma principal para empurrar o canyon e as arquibancadas para o fundo e destacar o veículo e a UI.
+- `DirectionalLight3D` em ângulo baixo lateral (Golden Hour, `#FFD4A3`) com sombras suaves + luz traseira (`SpotLight3D` ou `OmniLight3D`) como Rim Light para recortar a silhueta do veículo.
+- `Glow` sutil (`hdr_threshold > 1.0`) apenas para faróis e luzes emissivas da plataforma.
+- `GPUParticles3D` discreto de poeira/areia próxima ao chão e fumaça leve no escapamento.
+
+### 3. BARRA SUPERIOR E TIPOGRAFIA
+- **Top Bar:** Faixa horizontal fina translúcida (`Color(0.06, 0.09, 0.13, 0.78)`), sem caixas pesadas em volta das abas (`INÍCIO`, `GARAGEM`, `LOJA`, `PILOTOS`, `MISSÕES`). Use apenas uma linha fina dourada (`3px`) abaixo da aba ativa.
+- **Hierarquia:** Fonte sans-serif condensada/bold em caixa alta para títulos; subtítulos menores em cinza-claro (`#B8C4D0`).
+- **Estados "Em Breve":** Se algum item estiver bloqueado, use um selo discreto (badge pequeno semitransparente) em vez de caixas amarelas grandes que quebram o alinhamento.
+
+### CRITÉRIO DE ACEITE
+Antes de concluir, confirme que todos os 10 assets de `res://assets/ui/` foram carregados sem distorção de proporção, que a névoa atmosférica separa claramente o veículo do canyon ao fundo e que nenhum painel encosta no veículo principal.

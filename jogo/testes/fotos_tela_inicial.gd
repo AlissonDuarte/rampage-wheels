@@ -1,6 +1,6 @@
 ## Captura da tela inicial (e das janelas dela) numa janela real, para comparar com a referencia.
 ## godot --path jogo --resolution 1280x720 --script res://testes/fotos_tela_inicial.gd -- --saida=<pasta> --nome=pc_1280
-## Celular: some -- --perfil-mobile --toque. Ponha antes um override.cfg com window/size/no_focus=true.
+## --equipado=0..4 ou todos (os 5 carros). Celular: some -- --perfil-mobile --toque. Use --windowed (o projeto abre maximizado). Ponha antes um override.cfg com window/size/no_focus=true.
 extends SceneTree
 
 const Perfil := preload("res://scripts/perfil.gd")
@@ -12,7 +12,7 @@ func _arg(nome: String, padrao: String) -> String:
 	return padrao
 
 func _initialize() -> void:
-	Perfil.arquivo = "user://perfil_fotos.cfg" # nunca mexe no perfil de quem joga
+	Perfil.arquivo = "user://perfil_fotos_%s.cfg" % _arg("nome", "x").validate_filename() # nunca mexe no perfil de quem joga
 	_rodar.call_deferred()
 
 func _foto(nome: String) -> void:
@@ -25,28 +25,31 @@ func _foto(nome: String) -> void:
 	print("FOTO ", pasta.path_join(nome + ".png"))
 
 func _rodar() -> void:
+	var quais := _arg("equipado", "0") # 0 Buggy, 1 Tank, 2 Phantom, 3 Razor, 4 Tanuki
+	for k in (range(5) if quais == "todos" else [int(quais)]):
+		await _um(k, _arg("nome", "tela_inicial") + ("_" + ["buggy", "tank", "phantom", "razor", "tanuki"][k] if quais == "todos" else ""), k == 0 or quais != "todos")
 	DirAccess.remove_absolute(Perfil.arquivo)
-	Perfil.escolhido = int(_arg("equipado", "0")) # 0 Buggy, 1 Tank, 2 Phantom, 3 Razor, 4 Tanuki
+	quit(0)
+
+func _um(equipado: int, nome: String, extras: bool) -> void:
+	DirAccess.remove_absolute(Perfil.arquivo)
+	Perfil.escolhido = equipado
 	var CARS := ["carro", "tanque", "interceptador", "razor", "tanuki"]
 	if _arg("skin", "") != "":
-		Perfil.skins[CARS[Perfil.escolhido]] = _arg("skin", "")
+		Perfil.skins[CARS[equipado]] = _arg("skin", "")
 	Perfil.salvar()
 	change_scene_to_file("res://menu.tscn")
 	for i in 20:
 		await process_frame
 	var menu: Control = current_scene
-	var nome := _arg("nome", "tela_inicial")
 	await _foto(nome)
-	if "--janelas" in OS.get_cmdline_user_args():
+	if extras and "--janelas" in OS.get_cmdline_user_args():
 		for j in ["opcoes", "salas"]:
-			if menu.has_method("abrir_janela"):
-				menu.abrir_janela(j)
-				await _foto(nome + "_" + j)
+			menu.abrir_janela(j)
+			await _foto(nome + "_" + j)
 		menu.abrir_janela("")
-	if "--garagem" in OS.get_cmdline_user_args():
+	if extras and "--garagem" in OS.get_cmdline_user_args():
 		menu.abrir("garagem")
 		for i in 30:
 			await process_frame
 		await _foto(nome + "_garagem")
-	DirAccess.remove_absolute(Perfil.arquivo)
-	quit(0)

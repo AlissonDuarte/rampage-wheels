@@ -250,15 +250,6 @@ def perfil():
     hx = [(251 + 17 * math.sin(a * math.pi / 3), 46 - 19 * math.cos(a * math.pi / 3)) for a in range(6)]
     s += P(rp(dentro(hx, -1.6), 3), "#0a0f16") + G(hx, 2, [(0, "#e9b48c"), (.5, "#a8663c"), (1, "#6e3c20")]) + G(dentro(hx, 3), 2, [(0, "#4b2b1c"), (1, "#6f412a")])
     s += cadeado(243.5, 37, 15, "#f0c39c")
-    # avatar
-    hx = [(46 + 43 * math.sin(a * math.pi / 3), 48 - 47 * math.cos(a * math.pi / 3)) for a in range(6)]
-    s += sombra(hx, 4, 4, 6, .6) + P(rp(dentro(hx, -1.6), 4), "#0a0f16")
-    s += G(hx, 3, [(0, "#eef4fa"), (.3, "#a3b1c0"), (.6, "#6c7a89"), (1, "#a7b4c1")])
-    s += P(rp(dentro(hx, 4.2), 3), "#0a0f16") + G(dentro(hx, 5.4), 3, [(0, "#6fb9e8"), (.5, "#2c7fb8"), (1, "#154a75")])
-    c = novo()
-    s += '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><g clip-path="url(#%s)">' % (c, rp(dentro(hx, 5.4), 3), c)
-    s += capacete(46, 47, 58, "#f2581f", "#ff9a5c", "#b12f0a", "#fff4e8", "#e04a18") + "</g>"
-    s += P(rp(dentro(hx, 5.4), 3), "none", 'stroke="#c5ecff" stroke-opacity=".55" stroke-width="1"')
     return w, h, s
 
 def pilula(tipo):
@@ -298,83 +289,24 @@ def quadrado(tipo, ativo):
         s += cadeado(30, 26, 14, "#aebccb")
     return w, h, s
 
-def passe():
-    w, h = 282, 192
-    p = [(12, 9), (270, 9), (282, 9 + 10), (282, 182), (272, 192), (10, 192), (0, 182), (0, 20)]
-    s = sombra(p, 6, 5, 6, .6) + P(rp(dentro(p, -1.4), 7), "#0a0f16") + G(p, 6, [(0, "#8b9bad"), (.5, "#56667a"), (1, "#4a5868")])
-    q = dentro(p, 1.7)
-    s += G(q, 6, [(0, "#2d3e52"), (.5, "#1f2c3b"), (1, "#182331")])
-    c = novo()
-    s += '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><g clip-path="url(#%s)">' % (c, rp(q, 6), c)
-    s += '<rect x="0" y="0" width="282" height="65" fill="url(#cab)"/><rect x="0" y="0" width="282" height="65" fill="url(#carb)" opacity=".55"/><rect x="0" y="64" width="282" height="1.4" fill="#6b7d91" opacity=".7"/></g>'
-    s += GS(dentro(p, 2.4), 6, [(0, "#dcebfa", .4), (.3, "#dcebfa", .08), (1, "#000", .4)], 1.2)
-    # aba dourada com a estrela
-    a = [(9, 2), (66, 2), (76, 10), (90, 10.5), (90, 60), (76, 65.5), (66, 71), (1, 71), (0, 12)]
-    a = [(8, 2), (68, 2), (76, 10), (76, 63), (68, 71), (0, 71), (0, 10)]
-    s += P(rp(dentro(a, -1.3), 4), "#120c04") + G(a, 3, [(0, "#ffe4a0"), (.4, "#c9963e"), (1, "#8a5c1e")])
-    s += G(dentro(a, 1.8), 3, [(0, "#8d6a34"), (1, "#5b4224")]) + carbono(dentro(a, 1.8), 3, .45)
-    s += estrela(38, 38, 25)
-    # trilho do progresso (vazio)
-    t = [(x + 18, y + 98) for x, y in placa(246, 13, 4, 0)]
-    s += P(rp(t, 4), "#0a121c", 'stroke="#51647a" stroke-width="1.3"') + P(rp(dentro(t, 2), 3), "#101c29")
-    # botao dourado com cadeado
-    s += '<g transform="translate(15 123)">'
-    b = placa(252, 52, 11, 0)
-    s += P(rp(b, 5), "#ff9d14", 'opacity=".6" filter="url(#b6)"') + P(rp(dentro(b, -1.4), 5), "#1a0f02")
-    s += G(b, 4, [(0, "#fff0b5"), (.3, "#ffc23c"), (.7, "#b06c0d"), (1, "#f3b640")]) + P(rp(dentro(b, 3), 4), "#5b3203")
-    s += G(dentro(b, 4), 4, [(0, "#f6b32c"), (.45, "#d98a14"), (1, "#a65d08")])
-    i, d = grad([(0, "#fff", .42), (1, "#fff", .03)])
-    s += d + P(rp([(14, 6), (238, 6), (244, 12), (244, 24), (8, 24), (8, 12)], 3), "url(#%s)" % i)
-    s += GS(dentro(b, 4.8), 4, [(0, "#fff6cf", .95), (.3, "#ffd772", .35), (.8, "#ffb93a", .3), (1, "#ffd66e", .9)], 1.5)
-    s += cadeado(212, 14, 23, "#fff3cf") + "</g>"
-    return w, h, s
-
-def missoes():
-    w, h = 282, 50
-    s = chapa(w, h, 7, 0, [(0, "#34475b"), (.5, "#27343f"), (1, "#1c2834")], [(0, "#8b9bad"), (.5, "#56667a"), (1, "#4a5868")], 1.7, 4, carb=.4)
+def missoes_ic():
+    w, h = 282, 50 # so os icones: a placa e a moldura oficial (arte_moldura.png)
     i, d = aco_icone()
-    s += d + '<rect x="17" y="13.5" width="20" height="24" rx="2.6" fill="url(#%s)"/><path d="M21.5 11v5M27 11v5M32.500 11v5" stroke="#27343f" stroke-width="4"/><path d="M21.5 10.500v5M27 10.500v5M32.500 10.500v5" stroke="#dfe9f4" stroke-width="2.200"/><path d="M21.500 25.500l4 4.300l7.500 -8" fill="none" stroke="#27343f" stroke-width="3.200"/>' % i
-    s += cadeado(203, 15, 17, "#aebccb") + '<rect x="240" y="12" width="1.4" height="26" fill="#7e91a6" opacity=".6"/><path d="M256 17l8 8l-8 8" fill="none" stroke="#c9d6e4" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    s = d + '<rect x="17" y="13.5" width="20" height="24" rx="2.6" fill="url(#%s)"/><path d="M21.5 11v5M27 11v5M32.500 11v5" stroke="#27343f" stroke-width="4"/><path d="M21.5 10.500v5M27 10.500v5M32.500 10.500v5" stroke="#dfe9f4" stroke-width="2.200"/><path d="M21.500 25.500l4 4.300l7.500 -8" fill="none" stroke="#27343f" stroke-width="3.200"/>' % i
+    s += '<rect x="240" y="12" width="1.4" height="26" fill="#7e91a6" opacity=".6"/><path d="M256 17l8 8l-8 8" fill="none" stroke="#c9d6e4" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>'
     return w, h, s
 
-def atalho(tipo):
-    w, h = 112, 84 # a placa ocupa os 62 de baixo; o icone sai por cima
-    ativo = tipo == "garagem"
-    face = [(0, "#3d556e"), (.5, "#28394b"), (1, "#1b2735")]
-    s = '<g transform="translate(0 20)">' + chapa(w, 64, 13, 7, face, esp=2.6, r=3, carb=.4, aro="#d3e6fa") + "</g>"
-    if tipo == "loja":
-        d = base64.b64encode(open(os.path.join(JOGO, "menu", "moedas.png"), "rb").read()).decode()
-        s += '<image x="26" y="0" width="64" height="50" href="data:image/png;base64,%s" filter="url(#cont)"/>' % d
-    if tipo == "pilotos":
-        s += capacete(58, 27, 49, "#cdd6e0", "#ffffff", "#78889a", "#5b6b7d")
-    if not ativo:
-        s += cadeado(86, 27, 16, "#c3d0de")
-    return w, h, s
-
-def online():
-    w, h = 326, 164
-    arte = os.path.join(JOGO, "menu", "cartao_online.jpg")
-    d = base64.b64encode(open(arte, "rb").read()).decode()
-    def face(q, c):
-        i, df = grad([(0, "#12283f", 0), (.48, "#12283f", 0), (.74, "#12283f", 1), (1, "#0c1d30", 1)])
-        x = '<defs><clipPath id="%sa"><path d="%s"/></clipPath></defs><g clip-path="url(#%sa)"><rect width="326" height="164" fill="#13293f"/>' % (c, rp(q, 3), c)
-        x += '<image x="4" y="4" width="318" height="124.02" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,%s"/>' % d
-        return x + df + '<rect width="326" height="164" fill="url(#%s)"/></g>' % i
-    s = aceso(w, h, 17, 13, 7.5, "#2f9dff", "#a9dcff", face, 0)
+def pessoas_ic():
+    w, h = 50, 40
     i, df = aco_icone()
-    s += df + pessoas(258, 106, .86, i)
-    return w, h, s
+    return w, h, df + pessoas(8, 6, .86, i)
 
-def criar():
-    w, h = 322, 72
-    s = chapa(w, h, 11, 9, [(0, "#3b5067"), (.5, "#283849"), (1, "#1c2835")], esp=2.6, r=3, carb=.45)
-    c = novo()
-    q = dentro(placa(w, h, 11, 9), 4.4)
-    s += '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><path clip-path="url(#%s)" d="M254 0L236 72H330V0Z" fill="#0d1620" opacity=".5"/>' % (c, rp(q, 3), c)
+def criar_ic():
+    w, h = 50, 46
     i, d = aco_icone()
-    s += d + '<g fill="url(#%s)" stroke="none" opacity=".62">' % i
-    for y, x in ((23, 277), (36, 268), (49, 283)):
-        s += '<rect x="260" y="%s" width="36" height="3" rx="1.5" fill="#c5d2e0"/><circle cx="%s" cy="%s" r="5" fill="#dbe6f2" stroke="#1c2835" stroke-width="2.2" paint-order="stroke"/>' % (y - 1.5, x, y)
+    s = d + '<g opacity=".7">'
+    for y, x in ((10, 26), (23, 17), (36, 32)):
+        s += '<rect x="9" y="%s" width="36" height="3" rx="1.5" fill="#c5d2e0"/><circle cx="%s" cy="%s" r="5" fill="#dbe6f2" stroke="#1c2835" stroke-width="2.2" paint-order="stroke"/>' % (y - 1.5, x, y)
     return w, h, s + "</g>"
 
 def jogar():
@@ -395,10 +327,10 @@ def jogar():
     s += d + '<path d="M284 42.500L304 55L284 67.500Z" fill="url(#%s)" stroke="#0a4a1c" stroke-width="4" paint-order="stroke" stroke-linejoin="round"/>' % i
     return w, h, s
 
-PECAS = {"barra": barra, "aba": aba, "perfil": perfil, "trofeus": lambda: pilula("trofeu"), "moedas_topo": lambda: pilula("moeda"), "gemas": lambda: pilula("gema"),
+PECAS = {"perfil": perfil, "trofeus": lambda: pilula("trofeu"), "moedas_topo": lambda: pilula("moeda"), "gemas": lambda: pilula("gema"),
          "opcoes": lambda: quadrado("opcoes", True), "correio": lambda: quadrado("correio", False), "amigos": lambda: quadrado("amigos", False),
-         "passe": passe, "missoes": missoes, "atalho_garagem": lambda: atalho("garagem"), "atalho_loja": lambda: atalho("loja"), "atalho_pilotos": lambda: atalho("pilotos"),
-         "online": online, "criar": criar, "jogar": jogar, "cadeado": lambda: (12, 14, cadeado(0, 0, 13, "#8496aa"))}
+         "missoes_ic": missoes_ic, "pessoas_ic": pessoas_ic, "criar_ic": criar_ic, "jogar": jogar, "cadeado": lambda: (12, 14, cadeado(0, 0, 13, "#8496aa"))}
+# barra, aba, passe, missoes, atalhos, online e criar sairam: viraram a moldura e as artes oficiais (artes_oficiais.py)
 
 DEFS = '''<svg width="0" height="0" style="position:absolute"><defs>
 <filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>

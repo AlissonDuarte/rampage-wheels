@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://descdw7u3jkih"
-path="res://.godot/imported/criar.png-fd90e02561fcf10eb12bfa1734eae609.ctex"
+uid="uid://bj4i0mor2ecau"
+path="res://.godot/imported/pessoas_ic.png-1ca9df22d778ed47c39c56300fc207d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/criar.png"
-dest_files=["res://.godot/imported/criar.png-fd90e02561fcf10eb12bfa1734eae609.ctex"]
+source_file="res://menu/ui/pessoas_ic.png"
+dest_files=["res://.godot/imported/pessoas_ic.png-1ca9df22d778ed47c39c56300fc207d1.ctex"]
 
 [params]
 

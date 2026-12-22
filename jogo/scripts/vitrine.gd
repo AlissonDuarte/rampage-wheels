@@ -10,7 +10,7 @@ const Escapes := preload("res://scripts/escapes.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 
 const ASPECTO := 2.2 # largura / altura do fundo assado
-const FOV := 36.0
+const FOV := 40.0 # direcao de arte: camera baixa, FOV 40-45, carro ~38% da altura da tela
 # camera em relacao ao centro da plataforma (o carro fica em 0,0,0 sobre o deck)
 const CAMERA := Vector3(0.0, 3.0, 10.9)
 const OLHAR := Vector3(0.0, 1.72, -10.0)

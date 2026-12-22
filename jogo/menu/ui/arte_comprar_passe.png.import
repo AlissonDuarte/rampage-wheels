@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://q3q5e8naiojr"
-path="res://.godot/imported/missoes.png-951b603b7ac505172c764a88815f3b05.ctex"
+uid="uid://b6kgpchwmxo22"
+path="res://.godot/imported/arte_comprar_passe.png-a65608fc2d4a898b02a78fe6c310bdb3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://menu/ui/missoes.png"
-dest_files=["res://.godot/imported/missoes.png-951b603b7ac505172c764a88815f3b05.ctex"]
+source_file="res://menu/ui/arte_comprar_passe.png"
+dest_files=["res://.godot/imported/arte_comprar_passe.png-a65608fc2d4a898b02a78fe6c310bdb3.ctex"]
 
 [params]
 
