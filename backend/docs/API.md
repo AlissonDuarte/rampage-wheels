@@ -75,7 +75,7 @@ convidado dá `401`.
 Cada divisão tem 100 troféus e a III é a mais alta. `floor` e `next_at` são os limites da
 divisão atual (ou do tier, sem divisão); `next_at` é `null` no último.
 
-No `/finish`, por colocação: 1º +30, 2º +15, 3º +5, 4º -10, 5º -20 (empate divide colocação
+Só há ganho ou perda de troféus com pelo menos **3 carros com humano** (dois humanos no mesmo\ncarro contam 1). A partida informa isso em `ranked` (bool), em `GET /v1/matches`,\n`GET /v1/matches/{id}` e no `match` do status do matchmaking. Nas partidas `ranked` o alocador\nmanda `nivel_bots: "ultra"` ao servidor de partida. Moedas, XP e missões valem sempre.\n\nNo `/finish`, por colocação: 1º +30, 2º +15, 3º +5, 4º -10, 5º -20 (empate divide colocação
 e valor; no duo os dois recebem o mesmo; partidas com bots contam, bots não recebem). Com
 menos de 300 troféus não se perde nada; a partir de 300 a perda é cheia, mesmo que leve
 abaixo de 300. Nunca abaixo de 0. O ledger grava o valor aplicado (negativo na perda).

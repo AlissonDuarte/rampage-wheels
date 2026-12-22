@@ -260,6 +260,7 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 		}
 		m.Participants = append(m.Participants, p)
 	}
+	m.Ranked = domain.IsRanked(m.Participants)
 	return m, rows.Err()
 }
 

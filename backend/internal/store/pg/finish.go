@@ -3,6 +3,7 @@ package pg
 import (
 	"context"
 	"fmt"
+	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/rank"
 	"github.com/clashofcars/backend/internal/scoring"
 	"github.com/clashofcars/backend/internal/store"
@@ -87,6 +88,12 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	if err != nil {
 		return false, store.ErrInvalidResult
 	}
+	// Troféus só mudam com gente em carros suficientes.
+	humans := make([]domain.MatchParticipant, 0, len(all))
+	for _, p := range all {
+		humans = append(humans, domain.MatchParticipant{CarIndex: p.car, IsBot: p.bot})
+	}
+	ranked := domain.IsRanked(humans)
 	var finishedAt time.Time
 	if err = tx.QueryRow(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1 RETURNING finished_at`, matchID).Scan(&finishedAt); err != nil {
 		return false, err
@@ -124,8 +131,10 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err = credit(ctx, tx, *p.user, "coins", r.Points, matchID); err != nil {
 			return false, err
 		}
-		if err = applyRank(ctx, tx, *p.user, r.Placement, matchID); err != nil {
-			return false, err
+		if ranked {
+			if err = applyRank(ctx, tx, *p.user, r.Placement, matchID); err != nil {
+				return false, err
+			}
 		}
 	}
 	return false, tx.Commit(ctx)

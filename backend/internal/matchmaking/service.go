@@ -278,6 +278,9 @@ func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, pa
 		for _, p := range participants {
 			spec.Participants = append(spec.Participants, matchalloc.Participant{Car: p.CarIndex, Role: string(p.Role), Bot: p.IsBot})
 		}
+		if domain.IsRanked(participants) {
+			spec.BotLevel = "ultra"
+		}
 		realAddr, err := s.alloc.Allocate(ctx, spec)
 		if err != nil {
 			// Sem servidor (falha ou sem porta livre): endereço vazio faz o

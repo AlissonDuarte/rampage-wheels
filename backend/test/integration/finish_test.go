@@ -49,7 +49,7 @@ func TestFinishMatchAndIdempotency(t *testing.T) {
 	if e = conn.QueryRow(ctx, `SELECT count(*) FROM currency_transactions WHERE ref_id=$1`, m.ID).Scan(&n); e != nil {
 		t.Fatal(e)
 	}
-	if n != 4 {
+	if n != 2 { // 2 carros humanos: só moedas, sem troféus
 		t.Fatal(fmt.Sprintf("ledger rows: %d", n))
 	}
 	if e = conn.QueryRow(ctx, `SELECT s.matches,p.xp,w.balance FROM player_stats s JOIN profiles p ON p.user_id=s.user_id JOIN wallets w ON w.user_id=s.user_id AND w.currency='coins' WHERE s.user_id=$1`, a.User.ID).Scan(&matchCount, &xp, &coins); e != nil {

@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -12,7 +13,8 @@ import (
 
 // botMatch cria uma partida pronta com um humano (carro 0) e quatro bots, como o
 // matchmaking faz com FILL_WITH_BOTS.
-func botMatch(t *testing.T, st *pg.Store, userID string) string {
+// others ocupam os carros seguintes com mais humanos.
+func botMatch(t *testing.T, st *pg.Store, userID string, others ...string) string {
 	t.Helper()
 	ctx := context.Background()
 	m, err := st.CreateMatch(ctx, domain.Match{Mode: domain.ModeSolo, MatchSize: 5})
@@ -21,7 +23,11 @@ func botMatch(t *testing.T, st *pg.Store, userID string) string {
 	}
 	ps := []domain.MatchParticipant{{UserID: userID, CarIndex: 0, Role: domain.RoleDriver, Token: "seat"}}
 	for car := 1; car < 5; car++ {
-		ps = append(ps, domain.MatchParticipant{IsBot: true, CarIndex: car, Role: domain.RoleDriver})
+		p := domain.MatchParticipant{IsBot: true, CarIndex: car, Role: domain.RoleDriver}
+		if car <= len(others) {
+			p.IsBot, p.UserID, p.Token = false, others[car-1], fmt.Sprintf("seat%d", car)
+		}
+		ps = append(ps, p)
 	}
 	if err := st.AddParticipants(ctx, m.ID, ps); err != nil {
 		t.Fatal(err)

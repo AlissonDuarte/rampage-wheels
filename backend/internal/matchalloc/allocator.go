@@ -77,6 +77,7 @@ type Match struct {
 	Mode         string
 	Seats        []Seat
 	Participants []Participant
+	BotLevel     string // vazio = padrão do servidor de partida
 }
 
 // Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
@@ -336,6 +337,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		EsperaS       int           `json:"espera_s"`
 		VazioS        int           `json:"vazio_s"`
 		MaxS          int           `json:"max_s"`
+		NivelBots     string        `json:"nivel_bots,omitempty"`
 	}{
 		Porta:         port,
 		Bind:          a.cfg.Bind,
@@ -348,6 +350,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		EsperaS:       WaitSeconds,
 		VazioS:        EmptySeconds,
 		MaxS:          a.maxSeconds(),
+		NivelBots:     m.BotLevel,
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {
