@@ -142,9 +142,10 @@ func (s *Store) ListQueuedTickets(ctx context.Context, mode domain.MatchMode) ([
 
 func (s *Store) CreateMatch(ctx context.Context, m domain.Match) (domain.Match, error) {
 	err := s.pool.QueryRow(ctx,
-		`INSERT INTO matches (mode, status, match_size) VALUES ($1,'waiting',$2)
+		`INSERT INTO matches (mode, status, match_size, arena, bot_difficulty)
+		 VALUES ($1,'waiting',$2,NULLIF($3,''),NULLIF($4,''))
 		 RETURNING id::text, created_at`,
-		string(m.Mode), m.MatchSize).Scan(&m.ID, &m.CreatedAt)
+		string(m.Mode), m.MatchSize, m.Arena, m.BotDifficulty).Scan(&m.ID, &m.CreatedAt)
 	if err != nil {
 		return domain.Match{}, err
 	}
@@ -218,12 +219,12 @@ func (s *Store) AbortStaleMatches(ctx context.Context, olderThan time.Time) (int
 
 func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, error) {
 	var m domain.Match
-	var serverAddr, serverToken *string
+	var serverAddr, serverToken, arena, botDifficulty *string
 	var startedAt, finishedAt *time.Time
 	err := s.pool.QueryRow(ctx,
-		`SELECT id::text, mode, status, match_size, server_addr, server_token, created_at, started_at, finished_at
+		`SELECT id::text, mode, status, match_size, server_addr, server_token, created_at, started_at, finished_at, arena, bot_difficulty
 		 FROM matches WHERE id = $1`, matchID).
-		Scan(&m.ID, &m.Mode, &m.Status, &m.MatchSize, &serverAddr, &serverToken, &m.CreatedAt, &startedAt, &finishedAt)
+		Scan(&m.ID, &m.Mode, &m.Status, &m.MatchSize, &serverAddr, &serverToken, &m.CreatedAt, &startedAt, &finishedAt, &arena, &botDifficulty)
 	if err != nil {
 		return domain.Match{}, mapErr(err)
 	}
@@ -232,6 +233,12 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 	}
 	if serverToken != nil {
 		m.ServerToken = *serverToken
+	}
+	if arena != nil {
+		m.Arena = *arena
+	}
+	if botDifficulty != nil {
+		m.BotDifficulty = *botDifficulty
 	}
 	m.StartedAt = startedAt
 	m.FinishedAt = finishedAt

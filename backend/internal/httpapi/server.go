@@ -19,6 +19,7 @@ import (
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/matchrelay"
 	"github.com/clashofcars/backend/internal/ratelimit"
+	"github.com/clashofcars/backend/internal/rooms"
 	"github.com/clashofcars/backend/internal/store"
 )
 
@@ -35,6 +36,7 @@ type Server struct {
 	cfg     config.Config
 	log     *slog.Logger
 	limiter *ratelimit.Limiter
+	rooms   *rooms.Service
 }
 
 func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hub, cfg config.Config, log *slog.Logger) *Server {
@@ -47,6 +49,7 @@ func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hu
 		cfg:     cfg,
 		log:     log,
 		limiter: ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
+		rooms:   rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
 	}
 }
 
@@ -116,6 +119,13 @@ func (s *Server) Router() http.Handler {
 			r.Post("/party/join", s.handleJoinParty)
 			r.Post("/party/leave", s.handleLeaveParty)
 			r.Post("/party/ready", s.handlePartyReady)
+
+			r.Post("/rooms", s.handleCreateRoom)
+			r.Post("/rooms/join", s.handleJoinRoom)
+			r.Get("/rooms/current", s.handleCurrentRoom)
+			r.Get("/rooms/{code}", s.handleGetRoom)
+			r.Post("/rooms/{code}/leave", s.handleLeaveRoom)
+			r.Post("/rooms/{code}/start", s.handleStartRoom)
 
 			r.Post("/matchmaking/join", s.handleMatchmakingJoin)
 			r.Post("/matchmaking/cancel", s.handleMatchmakingCancel)

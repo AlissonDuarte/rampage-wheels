@@ -88,7 +88,7 @@ func (s *Service) step(ctx context.Context) {
 		_ = s.store.UpdateTicket(ctx, tid, store.TicketUpdate{Status: domain.TicketExpired})
 	}
 	for _, m := range formed {
-		if err := s.persistMatch(ctx, m); err != nil {
+		if _, err := s.persistMatch(ctx, m); err != nil {
 			s.log.Error("falha ao persistir partida formada", "err", err, "mode", m.Mode)
 		}
 	}
@@ -196,10 +196,18 @@ func (s *Service) buildPlayers(ctx context.Context, userID string, mode domain.M
 	return []Player{{UserID: userID, Role: domain.RoleDriver}}, nil
 }
 
-func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
-	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars)})
+// StartRoomMatch cria a partida de uma sala personalizada pelo mesmo caminho da
+// fila (tokens, alocador/relay, finalização e pontuação), sem passar por ela.
+// Devolve o id; com o alocador ligado a partida fica "waiting" até o servidor
+// de jogo ficar pronto.
+func (s *Service) StartRoomMatch(ctx context.Context, m FormedMatch) (string, error) {
+	return s.persistMatch(ctx, m)
+}
+
+func (s *Service) persistMatch(ctx context.Context, m FormedMatch) (string, error) {
+	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars), Arena: m.Arena, BotDifficulty: m.BotDifficulty})
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	participants := make([]domain.MatchParticipant, 0, len(m.Cars)*2)
@@ -209,7 +217,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 		if car.Driver != nil {
 			token, err := newHandoffToken()
 			if err != nil {
-				return err
+				return "", err
 			}
 			participants = append(participants, domain.MatchParticipant{
 				UserID: car.Driver.UserID, IsBot: false, CarIndex: i, Role: domain.RoleDriver, Token: token,
@@ -224,7 +232,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 			if car.Gunner != nil {
 				token, err := newHandoffToken()
 				if err != nil {
-					return err
+					return "", err
 				}
 				participants = append(participants, domain.MatchParticipant{
 					UserID: car.Gunner.UserID, IsBot: false, CarIndex: i, Role: domain.RoleGunner, Token: token,
@@ -239,7 +247,7 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 	}
 
 	if err := s.store.AddParticipants(ctx, match.ID, participants); err != nil {
-		return err
+		return "", err
 	}
 
 	if s.alloc != nil && s.alloc.Enabled() {
@@ -254,9 +262,9 @@ func (s *Service) persistMatch(ctx context.Context, m FormedMatch) error {
 				s.log.Error("falha ao entregar partida", "match", match.ID, "err", err)
 			}
 		}()
-		return nil
+		return match.ID, nil
 	}
-	return s.handoff(ctx, match.ID, m, participants, seats)
+	return match.ID, s.handoff(ctx, match.ID, m, participants, seats)
 }
 
 type humanSeat struct {
@@ -271,7 +279,7 @@ type humanSeat struct {
 func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, participants []domain.MatchParticipant, seats []humanSeat) error {
 	addr := s.matchServerAddr
 	if s.alloc != nil && s.alloc.Enabled() {
-		spec := matchalloc.Match{ID: matchID, Mode: string(m.Mode)}
+		spec := matchalloc.Match{ID: matchID, Mode: string(m.Mode), Arena: m.Arena, BotDifficulty: m.BotDifficulty}
 		for _, st := range seats {
 			spec.Seats = append(spec.Seats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
 		}

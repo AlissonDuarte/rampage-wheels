@@ -34,6 +34,7 @@ func (s *Server) handleMatchmakingJoin(w http.ResponseWriter, r *http.Request) {
 		}
 		role = &r
 	}
+	s.rooms.LeaveLobbies(r.Context(), userID(r)) // quem entra na fila sai das salas
 	ticket, err := s.mm.Join(r.Context(), userID(r), mode, req.PartyID, role)
 	if err != nil {
 		if err == matchmaking.ErrAlreadyQueued {

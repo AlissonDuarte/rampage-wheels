@@ -1,0 +1,3 @@
+ALTER TABLE matches DROP COLUMN IF EXISTS bot_difficulty, DROP COLUMN IF EXISTS arena;
+DROP TABLE IF EXISTS room_players;
+DROP TABLE IF EXISTS rooms;
