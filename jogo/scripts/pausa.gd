@@ -2,6 +2,8 @@
 extends CanvasLayer
 
 const Tela := preload("res://scripts/tela.gd")
+const Perfil := preload("res://scripts/perfil.gd")
+const FimPartida := preload("res://scripts/fim_partida.gd")
 
 signal abriu
 
@@ -84,6 +86,17 @@ func _para_base() -> void:
 	if base: # pelo menu nao precisa segurar
 		base.agora()
 
+## Partida local mostra o desempenho antes de voltar (nao da premio nenhum); a online sai direto.
 func _sair() -> void:
+	var combate: Node = get_parent().get("combate")
+	if Perfil.online.is_empty() and combate and combate.metricas.linhas().size() > 0:
+		get_tree().paused = true
+		_fundo.visible = false
+		set_process_unhandled_input(false) # Esc nao volta ao jogo por baixo do resultado
+		var fim := FimPartida.new()
+		fim.name = "ResultadoLocal"
+		get_parent().add_child(fim)
+		fim.mostrar_local(combate.metricas.linhas())
+		return
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://menu.tscn")

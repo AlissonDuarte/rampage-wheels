@@ -1,4 +1,5 @@
 ## Placar final da partida online e o que o jogador ganhou (diferenca no perfil e na carteira do backend).
+## A partida local (contra bots) usa mostrar_local: so o desempenho, sem premio e sem falar com o servidor.
 extends CanvasLayer
 
 const Online := preload("res://scripts/online.gd")
@@ -54,31 +55,8 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 		return
 	_placar = placar
 	visible = true
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.02, 0.03, 0.06, 0.86)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(fundo)
-	var centro := CenterContainer.new()
-	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centro)
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 8)
-	centro.add_child(coluna)
-	coluna.add_child(_rotulo(titulo(placar.get("linhas", []), meu_car), 40, Color("ffc21f")))
 	var motivo := "Alguém chegou a 20 pontos" if str(placar.get("motivo", "")) == "alvo" else "Tempo esgotado"
-	coluna.add_child(_rotulo(motivo, 16, Color("9fb3c8")))
-	var grade := GridContainer.new()
-	grade.columns = 6
-	grade.add_theme_constant_override("h_separation", 28)
-	coluna.add_child(grade)
-	for t in ["#", "Jogador", "Saldo", "Abates", "Mortes", "Dano"]:
-		grade.add_child(_rotulo(t, 16, Color("9fb3c8")))
-	for l in placar.get("linhas", []):
-		var meu := int(l.car) == meu_car
-		var cor := Color("4dff94") if meu else Color.WHITE
-		var nome := "Você" if meu else ("Bot %d" if l.get("bot", false) else "Jogador %d") % (int(l.car) + 1)
-		for v in [str(int(l.pos)), nome, str(int(l.saldo)), str(int(l.kills)), str(int(l.deaths)), str(int(l.dano))]:
-			grade.add_child(_rotulo(v, 20, cor))
+	var coluna := _tabela(titulo(placar.get("linhas", []), meu_car), motivo, placar.get("linhas", []), meu_car)
 	_premio.text = "Gravando o resultado…"
 	_premio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_premio.add_theme_font_size_override("font_size", 18)
@@ -86,6 +64,7 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 	_trofeus = _rotulo("", 30, Color.WHITE)
 	_trofeus.visible = false
 	coluna.add_child(_trofeus)
+	MenuRank.ultima_de_sala = bool(Perfil.online.get("custom", false))
 	MenuRank.ultima_sem_rank = not (bool(Perfil.online.ranked) if Perfil.online.has("ranked") else MenuRank.valeu(placar))
 	if MenuRank.ultima_sem_rank: # ja avisa, mesmo que o registro falhe
 		_sem_trofeus()
@@ -97,14 +76,64 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 	_destaque = _rotulo("", 28, Color.WHITE)
 	_destaque.visible = false
 	coluna.add_child(_destaque)
+	coluna.add_child(_voltar())
+
+## Resultado da partida local: linhas de metricas.gd. Nada e gravado nem premiado.
+func mostrar_local(metricas: Array) -> void:
+	if visible:
+		return
+	visible = true
+	process_mode = Node.PROCESS_MODE_ALWAYS # o jogo fica parado atras
+	var linhas := []
+	for d in metricas:
+		linhas.append({"car": 0 if d.nivel == "jogador" else 1, "nome": d.nome, "kills": d.abates, "deaths": d.mortes, "saldo": 2 * int(d.abates) - int(d.mortes), "dano": d.dano_causado})
+	linhas.sort_custom(func(a, b): return a.saldo > b.saldo if a.saldo != b.saldo else a.dano > b.dano)
+	for i in linhas.size():
+		linhas[i]["pos"] = i + 1
+	var coluna := _tabela("RESULTADO", "Partida local contra bots", linhas, 0)
+	coluna.add_child(_rotulo("Sem prêmios: moedas, XP, troféus e missões só nas partidas online.", 18, Color("ffb347")))
+	coluna.add_child(_voltar())
+
+func _tabela(nome_da_tela: String, motivo: String, linhas: Array, meu_car: int) -> VBoxContainer:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.02, 0.03, 0.06, 0.86)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fundo)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(centro)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	centro.add_child(coluna)
+	coluna.add_child(_rotulo(nome_da_tela, 40, Color("ffc21f")))
+	coluna.add_child(_rotulo(motivo, 16, Color("9fb3c8")))
+	var grade := GridContainer.new()
+	grade.columns = 6
+	grade.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grade.add_theme_constant_override("h_separation", 28)
+	coluna.add_child(grade)
+	for t in ["#", "Jogador", "Saldo", "Abates", "Mortes", "Dano"]:
+		grade.add_child(_rotulo(t, 16, Color("9fb3c8")))
+	for l in linhas:
+		var meu := int(l.car) == meu_car
+		var cor := Color("4dff94") if meu else Color.WHITE
+		var nome := "Você" if meu else ("Bot %d" if l.get("bot", false) else "Jogador %d") % (int(l.car) + 1)
+		if not meu and l.has("nome"):
+			nome = l.nome
+		for v in [str(int(l.pos)), nome, str(int(l.saldo)), str(int(l.kills)), str(int(l.deaths)), str(int(l.dano))]:
+			grade.add_child(_rotulo(v, 20, cor))
+	return coluna
+
+func _voltar() -> Button:
 	var botao := Button.new()
 	botao.text = "Voltar ao menu"
-	botao.custom_minimum_size = Vector2(260, 52)
+	botao.custom_minimum_size = Vector2(300, 84) # alvo de toque do celular
 	botao.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	botao.pressed.connect(func():
 		Perfil.online = {}
+		get_tree().paused = false
 		get_tree().change_scene_to_file("res://menu.tscn"))
-	coluna.add_child(botao)
+	return botao
 
 func _rotulo(texto: String, tam: int, cor: Color) -> Label:
 	var r := Label.new()
@@ -127,7 +156,7 @@ func registrado(ok: bool) -> void:
 	_mostrar_rank(depois)
 
 func _sem_trofeus() -> void:
-	_trofeus.text = MenuRank.SEM_TROFEUS
+	_trofeus.text = MenuRank.motivo()
 	_trofeus.add_theme_font_size_override("font_size", 22)
 	_trofeus.add_theme_color_override("font_color", Color("ffb347"))
 	_trofeus.visible = true

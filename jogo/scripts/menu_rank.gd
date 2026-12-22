@@ -6,8 +6,13 @@ const MenuDiario := preload("res://scripts/menu_diario.gd")
 const ROMANOS := ["", "I", "II", "III"]
 const MIN_HUMANOS := 3
 const SEM_TROFEUS := "Sem troféus: menos de 3 carros com jogadores"
+const SEM_TROFEUS_SALA := "Sem troféus: partida personalizada"
 
 static var ultima_sem_rank := false # a ultima partida online deste aparelho nao contou
+static var ultima_de_sala := false
+
+static func motivo() -> String:
+	return SEM_TROFEUS_SALA if ultima_de_sala else SEM_TROFEUS
 
 ## A partida valeu para o rank? O servidor avisa; sem o aviso, conta os carros com jogador no placar.
 static func valeu(placar: Dictionary) -> bool:
@@ -87,7 +92,7 @@ static func janela(menu: Control) -> void:
 	var falta := "Topo da escada alcançado" if teto == null else "Faltam %d troféus para %s" % [maxi(int(teto) - trofeus, 0), proximo(rank)]
 	menu._rotulo(menu._ui, falta, Rect2(o + Vector2(230, 438), Vector2(842, 30)), 21, menu.BRANCO_TXT)
 	if ultima_sem_rank:
-		menu._rotulo(menu._ui, "Última partida — " + SEM_TROFEUS, Rect2(o + Vector2(230, 470), Vector2(842, 28)), 20, Color("ffb347"))
+		menu._rotulo(menu._ui, "Última partida — " + motivo(), Rect2(o + Vector2(230, 470), Vector2(842, 28)), 20, Color("ffb347"))
 	menu._rotulo(menu._ui, "Só vale troféus com 3 ou mais carros com jogadores (os bots ficam no nível Ultra).", Rect2(o + Vector2(20, 506), Vector2(tam.x - 40, 26)), 18, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
 	menu._rotulo(menu._ui, "Por partida: 1º +30  ·  2º +15  ·  3º +5  ·  4º −10  ·  5º −20  ·  abaixo de 300 troféus não se perde",
 		Rect2(o + Vector2(20, 536), Vector2(tam.x - 40, 30)), 18, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
