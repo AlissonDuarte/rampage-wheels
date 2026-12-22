@@ -9,6 +9,7 @@ class Mock extends Servidor:
 	var porta := 0
 	var salas := {} # codigo -> sala
 	var corpo_criar := {}
+	var na_fila := {} # nome -> true
 	var limite := false # 429 no join
 	var no_ar := true: # false = ninguem escuta na porta
 		set(v):
@@ -33,6 +34,12 @@ class Mock extends Servidor:
 	func _rota(metodo: String, rota: String, d: Variant, auth: String) -> Array:
 		if rota == "/healthz":
 			return [200, {}]
+		if rota.begins_with("/v1/matchmaking/"):
+			if rota.ends_with("/join"):
+				na_fila[acessos.get(auth, "")] = true
+			elif rota.ends_with("/cancel"):
+				na_fila.erase(acessos.get(auth, ""))
+			return [200, {"status": "queued"}]
 		if not rota.begins_with("/v1/rooms"):
 			return super(metodo, rota, d, auth)
 		pedidos.append(metodo + " " + rota)
@@ -40,6 +47,8 @@ class Mock extends Servidor:
 			return [401, {"error": "token inválido ou expirado"}]
 		var nome: String = acessos[auth]
 		var id := "id-" + nome
+		if rota == "/v1/rooms" and na_fila.has(nome):
+			return [409, {"error": "Você está na fila de partida."}]
 		if rota == "/v1/rooms":
 			corpo_criar = d
 			n += 1
@@ -154,6 +163,10 @@ func _rodar() -> void:
 	ver(Salas.limpar_codigo(" ab-c2 3dxyz") == "ABC23D", "codigo: maiusculas, sem espacos nem tracos, 6 caracteres")
 	var menu := await _abrir_menu()
 	await _foto_em("inicio")
+	var arq_teste := Online.arquivo_padrao
+	ver(menu._conta_de_teste_local(["--conta=b", "--servidor=http://127.0.0.1:8080"]) == "http://127.0.0.1:8080" and Online.arquivo_padrao == "user://online_teste_b.cfg"
+		and menu._conta_de_teste_local([]) == "" and Online.URL_PADRAO == "https://api.rampwheel.online", "clientes locais: conta e servidor por argumento, sem mudar o padrao")
+	Online.arquivo_padrao = arq_teste
 	# criar
 	await _apertar(menu, "criar_sala")
 	ver(menu.janela == "criar", "CRIAR SALA abre a janela")
@@ -230,7 +243,9 @@ func _rodar() -> void:
 	# sem bots e duo: regras do INICIAR
 	Salas.opcoes.merge({"fill_bots": false, "mode": "duo", "min_cars": 2, "bot_difficulty": "normal"}, true)
 	await _ate(func(): return not bia.dentro())
+	await bia.online.buscar()
 	await bia.criar()
+	ver(bia.dentro() and bia.online.estado == "parado", "quem estava na fila sai dela antes de criar")
 	cod = bia.codigo()
 	ver(bia.falta() == "Precisa de mais jogadores: 1 de 4" and bia.vagas() == 10, "duo sem bots: %s" % bia.falta())
 	await bia.iniciar()
@@ -247,6 +262,10 @@ func _rodar() -> void:
 	await _ate(func(): return bia.jogadores().size() == 6)
 	ver(bia.falta() == "", "duo completo: pode iniciar")
 	# iniciar: o dono chama, o convidado descobre pela consulta e os dois recebem a partida
+	mock.salas[cod].state = "starting"
+	ver(await _ate(func(): return "Começando a partida…" in _textos(menu._ui)), "convidado ve que a partida esta comecando")
+	mock.salas[cod].state = "lobby"
+	await _ate(func(): return not bia.comecando() and not menu.salas.comecando())
 	var chegou := []
 	bia.iniciou.connect(func(p): chegou.append(p))
 	var renovou: int = mock.refreshes

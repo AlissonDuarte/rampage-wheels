@@ -160,16 +160,16 @@ static func lobby(menu: Control) -> void:
 	var meio := Rect2(o + Vector2(300, 552), Vector2(360 if salas.sou_dono() else 660, 36))
 	if salas.sem_rede:
 		_aviso(menu, "Sem conexão. Tentando de novo…", meio)
+	elif salas.comecando():
+		_aviso(menu, "Começando a partida…", meio, menu.DOURADO)
 	elif salas.erro != "":
 		_aviso(menu, salas.erro, meio)
-	elif salas.ocupado == "iniciar":
-		_aviso(menu, "Começando a partida…", meio, menu.DOURADO)
 	elif salas.sou_dono():
 		_aviso(menu, falta, meio, menu.CINZA_TXT)
 	else:
 		_aviso(menu, "Esperando o dono iniciar a partida", meio, menu.CINZA_TXT)
 	if salas.sou_dono():
-		_principal(menu, o + Vector2(672, 520), "AGUARDE…" if salas.ocupado != "" else "INICIAR", salas.iniciar, "iniciar", falta == "" and salas.ocupado == "" and not salas.sem_rede)
+		_principal(menu, o + Vector2(672, 520), "AGUARDE…" if salas.comecando() else "INICIAR", salas.iniciar, "iniciar", falta == "" and not salas.comecando() and not salas.sem_rede)
 
 ## PARTIDA ONLINE: fila do servidor ou codigo de uma sala.
 static func fila(menu: Control) -> void:

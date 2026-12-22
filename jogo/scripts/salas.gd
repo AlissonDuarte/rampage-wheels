@@ -52,6 +52,10 @@ func jogadores() -> Array:
 	var l: Variant = sala.get("players")
 	return l.filter(func(p): return p is Dictionary) if l is Array else []
 
+## O dono ja apertou INICIAR e o servidor esta preparando a partida.
+func comecando() -> bool:
+	return ocupado == "iniciar" or str(sala.get("state", "")) == "starting"
+
 func duo() -> bool:
 	return str(sala.get("mode", "solo")) == "duo"
 
@@ -86,11 +90,14 @@ func entrar(texto: String) -> void:
 func _abrir(oque: String, rota: String, corpo: Dictionary) -> bool:
 	if ocupado != "" or dentro():
 		return false
-	if online.estado != "parado": # fila e sala ao mesmo tempo, nao
+	var na_fila: bool = online.estado == "fila" or online.estado == "conectando"
+	if online.estado != "parado":
 		online.cancelar()
 	var g := _comecar(oque)
 	var r := {"ok": false, "codigo": 0, "dados": null}
 	if await online.entrar():
+		if na_fila: # o servidor recusa a sala enquanto a fila nao for cancelada: espera a resposta
+			await online._http(HTTPClient.METHOD_POST, "/v1/matchmaking/cancel")
 		r = await online._http(HTTPClient.METHOD_POST, rota, corpo)
 	if g != _geracao:
 		return false
@@ -140,7 +147,7 @@ func fechar(motivo := "") -> void:
 	mudou.emit()
 
 func iniciar() -> void:
-	if ocupado != "" or not sou_dono() or falta() != "":
+	if ocupado != "" or comecando() or not sou_dono() or falta() != "":
 		return
 	var g := _comecar("iniciar")
 	var r: Dictionary = await online._http(HTTPClient.METHOD_POST, "/v1/rooms/%s/start" % codigo())
@@ -185,7 +192,7 @@ func _consultar() -> void:
 	if not nova.has("code"):
 		nova["code"] = codigo()
 	if nova.hash() != sala.hash() or sem_rede: # so redesenha quando muda, para nao soltar um botao apertado
-		if nova.get("host_id") != sala.get("host_id"):
+		if nova.get("host_id") != sala.get("host_id") or nova.get("state") != sala.get("state"):
 			erro = ""
 		sala = nova
 		sem_rede = false
