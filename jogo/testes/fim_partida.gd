@@ -38,7 +38,7 @@ func _partida(regras: Dictionary, participantes: Array, motivo: String) -> void:
 			"finish_url": "http://127.0.0.1:%d/v1/service/matches/x/finish" % porta_http}):
 		ver(false, "servidor pronto")
 		return
-	var a := conectar("tok-0", PARTIDA, "&modelo=2")
+	var a := conectar("tok-0", PARTIDA, "&modelo=2&skin=night_city")
 	var b := conectar("tok-1", PARTIDA, "&modelo=2")
 	await esperar(func(): return a.snaps > 0 and b.snaps > 0, 8.0)
 	if motivo == "alvo":
@@ -62,6 +62,9 @@ func _partida(regras: Dictionary, participantes: Array, motivo: String) -> void:
 	ver(decimal.search(pedidos.back().texto) == null, "%s: /finish so leva numeros inteiros" % motivo)
 	var itens: Array = pedidos.back().corpo.participants
 	ver(itens.size() == participantes.size(), "%s: um item por participante (%d)" % [motivo, itens.size()])
+	var visual := func(i: Dictionary) -> Array: return [i.get("car_model"), i.get("skin")]
+	ver(itens.all(func(i): return visual.call(i) == ([null, null] if i.role == "gunner" or int(i.car_index) == 2 else [2.0, ["night_city", "padrao"][int(i.car_index)]])),
+		"%s: carro e skin de cada motorista humano, sem bots nem atirador" % motivo)
 	print(motivo, " placar ", placar.linhas, " finish ", itens)
 	if motivo == "alvo":
 		var lider: Dictionary = placar.linhas[0]
