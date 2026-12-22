@@ -44,6 +44,12 @@ func (l *Limiter) Middleware(next http.Handler) http.Handler {
 	})
 }
 
+// Allow consome uma permissão da chave (usuário, IP...). Falso = acima do limite.
+func (l *Limiter) Allow(key string) bool { return l.allow(key) }
+
+// ClientIP é a chave de IP usada pelo limite global.
+func ClientIP(r *http.Request) string { return clientKey(r) }
+
 func (l *Limiter) allow(key string) bool {
 	l.mu.Lock()
 	c, ok := l.clients[key]

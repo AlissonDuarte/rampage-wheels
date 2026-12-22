@@ -50,6 +50,10 @@ type FormedMatch struct {
 	Mode      Mode
 	Cars      []Car
 	BotFilled bool
+	// Só nas partidas de sala personalizada (vazios na fila).
+	Custom        bool
+	Arena         string
+	BotDifficulty string
 }
 
 // TicketIDs retorna todos os tickets envolvidos na partida.

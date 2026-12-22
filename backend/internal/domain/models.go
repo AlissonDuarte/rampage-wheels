@@ -8,8 +8,8 @@ import "time"
 type AuthProvider string
 
 const (
-	ProviderGuest AuthProvider = "guest"
-	ProviderApple AuthProvider = "apple"
+	ProviderGuest    AuthProvider = "guest"
+	ProviderApple    AuthProvider = "apple"
 	ProviderPassword AuthProvider = "password"
 )
 
@@ -188,18 +188,23 @@ type MatchParticipant struct {
 }
 
 type Match struct {
-	ID           string             `json:"id"`
-	Mode         MatchMode          `json:"mode"`
-	Status       MatchStatus        `json:"status"`
-	MatchSize    int                `json:"match_size"`
-	ServerAddr   string             `json:"server_addr,omitempty"`
-	ServerToken  string             `json:"server_token,omitempty"`
-	CreatedAt    time.Time          `json:"created_at"`
-	StartedAt    *time.Time         `json:"started_at,omitempty"`
-	FinishedAt   *time.Time         `json:"finished_at,omitempty"`
-	Participants []MatchParticipant `json:"participants"`
-	// Ranked: a partida vale troféus (derivado dos participantes).
+	ID          string      `json:"id"`
+	Mode        MatchMode   `json:"mode"`
+	Status      MatchStatus `json:"status"`
+	MatchSize   int         `json:"match_size"`
+	ServerAddr  string      `json:"server_addr,omitempty"`
+	ServerToken string      `json:"server_token,omitempty"`
+	// Arena e BotDifficulty vêm da sala personalizada; vazios = padrão do jogo.
+	Arena         string             `json:"arena,omitempty"`
+	BotDifficulty string             `json:"bot_difficulty,omitempty"`
+	CreatedAt     time.Time          `json:"created_at"`
+	StartedAt     *time.Time         `json:"started_at,omitempty"`
+	FinishedAt    *time.Time         `json:"finished_at,omitempty"`
+	Participants  []MatchParticipant `json:"participants"`
+	// Ranked: a partida vale troféus (derivado dos participantes; nunca em sala).
 	Ranked bool `json:"ranked"`
+	// Custom: partida de sala personalizada (não vale rank).
+	Custom bool `json:"custom"`
 }
 
 // ---- Seasons / Battle Pass ----

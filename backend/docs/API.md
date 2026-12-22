@@ -75,7 +75,7 @@ convidado dá `401`.
 Cada divisão tem 100 troféus e a III é a mais alta. `floor` e `next_at` são os limites da
 divisão atual (ou do tier, sem divisão); `next_at` é `null` no último.
 
-Só há ganho ou perda de troféus com pelo menos **3 carros com humano** (dois humanos no mesmo\ncarro contam 1). A partida informa isso em `ranked` (bool), em `GET /v1/matches`,\n`GET /v1/matches/{id}` e no `match` do status do matchmaking. Nas partidas `ranked` o alocador\nmanda `nivel_bots: "ultra"` ao servidor de partida. Moedas, XP e missões valem sempre.\n\nNo `/finish`, por colocação: 1º +30, 2º +15, 3º +5, 4º -10, 5º -20 (empate divide colocação
+Só há ganho ou perda de troféus com pelo menos **3 carros com humano**, e nunca em partida de sala personalizada (dois humanos no mesmo\ncarro contam 1). A partida informa isso em `ranked` (bool), em `GET /v1/matches`,\n`GET /v1/matches/{id}` e no `match` do status do matchmaking. Nas partidas `ranked` o alocador\nmanda `nivel_bots: "ultra"` ao servidor de partida. Moedas, XP e missões valem sempre.\n\nNo `/finish`, por colocação: 1º +30, 2º +15, 3º +5, 4º -10, 5º -20 (empate divide colocação
 e valor; no duo os dois recebem o mesmo; partidas com bots contam, bots não recebem). Com
 menos de 300 troféus não se perde nada; a partir de 300 a perda é cheia, mesmo que leve
 abaixo de 300. Nunca abaixo de 0. O ledger grava o valor aplicado (negativo na perda).
@@ -174,6 +174,75 @@ O `server_token` é **por assento** (cada jogador recebe só o seu, no
 - ausente ou vazio (ligado, mas falhou ou sem porta livre).
 
 No primeiro e no último caso o jogo usa o relay (`/v1/match/ws`).
+
+## Salas personalizadas (código de convite)
+
+Todas as rotas exigem `Authorization: Bearer <access_token>`. Erros: `{"error":"<mensagem em português>"}`.
+
+O dono escolhe **só** estas cinco opções. Fim da partida, duração, pontuação, pesos, tetos e
+recompensas são fixos do servidor; **qualquer outro campo no corpo dá `400`** (`Campo não
+permitido: ...`). A partida de sala **nunca vale troféus** (`ranked:false`, `custom:true`).
+
+| Método | Rota | Corpo | Resposta |
+| --- | --- | --- | --- |
+| POST | `/v1/rooms` | `{mode?, arena?, fill_bots?, bot_difficulty?, min_cars}` | `201 {"code","room"}` |
+| POST | `/v1/rooms/join` | `{"code":"ABC234"}` | `200 {"room"}` |
+| GET | `/v1/rooms/current` | — | `200 {"room"}` da sala de lobby em que você está, ou `404` |
+| GET | `/v1/rooms/{code}` | — | `Room` (só para quem está na sala; senão `404`) |
+| POST | `/v1/rooms/{code}/leave` | — | `200 {"status":"left","closed":bool}` |
+| POST | `/v1/rooms/{code}/start` | — (só o dono) | `200 {"code","state":"started","match"}` |
+
+Opções (padrão entre parênteses): `mode` `solo` ou `duo` (solo); `arena` da lista fixa do servidor
+(`ROOM_ARENAS`, hoje só `parque_do_deserto`); `fill_bots` bool (false); `bot_difficulty` `easy`,
+`normal` ou `hard` (normal; só vale com `fill_bots`); `min_cars` de 2 até `MATCH_SIZE` (sem o campo vale 2; fora
+do intervalo dá `400`).
+
+`Room`:
+
+```json
+{"code":"K7M2QX","host_id":"...","mode":"duo","arena":"parque_do_deserto","fill_bots":true,
+ "bot_difficulty":"hard","min_cars":3,"max_cars":5,"state":"lobby","expires_at":"...",
+ "players":[{"id":"...","name":"Piloto-1","car":0,"role":"driver"},{"id":"...","name":"Piloto-2","car":0,"role":"gunner"}],
+ "match":{...}}
+```
+
+- `players` vem na **ordem de entrada**. `car` e `role` mostram onde cada um ficaria: no solo, um carro
+  por jogador (motorista); no duo, as duplas saem pela ordem de entrada (o primeiro é o motorista).
+- `state`: `lobby`, `starting` (criando a partida; ninguém entra nem sai) ou `started`. `match` só vem
+  em `started`, no mesmo formato do `match` do status da fila: `id`, `participants`, `server_addr` e o
+  `server_token` **do próprio jogador**, mais `arena`, `bot_difficulty`, `ranked` e `custom`. Com o
+  servidor de partida ligado, o `match.status` fica `waiting` por alguns segundos e `server_addr` vem
+  vazio até o servidor ficar pronto: continue consultando o `GET`. Sem servidor, `server_addr` é o
+  stub e o jogo usa o relay (`/v1/match/ws`). Os eventos WebSocket (`matched`, `room_ready`,
+  `started`) também chegam, como na fila.
+- **Código**: 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem `0 O 1 I L`), sorteio seguro e
+  único. Aceita minúsculas, espaços e hífens ao entrar.
+- **Início**: total de carros = `max(min_cars, carros com gente)`, no máximo `max_cars`. Com
+  `fill_bots`, os assentos que faltam viram bots; sem bots, só inicia com jogadores suficientes
+  (`422 Precisa de mais jogadores...`); no duo sem bots o número de jogadores precisa ser par.
+  Limite de jogadores: solo `max_cars`; duo `2 x max_cars` (`409` sala cheia).
+- **Expiração**: o lobby vence 30 minutos (`ROOM_LOBBY_TTL`) depois da criação ou da última entrada ou
+  saída. Sala vencida vira `404`. Salas iniciadas são apagadas depois de 2 horas.
+- **Dono sai**: o próximo jogador (por ordem de entrada) vira dono. Sala vazia fecha (`closed:true`).
+  Depois de iniciada, `leave` dá `409`.
+- Cada jogador fica em **uma** sala de lobby: criar ou entrar em outra tira da anterior; entrar na
+  fila (`/matchmaking/join`) tira de qualquer sala; com ticket na fila não se cria nem se entra
+  em sala (`409`).
+- **Limite de tentativas** no `join`: por jogador 12/min (rajada de 8) e por IP 30/min (rajada de 20);
+  acima disso `429` com `Retry-After`.
+
+| Status | Quando |
+| --- | --- |
+| `400` | campo fora das cinco opções, valor inválido, corpo inválido |
+| `403` | iniciar sem ser o dono |
+| `404` | código inválido, vencido, sala fechada, ou sala de que você não faz parte |
+| `409` | sala cheia, já iniciada, você já está em outra sala ou na fila |
+| `422` | faltam jogadores para iniciar (sem bots) |
+| `429` | tentativas demais de entrar |
+
+A partida criada passa pelo mesmo caminho da fila (tokens por assento, relay ou servidor de partida,
+`/finish`, moedas e XP). O servidor de partida recebe `arena` e `nivel_bots` (`easy` -> `facil`,
+`normal` -> `medio`, `hard` -> `dificil`) na configuração.
 
 ## Partidas (histórico)
 

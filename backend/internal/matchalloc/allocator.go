@@ -77,7 +77,11 @@ type Match struct {
 	Mode         string
 	Seats        []Seat
 	Participants []Participant
-	BotLevel     string // vazio = padrão do servidor de partida
+	// BotLevel é o nível que o servidor de jogo lê em "nivel_bots"
+	// (facil, medio, dificil ou ultra); vazio = padrão do servidor de partida.
+	BotLevel string
+	// Arena só existe nas salas personalizadas; vazia = padrão.
+	Arena string
 }
 
 // Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
@@ -330,6 +334,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		Bind          string        `json:"bind"`
 		MatchID       string        `json:"match_id"`
 		Mode          string        `json:"mode"`
+		Arena         string        `json:"arena,omitempty"`
 		Assentos      []Seat        `json:"assentos"`
 		Participantes []Participant `json:"participantes"`
 		Regras        Rules         `json:"regras"`
@@ -343,6 +348,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		Bind:          a.cfg.Bind,
 		MatchID:       m.ID,
 		Mode:          m.Mode,
+		Arena:         m.Arena,
 		Assentos:      m.Seats,
 		Participantes: m.Participants,
 		Regras:        a.cfg.Rules,
