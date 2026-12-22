@@ -209,8 +209,11 @@ func _rodar() -> void:
 	outro.queue_free()
 	# conta e sair
 	await clicar(menu.alvos.perfil.get_center())
+	await esperar(8)
+	ver(menu.tela == "perfil", "com conta, o cartao abre o perfil")
+	await clicar(menu.alvos.conta.get_center())
 	await esperar()
-	ver(menu.conta != null and menu.conta.alvos.has("sair") and "piloto_1" in _textos(menu.conta), "perfil abre a conta com SAIR")
+	ver(menu.conta != null and menu.conta.alvos.has("sair") and "piloto_1" in _textos(menu.conta), "CONTA, no perfil, abre a conta com SAIR")
 	await _foto_em("conta_logado")
 	await _tocar(menu.conta.alvos.sair)
 	await _ate(func(): return menu.conta != null and menu.conta.login != null)

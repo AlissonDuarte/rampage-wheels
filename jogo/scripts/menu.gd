@@ -16,6 +16,7 @@ const MenuSalas := preload("res://scripts/menu_salas.gd")
 const MenuConta := preload("res://scripts/menu_conta.gd")
 const MenuRank := preload("res://scripts/menu_rank.gd")
 const Emblema := preload("res://scripts/emblema.gd")
+const MenuPerfil := preload("res://scripts/menu_perfil.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -26,11 +27,12 @@ const CARROS := [
 	{"nome": "TANUKI", "arq": "tanuki", "arma": "Minas e granada na batida", "b": [3, 3, 3, 3], "esc": 0.8},
 ]
 
-var tela := "inicio" # "inicio" ou "garagem"
+var tela := "inicio" # "inicio", "garagem" ou "perfil"
+var aba_perfil := "geral" # abas de menu_perfil.gd
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
 var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
-var janela := "" # "salas" (partida online), "criar", "codigo", "lobby", "controles", "missoes", "bonus", "rank" ou nada
+var janela := "" # "salas" (partida online), "criar", "codigo", "lobby", "controles", "missoes", "bonus", "rank", "avatar" ou nada
 var diario: Node # saldos, missoes e bonus de login (diario.gd)
 var pagina_missoes := 0
 var salas: Node # sala personalizada (salas.gd)
@@ -176,6 +178,11 @@ func montar() -> void:
 	if tela == "inicio":
 		_liberar_garagem()
 		_inicio()
+	elif tela == "perfil":
+		_liberar_garagem()
+		if _vitrine:
+			_vitrine.visible = false
+		MenuPerfil.montar(self)
 	else:
 		if _vitrine:
 			_vitrine.visible = false
@@ -199,6 +206,8 @@ func montar() -> void:
 		MenuDiario.bonus(self)
 	elif janela == "rank":
 		MenuRank.janela(self)
+	elif janela == "avatar":
+		MenuPerfil.janela_avatar(self)
 
 func abrir(nova: String) -> void:
 	tela = nova
@@ -210,7 +219,28 @@ func abrir(nova: String) -> void:
 	_toques.clear()
 	if _garagem:
 		_garagem.definir_interagindo(false)
+	if nova == "perfil":
+		aba_perfil = "geral"
+		diario.url = _online.url
+		diario.carregar_perfil()
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
+
+## Cartao da tela inicial: com conta abre o perfil (a conta fica num botao de la); sem conta pede para entrar.
+func abrir_perfil() -> void:
+	if _online.logado():
+		abrir("perfil")
+	else:
+		abrir_conta("Entre ou crie uma conta para ver seu perfil.")
+
+func mudar_aba_perfil(qual: String) -> void:
+	aba_perfil = qual
+	if qual == "historico":
+		diario.carregar_historico()
+	montar.call_deferred()
+
+func escolher_avatar(id: String) -> void:
+	if await diario.trocar_avatar(id) and janela == "avatar":
+		abrir_janela("")
 
 func abrir_janela(qual: String) -> void:
 	var rede := qual in ["salas", "criar", "codigo"]
@@ -221,8 +251,9 @@ func abrir_janela(qual: String) -> void:
 	salas.erro = ""
 	if qual == "salas":
 		_online.verificar()
-	if qual in ["missoes", "bonus", "rank"]:
+	if qual in ["missoes", "bonus", "rank", "avatar"]:
 		diario.erro = ""
+	if qual in ["missoes", "bonus", "rank"]:
 		diario.url = _online.url
 		diario.atualizar() # progresso fresco; a tela se refaz quando chegar
 	_arrastando = false
@@ -582,6 +613,9 @@ func _barra_topo(W: float, m: float) -> void:
 	_peca(pg, "perfil")
 	_arte(pg, "avatar", Rect2(4, 0, 84, 96))
 	var logado: bool = _online.logado()
+	var foto := MenuPerfil.avatar(diario.perfil if logado else {})
+	if foto != MenuPerfil.AVATARES[0]: # o oficial ja vem na moldura
+		_foto(pg, MenuPerfil.foto(foto), Rect2(7.6, 9.6, 76.8, 76.8)).name = "FotoPerfil"
 	var nome: String = (_online.apelido if _online.apelido != "" else "PILOTO") if logado else "SEM CONTA"
 	var tam := 22
 	while tam > 13 and _largura(nome, tam) > 128.0:
@@ -591,8 +625,8 @@ func _barra_topo(W: float, m: float) -> void:
 	var linha_rank := "SEM PRÊMIOS" if not logado else (MenuRank.nome(rank) if not rank.is_empty() else ("Carregando…" if diario.carregando else "Rank indisponível"))
 	_desenho(pg, Rect2(95, 49, 128, 19), func(d: Control): d.draw_colored_polygon(_poli(Rect2(Vector2.ZERO, d.size), 4), Color("17202b"))) # cobre a barra de nivel da placa
 	_rotulo(pg, linha_rank, Rect2(98, 48, 124, 20), 15, CINZA_TXT if rank.is_empty() else DOURADO, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
-	_acao(pg, abrir_conta, "perfil")
-	if logado: # o emblema (no lugar do cadeado) abre o ranking; o resto do cartao, a conta
+	_acao(pg, abrir_perfil, "perfil")
+	if logado: # o emblema (no lugar do cadeado) abre o ranking; o resto do cartao, o perfil
 		var rg := _grupo(Rect2(m + 222, 22, 58, 58))
 		if not rank.is_empty():
 			rg.add_child(Emblema.criar(rank.tier, int(rank.get("division", 0)), Rect2(-2, -2, 62, 62)))
@@ -809,7 +843,7 @@ func _tela_garagem() -> void:
 		_cta(g, "equipar")
 
 ## Faixa fina de cima: voltar e titulo a esquerda; moedas, gemas (em breve) e casa a direita.
-func _barra_garagem(W: float, m: float) -> void:
+func _barra_garagem(W: float, m: float, titulo := "GARAGEM") -> void:
 	var faixa := _desenho(_ui, Rect2(0, 0, W, BARRA_ALTO), func(d: Control):
 		d.draw_rect(Rect2(Vector2.ZERO, d.size), VIDRO_AZUL)
 		d.draw_rect(Rect2(0, d.size.y - 1.0, d.size.x, 1.0), Color(0.6, 0.72, 0.85, 0.35)))
@@ -818,7 +852,7 @@ func _barra_garagem(W: float, m: float) -> void:
 	var vg := _grupo(Rect2(x, 4, 82, 50))
 	_peca(vg, "g_voltar")
 	_acao(vg, abrir.bind("inicio"), "voltar")
-	_rotulo(_ui, "GARAGEM", Rect2(x + 98, 9, 240, 40), 30, BRANCO_TXT)
+	_rotulo(_ui, titulo, Rect2(x + 98, 9, 240, 40), 30, BRANCO_TXT)
 	var cg := _grupo(Rect2(W - x - 82.0, 4, 82, 50))
 	_peca(cg, "g_casa")
 	_acao(cg, abrir.bind("inicio"), "casa")
