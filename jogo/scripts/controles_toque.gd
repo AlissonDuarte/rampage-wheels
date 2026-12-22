@@ -22,6 +22,7 @@ const BOTOES := {
 
 var mira: Node
 var carro: CharacterBody3D
+var placar: Control # tocar no anel do velocimetro abre e fecha o placar
 var pausa: Node # so existe na partida aberta pelo menu
 var _dedos := {} # id do toque -> nome do botao, "direcao" ou "mira"
 var _base := Vector2.ZERO # onde o polegar encostou
@@ -101,6 +102,8 @@ func _apertar(id: int, pos: Vector2, apertou: bool) -> void:
 	elif peca != "":
 		_dedos[id] = peca
 		Input.action_press(peca)
+	elif placar and placar.no_anel(pos):
+		placar.alternar()
 	elif pos.x < size.x * 0.45 and pos.y > size.y * 0.25:
 		if _dedos.values().has("direcao"):
 			return

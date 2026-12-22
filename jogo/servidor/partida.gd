@@ -379,7 +379,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 				outros.append({"car": o.car, "role": o.role, "bot": false})
 		for car in bots:
 			outros.append({"car": car, "role": "driver", "bot": true})
-		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true})
+		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "gente": _gente()})
 		if not fim.is_empty():
 			_mandar(ws, "fim", fim)
 		if not voltou:
@@ -453,6 +453,11 @@ func _avisar(a: Dictionary, tipo: String) -> void:
 		if o != a and o.ws != null:
 			_mandar(o.ws, tipo, {"car": a.car, "role": a.role})
 
+## Quem esta em cada assento, para o placar: [carro, papel, e bot, nome]. O nome so existe se o backend mandar "nome" em participantes.
+func _gente() -> Array:
+	var lista: Array = cfg.participantes if cfg.participantes is Array and not cfg.participantes.is_empty() else assentos
+	return lista.map(func(p): return [int(p.get("car", -1)), str(p.get("role", "driver")), p.get("bot", false) == true, str(p.get("nome", "")).left(24)])
+
 func _mandar(ws: WebSocketPeer, tipo: String, dados: Dictionary) -> void:
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		ws.send_text(JSON.stringify({"type": tipo, "data": dados}))
@@ -499,6 +504,11 @@ func _enviar_snapshot() -> void:
 			iscas.append([i.get_instance_id(), i.dono.get_meta("car", -1), snappedf(ip.x, 0.01), snappedf(ip.y, 0.01), snappedf(ip.z, 0.01)])
 	var corpo := '%s,"qb":%s,"orbs":%s,"gr":%s,"iscas":%s,"ms":%s' % [JSON.stringify(lista), JSON.stringify(quebrados),
 		JSON.stringify(orbs), JSON.stringify(granadas), JSON.stringify(iscas), JSON.stringify(combate.foguetes())] # igual para todos
+	for l in resultado.ranking(): # mesma ordem e mesmo saldo que decidem o fim da partida
+		if placar.has(l.car):
+			placar[l.car].saldo = l.saldo
+			placar[l.car].pos = l.pos
+	var jogo := [snappedf(maxf(resultado.duracao_s - resultado.tempo, 0.0), 0.1), resultado.alvo_pontos]
 	for a in assentos:
 		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 			continue
@@ -518,7 +528,7 @@ func _enviar_snapshot() -> void:
 				minas.append([m.no.get_instance_id(), dono, m.visivel, mp.x, mp.y, mp.z, mq.x, mq.y, mq.z, mq.w])
 		var meu: CharacterBody3D = carros[a.car]
 		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"minas":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(minas), arm]
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), arm]
 		var tamanho := txt.length()
 		if a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
 			var pacote := txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
@@ -640,7 +650,5 @@ func _evento(e: Dictionary) -> void:
 	if e.tipo == "abate":
 		if placar.has(int(e.vitima)):
 			placar[int(e.vitima)].deaths += 1
-			placar[int(e.vitima)].saldo -= 1
 		if e.autor != e.vitima and placar.has(int(e.autor)):
 			placar[int(e.autor)].kills += 1
-			placar[int(e.autor)].saldo += 2

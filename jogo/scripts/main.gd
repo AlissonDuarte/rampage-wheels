@@ -18,6 +18,7 @@ const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
 const RedePartida := preload("res://scripts/rede_partida.gd")
+const Placar := preload("res://scripts/placar.gd")
 const VoltarBase := preload("res://scripts/voltar_base.gd")
 
 @onready var arena: Node3D = $Arena
@@ -98,7 +99,7 @@ func _acoes() -> void:
 		"acelerar": [KEY_W, KEY_UP], "frear": [KEY_S, KEY_DOWN],
 		"esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
 		"derrapar": [KEY_SPACE], "reiniciar": [KEY_R], "trocar": [KEY_C],
-		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT], "lugar": [KEY_TAB], "poder": [KEY_Q],
+		"atirar": [KEY_F, KEY_CTRL], "nitro": [KEY_SHIFT], "lugar": [KEY_E], "placar": [KEY_TAB], "poder": [KEY_Q],
 	}
 	for nome in mapa:
 		if not InputMap.has_action(nome):
@@ -141,8 +142,16 @@ func _interface() -> void:
 	var controles: Control = ControlesToque.new() if Tela.toque() else Controles.new()
 	controles.name = "Controles"
 	controles.mira = mira
+	var placar := Placar.new()
+	placar.name = "Placar"
+	placar.painel = painel
+	placar.combate = combate
+	placar.carro = carro
+	placar.mira = mira
+	tela.add_child(placar)
 	if Tela.toque():
 		controles.carro = carro
+		controles.placar = placar
 	tela.add_child(controles)
 	var base := VoltarBase.new()
 	base.name = "VoltarBase"

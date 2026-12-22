@@ -51,6 +51,9 @@ var mundo := MundoRede.new()
 var tela_fim := FimPartida.new()
 var acabou := false
 var placar: Array = []
+var tempo_resta := -1.0 # s ate o fim, do servidor; -1 = servidor antigo, que nao manda
+var alvo_pontos := 20
+var gente: Array = [] # [carro, papel, e bot, nome] de cada assento; vazio com servidor antigo
 var _evento_seq := 0
 var _geracao := -1
 var recebidos := 0           # mensagens "state" recebidas (para testes)
@@ -246,6 +249,7 @@ func _receber(txt: String) -> void:
 		"welcome":
 			meu_car = int(d.get("car", -1))
 			papel = str(d.get("role", "driver"))
+			gente = d.gente if d.get("gente") is Array else []
 			if modo == "servidor" and carro:
 				carro.remoto = papel == "gunner"
 		"peer_left":
@@ -349,6 +353,9 @@ func _snapshot(d: Dictionary) -> void:
 					_batizar(idx, "Bot %d" % (idx + 1))
 			recebidos += 1
 	placar = d.get("placar", [])
+	if d.get("jogo") is Array and d.jogo.size() >= 2:
+		tempo_resta = float(d.jogo[0])
+		alvo_pontos = int(d.jogo[1])
 	for e in d.get("eventos", []):
 		_evento(e)
 	mundo.snapshot(d)

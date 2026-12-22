@@ -806,13 +806,13 @@ func _sala_iniciou(partida: Dictionary) -> void:
 
 func _janela_controles() -> void:
 	var o := _moldura("OPÇÕES · CONTROLES", Vector2(760, 600))
-	var linhas := [["W A S D", "dirigir"], ["Espaço", "derrapar"], ["Shift", "nitro"], ["F ou Ctrl", "atirar"], ["Tab", "trocar entre motorista e atirador"],
+	var linhas := [["W A S D", "dirigir"], ["Espaço", "derrapar"], ["Shift", "nitro"], ["F ou Ctrl", "atirar"], ["E", "trocar entre motorista e atirador"], ["Tab", "segure para ver o placar"],
 		["Botão direito", "travar a mira (atirador)"], ["R", "voltar à base"], ["B  /  M", "nível dos bots / métricas"], ["Esc", "soltar o mouse e pausar"]]
 	if Tela.toque():
 		linhas = [["Analógico", "acelerar, frear e virar"], ["ATIRAR", "segure para disparar"], ["NITRO", "arrancada extra"], ["DERRAPAR", "freio de mão"],
-			["AUTO / MANUAL", "mira do jogo ou sua"], ["Arrastar à direita", "mirar (no modo manual)"], ["TRAVAR", "firmar a mira"], ["II", "pausa, bots e voltar à base"]]
+			["AUTO / MANUAL", "mira do jogo ou sua"], ["Arrastar à direita", "mirar (no modo manual)"], ["TRAVAR", "firmar a mira"], ["Tocar no velocímetro", "abrir e fechar o placar"], ["II", "pausa, bots e voltar à base"]]
 	for i in linhas.size():
-		var y := o.y + 110 + i * 50
+		var y := o.y + 104 + i * 47
 		_texto(_ui, linhas[i][0], Rect2(o.x + 50, y, 230, 40), 24, CIANO, HORIZONTAL_ALIGNMENT_LEFT, false)
 		_texto(_ui, linhas[i][1], Rect2(o.x + 300, y, 420, 40), 23, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
 

@@ -41,14 +41,20 @@ func texto_marcha() -> String:
 		return "N"
 	return str(marcha)
 
+const RAIO := 96.0
+const ESCALA := 0.74 # menor, para nao cobrir o carro
+
+## Centro do velocimetro na tela: embaixo no centro, entre o volante e os pedais (o anel do placar usa o mesmo ponto).
+func centro_velocimetro() -> Vector2:
+	return Vector2(size.x * 0.5, size.y - (RAIO + 8) * ESCALA - (16.0 + Tela.margens(self).w if Tela.toque() else 38.0)) # sobra o rodape para o nitro
+
 func _draw() -> void:
 	if _turbo > 0.0:
 		_riscos()
 	var fonte := get_theme_default_font()
-	var raio := 96.0
-	# embaixo no centro, entre o volante e os pedais
-	var escala := 0.74 # menor, para nao cobrir o carro
-	var c := Vector2(size.x * 0.5, size.y - (raio + 8) * escala - (16.0 + Tela.margens(self).w if Tela.toque() else 38.0)) # sobra o rodape para o nitro
+	var raio := RAIO
+	var escala := ESCALA
+	var c := centro_velocimetro()
 	draw_set_transform(c * (1.0 - escala), 0.0, Vector2.ONE * escala)
 	var ini := deg_to_rad(135.0)
 	var fim := deg_to_rad(405.0)
@@ -99,7 +105,7 @@ func _estado(fonte: Font) -> void:
 		_mira()
 	if mira.aviso > 0.0:
 		var lugar := "ATIRADOR" if mira.ativa else "MOTORISTA (mira automática)"
-		_texto(fonte, Vector2(meio, 34.0), lugar + ("  ·  botão direito trava a mira" if mira.ativa else "") + "  ·  Tab troca de lugar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
+		_texto(fonte, Vector2(meio, 34.0), lugar + ("  ·  botão direito trava a mira" if mira.ativa else "") + "  ·  E troca de lugar  ·  segure Tab: placar", 18, Color(1, 1, 1, minf(mira.aviso, 1.0)))
 	_nitro(fonte, meio)
 	_poder(fonte)
 	if carro.morto:

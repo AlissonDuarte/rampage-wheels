@@ -44,7 +44,7 @@ func _um(equipado: int, nome: String, extras: bool) -> void:
 	var menu: Control = current_scene
 	await _foto(nome)
 	if extras and "--janelas" in OS.get_cmdline_user_args():
-		for j in ["opcoes", "salas"]:
+		for j in ["opcoes", "controles", "salas"]:
 			menu.abrir_janela(j)
 			await _foto(nome + "_" + j)
 		menu.abrir_janela("")
