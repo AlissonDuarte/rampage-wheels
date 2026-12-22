@@ -90,7 +90,7 @@ class Mock extends Servidor:
 				while s.fill_bots and gente.size() < s.min_cars:
 					gente.append({"user_id": "", "car_index": gente.size(), "role": "driver", "is_bot": true})
 				s.state = "started"
-				s["match"] = {"id": "partida-1", "mode": s.mode, "arena": s.arena, "bot_difficulty": s.bot_difficulty, "participants": gente}
+				s["match"] = {"id": "partida-1", "mode": s.mode, "arena": s.arena, "bot_difficulty": s.bot_difficulty, "status": "waiting", "server_addr": "", "participants": gente}
 				return [200, {"match": s.match}]
 		return [200, s]
 
@@ -270,6 +270,11 @@ func _rodar() -> void:
 	bia.iniciou.connect(func(p): chegou.append(p))
 	var renovou: int = mock.refreshes
 	await bia.iniciar()
+	await _ate(func(): return menu.salas.comecando())
+	await esperar(200)
+	ver(chegou.is_empty() and bia.comecando() and menu.janela == "lobby", "servidor de partida subindo: os dois esperam no lobby")
+	mock.salas[cod].match.status = "ready"
+	await _ate(func(): return not chegou.is_empty())
 	ver(chegou.size() == 1 and chegou[0].id == "partida-1" and not bia.dentro(), "dono inicia e recebe a partida")
 	ver(await _ate(func(): return menu != current_scene or menu._saindo), "convidado vai para a partida")
 	ver(mock.refreshes == renovou + 2, "os dois entram com token novo")

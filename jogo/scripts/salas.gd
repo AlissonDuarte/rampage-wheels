@@ -7,6 +7,7 @@ signal iniciou(partida: Dictionary) # o servidor formou a partida desta sala
 
 const INTERVALO := 1.5
 const TAM_CODIGO := 6
+const ESPERA_PRONTA := 60.0 # s esperando o servidor de partida subir; depois entra assim mesmo (relay)
 const MAX_CARROS := 5
 const DIFICULDADES := [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]
 const MODOS := [["solo", "SOLO"], ["duo", "DUO"]]
@@ -22,6 +23,7 @@ var erro := ""
 var sem_rede := false # as consultas do lobby estao falhando
 var digitado := "" # codigo no campo (sobrevive ao redesenho da janela)
 var _t := 0.0
+var _t_pronta := 0.0 # ha quanto tempo a partida ja existe sem estar pronta
 var _consultando := false
 var _geracao := 0 # muda ao entrar e sair: resposta atrasada de outra sala e ignorada
 
@@ -54,7 +56,11 @@ func jogadores() -> Array:
 
 ## O dono ja apertou INICIAR e o servidor esta preparando a partida.
 func comecando() -> bool:
-	return ocupado == "iniciar" or str(sala.get("state", "")) == "starting"
+	return ocupado == "iniciar" or str(sala.get("state", "")) in ["starting", "started"]
+
+## O servidor de partida leva alguns segundos para subir; ate la o endereco vem vazio e nao se entra.
+func _pronta(partida: Dictionary) -> bool:
+	return str(partida.get("status", "")) != "waiting" or str(partida.get("server_addr", "")) != "" or _t_pronta >= ESPERA_PRONTA
 
 func duo() -> bool:
 	return str(sala.get("mode", "solo")) == "duo"
@@ -154,7 +160,13 @@ func iniciar() -> void:
 	if g != _geracao:
 		return
 	if r.ok and r.dados is Dictionary and r.dados.get("match") is Dictionary:
-		await _ir(r.dados.match)
+		if _pronta(r.dados.match):
+			await _ir(r.dados.match)
+			return
+		ocupado = ""
+		sala = sala.duplicate()
+		sala["state"] = "started" # as consultas avisam quando ficar pronta
+		mudou.emit()
 		return
 	ocupado = ""
 	erro = "A sala foi fechada." if r.codigo == 404 else _texto_erro(r, "iniciar")
@@ -165,6 +177,7 @@ func _process(delta: float) -> void:
 	if not dentro() or ocupado != "":
 		return
 	_t += delta
+	_t_pronta = _t_pronta + delta if str(sala.get("state", "")) == "started" else 0.0
 	if _t >= INTERVALO and not _consultando:
 		_t = 0.0
 		_consultar()
@@ -186,9 +199,10 @@ func _consultar() -> void:
 		return
 	var nova: Dictionary = r.dados.get("room") if r.dados.get("room") is Dictionary else r.dados
 	if str(nova.get("state", "")) == "started" and nova.get("match") is Dictionary:
-		sala = nova
-		await _ir(nova.match)
-		return
+		if _pronta(nova.match):
+			sala = nova
+			await _ir(nova.match)
+			return
 	if not nova.has("code"):
 		nova["code"] = codigo()
 	if nova.hash() != sala.hash() or sem_rede: # so redesenha quando muda, para nao soltar um botao apertado
@@ -205,4 +219,5 @@ func _ir(partida: Dictionary) -> void:
 	await online.renovar_sessao(online.token()) # token novo, como na fila: vale a partida inteira
 	if g == _geracao:
 		sala = {}
+		ocupado = ""
 		iniciou.emit(partida)
