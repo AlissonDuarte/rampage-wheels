@@ -45,6 +45,69 @@ func esperar(n := 4) -> void:
 	for i in n:
 		await process_frame
 
+## Garagem: alvos dentro da tela, com 44 pt e sem encostar um no outro; textos sem contorno; 24 px entre a fileira e o botao.
+func _garagem_layout(menu: Control, t: Vector2) -> void:
+	for aba in ["carros", "pilotos", "skins"]:
+		await clicar(menu.alvos["aba_" + aba].get_center())
+		await esperar()
+		ver(menu.aba == aba, "aba %s abre" % aba.to_upper())
+		var ok := true
+		var nomes: Array = menu.alvos.keys()
+		for a in nomes:
+			var r: Rect2 = menu.alvos[a]
+			if not Rect2(Vector2.ZERO, t).encloses(r) or r.size.x < 83.9 or r.size.y < 83.9:
+				ok = false
+				print("  fora da tela ou pequeno: ", a, " ", r)
+			for b in nomes:
+				if a < b and r.grow(-0.5).intersects(menu.alvos[b]):
+					ok = false
+					print("  encosta: ", a, " ", r, " em ", b, " ", menu.alvos[b])
+		ver(ok, "garagem %s: botoes na tela, grandes e separados" % aba)
+		var limpo := true
+		for l in menu._ui.find_children("*", "Label", true, false):
+			var rot := l as Label
+			var f := rot.get_theme_font("font")
+			if rot.has_theme_constant_override("outline_size") or f.get_string_size(rot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, rot.get_theme_font_size("font_size")).x > rot.size.x + 1.0:
+				limpo = false
+				print("  contorno ou corte: ", rot.text)
+		ver(limpo, "garagem %s: textos sem contorno e sem corte" % aba)
+		if aba != "pilotos":
+			var fim := 0.0
+			for a in nomes:
+				if str(a).begins_with("carro_") or str(a).begins_with("skin_") or a == "seta_d":
+					fim = maxf(fim, menu.alvos[a].end.x)
+			ver(fim > 0.0 and t.x - menu._margem() - 300.0 - fim >= 23.9, "garagem %s: 24 px ate o botao da direita" % aba)
+	# estados do botao: comprar mostra o preco (nenhuma skin a venda ainda)
+	var g: Control = menu._grupo(Rect2(0, 0, 300, 98))
+	menu._cta(g, "comprar", 100)
+	ver(menu.alvos.has("comprar") and g.find_children("*", "Label", true, false).size() == 2, "botao COMPRAR com preco")
+	menu.mudar_aba("carros")
+	await esperar()
+
+## O chao do carro cai no meio da plataforma da arte, com qualquer zoom.
+func _apoiado(menu: Control, t: Vector2) -> void:
+	var g: Node3D = menu._garagem
+	var pior := 0.0
+	for d in [g.DIST_MAX, g.DIST_MIN]:
+		g._dist = d
+		g._dist_alvo = d
+		g._aplicar_vista()
+		var h: TextureRect = menu._hangar
+		var meio: Vector2 = h.position + g.CENTRO / g.ARTE * h.size
+		var k: float = t.y / menu._vp.size.y
+		pior = maxf(pior, meio.distance_to(g._camera.unproject_position(Vector3.ZERO) * k))
+		# e o anel tambem: na arte ele vai de 328 a 1012 (meio do anel laranja)
+		var de := INF
+		var ate := -INF
+		for a in 72:
+			var q: float = g._camera.unproject_position(Vector3(cos(TAU * a / 72.0), 0, sin(TAU * a / 72.0)) * g.RAIO_ANEL).x * k
+			de = minf(de, q)
+			ate = maxf(ate, q)
+		pior = maxf(pior, maxf(absf(de - (h.position.x + 328.0 / 1344.0 * h.size.x)), absf(ate - (h.position.x + 1012.0 / 1344.0 * h.size.x))))
+		ver(h.position.x <= 0.5 and h.position.y <= 0.5 and h.position.x + h.size.x >= t.x - 0.5 and h.position.y + h.size.y >= t.y - 0.5, "a arte cobre a tela toda")
+	ver(pior < 3.0, "carro no meio da plataforma, no tamanho do anel da arte (erro %.1f px)" % pior)
+	ver(menu._garagem._suporte.find_child("SombraContato", true, false) != null, "sombra de contato embaixo do carro")
+
 ## Tela inicial: tudo dentro da tela, alvos de toque >= 84 (44 pt no iPhone), textos sem corte, nenhum numero
 ## inventado, o que existe abre e o que nao existe so avisa "em breve".
 func _tela_inicial(menu: Control, t: Vector2) -> void:
@@ -125,10 +188,15 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 	ver(vit == null or vit.find_children("*", "SubViewport", true, false).is_empty(), "vitrine solta o 3D depois de desenhar")
 
 func _rodar() -> void:
+	# sem janela o Godot usa uma tela quadrada; testa no formato do PC, ou no do iPhone com --perfil-mobile
+	if DisplayServer.get_name() == "headless":
+		await process_frame
+		root.size = Vector2i(1792, 828) if "--perfil-mobile" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
 	change_scene_to_file("res://menu.tscn")
 	await esperar(10)
 	var menu: Control = current_scene
 	var t: Vector2 = menu.size
+	print("tela ", t)
 	var m: float = menu._margem()
 	await _salvar("menu_inicio")
 	await _tela_inicial(menu, t)
@@ -136,18 +204,17 @@ func _rodar() -> void:
 	await esperar(10)
 	ver(menu.tela == "garagem" and menu.find_child("*", false, false) != null, "botao abre a garagem")
 	await _salvar("menu_garagem")
-	var livre: float = t.x - m - 314 - (m + 134)
-	var qtd: int = menu.CARROS.size() # 5 cartoes desde o Tanuki
-	var larg: float = minf(196.0, (livre - (qtd - 1) * 14) / float(qtd))
-	var x0: float = m + 134 + (livre - (qtd * larg + (qtd - 1) * 14)) * 0.5
-	await clicar(Vector2(x0 + 3 * (larg + 14) + larg * 0.5, t.y - 80)) # RAZOR
+	await _garagem_layout(menu, t)
+	await clicar(menu.alvos["carro_3"].get_center()) # RAZOR
 	await esperar()
 	if menu.vendo != 3:
 		print("  depurar: sob o ponteiro=", root.gui_get_hovered_control(), " tela=", menu.tela, " tamanho=", menu.size)
 	ver(menu.vendo == 3 and Perfil.escolhido == 0, "cartao mostra o carro sem equipar")
-	await clicar(Vector2(t.x - m - 150, t.y - 73)) # EQUIPAR
+	ver(menu.alvos.has("equipar"), "carro nao equipado mostra EQUIPAR")
+	await clicar(menu.alvos["equipar"].get_center())
 	await esperar()
 	ver(Perfil.escolhido == 3, "equipar guarda o carro")
+	ver(not menu.alvos.has("equipar") and menu.find_child("CTA_equipado", true, false) != null, "equipado: botao grafite, sem toque")
 	Perfil.escolhido = 0
 	Perfil.carregar()
 	ver(Perfil.escolhido == 3, "a escolha fica salva")
@@ -237,11 +304,11 @@ func _rodar() -> void:
 	root.push_input(p0o, true)
 	root.push_input(p1o, true)
 	ver(float(g.estado_vista().dist_alvo) < d_antes - 1.0, "pinca real com 2 dedos aproxima a camera")
-	# Limites de pitch e zoom
-	g.girar(0.0, 9999.0)
-	ver(float(g.estado_vista().pitch) <= g.PITCH_MAX + 0.001, "pitch superior limitado")
-	g.girar(0.0, -9999.0)
-	ver(float(g.estado_vista().pitch) >= g.PITCH_MIN - 0.001, "pitch inferior limitado")
+	# a camera segue a arte do hangar: arrastar para cima ou para baixo nao mexe nela
+	var cam: Transform3D = g._camera.transform
+	g.girar(40.0)
+	await esperar(3)
+	ver(g._camera.transform.is_equal_approx(cam), "a camera fica parada na altura da arte")
 	for _k in 20:
 		var mw_up := InputEventMouseButton.new()
 		mw_up.button_index = MOUSE_BUTTON_WHEEL_UP; mw_up.pressed = true; mw_up.position = centro_carro
@@ -249,7 +316,7 @@ func _rodar() -> void:
 		var mw_up_r := InputEventMouseButton.new()
 		mw_up_r.button_index = MOUSE_BUTTON_WHEEL_UP; mw_up_r.pressed = false; mw_up_r.position = centro_carro
 		root.push_input(mw_up_r, true)
-	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MIN), "zoom minimo limitado via roda do mouse")
+	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.dist_min()), "zoom minimo limitado via roda do mouse")
 	for _k in 20:
 		var mw_dn := InputEventMouseButton.new()
 		mw_dn.button_index = MOUSE_BUTTON_WHEEL_DOWN; mw_dn.pressed = true; mw_dn.position = centro_carro
@@ -258,18 +325,33 @@ func _rodar() -> void:
 		mw_dn_r.button_index = MOUSE_BUTTON_WHEEL_DOWN; mw_dn_r.pressed = false; mw_dn_r.position = centro_carro
 		root.push_input(mw_dn_r, true)
 	ver(is_equal_approx(float(g.estado_vista().dist_alvo), g.DIST_MAX), "zoom maximo limitado via roda do mouse")
+	await _apoiado(menu, t)
+	for ci in menu.CARROS.size(): # no zoom maximo nenhum carro entra na barra, nas abas ou no painel
+		menu.ver_carro(ci)
+		await esperar(2)
+		g.dar_zoom(-99.0)
+		g._dist = g._dist_alvo
+		g._aplicar_vista()
+		var ky: float = t.y / menu._vp.size.y
+		var topo: float = g._camera.unproject_position(Vector3(0, g._corpo.y, 0)).y * ky
+		var lado: float = g._camera.unproject_position(Vector3(g._corpo.x, 0, 0)).x * ky
+		ver(topo >= 58.0 and lado <= t.x - m - 300.0 and g._dist < g.DIST_MAX - 1.0, "zoom do %s para antes da interface (topo %.0f, lado %.0f)" % [menu.CARROS[ci].nome, topo, lado])
+	g.dar_zoom(99.0)
 	var ok_fb: bool = g.mostrar({"arq": "modelo_inexistente_teste", "esc": 1.0})
 	ver(not ok_fb, "modelo ausente retorna false para fallback PNG")
 	menu.ver_carro(3)
 	await esperar(2)
 	# Sem giro automatico quando parado (mesmo depois de 2.5 s)
 	g._vel_giro = 0.0
-	g._vel_pitch = 0.0
 	g._resetando = false
 	var giro_parado: float = float(g.estado_vista().giro)
 	await esperar(150)
 	ver(absf(float(g.estado_vista().giro) - giro_parado) < 0.001, "sem giro automatico quando parado")
-	await clicar(Vector2(t.x - m - 42, 54)) # casa
+	ver(menu._vp.render_target_update_mode == SubViewport.UPDATE_DISABLED, "carro parado: o palco 3D para de desenhar")
+	g.girar(30.0)
+	await esperar(1)
+	ver(menu._vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "girou: o palco 3D volta a desenhar")
+	await clicar(menu.alvos["casa"].get_center())
 	await esperar()
 	ver(menu.tela == "inicio", "casa volta ao inicio")
 	await clicar(menu.alvos["jogar_online"].get_center()) # JOGAR ONLINE

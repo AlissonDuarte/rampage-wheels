@@ -21,23 +21,18 @@ const CARROS := [
 
 var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
-var aba := "carros" # "carros" ou "skins" (linha de cartoes embaixo)
+var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
+var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
 var janela := "" # "salas", "controles" ou nada
 var _ui: Control
 var _palco: SubViewportContainer
 var _vp: SubViewport
 var _garagem: Node3D
+var _hangar: TextureRect # arte do hangar atras do carro
 var _fallback_ok := false # true se o ultimo modelo 3D falhou e usamos PNG
 var _aviso: Control
 var _online: Node # cliente do backend (login, fila, lobby)
 var _arrastando := false
-var _car_pos := 0.0 # posicao (em skins) do carrossel; fica entre rebuilds para deslizar
-var _car_arq := ""
-var _car_tw: Tween
-var _car_itens: Array = []
-var _car_cx := 0.0
-var _car_cy := 0.0
-var _car_meia := 300.0
 var _toques := {} # id do dedo -> posicao atual (1 dedo gira, 2 dedos dao zoom de pinça)
 
 func _ready() -> void:
@@ -66,23 +61,45 @@ func _garantir_garagem() -> void:
 	_palco.name = "PalcoGaragem"
 	_palco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_palco.stretch = true
+	# o palco e transparente e ja sai pre-multiplicado: assim as bordas ficam limpas e o brilho do neon soma na arte
+	var soma := CanvasItemMaterial.new()
+	soma.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_palco.material = soma
 	_palco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vp = SubViewport.new()
 	_vp.name = "ViewportGaragem"
 	_vp.own_world_3d = true
-	_vp.handle_input_locally = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_vp.transparent_bg = true
+	_vp.handle_input_locally = false # quem liga e desliga o desenho do palco e a garagem.gd
 	# celular tambem a 100% com MSAA 2x (mesmo AA da partida no mobile; em GPU de tiles como a do iPhone
 	# o 2x sai quase de graça) -- a 0.80 sem AA as skins ficavam borradas e serrilhadas
 	_vp.msaa_3d = Viewport.MSAA_2X
 	_vp.scaling_3d_scale = 1.0
 	_palco.add_child(_vp)
+	_hangar = TextureRect.new()
+	_hangar.name = "Hangar"
+	_hangar.texture = load("res://menu/garagem/hangar.jpg")
+	_hangar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hangar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_hangar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hangar)
+	move_child(_hangar, 0)
 	_garagem = Garagem.new()
+	_garagem.fundo = _hangar
 	_vp.add_child(_garagem)
 	add_child(_palco)
-	move_child(_palco, 0)
-	_fallback_ok = not _garagem.mostrar(CARROS[vendo])
+	move_child(_palco, 1)
+	_mostrar_carro()
+
+## Carro (e skin) da vez no palco; sem o modelo 3D entra a foto dele.
+func _mostrar_carro(suave := false) -> void:
+	var c: Dictionary = CARROS[vendo].duplicate()
+	c["skin"] = skin_vista
+	_fallback_ok = not _garagem.mostrar(c, suave)
 	_palco.visible = not _fallback_ok
+
+func _skin_mostrada() -> String:
+	return skin_vista if skin_vista != "" else Perfil.skin_de(CARROS[vendo].arq)
 
 func _liberar_garagem() -> void:
 	_arrastando = false
@@ -92,14 +109,13 @@ func _liberar_garagem() -> void:
 		remove_child(_palco)
 		_palco.queue_free()
 		_palco = null
+		_hangar.queue_free()
+		_hangar = null
 		_vp = null
 		_garagem = null
 
 ## Refaz a tela atual (troca de tela ou de tamanho da janela).
 func montar() -> void:
-	if _car_tw and _car_tw.is_valid():
-		_car_tw.kill()
-	_car_itens.clear()
 	if _ui:
 		if _vitrine and _vitrine.get_parent() == _ui: # a vitrine (carro ja desenhado) sobrevive a troca de tela
 			_vitrine.reparent(self, false)
@@ -129,6 +145,7 @@ func abrir(nova: String) -> void:
 	tela = nova
 	janela = ""
 	aba = "carros"
+	skin_vista = ""
 	vendo = Perfil.escolhido
 	_arrastando = false
 	_toques.clear()
@@ -148,10 +165,9 @@ func abrir_janela(qual: String) -> void:
 
 func ver_carro(i: int) -> void:
 	vendo = i
+	skin_vista = ""
 	if _garagem:
-		_fallback_ok = not _garagem.mostrar(CARROS[i])
-		if _palco:
-			_palco.visible = not _fallback_ok
+		_mostrar_carro()
 	montar.call_deferred()
 
 func resetar_vista() -> void:
@@ -160,18 +176,26 @@ func resetar_vista() -> void:
 
 func mudar_aba(qual: String) -> void:
 	aba = qual
+	if skin_vista != "": # sair sem equipar volta para a skin que o carro usa
+		skin_vista = ""
+		if _garagem:
+			_mostrar_carro(true)
 	montar.call_deferred()
 
-## Equipa a skin do carro que esta na garagem e mostra ela no palco 3D.
-func equipar_skin(arq: String, id: String) -> void:
-	Perfil.skins[arq] = id
-	Perfil.salvar()
+## Mostra a skin no palco sem equipar (o botao EQUIPAR confirma).
+func ver_skin(id: String) -> void:
+	if id == _skin_mostrada():
+		return
+	skin_vista = id
 	if _garagem:
-		_fallback_ok = not _garagem.mostrar(CARROS[vendo], true)
+		_mostrar_carro(true)
 	montar.call_deferred()
 
+## Equipa o que esta no palco: o carro e a skin dele.
 func equipar() -> void:
 	Perfil.escolhido = vendo
+	Perfil.skins[CARROS[vendo].arq] = _skin_mostrada()
+	skin_vista = ""
 	Perfil.salvar()
 	montar.call_deferred()
 
@@ -204,9 +228,10 @@ func em_breve(oque: String) -> void:
 	_aviso = Control.new()
 	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_aviso)
-	var r := Rect2(size.x * 0.5 - 260, size.y * 0.5 - 40, 520, 80)
-	_chapa(_aviso, r, "ouro", 22)
-	_texto(_aviso, oque + ": em breve", r, 30)
+	# na garagem, logo abaixo da barra: nunca por cima do carro
+	var r := Rect2(size.x * 0.5 - 220, BARRA_ALTO + 16.0 if tela == "garagem" else size.y * 0.5 - 36, 440, 72)
+	_painel(_aviso, r).modulate = PAINEL_TOM
+	_rotulo(_aviso, oque + ": em breve", r, 28, DOURADO, HORIZONTAL_ALIGNMENT_CENTER)
 	var some := _aviso.create_tween()
 	some.tween_interval(1.3)
 	some.tween_property(_aviso, "modulate:a", 0.0, 0.35)
@@ -404,7 +429,7 @@ func _painel(pai: Control, r: Rect2, escala := 0.5) -> NinePatchRect:
 	return n
 
 ## Texto da tela inicial: fonte condensada do modelo aprovado, sombra curta e contorno so quando pedido.
-func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := BRANCO_TXT, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> void:
+func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := BRANCO_TXT, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.position = r.position
@@ -422,6 +447,7 @@ func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := BRANCO_TXT, ali
 		l.add_theme_color_override("font_outline_color", contorno)
 		l.add_theme_constant_override("outline_size", maxi(4, tam / 7))
 	pai.add_child(l)
+	return l
 
 func _largura(t: String, tam: int, f: Font = FONTE_FORTE) -> float:
 	return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
@@ -638,157 +664,227 @@ func _janela_controles() -> void:
 		_texto(_ui, linhas[i][1], Rect2(o.x + 300, y, 420, 40), 23, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
 
 # ---------------------------------------------------------------- garagem
+const VIDRO_AZUL := Color(0.06, 0.09, 0.13, 0.82) # faixas de cima e de baixo
+const PAINEL_TOM := Color(0.9, 0.95, 1.0, 0.88)
+const OURO_NOME := Color("f2bd52")
+const CIANO_ARMA := Color("4cc9f0")
+const CARTAO := Vector2(146, 118)
+const CARTAO_VAO := 14.0
+const CTA := Vector2(300, 98)
+
 func _tela_garagem() -> void:
+	alvos.clear()
 	var W := size.x
 	var H := size.y
 	var m := _margem()
-	var c: Dictionary = CARROS[vendo]
+	var mb := _baixo()
 	if _fallback_ok:
-		var fundo := TextureRect.new()
-		fundo.texture = load("res://menu/fundo.jpg")
-		fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ui.add_child(fundo)
-		_foto(_ui, _icone(c.arq), Rect2(W * 0.5 - 260, H * 0.5 - 190, 520, 340))
-	_desenho(_ui, Rect2(0, 0, W, 720), _pinta_veu.bind(W))
-	_texto(_ui, "GARAGEM", Rect2(m + 4, 16, 260, 70), 36, CREME, HORIZONTAL_ALIGNMENT_LEFT)
-	var casa := Rect2(W - m - 84, 12, 84, 84)
-	_chapa(_ui, casa, "ciano", 20)
-	_desenho(_ui, Rect2(casa.position + Vector2(20, 20), Vector2(44, 40)), _pinta_casa)
-	_toque(casa, abrir.bind("inicio"))
-
-	_chapa(_ui, Rect2(m - 8, 102, 134, 420), "vidro", 26, true)
-	var cats := [[CARROS[Perfil.escolhido].arq, "CARROS"], ["capacete", "PILOTOS"], ["spray", "SKINS"]]
-	for i in 3:
-		var y := 112.0 + i * 136
-		var ativa := (i == 0 and aba == "carros") or (i == 2 and aba == "skins")
-		_desenho(_ui, Rect2(m + 7, y, 104, 96), _pinta_hex.bind(ativa))
-		_foto(_ui, _icone(cats[i][0]), Rect2(m + 13, y + 12, 92, 70))
-		_texto(_ui, cats[i][1], Rect2(m - 8, y + 96, 134, 30), 21, OURO if ativa else CREME)
-		if i == 1:
-			_toque(Rect2(m - 8, y, 134, 128), em_breve.bind(cats[i][1].capitalize()))
-		else:
-			_toque(Rect2(m - 8, y, 134, 128), mudar_aba.bind("carros" if i == 0 else "skins"))
-
-	var px := W - m - 300
-	_chapa(_ui, Rect2(px, 112, 300, 322), "vidro", 26, true)
-	_texto(_ui, c.nome, Rect2(px, 124, 300, 46), 38, OURO)
-	_texto(_ui, c.arma, Rect2(px, 168, 300, 26), 20, CIANO, HORIZONTAL_ALIGNMENT_CENTER, false)
-	var rotulos := ["VIDA", "VELOCIDADE", "ACELERAÇÃO", "CURVA"]
-	for i in 4:
-		var y := 204.0 + i * 54
-		_texto(_ui, rotulos[i], Rect2(px + 26, y, 250, 24), 18, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
-		for k in 5:
-			_barra(_ui, Rect2(px + 24 + k * 49.5, y + 26, 54, 17), k < c.b[i], Color("ffa01f"))
-	var dica := "arraste · pinça zoom" if Tela.toque() else "arraste · roda zoom"
-	_texto(_ui, dica, Rect2(px, H - 252, 300, 30), 18, APAGADO)
-
-	var esq := m + 134
-	var livre := W - m - 314 - esq
-	var qtd := CARROS.size()
-	var larg := minf(196.0, (livre - (qtd - 1) * 14) / float(qtd))
-	var x0 := esq + (livre - (qtd * larg + (qtd - 1) * 14)) * 0.5
-	if aba == "skins":
-		_carrossel(c.arq, esq + livre * 0.5, livre, H)
+		_foto(_ui, _icone(CARROS[vendo].arq), Rect2(W * 0.5 - 220, H * 0.5 - 130, 440, 290))
+	var dock := _desenho(_ui, Rect2(0, H - 72, W, 72), func(d: Control):
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), VIDRO_AZUL)
+		d.draw_rect(Rect2(0, 0, d.size.x, 1.0), Color(0.6, 0.72, 0.85, 0.35)))
+	dock.name = "FaixaBaixo"
+	_garagem.area = Rect2(m + 130.0, BARRA_ALTO + 6.0, W - 2.0 * m - 438.0, H) # o zoom nao passa daqui
+	_barra_garagem(W, m)
+	_abas_garagem(m)
+	_painel_garagem(W - m - 300.0)
+	if aba == "pilotos":
+		return
+	var cta_x := W - m - CTA.x
+	_fileira(W, m + 130.0, cta_x - 24.0, H - mb - CARTAO.y)
+	var g := _grupo(Rect2(Vector2(cta_x, H - mb - CTA.y), CTA))
+	var sk := Skins.achar(CARROS[vendo].arq, _skin_mostrada())
+	if _presa(sk):
+		_cta(g, "comprar", int(sk.preco))
+	elif vendo == Perfil.escolhido and sk.id == Perfil.skin_de(CARROS[vendo].arq):
+		_cta(g, "equipado")
 	else:
-		for i in qtd:
-			var sel := i == vendo
-			var r := Rect2(x0 + i * (larg + 14), H - (164 if sel else 148), larg, 150 if sel else 134)
-			_chapa(_ui, r, "ouro" if sel else "vidro", 20)
-			_foto(_ui, _icone(CARROS[i].arq), Rect2(r.position + Vector2(10, 8), Vector2(larg - 20, r.size.y - 46)))
-			_texto(_ui, CARROS[i].nome, Rect2(r.position + Vector2(0, r.size.y - 40), Vector2(larg, 30)), 21)
-			_toque(r, ver_carro.bind(i))
+		_cta(g, "equipar")
 
-	var ja := vendo == Perfil.escolhido
-	_botao(Rect2(px, H - 132, 300, 118), "vidro" if ja else "verde", "EQUIPADO" if ja else "EQUIPAR", 46, equipar, 30)
+## Faixa fina de cima: voltar e titulo a esquerda; moedas, gemas (em breve) e casa a direita.
+func _barra_garagem(W: float, m: float) -> void:
+	var faixa := _desenho(_ui, Rect2(0, 0, W, BARRA_ALTO), func(d: Control):
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), VIDRO_AZUL)
+		d.draw_rect(Rect2(0, d.size.y - 1.0, d.size.x, 1.0), Color(0.6, 0.72, 0.85, 0.35)))
+	faixa.name = "BarraTopo"
+	var x := 0.0 if m < 40.0 else m # no iPhone, fora do entalhe
+	var vg := _grupo(Rect2(x, 4, 82, 50))
+	_peca(vg, "g_voltar")
+	_acao(vg, abrir.bind("inicio"), "voltar")
+	_rotulo(_ui, "GARAGEM", Rect2(x + 98, 9, 240, 40), 30, BRANCO_TXT)
+	var cg := _grupo(Rect2(W - x - 82.0, 4, 82, 50))
+	_peca(cg, "g_casa")
+	_acao(cg, abrir.bind("inicio"), "casa")
+	var mg := _grupo(Rect2(W - x - 82.0 - 22.0 - 180.0, 12, 180, 34))
+	_peca(mg, "moedas_topo")
+	_peca(mg, "gemas", Vector2(82, 0))
+	_acao(mg, em_breve.bind("Moedas"), "moedas", false)
 
-## Carrossel de skins (estilo selecao de campeao): a escolhida fica maior, com moldura dourada;
-## as vizinhas encolhem e esmaecem. Trocar de skin desliza a fileira em vez de pular.
-func _carrossel(arq: String, cx: float, largura: float, H: float) -> void:
-	if arq == "razor":
-		Skins.preparar_flames()
-	var lista := Skins.do_carro(arq)
-	var n := lista.size()
-	var alvo := 0
-	for i in n:
-		if lista[i].id == Perfil.skin_de(arq):
-			alvo = i
-	if _car_arq != arq:
-		_car_arq = arq
-		_car_pos = float(alvo)
-	_car_cx = cx
-	_car_cy = H - 84.0
-	_car_meia = largura * 0.5
-	_texto(_ui, lista[alvo].nome.to_upper(), Rect2(cx - 220, H - 214, 440, 40), 32, OURO)
-	for k in n:
-		var pt := _desenho(_ui, Rect2(cx + (k - (n - 1) * 0.5) * 22 - 7, H - 170, 14, 14), _pinta_ponto.bind(k == alvo))
-		pt.name = "Ponto%d" % k
-	_car_itens.clear()
-	for i in n:
-		var sk: Dictionary = lista[i]
-		var no := Control.new()
-		no.size = Vector2(150, 108)
-		no.pivot_offset = no.size * 0.5
-		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ui.add_child(no)
-		_chapa(no, Rect2(Vector2.ZERO, no.size), "vidro", 16)
-		var ouro := _chapa(no, Rect2(Vector2.ZERO, no.size), "ouro", 16)
-		_foto(no, _icone(sk.icone), Rect2(8, 6, 134, 96))
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		for estado in ["normal", "hover", "pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(estado, StyleBoxEmpty.new())
-		b.pressed.connect(equipar_skin.bind(arq, sk.id))
-		_ui.add_child(b)
-		_car_itens.append({"no": no, "ouro": ouro, "botao": b})
-	# setas
-	for lado in [-1, 1]:
-		var r := Rect2(cx + lado * (largura * 0.5 - 14) - 22, _car_cy - 30, 44, 60)
-		var fim: bool = (alvo + lado < 0) or (alvo + lado >= n)
-		_desenho(_ui, r, _pinta_seta.bind(lado, fim))
-		if not fim:
-			_toque(r, equipar_skin.bind(arq, lista[alvo + lado].id))
-	_car_aplicar(_car_pos)
-	if absf(_car_pos - alvo) > 0.001:
-		_car_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_car_tw.tween_method(_car_aplicar, _car_pos, float(alvo), 0.4)
+func _abas_garagem(m: float) -> void:
+	var x := m - 6.0
+	var lista := [["carros", CARROS[Perfil.escolhido].arq, "CARROS"], ["pilotos", "capacete", "PILOTOS"], ["skins", "spray", "SKINS"]]
+	for i in 3:
+		var ativa: bool = lista[i][0] == aba
+		var g := _grupo(Rect2(x, 152.0 + i * 134.0, 128, 126))
+		_peca(g, "g_aba_on" if ativa else "g_aba")
+		_foto(g, _icone(lista[i][1]), Rect2(14, 10, 100, 78))
+		_rotulo(g, lista[i][2], Rect2(4, 90, 120, 28), 20, BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+		_acao(g, mudar_aba.bind(lista[i][0]), "aba_" + str(lista[i][0]))
 
-func _car_aplicar(p: float) -> void:
-	_car_pos = p
-	for i in _car_itens.size():
-		var it: Dictionary = _car_itens[i]
-		var no: Control = it.no
-		if not is_instance_valid(no):
-			return
-		var d := i - p
-		var ad := absf(d)
-		var esc := lerpf(1.32, 0.88, clampf(ad, 0.0, 1.0))
-		var x := _car_cx + d * 152.0 + clampf(d, -1.0, 1.0) * 24.0
-		var borda := clampf((_car_meia + 30.0 - (absf(x - _car_cx) + 75.0 * esc)) / 60.0, 0.0, 1.0)
-		no.scale = Vector2.ONE * esc
-		no.position = Vector2(x - 75, _car_cy - 54)
-		no.modulate.a = clampf(1.0 - ad * 0.28, 0.4, 1.0) * borda
-		(it.ouro as Control).modulate.a = 1.0 - clampf(ad, 0.0, 1.0)
-		var b: Button = it.botao
-		b.size = no.size * esc
-		b.position = Vector2(x, _car_cy) - b.size * 0.5
-		b.visible = borda > 0.3
+## Painel da direita: nome, selo da skin, arma e atributos; embaixo dele, a dica de controle.
+func _painel_garagem(x: float) -> void:
+	var y0 := 152.0
+	var alto := 334.0
+	var g := _grupo(Rect2(x, y0, 300, alto))
+	_painel(g, Rect2(0, 0, 300, alto)).modulate = PAINEL_TOM
+	if aba == "pilotos":
+		_rotulo(g, "PILOTOS", Rect2(16, 16, 268, 46), 38, OURO_NOME, HORIZONTAL_ALIGNMENT_CENTER)
+		_foto(g, _icone("capacete"), Rect2(60, 74, 180, 176)).modulate = Color(0.62, 0.68, 0.76)
+		_rotulo(g, "EM BREVE", Rect2(16, 266, 268, 34), 24, CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		var c: Dictionary = CARROS[vendo]
+		var sk := Skins.achar(c.arq, _skin_mostrada())
+		var selo: bool = aba == "skins" or sk.id != "padrao"
+		_rotulo(g, c.nome, Rect2(16, 14, 268, 46), 40, OURO_NOME, HORIZONTAL_ALIGNMENT_CENTER)
+		var y := 60.0
+		if selo:
+			var texto := "SKIN: " + str(sk.nome).to_upper()
+			var lg := _largura(texto, 17) + 44.0
+			_desenho(g, Rect2(24, y + 1.0, 252, 25), _pinta_selo.bind(lg)).name = "SeloSkin"
+			_rotulo(g, texto, Rect2(24, y + 1.0, 252, 24), 17, Color("33220a"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_FORTE).add_theme_color_override("font_shadow_color", Color(1, 0.93, 0.7, 0.5))
+			y += 29.0
+		var arma := str(c.arma).to_upper()
+		var tam := 19
+		while tam > 14 and _largura(arma, tam) > 226.0:
+			tam -= 1
+		var la := _largura(arma, tam)
+		_peca(g, "g_arma", Vector2(150.0 - (la + 30.0) * 0.5, y + 4.0))
+		_rotulo(g, arma, Rect2(150.0 - (la + 30.0) * 0.5 + 30.0, y, la + 4.0, 26), tam, CIANO_ARMA)
+		y += 32.0
+		var passo := (alto - 16.0 - y) / 4.0
+		var rotulos := ["VIDA", "VELOCIDADE", "ACELERAÇÃO", "CURVA"]
+		for i in 4:
+			_rotulo(g, rotulos[i], Rect2(24, y + i * passo, 250, 22), 17, BRANCO_TXT)
+			_desenho(g, Rect2(22, y + i * passo + 24.0, 256, 18), _pinta_atributo.bind(int(c.b[i])))
+	var dica := "arraste para girar · pinça para zoom" if Tela.toque() else "arraste para girar · roda para zoom"
+	var dr := Rect2(x + 14, y0 + alto + 2.0, 272, 32)
+	_desenho(_ui, dr, func(d: Control): d.draw_colored_polygon(_poli(Rect2(Vector2.ZERO, d.size), 6), Color(0.06, 0.09, 0.13, 0.6)))
+	_rotulo(_ui, dica, dr, 16, Color(0.86, 0.89, 0.93, 0.65), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 
-func _pinta_ponto(d: Control, sel: bool) -> void:
-	var c := d.size * 0.5
-	d.draw_circle(c, 6.5 if sel else 4.5, BORDA)
-	d.draw_circle(c, 5.0 if sel else 3.0, OURO if sel else Color("8b94a8"))
+## Pilula dourada do nome da skin, com um fio de cada lado.
+func _pinta_selo(d: Control, largura: float) -> void:
+	var w := d.size.x
+	var h := d.size.y
+	largura = minf(largura, w)
+	var x := (w - largura) * 0.5
+	for lado in [[0.0, x], [w - x, w]]:
+		d.draw_line(Vector2(lado[0], h * 0.5), Vector2(lado[1], h * 0.5), Color(OURO_NOME, 0.45), 1.5)
+	var p := PackedVector2Array([Vector2(x, h * 0.5), Vector2(x + 10, 0), Vector2(x + largura - 10, 0), Vector2(x + largura, h * 0.5), Vector2(x + largura - 10, h), Vector2(x + 10, h)])
+	_grad(d, p, Color("f7cf73"), Color("c98a24"), 0, h)
+	d.draw_polyline(_fecha(p), Color("ffe6a8"), 1.3, true)
 
-func _pinta_seta(d: Control, lado: int, apagada: bool) -> void:
-	var c := d.size * 0.5
-	var cor := Color(OURO, 0.25) if apagada else OURO
-	var pts := PackedVector2Array([c + Vector2(-lado * 9, -20), c + Vector2(lado * 11, 0), c + Vector2(-lado * 9, 20), c + Vector2(-lado * 3, 0)])
-	d.draw_colored_polygon(pts, cor)
-	d.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), BORDA, 2.0, true)
+## Atributo em 5 segmentos chanfrados dentro de um trilho escuro.
+func _pinta_atributo(d: Control, cheios: int) -> void:
+	var w := d.size.x
+	var h := d.size.y
+	var inc := 5.0
+	var trilho := PackedVector2Array([Vector2(inc, 0), Vector2(w, 0), Vector2(w - inc, h), Vector2(0, h)])
+	d.draw_colored_polygon(trilho, Color(0.03, 0.05, 0.08, 0.85))
+	d.draw_polyline(_fecha(trilho), Color(0.55, 0.64, 0.74, 0.55), 1.2, true)
+	var passo := (w - inc - 5.0) / 5.0
+	for k in 5:
+		var x := 2.5 + k * passo
+		var y0 := 3.0
+		var y1 := h - 3.0
+		var i0 := inc * (h - y0) / h
+		var i1 := inc * (h - y1) / h
+		var q := PackedVector2Array([Vector2(x + i0, y0), Vector2(x + i0 + passo - 2.5, y0), Vector2(x + i1 + passo - 2.5, y1), Vector2(x + i1, y1)])
+		if k < cheios:
+			_grad(d, q, Color("f5b73b"), Color("d97706"), y0, y1)
+			d.draw_line(q[0] + Vector2(1, 0.8), q[1] + Vector2(-1, 0.8), Color(1, 0.93, 0.7, 0.55), 1.2)
+		else:
+			d.draw_colored_polygon(q, Color("1f2937"))
+
+## Ainda nao ha loja: toda skin com preco fica trancada.
+func _presa(sk: Dictionary) -> bool:
+	return int(sk.get("preco", 0)) > 0
+
+## Cartoes de baixo: os carros, ou as skins do carro da vez com as setas dos lados.
+func _fileira(W: float, x0: float, x1: float, y: float) -> void:
+	var lista: Array = []
+	var escolhido := vendo
+	var arq: String = CARROS[vendo].arq
+	if aba == "skins":
+		if arq == "razor":
+			Skins.preparar_flames()
+		lista = Skins.do_carro(arq)
+		for i in lista.size():
+			if lista[i].id == _skin_mostrada():
+				escolhido = i
+	else:
+		lista = CARROS
+	var lado := 92.0 if aba == "skins" else 0.0 # lugar da seta
+	var cabem := mini(lista.size(), int((x1 - x0 - lado * 2.0 + CARTAO_VAO) / (CARTAO.x + CARTAO_VAO)))
+	var de := clampi(escolhido - cabem / 2, 0, lista.size() - cabem)
+	var larg := cabem * (CARTAO.x + CARTAO_VAO) - CARTAO_VAO
+	# no meio da plataforma, ate onde o botao da direita deixa
+	var x := clampf(W * 0.5 - larg * 0.5, x0 + lado, x1 - lado - larg)
+	for k in cabem:
+		var i := de + k
+		var r := Rect2(Vector2(x + k * (CARTAO.x + CARTAO_VAO), y), CARTAO)
+		if aba == "skins":
+			_cartao(r, lista[i].nome, lista[i].icone, i == escolhido, _presa(lista[i]), ver_skin.bind(lista[i].id), "skin_" + str(lista[i].id))
+		else:
+			_cartao(r, lista[i].nome, lista[i].arq, i == escolhido, false, ver_carro.bind(i), "carro_%d" % i)
+	if aba != "skins" or lista.size() < 2:
+		return
+	for s in [-1, 1]:
+		var g := _grupo(Rect2(x - lado if s < 0 else x + larg + lado - 84.0, y + CARTAO.y * 0.5 - 42.0, 84, 84))
+		_peca(g, "g_seta_e" if s < 0 else "g_seta_d", Vector2(25.5, 16))
+		var vai: int = escolhido + s
+		if vai < 0 or vai >= lista.size():
+			g.modulate.a = 0.3
+		else:
+			_acao(g, ver_skin.bind(lista[vai].id), "seta_e" if s < 0 else "seta_d")
+
+const CINZENTO := preload("res://menu/garagem/cinzento.gdshader")
+
+func _cartao(r: Rect2, nome: String, icone: String, sel: bool, preso: bool, acao: Callable, alvo: String) -> void:
+	if sel:
+		r.position.y -= 6.0
+	var g := _grupo(r)
+	_peca(g, "g_card_on" if sel else "g_card")
+	var foto := _foto(g, _icone(icone), Rect2(10, 6, r.size.x - 20, r.size.y - 40))
+	if preso:
+		var mt := ShaderMaterial.new()
+		mt.shader = CINZENTO
+		foto.material = mt
+		var cad := _peca(g, "cadeado", Vector2(r.size.x * 0.5 - 18, 24) + Vector2.ONE * PECA_FOLGA * 2.0)
+		cad.position = Vector2(r.size.x * 0.5 - 18.0 - PECA_FOLGA * 3.0, 24.0 - PECA_FOLGA * 3.0)
+		cad.size *= 3.0
+	var tam := 19
+	while tam > 14 and _largura(nome, tam) > r.size.x - 16.0:
+		tam -= 1
+	_rotulo(g, nome, Rect2(4, r.size.y - 34, r.size.x - 8, 26), tam, CINZA_TXT if preso else BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_acao(g, acao, alvo)
+
+## Botao principal: EQUIPADO (grafite, parado), EQUIPAR (verde) ou COMPRAR (dourado, com o preco).
+func _cta(g: Control, estado: String, preco := 0) -> void:
+	g.name = "CTA_" + estado
+	_peca(g, "g_" + estado)
+	var y := 8.0
+	if estado == "equipado":
+		_rotulo(g, "EQUIPADO", Rect2(26, y, 200, 80), 40, Color("dfe5ec"), HORIZONTAL_ALIGNMENT_CENTER)
+		_peca(g, "g_certo", Vector2(232, 33))
+	elif estado == "equipar":
+		_rotulo(g, "EQUIPAR", Rect2(20, y, 260, 80), 44, Color("f3fff2"), HORIZONTAL_ALIGNMENT_CENTER)
+		_acao(g, equipar, "equipar")
+	else:
+		_rotulo(g, "COMPRAR", Rect2(20, 10, 260, 46), 36, Color("fffaf0"), HORIZONTAL_ALIGNMENT_CENTER)
+		var lp := _largura(str(preco), 24)
+		_foto(g, _icone("moeda"), Rect2(150.0 - (lp + 34.0) * 0.5, 54, 28, 28))
+		_rotulo(g, str(preco), Rect2(150.0 - (lp + 34.0) * 0.5 + 34.0, 52, lp + 4.0, 32), 24, Color("fffaf0"))
+		_acao(g, em_breve.bind("Loja"), "comprar")
 
 ## True se o ponto esta sobre um botao real da UI (nao bloqueia em paineis decorativos).
 func _sobre_botao(pos: Vector2) -> bool:
@@ -823,7 +919,7 @@ func _input(evento: InputEvent) -> void:
 		_toques[evento.index] = evento.position
 		if _toques.size() == 1:
 			var delta_p: Vector2 = evento.relative if not evento.relative.is_zero_approx() else (evento.position - antes)
-			_garagem.girar(delta_p.x, delta_p.y)
+			_garagem.girar(delta_p.x)
 		elif _toques.size() >= 2:
 			var outro_id := -1
 			for id in _toques:
@@ -846,9 +942,9 @@ func _input(evento: InputEvent) -> void:
 				_arrastando = false
 			_garagem.definir_interagindo(_arrastando or _toques.size() > 0)
 		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_garagem.dar_zoom(-1.4)
+			_garagem.dar_zoom(-0.6)
 		elif evento.pressed and evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_garagem.dar_zoom(1.4)
+			_garagem.dar_zoom(0.6)
 	elif evento is InputEventMouseMotion:
 		if evento.device == InputEvent.DEVICE_ID_EMULATION and _toques.size() > 0:
 			return
@@ -857,4 +953,4 @@ func _input(evento: InputEvent) -> void:
 				_arrastando = true
 				_garagem.definir_interagindo(true)
 			if _arrastando:
-				_garagem.girar(evento.relative.x, evento.relative.y)
+				_garagem.girar(evento.relative.x)

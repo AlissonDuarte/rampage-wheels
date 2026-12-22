@@ -1,7 +1,6 @@
 """Placas e icones da tela inicial: SVG desenhado aqui -> PNG 2x com o Chrome sem janela.
-Uso: python arte/tela_inicial/pecas.py [--mock]
-Grava jogo/menu/ui/<peca>.png. Cada PNG tem PAD de folga em volta (sombra e brilho); a tela posiciona descontando isso.
---mock grava tambem mock.html/mock.png (prancha 1280x720 com textos, para comparar com a referencia)."""
+Uso: python arte/tela_inicial/pecas.py [--garagem | nomes...]
+Grava jogo/menu/ui/<peca>.png. Cada PNG tem PAD de folga em volta (sombra e brilho); a tela posiciona descontando isso."""
 import math, os, subprocess, sys, base64
 import numpy as np
 from PIL import Image
@@ -293,7 +292,7 @@ def quadrado(tipo, ativo):
 def missoes_ic():
     w, h = 282, 50 # so os icones: a placa e a moldura oficial (arte_moldura.png)
     i, d = aco_icone()
-    s = d + '<rect x="17" y="13.5" width="20" height="24" rx="2.6" fill="url(#%s)"/><path d="M21.5 11v5M27 11v5M32.500 11v5" stroke="#27343f" stroke-width="4"/><path d="M21.5 10.500v5M27 10.500v5M32.500 10.500v5" stroke="#dfe9f4" stroke-width="2.200"/><path d="M21.500 25.500l4 4.300l7.500 -8" fill="none" stroke="#27343f" stroke-width="3.200"/>' % i
+    s = d + '<rect x="17" y="13.5" width="20" height="24" rx="2.6" fill="url(#%s)"/><path d="M21.5 11v5M27 11v5M32.5 11v5" stroke="#27343f" stroke-width="4"/><path d="M21.5 10.500v5M27 10.500v5M32.5 10.500v5" stroke="#dfe9f4" stroke-width="2.200"/><path d="M21.500 25.500l4 4.300l7.500 -8" fill="none" stroke="#27343f" stroke-width="3.200"/>' % i
     s += '<rect x="240" y="12" width="1.4" height="26" fill="#7e91a6" opacity=".6"/><path d="M256 17l8 8l-8 8" fill="none" stroke="#c9d6e4" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>'
     return w, h, s
 
@@ -325,13 +324,88 @@ def jogar():
     s += '<circle cx="%s" cy="%s" r="23" fill="none" stroke="#d6ffd9" stroke-width="3" stroke-dasharray="26 5 10 5 40 5 14 5 30 5"/>' % (cx, cy)
     s += '<path d="M307 38L314 24L313 33L322 22L318 34L326 30L312 45Z" fill="#c9ffce" stroke="#0d5a24" stroke-width="1.2" stroke-linejoin="round"/>'
     i, d = grad([(0, "#ffffff"), (1, "#a9f5ae")])
-    s += d + '<path d="M284 42.500L304 55L284 67.500Z" fill="url(#%s)" stroke="#0a4a1c" stroke-width="4" paint-order="stroke" stroke-linejoin="round"/>' % i
+    s += d + '<path d="M284 42.5L304 55L284 67.500Z" fill="url(#%s)" stroke="#0a4a1c" stroke-width="4" paint-order="stroke" stroke-linejoin="round"/>' % i
     return w, h, s
 
 PECAS = {"perfil": perfil, "trofeus": lambda: pilula("trofeu"), "moedas_topo": lambda: pilula("moeda"), "gemas": lambda: pilula("gema"),
          "opcoes": lambda: quadrado("opcoes", True), "correio": lambda: quadrado("correio", False), "amigos": lambda: quadrado("amigos", False),
          "missoes_ic": missoes_ic, "pessoas_ic": pessoas_ic, "criar_ic": criar_ic, "jogar": jogar, "cadeado": lambda: (12, 14, cadeado(0, 0, 13, "#8496aa"))}
 # barra, aba, passe, missoes, atalhos, online e criar sairam: viraram a moldura e as artes oficiais (artes_oficiais.py)
+
+# ------------------------------------------------------------------ garagem
+OURO_M = [(0, "#fff0b0"), (.3, "#f0b43c"), (.7, "#b9771a"), (1, "#ffd772")]
+AZUL_F = [(0, "#2a3a4e", .93), (.55, "#1b2735", .93), (1, "#131c28", .95)]
+AMBAR_F = [(0, "#6a4b1c", .96), (.5, "#3f2c12", .96), (1, "#5d3f15", .96)]
+
+def seta_topo(tipo):
+    """botoes da barra da garagem: voltar (encosta na esquerda) e casa (direita)"""
+    w, h = 82, 50
+    p = [(0, 0), (82, 0), (66, 46), (62, 50), (0, 50)] if tipo == "voltar" else [(20, 0), (82, 0), (82, 50), (0, 50), (0, 46)]
+    if tipo == "casa": p = [(18, 0), (82, 0), (82, 50), (3, 50), (0, 46)]
+    s = sombra(p, 3, 2, 2, .5) + P(rp(dentro(p, -1.2), 3), "#0a0f16") + G(p, 3, ACO)
+    q = dentro(p, 2.2)
+    s += G(q, 2, [(0, "#3a4c60"), (1, "#1d2937")]) + carbono(q, 2, .3) + GS(dentro(p, 3), 2, [(0, "#cfe2f5", .5), (.4, "#cfe2f5", .1), (1, "#000", .4)], 1.1)
+    i, d = aco_icone()
+    if tipo == "voltar":
+        s += d + '<path d="M22 25L35 14.5V21.500H52V28.500H35V35.500Z" fill="url(#%s)" stroke="#121b26" stroke-width="2.5" paint-order="stroke" stroke-linejoin="round"/>' % i
+    else:
+        s += d + '<path d="M27 26L43.500 11.500L60 26H55.500V38.500H47V29.500H40V38.500H31.500V26Z" fill="url(#%s)" stroke="#121b26" stroke-width="2.5" paint-order="stroke" stroke-linejoin="round"/>' % i
+    return w, h, s
+
+def cartao(w, h, corte, aceso_, aba_=False):
+    """card da garagem; aceso = borda dourada luminosa e fundo ambar escuro. Na aba, barra dourada na borda esquerda"""
+    p = placa(w, h, corte, 0, "0110" if aba_ else "1111")
+    s = ""
+    if aceso_: s += P(rp(dentro(p, -1), 4), "#ffb52e", 'opacity=".75" filter="url(#b6)"')
+    s += sombra(p, 3, 4, 6, .45) + P(rp(dentro(p, -1.2), 3), "#0a0f16", 'opacity=".9"')
+    q = dentro(p, 3.4 if aceso_ else 2)
+    s += G(q, 2, AMBAR_F if aceso_ else AZUL_F) + carbono(q, 2, .25)
+    c = novo()
+    if aceso_:
+        s += '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><g clip-path="url(#%s)">' % (c, rp(q, 2), c)
+        s += P(rp(q, 2), "none", 'stroke="#ffb52e" stroke-width="13" opacity=".45" filter="url(#b6)"') + "</g>"
+    s += GS(dentro(p, 1.5), 2.5, OURO_M if aceso_ else [(0, "#8b9bae"), (.5, "#4d5b6c"), (1, "#66768a")], 3 if aceso_ else 1.8)
+    s += GS(dentro(p, 4.4 if aceso_ else 3.6), 2, [(0, "#fff", .32), (.4, "#fff", .05), (1, "#000", .4)], 1)
+    if aba_ and aceso_:
+        s += '<rect x="0" y="30" width="7" height="%s" rx="2" fill="#ffbe3f" filter="url(#b2)"/><rect x="0" y="32" width="5" height="%s" rx="1.500" fill="#ffd877"/>' % (h - 60, h - 64)
+    return w, h, s
+
+def cta(tipo):
+    w, h = 300, 98
+    p = placa(w, h, 14)
+    cores = {"equipar": ([(0, "#3fc765"), (.48, "#1f9f47"), (.52, "#17893b"), (1, "#22a94e")], "#38f07a", "#a9ffbf"),
+             "comprar": ([(0, "#f3c452"), (.48, "#d69a24"), (.52, "#bd7f16"), (1, "#dda02c")], "#ffc23f", "#fff0b4"),
+             "equipado": ([(0, "#46505c", .96), (.5, "#2c343e", .96), (1, "#38414c", .96)], None, "#8a97a6")}
+    face, luz, fio = cores[tipo]
+    s = P(rp(dentro(p, -1), 5), luz, 'opacity=".4" filter="url(#b6)"') if luz else ""
+    s += sombra(p, 4, 5, 6, .5) + P(rp(dentro(p, -1.6), 4), "#0a0f16") + G(p, 3, ACO) + P(rp(dentro(p, 4), 3), "#0a1017")
+    q = dentro(p, 6)
+    s += G(q, 3, face) + carbono(q, 3, .16)
+    c = novo(); j, dj = grad([(0, "#fff", .38 if luz else .10), (1, "#fff", .02)])
+    s += dj + '<defs><clipPath id="%s"><path d="%s"/></clipPath></defs><path clip-path="url(#%s)" d="M0 0H300V38Q150 50 0 38Z" fill="url(#%s)"/>' % (c, rp(q, 3), c, j)
+    s += P(rp(q, 3), "none", 'stroke="%s" stroke-width="1.8" opacity="%s"' % (fio, .9 if luz else .45))
+    return w, h, s + garra(w, h, 14, 0, 0, 52)
+
+def certo():
+    s = '<path d="M5 17L14 26L31 5" fill="none" stroke="%s" stroke-width="%s" stroke-linejoin="round" stroke-linecap="round"/>'
+    return 36, 32, s % ("#0a1f10", 10) + s % ("#4fdc6f", 6)
+
+def arma_ic():
+    c = "#4cc9f0" # metralhadora de torre, de lado
+    return 24, 18, ('<g transform="rotate(-24 12 9)" fill="%s"><rect x="10" y="3.200" width="15" height="2.200"/><rect x="10" y="6.200" width="15" height="2.200"/><rect x="0" y="2" width="11" height="7.500" rx="1.500"/>'
+                    '<path d="M3 9.500h6l1.500 6h-9z"/></g>') % c
+
+def seta_car(lado):
+    pts = "M%s 6L%s 26L%s 46" % ((24, 9, 24) if lado < 0 else (9, 24, 9))
+    s = '<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linejoin="round" stroke-linecap="round"/>'
+    return 33, 52, s % (pts, "#0a0f16", 11) + s % (pts, "#dfe8f2", 6)
+
+GARAGEM = {"g_voltar": lambda: seta_topo("voltar"), "g_casa": lambda: seta_topo("casa"),
+           "g_aba": lambda: cartao(128, 126, 12, False, True), "g_aba_on": lambda: cartao(128, 126, 12, True, True),
+           "g_card": lambda: cartao(146, 118, 12, False), "g_card_on": lambda: cartao(146, 118, 12, True),
+           "g_equipar": lambda: cta("equipar"), "g_comprar": lambda: cta("comprar"), "g_equipado": lambda: cta("equipado"),
+           "g_certo": certo, "g_arma": arma_ic, "g_seta_e": lambda: seta_car(-1), "g_seta_d": lambda: seta_car(1)}
+PECAS.update(GARAGEM)
 
 DEFS = '''<svg width="0" height="0" style="position:absolute"><defs>
 <filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
@@ -357,10 +431,11 @@ def suavizar(im, sat, preto, tom):
     c = np.clip((y + (c - y) * sat) * np.array(tom) * (1 - preto) + preto, 0, 1)
     return Image.fromarray((np.concatenate([c, a[..., 3:]], 2) * 255 + .5).astype("uint8"))
 
-def folha():
+def folha(so=()):
     os.makedirs(TMP, exist_ok=True); os.makedirs(SAIDA, exist_ok=True)
     corpo, caixas, x, y, alto = "", {}, 0, 0, 0
     for n, f in PECAS.items():
+        if so and n not in so: continue
         w, h, s = f()
         W, H = w + 2 * PAD, h + 2 * PAD
         if x + W > 1700: x, y, alto = 0, y + alto, 0
@@ -371,8 +446,8 @@ def folha():
     chrome(html, png, 1700, y + alto + 120, ESC)
     im = Image.open(png).convert("RGBA")
     for n, (x, y, W, H) in caixas.items():
-        suavizar(im.crop((x * ESC, y * ESC, (x + W) * ESC, (y + H) * ESC)), *SUAVE.get(n, (.72, .03, (1.0, .965, .92)))).save(os.path.join(SAIDA, n + ".png"), optimize=True)
+        suavizar(im.crop((x * ESC, y * ESC, (x + W) * ESC, (y + H) * ESC)), *SUAVE.get(n, (.95, 0, (1, 1, 1)) if n in GARAGEM else (.72, .03, (1.0, .965, .92)))).save(os.path.join(SAIDA, n + ".png"), optimize=True)
     print("pecas", len(caixas), im.size)
 
 if __name__ == "__main__":
-    folha()
+    folha([a for a in sys.argv[1:] if a[0] != "-"] or (GARAGEM if "--garagem" in sys.argv else ()))
