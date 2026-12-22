@@ -214,7 +214,7 @@ static func _refresh(arvore: SceneTree, servidor: String, onde: String, s: Dicti
 	var req := HTTPRequest.new()
 	req.timeout = TEMPO_LIMITE
 	arvore.root.add_child.call_deferred(req)
-	await req.tree_entered
+	await req.ready # o timer interno do HTTPRequest so entra na arvore depois dele
 	var enviado: String = s.renovar
 	if req.request(servidor + "/v1/auth/refresh", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"refresh_token": enviado})) == OK:
 		var r: Array = await req.request_completed
