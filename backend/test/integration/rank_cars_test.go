@@ -16,11 +16,14 @@ func TestRankNeedsThreeHumanCars(t *testing.T) {
 	for n, c := range []struct {
 		humans []int // humanos em cada um dos 3 primeiros carros
 		ranked bool
+		damage string // quem do carro 0 causou dano: "" todos, "nenhum", "gunner"
 	}{
-		{[]int{1, 1, 0}, false},
-		{[]int{2, 2, 0}, false},
-		{[]int{1, 1, 1}, true},
-		{[]int{2, 1, 1}, true},
+		{[]int{1, 1, 0}, false, ""},
+		{[]int{2, 2, 0}, false, ""},
+		{[]int{1, 1, 1}, true, ""},
+		{[]int{2, 1, 1}, true, ""},
+		{[]int{1, 1, 1}, true, "nenhum"}, // sem dano não ganha
+		{[]int{2, 1, 1}, true, "gunner"}, // no duo o dano é do carro
 	} {
 		m, err := st.CreateMatch(ctx, domain.Match{Mode: domain.ModeDuo, MatchSize: 3})
 		if err != nil {
@@ -38,8 +41,12 @@ func TestRankNeedsThreeHumanCars(t *testing.T) {
 					p.UserID, p.Token = u.User.ID, fmt.Sprintf("t%d%d", car, i)
 				}
 				ps = append(ps, p)
+				damage := 100
+				if car == 0 && (c.damage == "nenhum" || c.damage == "gunner" && role != domain.RoleGunner) {
+					damage = 0
+				}
 				seats = append(seats, map[string]any{"car_index": car, "role": role, "kills": 3 - car, "deaths": car,
-					"distance_m": 100, "damage_dealt": 100, "damage_healed": 0, "orbs_collected": 1})
+					"distance_m": 100, "damage_dealt": damage, "damage_healed": 0, "orbs_collected": 1})
 			}
 		}
 		if err := st.AddParticipants(ctx, m.ID, ps); err != nil {
@@ -65,7 +72,7 @@ func TestRankNeedsThreeHumanCars(t *testing.T) {
 				bal[x.Currency] = x.Balance
 			}
 			// o primeiro usuário está no carro 0, o vencedor
-			if bal["coins"] <= 0 || !c.ranked && bal["trophies"] != 0 || c.ranked && i == 0 && bal["trophies"] != 30 {
+			if bal["coins"] <= 0 || !c.ranked && bal["trophies"] != 0 || c.ranked && i == 0 && bal["trophies"] != map[bool]int64{false: 30, true: 0}[c.damage == "nenhum"] {
 				t.Fatalf("%v usuário %d: %v", c.humans, i, bal)
 			}
 		}

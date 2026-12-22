@@ -54,7 +54,7 @@ O mínimo é `SCORE_MINIMUM=1` (4º e 5º recebem valor simbólico, nunca zero).
 
 - `XP = pontos`
 - `moedas = pontos`
-- troféus: não vêm dos pontos; sobem ou descem pela colocação (rank, veja `API.md`)
+- troféus: não vêm dos pontos; sobem ou descem pela colocação (rank, veja `API.md`); carro que não causou dano não ganha (mas pode perder)
 - `nível = 1 + XP total / 1000` (divisão inteira)
 
 Esses valores são sugestões iniciais para balanceamento. Todos os pesos, tetos e

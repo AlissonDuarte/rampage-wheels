@@ -114,6 +114,11 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	if err = tx.QueryRow(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1 RETURNING finished_at`, matchID).Scan(&finishedAt); err != nil {
 		return false, err
 	}
+	// Dano por carro (no duo vale o do carro, não o do assento).
+	carDamage := map[int]bool{}
+	for _, p := range all {
+		carDamage[p.car] = carDamage[p.car] || p.stats.DamageDealt > 0
+	}
 	for i, p := range all {
 		r := result[i]
 		st := p.stats
@@ -148,7 +153,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 			return false, err
 		}
 		if ranked {
-			if err = applyRank(ctx, tx, *p.user, r.Placement, matchID); err != nil {
+			if err = applyRank(ctx, tx, *p.user, r.Placement, carDamage[p.car], matchID); err != nil {
 				return false, err
 			}
 		}
@@ -158,7 +163,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 
 // applyRank move os troféus conforme a colocação. O lock na carteira garante o
 // piso quando duas partidas do mesmo jogador encerram juntas.
-func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, matchID string) error {
+func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, dealtDamage bool, matchID string) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,'trophies',0) ON CONFLICT(user_id,currency) DO NOTHING`, userID); err != nil {
 		return err
 	}
@@ -167,7 +172,11 @@ func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, mat
 		return err
 	}
 	// O ledger recebe o valor de fato aplicado (pode ser 0 ou negativo).
-	return credit(ctx, tx, userID, "trophies", rank.Apply(have, placement)-have, matchID)
+	delta := rank.Apply(have, placement) - have
+	if !dealtDamage && delta > 0 {
+		delta = 0 // carro que não causou dano não ganha troféu (perdas continuam)
+	}
+	return credit(ctx, tx, userID, "trophies", delta, matchID)
 }
 
 func credit(ctx context.Context, tx pgx.Tx, userID, currency string, amount int64, matchID string) error {
