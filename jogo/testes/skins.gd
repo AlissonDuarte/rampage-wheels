@@ -64,9 +64,8 @@ func _razor_flames() -> void:
 	original.free()
 	no.free()
 
-func _centro(menu: Control, i: int) -> Vector2:
-	var b: Button = menu._car_itens[i].botao
-	return b.global_position + b.size * 0.5
+func _tocar(menu: Control, alvo: String) -> void:
+	await clicar(menu.alvos[alvo].get_center())
 
 func _salvar(nome: String) -> void:
 	if not foto:
@@ -140,17 +139,21 @@ func _razor_punk() -> void:
 	ver(Skins.ajuste("razor", "fogo", [], "razor_punk").size() == 4, "quatro escapes da Punk")
 	no.free()
 
-## Textura original + relevo + emissivo em todas as pecas; devolve o total de triangulos.
-func _textura_propria(no: Node, nome: String) -> int:
+## Textura original + emissivo em todas as pecas; devolve o total de triangulos. So albedo (Phantom): rugosidade e metal
+## fixos, sem o mapa espelhado e o relevo que faziam pontos brancos.
+func _textura_propria(no: Node, nome: String, so_albedo := false) -> int:
 	var total := 0
 	var ok := true
 	for parte in no.find_children("*", "MeshInstance3D", true, false):
 		var mi := parte as MeshInstance3D
 		total += mi.mesh.get_faces().size() / 3
 		var m := mi.get_active_material(0) as BaseMaterial3D
-		ok = ok and m != null and m.albedo_texture != null and m.roughness_texture != null \
-			and m.normal_enabled and m.emission_enabled and m.emission_texture != null
-	ver(ok, "%s: textura, rugosidade, relevo e emissivo em todas as pecas" % nome)
+		ok = ok and m != null and m.albedo_texture != null and m.emission_enabled and m.emission_texture != null
+		if ok and so_albedo:
+			ok = m.roughness_texture == null and m.metallic_texture == null and not m.normal_enabled and m.roughness > 0.45 and m.metallic < 0.3
+		elif ok:
+			ok = m.roughness_texture != null and m.normal_enabled
+	ver(ok, ("%s: textura e emissivo, sem mapa espelhado nem relevo, em todas as pecas" if so_albedo else "%s: textura, rugosidade, relevo e emissivo em todas as pecas") % nome)
 	return total
 
 func _night_city() -> void:
@@ -162,7 +165,7 @@ func _night_city() -> void:
 	var cena := Skins.cena_de(base, "interceptador", "night_city")
 	ver(cena.resource_path == "res://modelos/phantom_night_city.glb", "Night City usa cena propria")
 	var no := cena.instantiate()
-	var total := _textura_propria(no, "Night City")
+	var total := _textura_propria(no, "Night City", true)
 	ver(total > 0 and total <= 85000, "Night City dentro do limite (%d triangulos)" % total)
 	for nome in Carro.MODELOS[2].rodas:
 		var roda := no.find_child(nome, true, false) as MeshInstance3D
@@ -186,7 +189,7 @@ func _police() -> void:
 	var cena := Skins.cena_de(Carro.MODELOS[2].cena, "interceptador", "police")
 	ver(cena.resource_path == "res://modelos/phantom_police.glb", "Police usa cena propria")
 	var no := cena.instantiate()
-	var total := _textura_propria(no, "Police")
+	var total := _textura_propria(no, "Police", true)
 	ver(total > 0 and total <= 85000, "Police dentro do limite (%d triangulos)" % total)
 	for nome in Carro.MODELOS[2].rodas:
 		var roda := no.find_child(nome, true, false) as MeshInstance3D
@@ -289,6 +292,10 @@ func _sirene() -> void:
 	Perfil.escolhido = carro_salvo
 
 func _rodar() -> void:
+	# sem janela o Godot usa uma tela quadrada; testa no formato do PC, ou no do iPhone com --perfil-mobile
+	if DisplayServer.get_name() == "headless":
+		await process_frame
+		root.size = Vector2i(1792, 828) if "--perfil-mobile" in OS.get_cmdline_user_args() else Vector2i(1280, 720)
 	_tracer()
 	_police()
 	_razor_punk()
@@ -449,43 +456,59 @@ func _rodar() -> void:
 	change_scene_to_file("res://menu.tscn")
 	await esperar(10)
 	var menu: Control = current_scene
-	var t: Vector2 = menu.size
-	var m: float = menu._margem()
-	await clicar(Vector2(m + 75, t.y - 72))
+	await _tocar(menu, "garagem")
 	await esperar(10)
 	ver(menu.tela == "garagem" and menu.aba == "carros", "garagem abre na aba CARROS")
-	await clicar(Vector2(m + 59, 112.0 + 2 * 136 + 60)) # categoria SKINS
+	ver(menu.find_child("SeloSkin", true, false) == null, "selo da skin escondido na skin padrao da aba CARROS")
+	await _tocar(menu, "aba_skins")
 	await esperar(10)
 	ver(menu.aba == "skins", "categoria SKINS abre a lista de skins")
+	ver(menu.find_child("SeloSkin", true, false) != null, "selo da skin na aba SKINS")
 	await _salvar("skin_garagem_aba")
-	ver(menu._car_itens.size() == Skins.do_carro("carro").size(), "carrossel tem um item por skin")
-	var sel0: Control = menu._car_itens[0].no
-	var viz: Control = menu._car_itens[1].no
-	ver(sel0.scale.x > viz.scale.x + 0.2, "a skin escolhida fica maior que a vizinha")
-	await clicar(_centro(menu, 1)) # Neon Roxo
+	var todas := true
+	for sk in Skins.do_carro("carro"):
+		todas = todas and menu.alvos.has("skin_" + str(sk.id))
+	ver(todas, "um cartao por skin")
+	ver(menu.alvos["skin_padrao"].position.y == menu.alvos["skin_neon_roxo"].position.y - 6.0, "a skin mostrada fica 6 px mais alta")
+	await _tocar(menu, "skin_neon_roxo")
 	await esperar(10)
 	if foto:
 		await _salvar_rapido("skin_fusao")
 	ver(menu._garagem._fantasmas.size() == 1, "troca de skin: o carro antigo ainda aparece em fusao")
-	ver(menu._car_pos > 0.05 and menu._car_pos < 0.99, "o carrossel esta deslizando (pos=%.2f)" % menu._car_pos)
 	await esperar(50)
-	ver(Perfil.skin_de("carro") == "neon_roxo", "tocar no item equipa a skin")
+	ver(Perfil.skin_de("carro") == "padrao" and menu.alvos.has("equipar"), "tocar no cartao so mostra a skin")
 	ver(menu._garagem._fantasmas.size() == 0, "a fusao termina e o carro antigo some")
-	ver(absf(menu._car_pos - 1.0) < 0.01, "o carrossel parou na skin 1")
+	ver(menu._garagem._suporte.get_child(0).scale.is_equal_approx(menu._garagem._esc_novo) and menu._garagem._esc_novo.x > 1.1, "depois da fusao o carro volta ao tamanho certo")
 	ver(_textura(menu._garagem).ends_with("carro_neon_roxo.png"), "o carro do palco 3D troca para a skin")
+	await _tocar(menu, "aba_carros")
+	await esperar(60)
+	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "sair sem equipar volta para a skin equipada")
+	await _tocar(menu, "aba_skins")
+	await esperar(5)
+	await _tocar(menu, "seta_d")
+	await esperar(60)
+	await _tocar(menu, "equipar")
+	await esperar(5)
+	ver(Perfil.skin_de("carro") == "neon_roxo" and not menu.alvos.has("equipar"), "a seta passa para a proxima skin e EQUIPAR guarda")
 	await _salvar("skin_garagem_neon")
-	await clicar(_centro(menu, 0)) # Padrao
+	await _tocar(menu, "skin_padrao")
 	await esperar(60)
+	await _tocar(menu, "equipar")
+	await esperar(5)
 	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "voltar ao Padrao tira a skin")
-	await clicar(_centro(menu, 2)) # Ferrugem (pula uma)
+	await _tocar(menu, "skin_ferrugem") # pula uma
 	await esperar(60)
-	ver(Perfil.skin_de("carro") == "ferrugem" and _textura(menu._garagem).ends_with("carro_ferrugem.png"), "tocar na Ferrugem equipa e mostra no palco 3D")
+	await _tocar(menu, "equipar")
+	await esperar(5)
+	ver(Perfil.skin_de("carro") == "ferrugem" and _textura(menu._garagem).ends_with("carro_ferrugem.png"), "equipar a Ferrugem guarda e mostra no palco 3D")
 	await _salvar("skin_garagem_ferrugem")
 	# cliques rapidos no meio da fusao nao deixam carro duplicado
-	await clicar(_centro(menu, 1))
+	await _tocar(menu, "skin_neon_roxo")
 	await esperar(5)
-	await clicar(_centro(menu, 0))
+	await _tocar(menu, "skin_padrao")
 	await esperar(70)
+	await _tocar(menu, "equipar")
+	await esperar(5)
 	ver(Perfil.skin_de("carro") == "padrao" and _textura(menu._garagem) == "", "cliques rapidos terminam na ultima skin")
 	var carros := 0
 	for f in menu._garagem._suporte.get_children():

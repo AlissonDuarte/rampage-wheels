@@ -1,90 +1,121 @@
-## Garagem 3D do menu: hangar redondo, plataforma, camera orbital (zoom/pitch) e carro girando 360°.
-## Leve no mobile: sem SSAO/SSR/sombras caras e com menos segmentos nas pecas do hangar.
+## Carro da garagem em 3D, num palco transparente por cima da arte do hangar (menu/garagem/hangar.jpg).
+## A camera fica parada na mesma perspectiva da arte (resolvida pelo anel laranja em arte/garagem/cenario.py): o carro
+## apoia no meio da plataforma. O zoom amplia arte e carro juntos em volta dela, entao nada descola.
+## So desenha quando algo muda (giro, zoom, troca de carro): parado, o palco nao gasta GPU.
 extends Node3D
 
-const OURO := Color("ffc02a")
 const Carro := preload("res://scripts/carro.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 const Skins := preload("res://scripts/skins.gd")
 const Escapes := preload("res://scripts/escapes.gd")
 
 const GIRO_PADRAO := 2.5
-const PITCH_PADRAO := 0.34 # ~19.5 graus (enquadramento original)
-const PITCH_MIN := 0.14
-const PITCH_MAX := 0.72
+# camera da arte, em raios do anel laranja (python arte/garagem/cenario.py --camera)
+const ARTE := Vector2(1344, 756)
+const CAM_FOV := 40.0
+const CAM_ALTURA := 0.805
+const CAM_DIST := 3.1
+const CAM_PITCH := 0.1712
+const CAM_LADO := 0.0062
+const CENTRO := Vector2(670, 464) # meio da plataforma na arte: o zoom cresce em volta dele
+const RAIO_ANEL := 4.5
+# "distancia" do zoom: a maior mostra a arte inteira; a menor amplia ate o carro quase encostar nos paineis
 const DIST_PADRAO := 17.3
-const DIST_MIN := 8.0
-const DIST_MAX := 24.0
-const ALVO := Vector3(0.0, 0.55, 0.0)
+const DIST_MAX := 17.3
+const DIST_MIN := 13.0
+const ALTURA_MAX := 3.3 # carro mais alto que isto encolhe, para nao entrar na barra de cima do iPhone
 const ATRITO := 4.8 # desaceleracao da inercia
+const QUADROS_VIVOS := 6 # quadros desenhados depois da ultima mudanca
 
-var mats := {}
+var area := Rect2() # pedaco livre da tela, entre as abas, o painel e a barra de cima (do menu)
+var fundo: TextureRect # arte do hangar (do menu); acompanha o zoom
 var _suporte := Node3D.new()
 var _camera := Camera3D.new()
 var _mobile := false
 
 var _giro := GIRO_PADRAO
-var _pitch := PITCH_PADRAO
 var _dist := DIST_PADRAO
 var _dist_alvo := DIST_PADRAO
 var _vel_giro := 0.0
-var _vel_pitch := 0.0
 var _resetando := false
 var _modelo_ok := false
 var _interagindo := false
 var _fantasmas: Array = []
 var _fusao: Tween
 var _esc_novo := Vector3.ONE
+var _vivo := QUADROS_VIVOS
+var _corpo := Vector2(2.0, 2.0) # raio e altura do carro mostrado
+var _vista := Vector4.ZERO # ultimo giro/zoom/tamanho desenhado
 
 func _ready() -> void:
 	_mobile = Mobile.ativo()
-	_hangar(self)
+	_ambiente()
+	_luzes()
 	add_child(_suporte)
-	_camera.fov = 33.0
+	_camera.position = Vector3(CAM_LADO, CAM_ALTURA, CAM_DIST) * RAIO_ANEL
+	_camera.rotation.x = -CAM_PITCH
 	add_child(_camera)
 	_camera.current = true
 	_aplicar_vista()
 
 func _process(delta: float) -> void:
 	if _resetando:
-		var k := 1.0 - exp(-8.0 * delta)
-		_giro = lerp_angle(_giro, GIRO_PADRAO, k)
-		_pitch = lerpf(_pitch, PITCH_PADRAO, k)
-		_dist = lerpf(_dist, DIST_PADRAO, k)
+		_giro = lerp_angle(_giro, GIRO_PADRAO, 1.0 - exp(-8.0 * delta))
 		_dist_alvo = DIST_PADRAO
-		if absf(angle_difference(_giro, GIRO_PADRAO)) < 0.005 and absf(_pitch - PITCH_PADRAO) < 0.003 and absf(_dist - DIST_PADRAO) < 0.05:
+		if absf(angle_difference(_giro, GIRO_PADRAO)) < 0.005 and absf(_dist - DIST_PADRAO) < 0.05:
 			_giro = GIRO_PADRAO
-			_pitch = PITCH_PADRAO
-			_dist = DIST_PADRAO
 			_resetando = false
-		_aplicar_vista()
-		return
-
-	var kd := 1.0 - exp(-10.0 * delta)
-	_dist = lerpf(_dist, _dist_alvo, kd)
-
-	if not _interagindo:
-		var deca := exp(-ATRITO * delta)
+	elif not _interagindo:
 		_giro += _vel_giro * delta
-		_pitch = clampf(_pitch + _vel_pitch * delta, PITCH_MIN, PITCH_MAX)
-		_vel_giro *= deca
-		_vel_pitch *= deca
+		_vel_giro *= exp(-ATRITO * delta)
 		if absf(_vel_giro) < 0.01:
 			_vel_giro = 0.0
-		if absf(_vel_pitch) < 0.005:
-			_vel_pitch = 0.0
-
+	_dist = lerpf(_dist, _dist_alvo, 1.0 - exp(-10.0 * delta))
+	if absf(_dist - _dist_alvo) < 0.002:
+		_dist = _dist_alvo
 	_aplicar_vista()
+	_desenhar_se_preciso()
 
 func _aplicar_vista() -> void:
+	if not is_inside_tree():
+		return
+	var tela := get_viewport().get_visible_rect().size
+	var agora := Vector4(_giro, _dist, tela.x, tela.y)
+	if agora == _vista or tela.x < 2.0 or tela.y < 2.0:
+		return
+	_vista = agora
+	_vivo = QUADROS_VIVOS
 	_suporte.rotation.y = _giro
-	var horiz := cos(_pitch) * _dist
-	var vert := sin(_pitch) * _dist
-	_camera.position = ALVO + Vector3(0.0, vert, horiz)
-	_camera.look_at(ALVO)
+	var r := retangulo_da_arte(tela, DIST_PADRAO / _dist)
+	var px := r.size.y / ARTE.y # pontos da tela por pixel da arte
+	if fundo:
+		var k := fundo.get_parent_area_size().y / tela.y # palco e interface podem ter escalas diferentes
+		fundo.position = r.position * k
+		fundo.size = r.size * k
+	# a janela da camera e exatamente o pedaco da arte que aparece na tela
+	var foco := ARTE.y * 0.5 / tan(deg_to_rad(CAM_FOV * 0.5))
+	var perto := 0.5
+	var meio := (tela * 0.5 - r.position) / px - ARTE * 0.5
+	_camera.set_frustum(tela.y / px / foco * perto, Vector2(meio.x, -meio.y) / foco * perto, perto, 60.0)
+
+## Onde a arte fica na tela: cobre tudo sem distorcer; sobra de altura sai de cima (a plataforma fica inteira).
+static func retangulo_da_arte(tela: Vector2, zoom := 1.0) -> Rect2:
+	var base := maxf(tela.x / ARTE.x, tela.y / ARTE.y)
+	var pos := Vector2((tela.x - ARTE.x * base) * 0.5, tela.y - ARTE.y * base)
+	var fixo := pos + CENTRO * base
+	return Rect2(fixo - CENTRO * base * zoom, ARTE * base * zoom)
+
+func _desenhar_se_preciso() -> void:
+	var vp := get_viewport() as SubViewport
+	if vp == null:
+		return
+	if _fusao and _fusao.is_running():
+		_vivo = QUADROS_VIVOS
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _vivo > 0 else SubViewport.UPDATE_DISABLED
+	_vivo = maxi(_vivo - 1, 0)
 
 ## Troca o carro na plataforma. Retorna false se o .glb falhar (menu mostra o PNG de fallback).
-## Com suave=true o carro anterior some em fusao enquanto o novo (outra skin) aparece.
+## c.skin mostra uma skin sem equipar (vazio = a equipada). Com suave=true o carro anterior some em fusao enquanto o novo (outra skin) aparece.
 func mostrar(c: Dictionary, suave := false) -> bool:
 	if _fusao and _fusao.is_valid():
 		_fusao.kill()
@@ -101,7 +132,9 @@ func mostrar(c: Dictionary, suave := false) -> bool:
 		else:
 			f.queue_free()
 	_modelo_ok = false
+	_vivo = QUADROS_VIVOS
 	var arq := str(c.get("arq", ""))
+	var skin := str(c.get("skin", ""))
 	var caminho := "res://modelos/%s.glb" % arq
 	if arq == "" or not ResourceLoader.exists(caminho):
 		push_warning("Garagem: modelo 3D ausente (%s), usando fallback PNG." % caminho)
@@ -110,13 +143,16 @@ func mostrar(c: Dictionary, suave := false) -> bool:
 	if not rec is PackedScene:
 		push_warning("Garagem: falha ao carregar %s, usando fallback PNG." % caminho)
 		return false
-	var inst: Node = Skins.cena_de(rec as PackedScene, arq).instantiate()
+	var inst: Node = Skins.cena_de(rec as PackedScene, arq, skin).instantiate()
 	if not inst is Node3D:
 		if inst:
 			inst.free()
 		return false
 	_configurar_carro(_suporte, inst as Node3D, c, 1.42)
-	Skins.aplicar(inst as Node3D, arq)
+	_ajustar_tamanho(inst as Node3D)
+	_esc_novo = (inst as Node3D).scale
+	_sombra(inst as Node3D)
+	Skins.aplicar(inst as Node3D, arq, skin)
 	Escapes.abrir(inst as Node3D, arq)
 	_suporte.rotation.y = _giro
 	_modelo_ok = true
@@ -146,15 +182,13 @@ func _fim_fusao() -> void:
 			f.queue_free()
 	_fantasmas.clear()
 
-func girar(dx: float, dy := 0.0) -> void:
+## So gira para os lados: a arte do hangar tem uma altura de camera so.
+func girar(dx: float) -> void:
 	_resetando = false
 	var dg := dx * 0.008
-	var dp := dy * 0.005
 	_giro += dg
-	_pitch = clampf(_pitch + dp, PITCH_MIN, PITCH_MAX)
 	# Mantem inercia suave baseada no ultimo gesto (limitada para evitar disparar).
 	_vel_giro = clampf(dg * 36.0, -5.0, 5.0)
-	_vel_pitch = clampf(dp * 28.0, -2.5, 2.5)
 	_aplicar_vista()
 
 func definir_interagindo(ativo: bool) -> void:
@@ -164,300 +198,144 @@ func definir_interagindo(ativo: bool) -> void:
 
 func dar_zoom(delta_dist: float) -> void:
 	_resetando = false
-	_dist_alvo = clampf(_dist_alvo + delta_dist, DIST_MIN, DIST_MAX)
+	_dist_alvo = clampf(_dist_alvo + delta_dist, dist_min(), DIST_MAX)
 
 func multiplicar_zoom(fator: float) -> void:
 	_resetando = false
-	_dist_alvo = clampf(_dist_alvo * fator, DIST_MIN, DIST_MAX)
+	_dist_alvo = clampf(_dist_alvo * fator, dist_min(), DIST_MAX)
+
+## Zoom mais perto que ainda deixa o carro, em qualquer giro, dentro da area livre da tela.
+func dist_min() -> float:
+	if not area.has_area() or not is_inside_tree():
+		return DIST_MIN
+	# tudo cresce em volta do meio da plataforma, entao basta comparar as folgas com o tamanho sem zoom
+	var tela := get_viewport().get_visible_rect().size
+	var k: float = fundo.get_parent_area_size().y / tela.y if fundo else 1.0
+	var zoom := DIST_PADRAO / _dist
+	var pe := _camera.unproject_position(Vector3.ZERO) * k
+	var topo := (pe.y - _camera.unproject_position(Vector3(0, _corpo.y, 0)).y * k) / zoom
+	var lado := (_camera.unproject_position(Vector3(_corpo.x, 0, 0)).x * k - pe.x) / zoom
+	var cabe := minf((pe.y - area.position.y) / topo, minf(pe.x - area.position.x, area.end.x - pe.x) / lado)
+	return clampf(DIST_PADRAO / maxf(cabe, 1.0), DIST_MIN, DIST_MAX)
 
 func resetar_vista() -> void:
 	_vel_giro = 0.0
-	_vel_pitch = 0.0
 	_resetando = true
 
 func estado_vista() -> Dictionary:
 	return {
 		"giro": _giro,
-		"pitch": _pitch,
 		"dist": _dist,
 		"dist_alvo": _dist_alvo,
 		"modelo_ok": _modelo_ok,
 	}
 
-# ---------------------------------------------------------------- materiais
-func _mat(cor: Color, rug := 0.6, metal := 0.0, brilho := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.roughness = rug
-	m.metallic = metal
-	if brilho > 0.0:
-		m.emission_enabled = true
-		m.emission = cor
-		m.emission_energy_multiplier = brilho
-	return m
+# ---------------------------------------------------------------- luz e sombra
+## Reflexo pequeno pintado para este hangar: softbox fria no teto e o anel laranja embaixo.
+func _ambiente() -> void:
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = load("res://menu/garagem/reflexo.hdr")
+	var ceu := Sky.new()
+	ceu.sky_material = pano
+	ceu.radiance_size = Sky.RADIANCE_SIZE_128
+	var e := Environment.new()
+	e.sky = ceu
+	e.background_mode = Environment.BG_CLEAR_COLOR # transparente: a arte aparece por baixo
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("a9b6cc")
+	e.ambient_light_energy = 0.5
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 1.0
+	e.glow_enabled = true
+	e.glow_intensity = 0.4
+	e.glow_bloom = 0.0
+	e.glow_hdr_threshold = 1.2
+	var w := WorldEnvironment.new()
+	w.environment = e
+	add_child(w)
 
-func _img(caminho: String) -> Texture2D:
-	if not mats.has(caminho):
-		mats[caminho] = load(caminho)
-	return mats[caminho]
+func _luzes() -> void:
+	# zenital fria (unica com sombra, e so no PC), contraluz e o ambar do anel perto do chao
+	_spot(Vector3(-2.5, 10.5, 5.0), Color("e9f0ff"), 6.2, 34.0, not _mobile)
+	_spot(Vector3(5.5, 6.0, -7.5), Color("a8ccff"), 5.0, 32.0, false)
+	var anel := OmniLight3D.new()
+	anel.position = Vector3(-1.2, 0.35, RAIO_ANEL * 0.95)
+	anel.light_color = Color("ff9a3c")
+	anel.light_energy = 0.9
+	anel.omni_range = 6.0
+	add_child(anel)
 
-func _pbr(nome: String, cor: Color, escala: float, metal := 0.6, rug := 1.0, relevo := 1.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.albedo_texture = _img("res://menu/tex/%s_cor.jpg" % nome)
-	m.normal_enabled = not _mobile
-	if m.normal_enabled:
-		m.normal_texture = _img("res://menu/tex/%s_normal.jpg" % nome)
-		m.normal_scale = relevo
-	m.roughness_texture = _img("res://menu/tex/%s_rug.jpg" % nome)
-	m.roughness = rug
-	m.metallic = metal
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * escala
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	return m
-
-func _no(pai: Node, mesh: Mesh, pos: Vector3, mat: Material, rot := Vector3.ZERO, esc := Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	mi.scale = esc
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _mobile else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	pai.add_child(mi)
-	return mi
-
-func _caixa(pai: Node, tam: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var b := BoxMesh.new()
-	b.size = tam
-	return _no(pai, b, pos, mat, rot)
-
-func _cil(pai: Node, r: float, h: float, pos: Vector3, mat: Material, rot := Vector3.ZERO, lados := 64, topo := -1.0) -> MeshInstance3D:
-	var c := CylinderMesh.new()
-	c.bottom_radius = r
-	c.top_radius = r if topo < 0.0 else topo
-	c.height = h
-	c.radial_segments = mini(lados, 36) if _mobile else lados
-	c.rings = 1
-	return _no(pai, c, pos, mat, rot)
-
-func _bola(pai: Node, r: float, pos: Vector3, mat: Material, esc := Vector3.ONE) -> MeshInstance3D:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	s.radial_segments = 10 if _mobile else 16
-	s.rings = 6 if _mobile else 10
-	return _no(pai, s, pos, mat, Vector3.ZERO, esc)
-
-func _aro(pai: Node, raio: float, grosso: float, pos: Vector3, mat: Material, achatar := 1.0, rot := Vector3.ZERO) -> MeshInstance3D:
-	var t := TorusMesh.new()
-	t.inner_radius = raio - grosso
-	t.outer_radius = raio + grosso
-	t.rings = 48 if _mobile else 72
-	t.ring_segments = 10 if _mobile else 14
-	return _no(pai, t, pos, mat, rot, Vector3(1, achatar, 1))
-
-func _tubo(pai: Node, pts: Array, r: float, mat: Material) -> void:
-	var curva := Curve3D.new()
-	var n := pts.size()
-	for i in n:
-		var t: Vector3 = (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]) * 0.28
-		curva.add_point(pts[i], -t, t)
-	var comp := curva.get_baked_length()
-	var passo := 0.22 if _mobile else 0.12
-	var passos := maxi(6, int(comp / passo))
-	for i in passos + 1:
-		var p := curva.sample_baked(comp * i / passos)
-		_bola(pai, r if i % 4 else r * 1.16, p, mat)
-
-# ---------------------------------------------------------------- luz
-func _omni(pai: Node, pos: Vector3, cor: Color, forca: float, alcance: float) -> void:
-	var l := OmniLight3D.new()
-	l.position = pos
-	l.light_color = cor
-	l.light_energy = forca
-	l.omni_range = alcance
-	l.shadow_enabled = false
-	pai.add_child(l)
-
-func _spot(pai: Node, pos: Vector3, alvo: Vector3, cor: Color, forca: float, abertura: float, sombra := true) -> void:
+func _spot(pos: Vector3, cor: Color, forca: float, abertura: float, sombra: bool) -> void:
 	var l := SpotLight3D.new()
-	pai.add_child(l)
-	l.position = pos
-	l.look_at(alvo)
+	add_child(l)
+	l.look_at_from_position(pos, Vector3(0, 0.6, 0))
 	l.light_color = cor
 	l.light_energy = forca
 	l.spot_range = 40.0
 	l.spot_angle = abertura
 	l.spot_angle_attenuation = 0.8
 	l.spot_attenuation = 0.6
-	l.shadow_enabled = sombra and not _mobile
-	if l.shadow_enabled:
-		l.shadow_blur = 2.0
+	l.shadow_enabled = sombra
+	l.shadow_blur = 2.0
 
-func _ambiente(pai: Node, estudio := false) -> void:
-	var e := Environment.new()
-	var ceu := Sky.new()
-	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = load("res://menu/tex/estudio.hdr")
-	ceu.sky_material = pano
-	e.sky = ceu
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("070a10")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("8fa6cc")
-	e.ambient_light_energy = 0.9 if estudio else (0.48 if _mobile else 0.36)
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.05
-	if not estudio:
-		# SSR com 128 passos derrubava PC para 13 FPS e gerava avisos no Forward Mobile.
-		# ReflectionProbe (UPDATE_ONCE) + estudio.hdr preservam reflexos metalicos a custo minimo.
-		if not _mobile:
-			e.ssao_enabled = true
-			e.ssao_radius = 1.1
-			e.ssao_intensity = 2.0
-		e.glow_enabled = true
-		e.glow_intensity = 0.45 if _mobile else 0.65
-		e.glow_bloom = 0.03
-		e.glow_hdr_threshold = 1.15
-		e.fog_enabled = true
-		e.fog_light_color = Color("23344f")
-		e.fog_density = 0.006
-		e.adjustment_enabled = true
-		e.adjustment_contrast = 1.08
-		e.adjustment_saturation = 1.08
-	var w := WorldEnvironment.new()
-	w.environment = e
-	pai.add_child(w)
+const SOMBRA := """shader_type spatial;
+render_mode unshaded, depth_draw_never, shadows_disabled;
+uniform vec2 meia; // metade do carro, em x e z
+uniform float folga;
+void fragment() {
+	vec2 p = abs((UV - 0.5) * 2.0 * (meia + folga));
+	vec2 q = p - meia * 0.86;
+	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+	float perto = 1.0 - smoothstep(-0.12, 0.22, d);
+	float longe = 1.0 - smoothstep(-0.1, folga, d);
+	ALBEDO = vec3(0.0);
+	ALPHA = perto * 0.62 + longe * longe * 0.34;
+}"""
+static var _sombra_shader: Shader
 
-# ---------------------------------------------------------------- garagem
-func _hangar(pai: Node) -> void:
-	_ambiente(pai)
-	var piso := _pbr("MetalPlates006", Color("56617a"), 0.22, 0.75, 0.75)
-	var parede := _pbr("PaintedMetal004", Color("3a4260"), 0.16, 0.45, 0.85, 0.3)
-	parede.albedo_texture = null
-	parede.roughness_texture = null
-	parede.normal_enabled = false
-	var pilar := _pbr("Metal032", Color("5a6378"), 0.3, 0.85, 0.7)
-	var escuro := _pbr("Metal032", Color("262b38"), 0.4, 0.8, 0.8)
-	var chapa := _pbr("DiamondPlate008C", Color("6a7488"), 0.5, 0.85, 0.8)
-	var borracha := _mat(Color("14151a"), 0.85)
-	var luz_branca := _mat(Color("eaf4ff"), 1.0, 0.0, 2.6)
-	var neon := _mat(Color("1fb8ff"), 1.0, 0.0, 2.8)
-	var ambar := _mat(Color("ff9424"), 1.0, 0.0, 2.6)
+## Caixa das pecas do carro que comecam abaixo de y_max, nas medidas de `base`.
+func _caixa_de(carro: Node3D, base: Transform3D, y_max := INF) -> AABB:
+	var caixa := AABB()
+	for mi in carro.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = (base * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		if a.position.y < y_max and (mi as MeshInstance3D).is_visible_in_tree():
+			caixa = a if caixa.size == Vector3.ZERO else caixa.merge(a)
+	return caixa
 
-	_caixa(pai, Vector3(60, 0.4, 50), Vector3(0, -1.3, 0), piso)
+func _ajustar_tamanho(carro: Node3D) -> void:
+	var caixa := _caixa_de(carro, _suporte.global_transform.affine_inverse())
+	if caixa.end.y > ALTURA_MAX:
+		var k := ALTURA_MAX / caixa.end.y
+		carro.scale *= k
+		caixa = AABB(caixa.position * k, caixa.size * k)
+	_corpo = Vector2(maxf(Vector2(caixa.position.x, caixa.position.z).length(), Vector2(caixa.end.x, caixa.end.z).length()), caixa.end.y)
 
-	# parede redonda com faixas de luz
-	var raio := 14.0
-	var centro := Vector3(0, 0, 3.0)
-	for i in range(-6, 7):
-		var a := i * 0.235
-		var dir := Vector3(sin(a), 0, -cos(a))
-		var p := centro + dir * raio
-		var rot := Vector3(0, -a, 0)
-		_caixa(pai, Vector3(3.4, 13, 0.4), p + Vector3(0, 4.5, 0), parede, rot)
-		for y in [0.2, 7.6]:
-			_caixa(pai, Vector3(3.4, 0.25, 0.3), centro + dir * (raio - 0.3) + Vector3(0, y, 0), escuro, rot)
-		var b := a + 0.1175
-		var d2 := Vector3(sin(b), 0, -cos(b))
-		var q := centro + d2 * (raio - 0.35)
-		var r2 := Vector3(0, -b, 0)
-		_caixa(pai, Vector3(0.95, 13, 0.6), q + Vector3(0, 4.5, 0), pilar, r2)
-		var f := centro + d2 * (raio - 0.68)
-		_caixa(pai, Vector3(0.52, 5.6, 0.08), f + Vector3(0, 3.6, 0), escuro, r2)
-		_caixa(pai, Vector3(0.3, 5.3, 0.12), f + Vector3(0, 3.6, 0), luz_branca, r2)
-		for y in [0.45, 6.75]:
-			_caixa(pai, Vector3(1.1, 0.4, 0.3), f + Vector3(0, y, 0), escuro, r2)
-		if i % 3 == 0 and (not _mobile or i % 6 == 0):
-			_omni(pai, centro + d2 * (raio - 2.0) + Vector3(0, 3.5, 0), Color("a9c8ff"), 0.7, 6.0)
+## Sombra de contato: mancha macia do tamanho do carro, colada na plataforma; gira e some junto com ele.
+func _sombra(carro: Node3D) -> void:
+	# rodas e chassi; canhoes e aerofolios altos nao encostam no chao
+	var caixa := _caixa_de(carro, carro.global_transform.affine_inverse(), 0.45)
+	if caixa.size == Vector3.ZERO:
+		return
+	if _sombra_shader == null:
+		_sombra_shader = Shader.new()
+		_sombra_shader.code = SOMBRA
+	var folga := 0.75
+	var m := ShaderMaterial.new()
+	m.shader = _sombra_shader
+	m.set_shader_parameter("meia", Vector2(caixa.size.x, caixa.size.z) * 0.5)
+	m.set_shader_parameter("folga", folga)
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(caixa.size.x, caixa.size.z) + Vector2.ONE * folga * 2.0
+	var no := MeshInstance3D.new()
+	no.name = "SombraContato"
+	no.mesh = plano
+	no.material_override = m
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.position = Vector3(caixa.get_center().x, 0.01, caixa.get_center().z)
+	carro.add_child(no)
 
-	# plataforma em degraus
-	_cil(pai, 6.9, 0.5, Vector3(0, -0.95, 0), escuro, Vector3.ZERO, 64, 6.6)
-	_aro(pai, 6.35, 0.07, Vector3(0, -0.66, 0), neon, 0.6)
-	_cil(pai, 6.0, 0.42, Vector3(0, -0.52, 0), pilar, Vector3.ZERO, 64, 5.75)
-	_aro(pai, 5.55, 0.16, Vector3(0, -0.3, 0), escuro, 0.7)
-	_cil(pai, 5.0, 0.3, Vector3(0, -0.2, 0), chapa, Vector3.ZERO, 64, 4.85)
-	_aro(pai, 4.55, 0.055, Vector3(0, -0.04, 0), ambar, 0.5)
-	_cil(pai, 4.35, 0.12, Vector3(0, -0.05, 0), _pbr("Metal032", Color("6b6f7c"), 0.22, 0.85, 0.65, 0.5))
-	_aro(pai, 4.35, 0.07, Vector3(0, 0.0, 0), pilar, 0.6)
-	_aro(pai, 3.1, 0.018, Vector3(0, 0.012, 0), escuro, 0.5)
-	# blocos e parafusos em volta
-	for i in 16:
-		var a := TAU * (i + 0.5) / 16.0
-		var dir := Vector3(sin(a), 0, cos(a))
-		var rot := Vector3(0, a, 0)
-		_caixa(pai, Vector3(1.55, 0.22, 0.75), dir * 5.95 + Vector3(0, -0.34, 0), chapa if i % 2 else pilar, rot)
-		if i % 2 == 0:
-			_caixa(pai, Vector3(0.75, 0.05, 0.14), dir * 6.0 + Vector3(0, -0.21, 0), neon, rot)
-	for i in (24 if _mobile else 48):
-		var a := TAU * i / (24.0 if _mobile else 48.0)
-		_cil(pai, 0.07, 0.07, Vector3(sin(a), 0, cos(a)) * 4.75 + Vector3(0, -0.02, 0), pilar, Vector3.ZERO, 10)
-	# console da frente, faixa de perigo
-	_caixa(pai, Vector3(2.5, 0.42, 0.8), Vector3(0, -0.45, 6.45), pilar, Vector3(-0.22, 0, 0))
-	for k in [-1, 0, 1]:
-		_caixa(pai, Vector3(0.38, 0.12, 0.05), Vector3(k * 0.56, -0.4, 6.9), neon, Vector3(-0.22, 0, 0))
-	for lado in [-1.0, 1.0]:
-		for k in 7:
-			var a: float = lado * (0.27 + k * 0.036)
-			_caixa(pai, Vector3(0.1, 0.012, 0.34), Vector3(sin(a), 0, cos(a)) * 4.93 + Vector3(0, -0.045, 0), _mat(Color("a8761a"), 0.55, 0.5), Vector3(0, a + 0.6, 0))
-
-	# torres de energia e mangueiras
-	var feixe := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\nvarying float h;\nvoid vertex(){h=VERTEX.y/2.6+0.5;}\nvoid fragment(){float f=pow(clamp(1.0-h,0.0,1.0),1.6);float b=abs(dot(NORMAL,VIEW));ALBEDO=vec3(0.12,0.65,1.0)*f*b*0.9;}"
-	feixe.shader = sh
-	for x in [-5.55, 5.55]:
-		for z in [-2.4, 2.0]:
-			var p := Vector3(x, 0, z)
-			_cil(pai, 0.5, 0.75, p + Vector3(0, -0.3, 0), escuro, Vector3.ZERO, 24, 0.4)
-			_aro(pai, 0.42, 0.05, p + Vector3(0, 0.1, 0), pilar)
-			_cil(pai, 0.28, 0.06, p + Vector3(0, 0.1, 0), neon, Vector3.ZERO, 24)
-			var c := CylinderMesh.new()
-			c.top_radius = 0.34
-			c.bottom_radius = 0.26
-			c.height = 2.6
-			c.radial_segments = 16 if _mobile else 24
-			c.cap_top = false
-			c.cap_bottom = false
-			_no(pai, c, p + Vector3(0, 1.45, 0), feixe)
-			if not _mobile or z > 0.0:
-				_omni(pai, p + Vector3(0, 0.8, 0), Color("2fc4ff"), 1.4, 3.5)
-	for lado in [-1.0, 1.0]:
-		_tubo(pai, [Vector3(lado * 5.55, -0.35, 2.0), Vector3(lado * 5.0, -0.1, 3.3), Vector3(lado * 4.0, -0.3, 4.1), Vector3(lado * 3.2, -0.42, 5.0)], 0.11, borracha)
-		_tubo(pai, [Vector3(lado * 5.55, -0.4, -2.4), Vector3(lado * 6.9, -0.9, -3.4), Vector3(lado * 8.6, -1.0, -3.0), Vector3(lado * 10.5, -1.0, -4.5)], 0.14, borracha)
-
-	# oficina: pneus, tambores e armario de ferramentas
-	for d in [[-8.6, -3.8, 4], [-7.6, -5.2, 3], [9.4, -1.6, 2]]:
-		for i in d[2]:
-			_aro(pai, 0.62, 0.26, Vector3(d[0], -0.85 + i * 0.5, d[1]), borracha, 0.95)
-			_aro(pai, 0.34, 0.05, Vector3(d[0], -0.85 + i * 0.5, d[1]), pilar)
-	for d in [[7.9, -5.0, Color("b4342b")], [9.2, -4.2, Color("c8861c")]]:
-		var tinta := _pbr("PaintedMetal004", d[2], 0.6, 0.4, 0.8, 0.6)
-		tinta.albedo_texture = null
-		_cil(pai, 0.68, 1.9, Vector3(d[0], -0.15, d[1]), tinta, Vector3.ZERO, 24)
-		for y in [-0.75, 0.1, 0.78]:
-			_aro(pai, 0.69, 0.04, Vector3(d[0], y, d[1]), pilar)
-	var verm := _mat(Color("9c2a26"), 0.3, 0.55)
-	_caixa(pai, Vector3(2.4, 2.0, 1.1), Vector3(-9.8, -0.1, -1.8), verm, Vector3(0, 0.6, 0))
-	for k in 4:
-		_caixa(pai, Vector3(2.1, 0.06, 0.06), Vector3(-9.44, -0.75 + k * 0.45, -1.26), pilar, Vector3(0, 0.6, 0))
-
-	# Apenas a luz principal de cima projeta sombra no PC (no mobile, zero sombras caras).
-	_spot(pai, Vector3(-3.5, 10.5, 6.0), Vector3(0, 0, 0), Color("fff0dc"), 9.0, 32.0, true)
-	_spot(pai, Vector3(7.0, 6.0, -5.0), Vector3(0, 0.5, 0), Color("4fc8ff"), 7.0, 30.0, false)
-	_spot(pai, Vector3(-8.0, 4.5, -3.0), Vector3(0, 0.5, 0), Color("ff9a45"), 6.0, 30.0, false)
-	_spot(pai, Vector3(6.0, 4.0, 9.0), Vector3(0, 0.8, 0), Color("bcd4ff"), 2.4, 32.0, false)
-	var sonda := ReflectionProbe.new()
-	sonda.size = Vector3(34, 16, 34)
-	sonda.position = Vector3(0, 3.5, 0)
-	sonda.max_distance = 60.0
-	sonda.update_mode = ReflectionProbe.UPDATE_ONCE
-	pai.add_child(sonda)
-
+# ---------------------------------------------------------------- carro
 func _configurar_carro(pai: Node, n: Node3D, c: Dictionary, escala := 1.0) -> void:
 	n.scale = Vector3.ONE * float(c.esc) * escala
 	pai.add_child(n)
