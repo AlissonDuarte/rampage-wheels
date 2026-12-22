@@ -401,6 +401,7 @@ func _cliente() -> void:
 #   rampa  - salta na rampa leste da montanha central e solta a cortina de fumaca no ar (carro 0)
 #   parede - bate no muro do limite do mapa e tenta dar re (carro 0)
 #   dunas  - alta velocidade em terreno com desniveis: tem que decolar nas cristas (carro 0)
+#   setas  - entra a toda numa faixa de setas no sentido contrario: o freio tem que bater com o do servidor (carro 0)
 #   areia  - parado na areia: a carroceria nao pode balancar (carro 1, em todos os cenarios)
 
 static func _poses_do_cenario(nome: String) -> Array:
@@ -413,6 +414,8 @@ static func _poses_do_cenario(nome: String) -> Array:
 			return [[d.x * 255.0, d.y * 255.0, rad_to_deg(atan2(-d.x, -d.y))], areia]
 		"dunas":
 			return [[60.0, 150.0, -90.0], areia]
+		"setas":
+			return [[28.2, 165.3, -70.0], areia] # 30 m antes da faixa de (56, 155), de frente para as setas
 	return []
 
 var _amostras: Array = []
@@ -490,6 +493,26 @@ func _cenario(car: int) -> void:
 				await _quadros(14.0)
 				_botoes(0.0, 1.0)
 				await _quadros(3.0)
+				_botoes()
+				await _quadros(1.0)
+			"setas":
+				_botoes(1.0)
+				var v_antes := 0.0
+				var freou := false
+				var v_corte := 99.0
+				var t_freio := 0.0
+				while _agora() - t_ini < 14.0 and (t_freio == 0.0 or _agora() - t_freio < 3.0):
+					await physics_frame
+					if carro.freio_seta > 0.0:
+						if not freou:
+							freou = true
+							t_freio = _agora()
+						v_corte = minf(v_corte, absf(carro.velocidade))
+					elif not freou:
+						v_antes = maxf(v_antes, absf(carro.velocidade))
+				extra = {"v_antes": v_antes, "freou": freou, "v_corte": v_corte}
+				_botoes(0.0, 1.0)
+				await _quadros(2.0)
 				_botoes()
 				await _quadros(1.0)
 	var saida := _resumo(nome, extra)
@@ -578,6 +601,16 @@ func _resumo(nome: String, extra: Dictionary) -> Dictionary:
 	elif nome == "dunas":
 		if pulos < 1:
 			falhas_c.append("nenhum pulo nas dunas em alta velocidade")
+	elif nome == "setas":
+		r.merge({"v_antes": extra.v_antes, "v_corte": extra.v_corte})
+		if not extra.freou:
+			falhas_c.append("nao freou na seta contraria")
+		elif float(extra.v_corte) > float(extra.v_antes) * 0.7:
+			falhas_c.append("continuou rapido depois da seta (%.1f de %.1f m/s)" % [extra.v_corte, extra.v_antes])
+		if salto_max > 2.0 or rede.estat.sincronias > 1 or rede.estat.teleportes > 0:
+			falhas_c.append("teleporte (salto %.1f m, sincronias %d, teleportes %d)" % [salto_max, rede.estat.sincronias, rede.estat.teleportes])
+		if float(r.erro_p95) > 0.5:
+			falhas_c.append("aparelho e servidor discordam (p95 %.2f m)" % float(r.erro_p95))
 	for k in ["lancou", "poder"]:
 		if extra.has(k):
 			r[k] = extra[k]

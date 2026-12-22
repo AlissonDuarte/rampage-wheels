@@ -230,7 +230,7 @@ func _atualizar_pneus_e_pouso(delta: float, kmh: float, dados: Dictionary) -> vo
 	var mat: StringName = Superficies.terreno(carro.global_position, carro.get_floor_normal()) if no_chao else &"asfalto"
 	var fora_estrada: bool = mat in [&"areia", &"grama", &"lama", &"neve", &"agua"]
 	var pat_carro: float = float(carro.patinando)
-	var der_carro: float = 1.0 if carro.sem_controle() else float(carro.derrapando)
+	var der_carro: float = 1.0 if carro.sem_controle() else maxf(float(carro.derrapando), 0.8 if carro._brilho_freio > 0.0 and absf(carro.velocidade) > 3.0 else 0.0)
 	var escorrega: float = maxf(der_carro, pat_carro * 0.88)
 	if AudioServer.get_bus_index("Mundo") >= 0 and _filtro_motor and AudioServer.get_bus_send(AudioServer.get_bus_index("MotorCarro")) != "Mundo":
 		AudioServer.set_bus_send(AudioServer.get_bus_index("MotorCarro"), "Mundo")

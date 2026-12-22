@@ -458,7 +458,8 @@ Servidor → cliente:
   Vazio para o atirador. Se mudar a lista, cliente e servidor mudam juntos.
 - `qb` = índices de `arena._quebraveis` (caixotes e tambores) quebrados agora.
 - Acrescentados ao desenho original, porque a predição precisa deles: `g` = giro do chassi (rad/s,
-  positivo = direita), `n` = nitro (0..100), `tb` = segundos restantes do turbo das setas.
+  positivo = direita), `n` = nitro (0..100), `tb` = segundos restantes do turbo das setas,
+  `fs` = segundos restantes do freio de quem passou contra as setas.
 - `carros` traz todos os assentos, inclusive quem ainda não conectou.
 
 | Fechamento | Motivo |

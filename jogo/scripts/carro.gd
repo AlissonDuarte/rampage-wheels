@@ -151,6 +151,13 @@ var modelo := 0
 var _colisao := CollisionShape3D.new()
 var arena: Node3D
 var turbo := 0.0 # segundos de turbo restantes
+## Faixa de setas no sentido contrario (valores para ajustar jogando):
+const SETA_LIMIAR := 0.3 # cosseno entre o carro e a seta: acima acelera, abaixo de -0,3 freia, no meio nada
+const SETA_FREIO_CORTE := 0.45 # parte da velocidade perdida na hora
+const SETA_FREIO_TETO := 0.55 # velocidade maxima enquanto dura, em fracao da normal
+const SETA_FREIO_TEMPO := 1.5 # s, contados da saida da faixa
+const SETA_FREIO_ARRASTO := 1.6 # 1/s: quao rapido o que passa do teto se perde
+var freio_seta := 0.0 # segundos de freio da seta restantes
 const CortinaFumaca := preload("res://scripts/cortina_fumaca.gd")
 const AuraPoder := preload("res://scripts/aura_poder.gd")
 var _cortina: GPUParticles3D
@@ -195,6 +202,7 @@ var patinando := 0.0
 var derrapando := 0.0
 var esforco_cambio := 0.0
 var pressao_turbo := 0.0
+var _brilho_freio := 0.0 # s de fumaca e pneu cantando no freio da seta (so aparencia)
 var corte_troca := 0.0
 var no_limitador := false
 var impacto_pouso := 0.0
@@ -498,6 +506,47 @@ func acelerar_turbo() -> void:
 		velocity.x = frente.x * velocidade
 		velocity.z = frente.z * velocidade
 	turbo = 2.0
+	freio_seta = 0.0
+
+## Quanto o carro vai no sentido da seta (1 = a favor, -1 = contra). Vale para onde ele anda, e nao para onde aponta,
+## que em derrapagem e de re e diferente; quase parado, vale a frente.
+func sentido_da_seta(dir: Vector2) -> float:
+	var anda := Vector2(velocity.x, velocity.z)
+	if anda.length() > 3.0:
+		return anda.normalized().dot(dir)
+	var frente := -global_transform.basis.z
+	return Vector2(frente.x, frente.z).normalized().dot(dir)
+
+## O carro esta em cima de uma faixa de setas. Devolve true quando o freio comeca (para o efeito).
+func pisar_seta(dir: Vector2) -> bool:
+	var sentido := sentido_da_seta(dir)
+	var frente := -global_transform.basis.z
+	if sentido > SETA_LIMIAR:
+		if velocidade >= 0.0 and Vector2(frente.x, frente.z).dot(dir) > 0.0: # o tranco empurra para a frente do carro
+			acelerar_turbo()
+		return false
+	if sentido >= -SETA_LIMIAR or Vector2(velocity.x, velocity.z).length() < 1.0:
+		return false
+	var comecou := freio_seta <= 0.0
+	freio_seta = SETA_FREIO_TEMPO
+	turbo = 0.0
+	if comecou:
+		velocity.x *= 1.0 - SETA_FREIO_CORTE
+		velocity.z *= 1.0 - SETA_FREIO_CORTE
+		velocidade *= 1.0 - SETA_FREIO_CORTE
+	return comecou
+
+## So o que se ve e ouve no freio da seta: mergulho, faiscas, fumaca, risco no chao e pneu cantando (tudo ja
+## existia no jogo). Nao mexe em "derrapando", que tira precisao da mira.
+func efeito_freio_seta() -> void:
+	_vel_arremesso -= 1.0
+	_brilho_freio = 0.6
+	var faiscas: Variant = combate.get("faiscas") if combate else null
+	if faiscas:
+		var meia: float = BITOLA if MODELOS[modelo].esteira else float(FISICA[MODELOS[modelo].nome].bitola) * 0.5
+		var frente := -global_transform.basis.z
+		for x in [-meia, meia]:
+			faiscas.raspar(global_transform * Vector3(x, 0.1, 0.8), frente, 0.6)
 
 func centro() -> Vector3:
 	return global_position + Vector3(0, MODELOS[modelo].raio_corpo, 0)
@@ -527,6 +576,7 @@ func receber(dano: float) -> void:
 		combate.explodir(global_position, 2.0 if modelo == 1 else 1.4, Skins.estilo_de(self))
 		_visual.visible = false
 		turbo = 0.0
+		freio_seta = 0.0
 
 func _renascer() -> void:
 	morto = false
@@ -537,6 +587,7 @@ func _renascer() -> void:
 	_municiar()
 	nitro = 0.0
 	_lento = 0.0
+	freio_seta = 0.0
 	global_transform = partida
 	velocity = Vector3.ZERO
 	velocidade = 0.0
@@ -875,6 +926,8 @@ func _physics_process(delta: float) -> void:
 
 	var piso: Vector2 = arena.terreno_em(global_position)
 	turbo = maxf(turbo - delta, 0.0)
+	freio_seta = maxf(freio_seta - delta, 0.0)
+	_brilho_freio = maxf(_brilho_freio - delta, 0.0)
 	_lento = maxf(_lento - delta, 0.0)
 	corte_troca = maxf(corte_troca - delta, 0.0)
 	_punta_taco = maxf(_punta_taco - delta, 0.0)
@@ -1002,6 +1055,7 @@ func _ir_para_base() -> void:
 	velocity = Vector3.ZERO
 	velocidade = 0.0
 	turbo = 0.0
+	freio_seta = 0.0
 	_zerar_fisica()
 	_mola_y = 0.0
 	_vel_mola = 0.0
@@ -1095,12 +1149,17 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	if _lento > 0.0: # pisou numa mina
 		teto *= LENTIDAO
 		lento_ali *= LENTIDAO
+	var limite_nitro := 1.0
+	if freio_seta > 0.0: # passou contra as setas: nem o nitro passa do teto
+		teto *= SETA_FREIO_TETO
+		teto_re *= SETA_FREIO_TETO
+		limite_nitro = SETA_FREIO_TETO
 
 	# motor e freio: aceleracao pedida no sentido do carro
 	var motor := 0.0
 	var freio := 0.0
 	if turbo > 0.0 or usando_nitro:
-		var alvo_nitro: float = (44.0 if turbo > 0.0 else 46.0) * float(dados.vel) * lento_ali
+		var alvo_nitro: float = (44.0 if turbo > 0.0 else 46.0) * float(dados.vel) * lento_ali * limite_nitro
 		motor = maxf(f.arranque * 1.5, 13.0) * clampf((alvo_nitro - u) / 6.0, 0.0, 1.0)
 	elif (u > 0.6 and gas < -0.05) or (u < -0.6 and gas > 0.05):
 		freio = absf(gas)
@@ -1165,6 +1224,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			var acel_t := motor - freio * mordida_freio * mu * G * sentido - subindo * G * 0.25
 			if absf(gas) < 0.05:
 				acel_t -= sentido * minf(4.0, rapidez / h)
+			if freio_seta > 0.0:
+				acel_t -= sentido * minf(maxf(absf(u) - teto, 0.0) * SETA_FREIO_ARRASTO, absf(u) / h)
 			u += (acel_t + v * _guinada) * h
 			v += -u * _guinada * h
 			v = move_toward(v, 0.0, mu * G * ader_curva * 1.3 * h)
@@ -1223,6 +1284,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 				arrasto += 1.5
 			if lento_ali < 1.0: # entrou rapido demais: a agua segura de uma vez, a neve aos poucos
 				arrasto += maxf(absf(u) - teto, 0.0) * (1.6 if na_agua else 0.5)
+			if freio_seta > 0.0:
+				arrasto += maxf(absf(u) - teto, 0.0) * SETA_FREIO_ARRASTO
 			forca_x -= sentido * minf(arrasto, absf(u) / h)
 			var forca_lado := forca_y + fy_t
 
@@ -1437,7 +1500,7 @@ func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vec
 			&"neve": cor_p = Color(0.94, 0.96, 1.0, 0.58)
 			&"agua": cor_p = Color(0.75, 0.90, 0.98, 0.55)
 		_mat_fumaca_cor.albedo_color = cor_p
-		var emite := _no_chao and ((fora_estrada and absf(v_long) > 9.5) or derrapando > 0.38 or patinando > 0.42)
+		var emite := _no_chao and ((fora_estrada and absf(v_long) > 9.5) or derrapando > 0.38 or _brilho_freio > 0.0 or patinando > 0.42)
 		for p in _fumaca_pneus:
 			p.emitting = emite
 
@@ -1467,7 +1530,7 @@ func _marcar_pneus(dados: Dictionary, piso_mat: StringName) -> void:
 		var onde := Vector3(-meia if i % 2 == 0 else meia, 0.0, float(f.eixos) * (-0.5 if i < 2 else 0.5))
 		var forca := 0.0
 		if _no_chao:
-			forca = derrapando if dados.esteira else maxf(_desliza[i], patinando if i >= 2 else 0.0)
+			forca = maxf(derrapando, 0.8 if _brilho_freio > 0.0 else 0.0) if dados.esteira else maxf(maxf(_desliza[i], patinando if i >= 2 else 0.0), 0.8 if _brilho_freio > 0.0 else 0.0)
 		_marcas.registrar_roda(i, global_transform * onde, normal, global_transform.basis.x,
 			0.6 if dados.esteira else 0.36, forca, piso_mat)
 
