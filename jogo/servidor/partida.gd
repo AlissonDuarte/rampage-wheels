@@ -541,7 +541,7 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],
 		"v": snappedf(c.velocidade, 0.01), "t": snappedf(c._torre.rotation.y, 0.001),
 		# estado escondido que a predicao do cliente precisa para repetir a conta
-		"g": snappedf(c._guinada, 0.001), "n": snappedf(c.nitro, 0.1), "tb": snappedf(c.turbo, 0.01)}
+		"g": snappedf(c._guinada, 0.001), "n": snappedf(c.nitro, 0.1), "tb": snappedf(c.turbo, 0.01), "fs": snappedf(c.freio_seta, 0.01)}
 
 ## Distancia, cura e o fim da partida, uma vez por passo.
 func _contar() -> void:

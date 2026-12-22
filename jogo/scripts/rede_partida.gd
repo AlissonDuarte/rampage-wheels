@@ -314,7 +314,7 @@ func _gravar_passo() -> void:
 	if modo != "servidor" or estado != "online" or seq == 0 or _hist.has(seq) or carro == null:
 		return
 	_hist[seq] = {"p": carro.global_position, "yaw": carro.global_rotation.y, "lv": carro.velocity, "v": carro.velocidade,
-		"g": carro._guinada, "n": carro.nitro, "tb": carro.turbo, "e": carro.estado_fisico()}
+		"g": carro._guinada, "n": carro.nitro, "tb": carro.turbo, "fs": carro.freio_seta, "e": carro.estado_fisico()}
 	if _hist.size() > 240: # 4 s sem confirmacao: algo esta muito errado, nao guarda para sempre
 		_hist.erase(_hist.keys().min())
 
@@ -344,6 +344,7 @@ func _snapshot(d: Dictionary) -> void:
 			if remotos.has(idx):
 				_vital(remotos[idx].no, c)
 				mundo.carro_estado(remotos[idx].no, c)
+				_freio_remoto(remotos[idx].no, float(c.get("fs", 0.0)))
 				if bool(c.get("bot", false)) and not str(remotos[idx].nome).begins_with("Bot"):
 					_batizar(idx, "Bot %d" % (idx + 1))
 			recebidos += 1
@@ -353,6 +354,17 @@ func _snapshot(d: Dictionary) -> void:
 	mundo.snapshot(d)
 	if d.get("qb") is Array:
 		_caixotes(d.qb)
+
+## Outro carro entrou contra uma faixa de setas: faiscas nele e o pulso na faixa.
+func _freio_remoto(no: Node3D, resta: float) -> void:
+	if resta > 0.0 and no.freio_seta <= 0.0:
+		no.efeito_freio_seta()
+		var arena: Node = combate.arena
+		var p := Vector2(no.global_position.x, no.global_position.z)
+		for i in arena._turbos.size():
+			if p.distance_to(arena._turbos[i][0]) < 14.0:
+				arena.avisar_contra(i)
+	no.freio_seta = resta
 
 ## Caixotes e tambores como o servidor diz. Os que este carro acabou de partir (a predicao chega antes do
 ## snapshot) ficam partidos ate o servidor confirmar.
@@ -427,6 +439,7 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 	var dg := float(c.get("g", 0.0)) - float(h.g)
 	var dn := float(c.get("n", 0.0)) - float(h.n)
 	var dtb := float(c.get("tb", 0.0)) - float(h.tb)
+	var dfs := float(c.get("fs", 0.0)) - float(h.fs)
 	if dp.length() > TELEPORTE:
 		# erro grande: desloca de uma vez, mas a partir de onde o carro esta agora. Ir para a pose "p" (passada)
 		# deixava o aparelho atrasado pela ida e volta: em velocidade o erro seguinte passava de novo do limite e o
@@ -463,6 +476,7 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 	carro._guinada += dg
 	carro.nitro = clampf(carro.nitro + dn, 0.0, 100.0)
 	carro.turbo = maxf(carro.turbo + dtb, 0.0)
+	carro.freio_seta = maxf(carro.freio_seta + dfs, 0.0)
 	var e_prev: Array = h.e
 	carro.corrigir_estado_fisico(escondido, e_prev)
 	for k in _hist.keys():
@@ -477,6 +491,7 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 			e.g += dg
 			e.n += dn
 			e.tb += dtb
+			e.fs += dfs
 			if escondido.size() == e_prev.size(): # o previsto dos passos seguintes leva a mesma correcao
 				var futuro: Array = e.e
 				for i in futuro.size():
@@ -495,6 +510,7 @@ func _sincronizar(c: Dictionary, p: Vector3, yaw: float) -> void:
 	carro._guinada = float(c.get("g", 0.0))
 	carro.nitro = float(c.get("n", 0.0))
 	carro.turbo = float(c.get("tb", 0.0))
+	carro.freio_seta = float(c.get("fs", 0.0))
 	carro.desvio_visual = Vector3.ZERO
 	_hist.clear()
 

@@ -26,6 +26,11 @@ var _corredores_rampas: Array = [] # [inicio, fim] livre para aceleracao e pouso
 var _quebraveis: Array = [] # [no, posicao, volta em]
 var _turbos: Array = [] # [posicao, direcao]
 var _mat_setas: Array[StandardMaterial3D] = []
+const AVISO_CONTRA := 24.0 # m: a seta avisa quem dirige de frente para ela
+const PULSO_CONTRA := 1.2 # s de pulso depois que um carro entra contra
+var _contra := {} # indice da faixa -> [malha vermelha, segundos restantes]
+var _malha_contra: ArrayMesh
+var _mat_contra: StandardMaterial3D
 var _molas: Array[Vector2] = []
 var _rng := RandomNumberGenerator.new()
 var _veg: Vegetacao
@@ -131,6 +136,11 @@ func _process(delta: float) -> void:
 		f[0].position.y = f[1] + sin(_tempo * 1.3 + f[2]) * 0.45
 	for k in _mat_setas.size():
 		_mat_setas[k].emission_energy_multiplier = 0.3 + 1.1 * pow(0.5 + 0.5 * sin(_tempo * 9.0 - k * 2.1), 3.0)
+	if _mat_contra:
+		_mat_contra.emission_energy_multiplier = 0.9 + 1.6 * pow(0.5 + 0.5 * sin(_tempo * 14.0), 2.0)
+	for i in _contra:
+		_contra[i][1] -= delta
+		_contra[i][0].visible = _contra[i][1] > 0.0
 	for c in _cabines:
 		c.global_rotation = Vector3(0, c.global_rotation.y, 0)
 
@@ -813,6 +823,38 @@ func turbo(p: Vector2, ang: float) -> void:
 			Formas.barra(self, c + dir * 1.1, c + dir.cross(Vector3.UP) * 3.4 * lado - dir * 0.7, 0.22, _mat_setas[k])
 	_turbos.append([p, Vector2(dir.x, dir.z)])
 
+## Pulso vermelho por cima das setas ciano da faixa i, para quem vem no sentido contrario. So aparencia: uma malha
+## pequena por faixa, criada no primeiro uso. No servidor de partida a arena nao desenha (process desligado).
+func avisar_contra(i: int, segundos := PULSO_CONTRA) -> void:
+	if not is_processing():
+		return
+	if not _contra.has(i):
+		if _malha_contra == null:
+			_mat_contra = StandardMaterial3D.new()
+			_mat_contra.albedo_color = Color("ff4a1f")
+			_mat_contra.emission_enabled = true
+			_mat_contra.emission = Color("ff4a1f")
+			var molde := Node3D.new()
+			var st := SurfaceTool.new()
+			for k in 3:
+				for lado in [-1.0, 1.0]:
+					var c := Vector3((k - 1) * 2.4, 0.0, 0.0)
+					var b := Formas.barra(molde, c + Vector3(1.1, 0, 0), c + Vector3(-0.7, 0, 3.4 * lado), 0.27, _mat_contra)
+					st.append_from(b.mesh, 0, b.transform)
+			_malha_contra = st.commit()
+			_malha_contra.surface_set_material(0, _mat_contra)
+			molde.free()
+		var no := MeshInstance3D.new()
+		no.mesh = _malha_contra
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var p: Vector2 = _turbos[i][0]
+		var d: Vector2 = _turbos[i][1]
+		no.position = Vector3(p.x, altura(p.x, p.y) + 0.13, p.y)
+		no.rotation.y = -d.angle()
+		add_child(no)
+		_contra[i] = [no, 0.0]
+	_contra[i][1] = maxf(_contra[i][1], segundos)
+
 func mola(p: Vector2) -> void:
 	var y := altura(p.x, p.y)
 	Efeitos.circulo(self, Vector3(p.x, y, p.y), 3.0, Color("ff4fb0"))
@@ -833,10 +875,17 @@ func interagir(carro: CharacterBody3D) -> void:
 		elif agora > q[2] and p.distance_to(q[1]) > 15.0:
 			q[0].visible = true
 	if carro.is_on_floor():
-		for t in _turbos:
+		for i in _turbos.size():
+			var t: Array = _turbos[i]
 			var d: Vector2 = p - t[0]
-			if absf(d.dot(t[1])) < 4.5 and absf(d.cross(t[1])) < 4.4 and carro.velocidade >= 0.0:
-				carro.acelerar_turbo()
+			var ao_longo := d.dot(t[1])
+			var de_lado := absf(d.cross(t[1]))
+			if absf(ao_longo) < 4.5 and de_lado < 4.4:
+				if carro.pisar_seta(t[1]) and is_processing():
+					carro.efeito_freio_seta()
+					avisar_contra(i)
+			elif carro.piloto == null and ao_longo > 0.0 and ao_longo < AVISO_CONTRA and de_lado < 6.0 and carro.sentido_da_seta(t[1]) < -0.7:
+				avisar_contra(i, 0.15) # quem joga ve a faixa vermelha antes de chegar
 		for m in _molas:
 			if p.distance_squared_to(m) < 9.0:
 				carro.lancar(17.0)

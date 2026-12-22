@@ -292,6 +292,21 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				meta = pos + ate
 				break
 
+	# faixa de setas contra o caminho freia: passa por fora dela (o facil nao repara; colado no alvo nao vale o desvio)
+	if nivel != "facil" and _rampa_alvo.is_empty() and dist > 25.0:
+		var aqui := Vector2(pos.x, pos.z)
+		var ate_meta := Vector2(meta.x, meta.z) - aqui
+		var rumo := ate_meta.normalized()
+		for t in combate.arena._turbos:
+			var d: Vector2 = t[0] - aqui
+			var falta := d.dot(rumo)
+			if falta > 0.0 and falta < minf(32.0, ate_meta.length()) and absf(d.cross(rumo)) < 6.0 and rumo.dot(t[1]) < -carro.SETA_LIMIAR:
+				var lateral: Vector2 = (t[1] as Vector2).orthogonal()
+				var lado_perto := signf((aqui - t[0]).dot(lateral))
+				var fora: Vector2 = t[0] + lateral * (lado_perto if lado_perto != 0.0 else _lado) * 7.5
+				meta = Vector3(fora.x, pos.y, fora.y)
+				break
+
 	# uso de rampas em caminho longo (RAMPAS.md §7): facil nunca, medio 30%, dificil/ultra sempre
 	var na_rampa := false
 	if nivel != "facil" and carro.vida >= carro.vida_max * 0.40 and (travado == null or dist >= 25.0):
