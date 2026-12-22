@@ -246,13 +246,18 @@ func _margem() -> float:
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
 const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", ""]]
 const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
-const CINZA_TXT := Color("b8c4d0") # subtitulos (direcao de arte)
-const BARRA_COR := Color(0.06, 0.09, 0.13, 0.78) # faixa fina translucida de cima
+# cores suaves, na luz quente da arte do deserto: branco creme, cinza de areia e dourado menos vivo
+const BRANCO_TXT := Color("f6eee2")
+const CINZA_TXT := Color("cfc6b9") # subtitulos
+const FECHADO_TXT := Color("a49c92") # o que ainda nao existe
+const DOURADO := Color("e3b765")
+const TOM_ARTE := Color(0.95, 0.93, 0.91) # artes oficiais: so um fio mais quentes
+const BARRA_COR := Color(0.11, 0.095, 0.09, 0.62) # faixa fina translucida de cima
 const BARRA_ALTO := 58.0
 # moldura oficial (menu/ui/arte_moldura.png, 9-slice feita por arte/tela_inicial/artes_oficiais.py): margens em px da textura
 const MOLDURA_X := 96
 const MOLDURA_Y := 38
-const MOLDURA_ALFA := 0.85
+const MOLDURA_TOM := Color(1.0, 0.955, 0.91, 0.74) # placa leve e quente
 const RECORTE_UI := preload("res://menu/recorte_ui.gdshader")
 const FONTE_FORTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
 const FONTE_MEDIA := preload("res://fontes/RobotoCondensed-Medium.ttf")
@@ -272,15 +277,7 @@ func _baixo() -> float:
 
 func _fundo_inicio() -> void:
 	var arq: String = CARROS[Perfil.escolhido].arq
-	var fundo := TextureRect.new()
-	fundo.name = "FundoPalco"
-	fundo.texture = load("res://menu/palco/palco_%s.jpg" % Vitrine.VARIANTE.get(arq, "a"))
-	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(fundo)
-	# o carro equipado (com a skin) entra por cima da plataforma do fundo
+	# arte do deserto com o carro equipado (com a skin) em cima da plataforma
 	var chave := "%s:%s" % [arq, Perfil.skin_de(arq)]
 	if _vitrine == null or _vitrine_chave != chave:
 		_soltar_vitrine()
@@ -290,14 +287,12 @@ func _fundo_inicio() -> void:
 		_vitrine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ui.add_child(_vitrine)
 		_vitrine_chave = chave
-		if not _vitrine.mostrar(arq, Perfil.skin_de(arq)):
-			_soltar_vitrine()
-	if _vitrine:
-		_vitrine.visible = true
-		if _vitrine.get_parent() != _ui:
-			_vitrine.reparent(_ui, false)
-		_ui.move_child(_vitrine, fundo.get_index() + 1)
-	else: # sem 3D: a foto do carro em cima da plataforma
+		_vitrine.mostrar(arq, Perfil.skin_de(arq))
+	_vitrine.visible = true
+	if _vitrine.get_parent() != _ui:
+		_vitrine.reparent(_ui, false)
+	_ui.move_child(_vitrine, 0)
+	if not _vitrine.pronto: # sem recorte assado: a foto do carro em cima da plataforma
 		_foto(_ui, _icone(arq), Rect2(size.x * 0.5 - 190, size.y * 0.47, 380, 250))
 
 func _soltar_vitrine() -> void:
@@ -386,6 +381,7 @@ func _arte(pai: Control, nome: String, r: Rect2) -> TextureRect:
 	t.position = r.position
 	t.size = r.size
 	t.name = "Arte_" + nome
+	t.modulate = TOM_ARTE
 	pai.add_child(t)
 	return t
 
@@ -403,12 +399,12 @@ func _painel(pai: Control, r: Rect2, escala := 0.5) -> NinePatchRect:
 	n.position = r.position
 	n.size = r.size / escala
 	n.scale = Vector2.ONE * escala
-	n.modulate.a = MOLDURA_ALFA
+	n.modulate = MOLDURA_TOM
 	pai.add_child(n)
 	return n
 
 ## Texto da tela inicial: fonte condensada do modelo aprovado, sombra curta e contorno so quando pedido.
-func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := CREME, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> void:
+func _rotulo(pai: Control, t: String, r: Rect2, tam: int, cor := BRANCO_TXT, alinhar := HORIZONTAL_ALIGNMENT_LEFT, fonte_r: Font = FONTE_FORTE, contorno := Color(0, 0, 0, 0)) -> void:
 	var l := Label.new()
 	l.text = t
 	l.position = r.position
@@ -476,9 +472,9 @@ func _barra_topo(W: float, m: float) -> void:
 		var tw := _largura(a[0], 19)
 		var x0: float = (larguras[i] - tw - (0.0 if existe else 15.0)) * 0.5
 		if ativa: # so a linha dourada de 3 px sob a aba ativa
-			var linha := _desenho(g, Rect2(x0 - 6.0, BARRA_ALTO - 4.0, tw + 12.0, 3.0), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), OURO))
+			var linha := _desenho(g, Rect2(x0 - 6.0, BARRA_ALTO - 4.0, tw + 12.0, 3.0), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), DOURADO))
 			linha.name = "LinhaAtiva"
-		_rotulo(g, a[0], Rect2(x0, 15, tw + 2.0, 30), 19, Color.WHITE if ativa else (Color("c6d2df") if existe else Color("8495a8")))
+		_rotulo(g, a[0], Rect2(x0, 15, tw + 2.0, 30), 19, BRANCO_TXT if ativa else (Color("ddd4c8") if existe else FECHADO_TXT))
 		if not existe:
 			_peca(g, "cadeado", Vector2(x0 + tw + 5.0, 22))
 		var acao: Callable = (func(): pass) if ativa else (abrir.bind(a[1]) if existe else em_breve.bind(str(a[0]).capitalize()))
@@ -495,8 +491,8 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	_rotulo(pg, "EM BREVE", Rect2(80, 40, 180, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_rotulo(pg, "PROGRESSO", Rect2(18, 76, 160, 22), 17)
 	var trilho := _desenho(pg, Rect2(18, 101, 246, 9), func(d: Control):
-		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color(0.02, 0.04, 0.07, 0.75))
-		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color("51647a", 0.8), false, 1.0))
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color(0.07, 0.055, 0.05, 0.6))
+		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color("8c8075", 0.7), false, 1.0))
 	trilho.name = "TrilhoProgresso"
 	_acao(pg, em_breve.bind("Passe"), "passe", false)
 	var cp := _grupo(Rect2(m + 11.0, py + 122.0, 260, 57))
@@ -520,7 +516,7 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 		_arte(g, nomes[i][2], nomes[i][3])
 		if not existe:
 			_peca(g, "cadeado", Vector2(92, 30))
-		_rotulo(g, nomes[i][0], Rect2(2, 53, 105, 26), 19, Color.WHITE if existe else Color("c6d2df"), HORIZONTAL_ALIGNMENT_CENTER)
+		_rotulo(g, nomes[i][0], Rect2(2, 53, 105, 26), 19, BRANCO_TXT if existe else Color("ddd4c8"), HORIZONTAL_ALIGNMENT_CENTER)
 		_acao(g, abrir.bind("garagem") if existe else em_breve.bind(nomes[i][0].capitalize()), chave, existe)
 
 func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
