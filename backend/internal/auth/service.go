@@ -26,6 +26,9 @@ type Service struct {
 	store  store.Store
 	tokens *TokenManager
 	apple  AppleIdentityVerifier
+
+	// GuestEnabled permite renovar sessões de convidado.
+	GuestEnabled bool
 }
 
 func NewService(s store.Store, tokens *TokenManager, apple AppleIdentityVerifier) *Service {
@@ -101,6 +104,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*TokenPair,
 	}
 	if banned, reason := userIsBanned(user); banned {
 		return nil, &ErrBanned{Reason: reason}
+	}
+	if user.Provider == domain.ProviderGuest && !s.GuestEnabled {
+		return nil, ErrInvalidToken
 	}
 	return s.issuePair(ctx, user, rt.DeviceID)
 }

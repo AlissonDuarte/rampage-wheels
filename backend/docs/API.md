@@ -1,7 +1,7 @@
 # API — Rampage Wheels Backend
 
 Base: `http://<host>:8081`. Todas as rotas sob `/v1` (exceto health) exigem
-`Authorization: Bearer <access_token>`, obtido em `/v1/auth/guest`.
+`Authorization: Bearer <access_token>`, obtido em `/v1/auth/register` ou `/v1/auth/login`.
 
 Respostas de erro seguem `{"error": "<mensagem>"}`.
 
@@ -9,10 +9,20 @@ Respostas de erro seguem `{"error": "<mensagem>"}`.
 
 | Método | Rota | Corpo | Resposta |
 | --- | --- | --- | --- |
-| POST | `/v1/auth/guest` | `{"device_id":"..."}` | `201/200` `Session` (user, profile, tokens) |
+| POST | `/v1/auth/register` | `{"username":"...","password":"...","device_id":"..."}` | `201` `Session` |
+| POST | `/v1/auth/login` | igual ao register | `200` `Session` (user, profile, tokens) |
+| POST | `/v1/auth/guest` | `{"device_id":"..."}` | `403`, salvo com `AUTH_GUEST_ENABLED=true` (só testes) |
 | POST | `/v1/auth/apple` | `{"identity_token":"...","nonce":"...","device_id":"..."}` | `501` (não implementado) ou `Session` |
 | POST | `/v1/auth/refresh` | `{"refresh_token":"..."}` | `TokenPair` (rotaciona) |
 | POST | `/v1/auth/logout` | `{"refresh_token":"..."}` | `204` (revoga) |
+
+Usuário e senha é provisório (sairá com Google/Apple). `username`: 3 a 20 letras, números ou
+`_`, sem diferenciar maiúsculas; vira o apelido inicial. Senha: 8 a 72 bytes, guardada só
+como hash bcrypt. Erros: `400` formato, `401` usuário ou senha errados, `403` banido, `409`
+usuário (ou apelido) em uso, `429` mais de 10 tentativas seguidas por IP (libera 1 a cada 5 s).
+Não há recuperação de senha. Quem não tem conta joga só localmente contra bots, sem o
+backend, e por isso não recebe nada. Com convidado desativado, o refresh de sessão de
+convidado dá `401`.
 
 `Session`:
 ```json

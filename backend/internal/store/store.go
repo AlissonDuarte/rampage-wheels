@@ -69,6 +69,8 @@ var (
 	ErrNotClaimable   = errors.New("missão incompleta ou já resgatada")
 )
 
+var ErrUsernameTaken = errors.New("nome de usuário já está em uso")
+
 // ErrMatchClosed: a partida já foi cancelada (ou ainda não está pronta).
 var ErrMatchClosed = errors.New("partida não está aberta")
 
@@ -85,6 +87,9 @@ type Store interface {
 
 	GetProfile(ctx context.Context, userID string) (domain.Profile, error)
 	UpdateProfile(ctx context.Context, userID, nickname, avatar, country string) (domain.Profile, error)
+
+	CreatePasswordUser(ctx context.Context, username, passwordHash string) (domain.User, domain.Profile, error)
+	GetPasswordUser(ctx context.Context, username string) (domain.User, string, error)
 
 	// ---- Sessões (refresh tokens) ----
 	SaveRefreshToken(ctx context.Context, userID, tokenHash, deviceID string, expiresAt time.Time) error

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Requer a API com AUTH_GUEST_ENABLED=true (só em ambiente de teste).
 """E2E do fim de partida: backend Go real + servidor de partida Godot real.
 
 Duas contas entram no solo; os bots completam o resto. Os dois humanos conectam ao

@@ -10,6 +10,7 @@ type AuthProvider string
 const (
 	ProviderGuest AuthProvider = "guest"
 	ProviderApple AuthProvider = "apple"
+	ProviderPassword AuthProvider = "password"
 )
 
 type User struct {

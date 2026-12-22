@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Requer a API com AUTH_GUEST_ENABLED=true (só em ambiente de teste).
 # Fluxo de ponta a ponta com curl contra a API (padrão http://localhost:8081).
 # Requer: curl e python3 (só para extrair campos do JSON).
 set -euo pipefail

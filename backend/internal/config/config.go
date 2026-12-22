@@ -42,6 +42,9 @@ type Config struct {
 	// Token de serviço para o endpoint de encerramento de partida (nunca é
 	// entregue ao cliente). Vazio = endpoint desabilitado.
 	MatchServerToken string
+
+	// AuthGuestEnabled libera a conta de convidado (só para testes).
+	AuthGuestEnabled bool
 	// Alocador do servidor de partida headless (Fase 2). Bin/Project vazios =
 	// alocador desligado e o fluxo do stub continua.
 	MatchServerBin        string
@@ -80,6 +83,7 @@ func Load() (Config, error) {
 		MatchSize:             envInt("MATCH_SIZE", 5),
 		MatchTimeout:          envDuration("MATCH_TIMEOUT", 30*time.Second),
 		FillWithBots:          envBool("FILL_WITH_BOTS", true),
+		AuthGuestEnabled:      envBool("AUTH_GUEST_ENABLED", false),
 		MatchTargetScore:      envInt("MATCH_TARGET_SCORE", 20),
 		MatchDuration:         envDuration("MATCH_DURATION", 12*time.Minute),
 		MatchServerAddr:       env("MATCH_SERVER_ADDR", "ws://match.local:9100"),

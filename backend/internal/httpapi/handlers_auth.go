@@ -9,6 +9,10 @@ import (
 )
 
 func (s *Server) handleGuestLogin(w http.ResponseWriter, r *http.Request) {
+	if !s.cfg.AuthGuestEnabled {
+		writeError(w, http.StatusForbidden, "convidado desativado: crie uma conta")
+		return
+	}
 	var req struct {
 		DeviceID string `json:"device_id"`
 	}

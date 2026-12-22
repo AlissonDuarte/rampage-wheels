@@ -401,9 +401,10 @@ No seu computador:
 ```bash
 curl -s https://api.seudominio.com/healthz
 
-# login de convidado
-curl -s -X POST https://api.seudominio.com/v1/auth/guest \
-  -H 'Content-Type: application/json' -d '{"device_id":"teste-1"}'
+# criar uma conta de teste (depois use /v1/auth/login). O convidado fica desligado (AUTH_GUEST_ENABLED=false):
+# publique o jogo com a tela de login junto, senão a versão antiga perde o online
+curl -s -X POST https://api.seudominio.com/v1/auth/register \
+  -H 'Content-Type: application/json' -d '{"username":"teste_1","password":"troque-esta-senha","device_id":"teste-1"}'
 
 # WebSocket (precisa do access_token da resposta acima; ferramenta: npm i -g wscat)
 wscat -c "wss://api.seudominio.com/v1/ws?token=<access_token>"

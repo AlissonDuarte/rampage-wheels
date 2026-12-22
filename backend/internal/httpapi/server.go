@@ -70,6 +70,12 @@ func (s *Server) Router() http.Handler {
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Post("/auth/guest", s.handleGuestLogin)
+		// Limite próprio, bem mais baixo, contra tentativa de adivinhar senha.
+		r.Group(func(r chi.Router) {
+			r.Use(ratelimit.New(0.2, 10).Middleware)
+			r.Post("/auth/register", s.handlePasswordAuth(s.auth.Register, http.StatusCreated))
+			r.Post("/auth/login", s.handlePasswordAuth(s.auth.LoginPassword, http.StatusOK))
+		})
 		r.Post("/auth/apple", s.handleAppleLogin)
 		r.Post("/auth/refresh", s.handleRefresh)
 		r.Post("/service/matches/{id}/finish", s.handleFinishMatch)

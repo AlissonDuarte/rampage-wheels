@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Requer a API com AUTH_GUEST_ENABLED=true (só em ambiente de teste).
 # E2E do servidor de partida (Godot headless) com curl: API com MATCH_SERVER_BIN ligado.
 # 1) duas contas entram no solo; o matchmaking completa com bots (MATCH_TIMEOUT curto);
 # 2) lê server_addr e server_token do status pareado;

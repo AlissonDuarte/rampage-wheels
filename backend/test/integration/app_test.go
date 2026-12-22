@@ -108,6 +108,7 @@ func buildApp(dsn string) (*app, error) {
 		MatchSize:          2,
 		MatchTimeout:       30 * time.Second,
 		FillWithBots:       false,
+		AuthGuestEnabled:   true,
 		MatchServerAddr:    "ws://match.test:9100",
 		MatchServerToken:   "service-test-secret",
 		LogLevel:           "error",
@@ -118,6 +119,7 @@ func buildApp(dsn string) (*app, error) {
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	authSvc := auth.NewService(st, tokens, auth.StubAppleVerifier{})
 	engine := matchmaking.New(cfg.MatchSize, cfg.MatchTimeout, cfg.FillWithBots)
+	authSvc.GuestEnabled = cfg.AuthGuestEnabled
 	hub := httpapi.NewHub(authSvc, st, log)
 	mmCtx, cancelMM := context.WithCancel(context.Background())
 	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 50*time.Millisecond, cfg.MatchTimeout, nil)
