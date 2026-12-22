@@ -1,5 +1,5 @@
 ## Menu do jogo: tela inicial, garagem 3D (SubViewport com giro 360°, zoom e fallback PNG) e janelas.
-## A partida continua em main.tscn. O que ainda nao existe (online, loja, passe, skins, pilotos) avisa "em breve".
+## A partida continua em main.tscn. O que ainda nao existe (passe, pilotos, pagamento da loja) avisa "em breve".
 extends "res://scripts/pecas.gd"
 
 const Perfil := preload("res://scripts/perfil.gd")
@@ -17,6 +17,7 @@ const MenuConta := preload("res://scripts/menu_conta.gd")
 const MenuRank := preload("res://scripts/menu_rank.gd")
 const Emblema := preload("res://scripts/emblema.gd")
 const MenuPerfil := preload("res://scripts/menu_perfil.gd")
+const MenuLoja := preload("res://scripts/menu_loja.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -27,7 +28,11 @@ const CARROS := [
 	{"nome": "TANUKI", "arq": "tanuki", "arma": "Minas e granada na batida", "b": [3, 3, 3, 3], "esc": 0.8},
 ]
 
-var tela := "inicio" # "inicio", "garagem" ou "perfil"
+var tela := "inicio" # "inicio", "garagem", "perfil" ou "loja"
+var secao_loja := "destaques" # secoes de menu_loja.gd
+var volta_loja := "inicio" # tela de onde a loja foi aberta
+var rolo_loja := 0 # rolagem da lista de skins
+var loja: Control # tela da loja aberta (menu_loja.gd) ou null
 var aba_perfil := "geral" # abas de menu_perfil.gd
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
@@ -179,6 +184,7 @@ func montar() -> void:
 	if conta: # a tela de conta continua por cima
 		move_child(conta, -1)
 	_aviso = null
+	loja = null
 	if tela == "inicio":
 		_liberar_garagem()
 		_inicio()
@@ -187,6 +193,12 @@ func montar() -> void:
 		if _vitrine:
 			_vitrine.visible = false
 		MenuPerfil.montar(self)
+	elif tela == "loja":
+		_liberar_garagem()
+		if _vitrine:
+			_vitrine.visible = false
+		loja = MenuLoja.new()
+		loja.montar(self)
 	else:
 		if _vitrine:
 			_vitrine.visible = false
@@ -214,6 +226,10 @@ func montar() -> void:
 		MenuPerfil.janela_avatar(self)
 
 func abrir(nova: String) -> void:
+	if nova == "loja" and tela != "loja":
+		volta_loja = tela
+		secao_loja = "destaques"
+		rolo_loja = 0
 	tela = nova
 	janela = ""
 	aba = "carros"
@@ -228,6 +244,14 @@ func abrir(nova: String) -> void:
 		diario.url = _online.url
 		diario.carregar_perfil()
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
+
+## Pilulas de moedas e gemas: abrem a loja nos pacotes.
+func abrir_pacotes() -> void:
+	if tela == "loja" and loja:
+		loja.mudar("pacotes")
+		return
+	abrir("loja")
+	secao_loja = "pacotes"
 
 ## Cartao da tela inicial: com conta abre o perfil (a conta fica num botao de la); sem conta pede para entrar.
 func abrir_perfil() -> void:
@@ -372,6 +396,9 @@ func _ao_diario() -> void:
 	if tela == "inicio" and janela == "" and diario.bonus_pendente() and bonus_visto != str(diario.daily.get("date", "")):
 		bonus_visto = str(diario.daily.get("date", ""))
 		janela = "bonus"
+	if tela == "loja" and loja and janela == "" and conta == null:
+		loja.saldos()
+		return
 	if not janela in ["salas", "opcoes", "codigo", "lobby"]: # nao apagar o que se esta digitando
 		montar.call_deferred()
 
@@ -381,8 +408,10 @@ func em_breve(oque: String) -> void:
 	_aviso = Control.new()
 	_aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_aviso)
-	# na garagem, logo abaixo da barra: nunca por cima do carro
+	# na garagem, logo abaixo da barra (nunca por cima do carro); na loja, dentro da barra (nunca por cima dos itens)
 	var r := Rect2(size.x * 0.5 - 220, BARRA_ALTO + 16.0 if tela == "garagem" else size.y * 0.5 - 36, 440, 72)
+	if tela == "loja":
+		r = Rect2(size.x * 0.5 - 200, 3, 400, 54)
 	_painel(_aviso, r).modulate = PAINEL_TOM
 	_rotulo(_aviso, oque + ": em breve", r, 28, DOURADO, HORIZONTAL_ALIGNMENT_CENTER)
 	var some := _aviso.create_tween()
@@ -422,7 +451,7 @@ func _margem() -> float:
 ## a esquerda o passe e as missoes; embaixo GARAGEM/LOJA/PILOTOS; a direita JOGAR ONLINE, CRIAR SALA e JOGAR.
 ## O que o jogo ainda nao tem fica no lugar com um cadeado discreto (o toque avisa "em breve"), sem numeros inventados.
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
-const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", "missoes"]]
+const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", "loja"], ["PILOTOS", ""], ["MISSÕES", "missoes"]]
 const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
 # cores suaves, na luz quente da arte do deserto: branco creme, cinza de areia e dourado menos vivo
 const BRANCO_TXT := Color("f6eee2")
@@ -647,7 +676,7 @@ func _barra_topo(W: float, m: float) -> void:
 	var mg := _grupo(Rect2(mx, 12, 262, 34))
 	if _online.logado():
 		MenuDiario.pilulas(self, mg, [["trofeus", "trophies", 0.0], ["moedas_topo", "coins", 82.0], ["gemas", "gems", 164.0]])
-		_acao(mg, em_breve.bind("Loja"), "moedas", false)
+		_acao(mg, abrir_pacotes, "moedas")
 	else: # sem conta nao ha saldo: no lugar, o convite
 		_chapa(mg, Rect2(8, -3, 246, 40), "ouro", 10.0)
 		_rotulo(mg, "ENTRAR / CRIAR CONTA", Rect2(8, -3, 246, 40), 19, BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
@@ -713,7 +742,7 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	_acao(mg, abrir_janela.bind("missoes"), "missoes")
 	# garagem, loja e pilotos
 	# icones oficiais saindo um pouco por cima da placa (profundidade)
-	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
+	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "loja", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
 	for i in 3:
 		var existe: bool = nomes[i][1] != ""
 		var chave := str(nomes[i][0]).to_lower()
@@ -723,7 +752,7 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 		if not existe:
 			_peca(g, "cadeado", Vector2(92, 30))
 		_rotulo(g, nomes[i][0], Rect2(2, 53, 105, 26), 19, BRANCO_TXT if existe else Color("ddd4c8"), HORIZONTAL_ALIGNMENT_CENTER)
-		_acao(g, abrir.bind("garagem") if existe else em_breve.bind(nomes[i][0].capitalize()), chave, existe)
+		_acao(g, abrir.bind(nomes[i][1]) if existe else em_breve.bind(nomes[i][0].capitalize()), chave, existe)
 
 func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	# JOGAR (partida rapida contra bots)
@@ -854,8 +883,10 @@ func _tela_garagem() -> void:
 	else:
 		_cta(g, "equipar")
 
-## Faixa fina de cima: voltar e titulo a esquerda; moedas, gemas (em breve) e casa a direita.
-func _barra_garagem(W: float, m: float, titulo := "GARAGEM") -> void:
+const PILULAS := [["moedas_topo", "coins", 0.0], ["gemas", "gems", 82.0]]
+
+## Faixa fina de cima: voltar e titulo a esquerda; moedas, gemas e casa a direita.
+func _barra_garagem(W: float, m: float, titulo := "GARAGEM", volta := "inicio") -> void:
 	var faixa := _desenho(_ui, Rect2(0, 0, W, BARRA_ALTO), func(d: Control):
 		d.draw_rect(Rect2(Vector2.ZERO, d.size), VIDRO_AZUL)
 		d.draw_rect(Rect2(0, d.size.y - 1.0, d.size.x, 1.0), Color(0.6, 0.72, 0.85, 0.35)))
@@ -863,15 +894,16 @@ func _barra_garagem(W: float, m: float, titulo := "GARAGEM") -> void:
 	var x := 0.0 if m < 40.0 else m # no iPhone, fora do entalhe
 	var vg := _grupo(Rect2(x, 4, 82, 50))
 	_peca(vg, "g_voltar")
-	_acao(vg, abrir.bind("inicio"), "voltar")
+	_acao(vg, abrir.bind(volta), "voltar")
 	_rotulo(_ui, titulo, Rect2(x + 98, 9, 240, 40), 30, BRANCO_TXT)
 	var cg := _grupo(Rect2(W - x - 82.0, 4, 82, 50))
 	_peca(cg, "g_casa")
 	_acao(cg, abrir.bind("inicio"), "casa")
 	var mg := _grupo(Rect2(W - x - 82.0 - 22.0 - 180.0, 12, 180, 34))
 	if _online.logado():
-		MenuDiario.pilulas(self, mg, [["moedas_topo", "coins", 0.0], ["gemas", "gems", 82.0]])
-		_acao(mg, em_breve.bind("Loja"), "moedas", false)
+		mg.name = "PilulasTopo"
+		MenuDiario.pilulas(self, mg, PILULAS)
+		_acao(mg, abrir_pacotes, "moedas")
 
 func _abas_garagem(m: float) -> void:
 	var x := m - 6.0
@@ -1037,7 +1069,7 @@ func _cta(g: Control, estado: String, preco := 0) -> void:
 		var lp := _largura(str(preco), 24)
 		_foto(g, _icone("moeda"), Rect2(150.0 - (lp + 34.0) * 0.5, 54, 28, 28))
 		_rotulo(g, str(preco), Rect2(150.0 - (lp + 34.0) * 0.5 + 34.0, 52, lp + 4.0, 32), 24, Color("fffaf0"))
-		_acao(g, em_breve.bind("Loja"), "comprar")
+		_acao(g, em_breve.bind("Compra"), "comprar")
 
 ## True se o ponto esta sobre um botao real da UI (nao bloqueia em paineis decorativos).
 func _sobre_botao(pos: Vector2) -> bool:

@@ -167,7 +167,7 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 	var molduras: int = menu._ui.find_children("Moldura*", "NinePatchRect", true, false).size() + menu._ui.find_children("@NinePatchRect*", "NinePatchRect", true, false).size()
 	ver(molduras >= 7, "cartoes e atalhos usam a moldura oficial em 9-slice (%d)" % molduras)
 	# o que nao existe so avisa; abre a janela de opcoes e volta
-	for nome in ["loja", "pilotos", "passe", "moedas", "amigos", "correio", "aba_loja"]:
+	for nome in ["pilotos", "passe", "comprar_passe", "amigos", "correio", "aba_pilotos"]:
 		if menu.alvos.has(nome):
 			await clicar(menu.alvos[nome].get_center())
 			await esperar(2)
@@ -186,7 +186,7 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 	await esperar()
 	# 4 cliques rapidos seguidos numa aba EM BREVE nao travam e a GARAGEM da barra de cima abre
 	for i in 4:
-		await clicar(menu.alvos["aba_loja"].get_center())
+		await clicar(menu.alvos["aba_pilotos"].get_center())
 	await clicar(menu.alvos["aba_garagem"].get_center())
 	await esperar(6)
 	ver(menu.tela == "garagem", "aba GARAGEM abre a garagem")
