@@ -6,6 +6,7 @@ signal mudou
 
 const Online := preload("res://scripts/online.gd")
 const Perfil := preload("res://scripts/perfil.gd")
+const MenuRank := preload("res://scripts/menu_rank.gd")
 
 ## Testes: func(metodo, rota) -> {"ok", "codigo", "dados"} no lugar do servidor.
 static var falso := Callable()
@@ -14,10 +15,12 @@ static var rede_em_teste := false # testes com servidor local de mentira
 var url := Online.URL_PADRAO
 var saldos := {} # moeda -> saldo; vazio = indisponivel
 var daily := {} # resposta de GET /v1/daily; vazio = indisponivel
+var rank := {} # resposta de GET /v1/rank; vazio = indisponivel
 var carregando := false
 var resgatando := ""
 var erro := "" # do ultimo resgate
 var _online: Node
+var _geracao := 0 # muda ao sair da conta: respostas pedidas antes sao descartadas
 
 func _ready() -> void:
 	_online = Online.new()
@@ -36,18 +39,26 @@ func _pedir(metodo: int, rota: String) -> Dictionary:
 
 ## Sem conta: nada de saldos nem missoes.
 func esquecer() -> void:
+	_geracao += 1
+	carregando = false
 	saldos = {}
 	daily = {}
+	rank = {}
 	erro = ""
 
 func atualizar() -> void:
 	if carregando:
 		return
 	carregando = true
+	var g := _geracao
 	var w := await _pedir(HTTPClient.METHOD_GET, "/v1/wallet")
-	saldos = _ler_saldos(w.dados) if w.ok else {}
 	var d: Dictionary = await _pedir(HTTPClient.METHOD_GET, "/v1/daily") if w.codigo != 0 else w
+	var k: Dictionary = await _pedir(HTTPClient.METHOD_GET, "/v1/rank") if w.codigo != 0 else w
+	if g != _geracao:
+		return
+	saldos = _ler_saldos(w.dados) if w.ok else {}
 	daily = d.dados if d.ok and d.dados is Dictionary and d.dados.get("login") is Dictionary and d.dados.get("missions") is Array else {}
+	rank = k.dados if k.ok and MenuRank.valido(k.dados) else {}
 	carregando = false
 	mudou.emit()
 

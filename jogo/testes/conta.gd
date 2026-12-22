@@ -175,7 +175,7 @@ func _rodar() -> void:
 	ver(menu.conta != null and "8 a 72" in menu.conta.login.erro.text, "senha curta: erro")
 	await _foto_em("conta_criar_erro")
 	await _preencher(menu, "Piloto_1", "senha-secreta-9")
-	await _ate(func(): return menu.diario.saldos.has("coins"))
+	await _ate(func(): return menu.diario.saldos.has("coins") and not menu.diario.carregando)
 	await esperar(4)
 	ver(menu.conta == null and menu.alvos.has("moedas") and "piloto_1" in _textos(menu._ui) and "42" in _textos(menu._ui), "conta criada: menu com nome e saldo")
 	ver("refresh=\"r" in _arquivo() and not "senha-secreta-9" in _arquivo(), "guarda o refresh token e nunca a senha")
@@ -185,7 +185,7 @@ func _rodar() -> void:
 	var antes := srv.refreshes
 	var tokens_antes := _arquivo()
 	menu = await _abrir_menu()
-	await _ate(func(): return menu.diario.saldos.has("coins"))
+	await _ate(func(): return menu.diario.saldos.has("coins") and not menu.diario.carregando)
 	ver(menu.conta == null and srv.refreshes == antes + 1 and _arquivo() != tokens_antes, "reabrir renova a sessao e guarda o token novo")
 	# acesso vencido no meio do uso: varias chamadas, uma so renovacao
 	srv.acessos.clear()
@@ -205,7 +205,7 @@ func _rodar() -> void:
 	await _foto_em("conta_logado")
 	await _tocar(menu.conta.alvos.sair)
 	await _ate(func(): return menu.conta != null and menu.conta.login != null)
-	ver("POST /v1/auth/logout" in srv.pedidos and not menu._online.logado() and "refresh=\"\"" in _arquivo() and menu.diario.saldos.is_empty(), "sair avisa o servidor, apaga o token e volta ao login")
+	ver("POST /v1/auth/logout" in srv.pedidos and not menu._online.logado() and "refresh=\"\"" in _arquivo() and menu.diario.saldos.is_empty(), "sair avisa o servidor, apaga o token e volta ao login %s" % str(["POST /v1/auth/logout" in srv.pedidos, menu._online.logado(), _arquivo(), menu.diario.saldos, menu.diario.carregando, srv.pedidos.slice(-6)]))
 	# login errado e certo
 	await _preencher(menu, "PILOTO_1", "senha-errada-0")
 	ver(menu.conta != null and menu.conta.login.erro.text == "Usuário ou senha errados.", "senha errada: mensagem")
@@ -222,10 +222,11 @@ func _rodar() -> void:
 	await _ate(func(): return menu.conta != null)
 	ver(menu.conta != null and "expirou" in menu.conta.motivo and "refresh=\"\"" in _arquivo(), "refresh 401: volta ao login e apaga o token")
 	# sem rede: continua logado e o menu funciona
+	await _ate(func(): return not menu.diario.carregando) # nada da sessao anterior pode gravar por cima
 	_conta_de_teste("r-guardado", "http://127.0.0.1:1")
 	menu = await _abrir_menu()
 	await _ate(func(): return not menu.diario.carregando)
-	ver(menu.conta == null and menu._online.logado() and "r-guardado" in _arquivo() and menu.alvos.has("jogar"), "sem rede: nao perde a sessao")
+	ver(menu.conta == null and menu._online.logado() and "r-guardado" in _arquivo() and menu.alvos.has("jogar"), "sem rede: nao perde a sessao %s" % str([menu.conta != null, menu._online.logado(), "r-guardado" in _arquivo(), menu.alvos.keys().size(), menu.diario.carregando]))
 	DirAccess.remove_absolute(Online.arquivo_padrao)
 	DirAccess.remove_absolute(Perfil.arquivo)
 	print("FIM falhas=%d" % falhas)

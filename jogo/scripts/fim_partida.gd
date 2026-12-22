@@ -3,11 +3,16 @@ extends CanvasLayer
 
 const Online := preload("res://scripts/online.gd")
 const Perfil := preload("res://scripts/perfil.gd")
+const MenuRank := preload("res://scripts/menu_rank.gd")
+const Emblema := preload("res://scripts/emblema.gd")
 
 var url := ""
 var _online: Node
 var _antes := {}
 var _premio := Label.new()
+var _trofeus: Label
+var _linha_rank: HBoxContainer
+var _destaque: Label
 var _placar: Dictionary = {}
 
 func _ready() -> void:
@@ -18,7 +23,7 @@ func _ready() -> void:
 		add_child(_online)
 		_antes = await _saldos()
 
-## {"xp", "level", "coins", "trophies"} ou vazio se nao deu para consultar.
+## {"xp", "level", "coins", "trophies", "rank"} ou vazio se nao deu para consultar. "rank" vazio = indisponivel.
 func _saldos() -> Dictionary:
 	if _online == null:
 		return {}
@@ -32,6 +37,8 @@ func _saldos() -> Dictionary:
 	var s := {"xp": int(p.dados.get("xp", 0)), "level": int(p.dados.get("level", 1)), "coins": 0, "trophies": 0}
 	for c in w.dados.get("wallets", []):
 		s[str(c.get("currency", ""))] = int(c.get("balance", 0))
+	var k: Dictionary = await _online._http(HTTPClient.METHOD_GET, "/v1/rank")
+	s["rank"] = k.dados if k.ok and MenuRank.valido(k.dados) else {}
 	return s
 
 static func titulo(linhas: Array, meu_car: int) -> String:
@@ -76,6 +83,20 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 	_premio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_premio.add_theme_font_size_override("font_size", 18)
 	coluna.add_child(_premio)
+	_trofeus = _rotulo("", 30, Color.WHITE)
+	_trofeus.visible = false
+	coluna.add_child(_trofeus)
+	MenuRank.ultima_sem_rank = not (bool(Perfil.online.ranked) if Perfil.online.has("ranked") else MenuRank.valeu(placar))
+	if MenuRank.ultima_sem_rank: # ja avisa, mesmo que o registro falhe
+		_sem_trofeus()
+	_linha_rank = HBoxContainer.new()
+	_linha_rank.alignment = BoxContainer.ALIGNMENT_CENTER
+	_linha_rank.add_theme_constant_override("separation", 12)
+	_linha_rank.visible = false
+	coluna.add_child(_linha_rank)
+	_destaque = _rotulo("", 28, Color.WHITE)
+	_destaque.visible = false
+	coluna.add_child(_destaque)
 	var botao := Button.new()
 	botao.text = "Voltar ao menu"
 	botao.custom_minimum_size = Vector2(260, 52)
@@ -102,4 +123,45 @@ func registrado(ok: bool) -> void:
 	if depois.is_empty() or _antes.is_empty():
 		_premio.text = "Resultado gravado. Confira as recompensas no seu perfil."
 		return
-	_premio.text = "Você ganhou +%d moedas  ·  +%d troféus  ·  +%d XP\nSaldo: %d moedas  ·  %d troféus  ·  nível %d" % [depois.coins - _antes.coins, depois.trophies - _antes.trophies, depois.xp - _antes.xp, depois.coins, depois.trophies, depois.level]
+	_premio.text = "Você ganhou +%d moedas  ·  +%d XP\nSaldo: %d moedas  ·  nível %d" % [depois.coins - _antes.coins, depois.xp - _antes.xp, depois.coins, depois.level]
+	_mostrar_rank(depois)
+
+func _sem_trofeus() -> void:
+	_trofeus.text = MenuRank.SEM_TROFEUS
+	_trofeus.add_theme_font_size_override("font_size", 22)
+	_trofeus.add_theme_color_override("font_color", Color("ffb347"))
+	_trofeus.visible = true
+
+## Trofeus ganhos ou perdidos, o rank depois da partida e o destaque de promocao ou rebaixamento.
+func _mostrar_rank(depois: Dictionary) -> void:
+	var dif: int = depois.trophies - _antes.trophies
+	_trofeus.text = ("+%d troféus" % dif) if dif > 0 else (("−%d troféus" % -dif) if dif < 0 else "Troféus sem mudança")
+	_trofeus.add_theme_color_override("font_color", Color("4dff94") if dif > 0 else (Color("ff7a6b") if dif < 0 else Color("cfc6b9")))
+	_trofeus.visible = true
+	_trofeus.add_theme_font_size_override("font_size", 30)
+	if MenuRank.ultima_sem_rank and dif == 0:
+		_sem_trofeus()
+	else:
+		MenuRank.ultima_sem_rank = false # o servidor mexeu nos trofeus: vale o que ele fez
+	var rank: Dictionary = depois.rank
+	if rank.is_empty():
+		_premio.text += "\n%d troféus  ·  rank indisponível" % depois.trophies
+		return
+	var caixa := Control.new()
+	caixa.custom_minimum_size = Vector2(72, 72)
+	caixa.add_child(Emblema.criar(rank.tier, int(rank.get("division", 0)), Rect2(0, 0, 72, 72)))
+	_linha_rank.add_child(caixa)
+	_linha_rank.add_child(_rotulo("%s  ·  %d troféus" % [MenuRank.nome(rank), int(rank.trophies)], 24, Color("ffd98a")))
+	_linha_rank.visible = true
+	var antes: Dictionary = _antes.rank
+	if antes.is_empty() or MenuRank.degrau(antes) == MenuRank.degrau(rank):
+		return
+	var subiu := MenuRank.degrau(rank) > MenuRank.degrau(antes)
+	_destaque.text = ("▲ PROMOVIDO PARA %s!" if subiu else "▼ REBAIXADO PARA %s") % MenuRank.nome(rank).to_upper()
+	_destaque.add_theme_color_override("font_color", Color("ffc21f") if subiu else Color("ff7a6b"))
+	_destaque.visible = true
+	if subiu: # pulso curto para comemorar
+		var t := caixa.create_tween().set_loops(3)
+		caixa.pivot_offset = Vector2(36, 36)
+		t.tween_property(caixa, "scale", Vector2.ONE * 1.25, 0.22)
+		t.tween_property(caixa, "scale", Vector2.ONE, 0.22)

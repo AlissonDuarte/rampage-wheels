@@ -142,6 +142,6 @@ func _resultado() -> void:
 	fim.mostrar({"motivo": "alvo", "linhas": [{"car": 0, "pos": 1, "saldo": 20, "kills": 10, "deaths": 0, "dano": 900}]}, 0)
 	c.coins = 120
 	await fim.registrado(true)
-	ver(fim._premio.text.begins_with("Você ganhou +20 moedas  ·  +2 troféus") and "Saldo: 120 moedas  ·  12 troféus" in fim._premio.text, "resultado mostra ganho e saldo")
+	ver(fim._premio.text.begins_with("Você ganhou +20 moedas  ·  +20 XP") and "Saldo: 120 moedas" in fim._premio.text and fim._trofeus.text == "+2 troféus", "resultado mostra ganho e saldo")
 	await _foto_em("resultado")
 	fim.queue_free()

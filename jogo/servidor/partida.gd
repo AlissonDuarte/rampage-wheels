@@ -209,6 +209,8 @@ func _montar() -> void:
 		else:
 			combate.inimigos.append(c)
 	add_child(combate)
+	if not bots.is_empty():
+		print("SERVIDOR_BOTS nivel=%s n=%d" % [bots.values()[0].nivel, bots.size()])
 	for c in carros.values():
 		add_child(c)
 		c.set_physics_process(false) # humano: o passo vem do piloto; bot: liga quando alguem entrar
@@ -562,7 +564,7 @@ func _terminar(motivo: String) -> void:
 	set_physics_process(false)
 	for no in [combate, combate.tanuki, esferas_poder, efeitos_poder] + carros.values() + bots.values():
 		no.set_physics_process(false)
-	fim = {"motivo": motivo, "linhas": resultado.ranking()}
+	fim = {"motivo": motivo, "linhas": resultado.ranking(), "valeu_rank": resultado.vale_rank()}
 	_enviar_snapshot() # o ultimo abate vai antes do placar
 	for a in assentos:
 		if a.ws != null:

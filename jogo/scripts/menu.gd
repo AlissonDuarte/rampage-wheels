@@ -12,6 +12,8 @@ const Vitrine := preload("res://scripts/vitrine.gd")
 const Diario := preload("res://scripts/diario.gd")
 const MenuDiario := preload("res://scripts/menu_diario.gd")
 const MenuConta := preload("res://scripts/menu_conta.gd")
+const MenuRank := preload("res://scripts/menu_rank.gd")
+const Emblema := preload("res://scripts/emblema.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -26,7 +28,7 @@ var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
 var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
-var janela := "" # "salas", "controles", "missoes", "bonus" ou nada
+var janela := "" # "salas", "controles", "missoes", "bonus", "rank" ou nada
 var diario: Node # saldos, missoes e bonus de login (diario.gd)
 var pagina_missoes := 0
 static var bonus_visto := "" # data do bonus que ja abriu sozinho nesta execucao
@@ -163,6 +165,8 @@ func montar() -> void:
 		MenuDiario.missoes(self)
 	elif janela == "bonus":
 		MenuDiario.bonus(self)
+	elif janela == "rank":
+		MenuRank.janela(self)
 
 func abrir(nova: String) -> void:
 	tela = nova
@@ -177,13 +181,13 @@ func abrir(nova: String) -> void:
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
 
 func abrir_janela(qual: String) -> void:
-	if qual in ["salas", "missoes", "bonus"] and not _online.logado():
+	if qual in ["salas", "missoes", "bonus", "rank"] and not _online.logado():
 		abrir_conta("Entre ou crie uma conta para usar o online." if qual == "salas" else "Missões e bônus diário precisam de uma conta.")
 		return
 	janela = qual
 	if qual == "salas":
 		_online.verificar()
-	if qual == "missoes" or qual == "bonus":
+	if qual in ["missoes", "bonus", "rank"]:
 		diario.erro = ""
 		diario.url = _online.url
 		diario.atualizar() # progresso fresco; a tela se refaz quando chegar
@@ -251,6 +255,8 @@ func entrar_na_arena() -> void:
 			meu = int(p.get("car_index", 0))
 	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token(),
 		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", ""))}
+	if _online.partida.has("ranked"): # o backend diz se a partida vale trofeus
+		Perfil.online["ranked"] = bool(_online.partida.ranked)
 	jogar()
 
 func abrir_conta(motivo := "", primeira := false) -> void:
@@ -543,8 +549,16 @@ func _barra_topo(W: float, m: float) -> void:
 	while tam > 13 and _largura(nome, tam) > 128.0:
 		tam -= 1
 	_rotulo(pg, nome, Rect2(98, 21, 130, 28), tam).clip_text = true
-	_rotulo(pg, "NÍVEL" if logado else "SEM PRÊMIOS", Rect2(98, 48, 40 if logado else 104, 20), 15, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	var rank: Dictionary = diario.rank if logado else {}
+	var linha_rank := "SEM PRÊMIOS" if not logado else (MenuRank.nome(rank) if not rank.is_empty() else ("Carregando…" if diario.carregando else "Rank indisponível"))
+	_desenho(pg, Rect2(95, 49, 128, 19), func(d: Control): d.draw_colored_polygon(_poli(Rect2(Vector2.ZERO, d.size), 4), Color("17202b"))) # cobre a barra de nivel da placa
+	_rotulo(pg, linha_rank, Rect2(98, 48, 124, 20), 15, CINZA_TXT if rank.is_empty() else DOURADO, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(pg, abrir_conta, "perfil")
+	if logado: # o emblema (no lugar do cadeado) abre o ranking; o resto do cartao, a conta
+		var rg := _grupo(Rect2(m + 222, 22, 58, 58))
+		if not rank.is_empty():
+			rg.add_child(Emblema.criar(rank.tier, int(rank.get("division", 0)), Rect2(-2, -2, 62, 62)))
+		_acao(rg, abrir_janela.bind("rank"), "rank")
 	# atalhos da direita: opcoes (existe), correio e amigos (em breve). Opcoes entra por ultimo: fica por cima
 	var passo := 84.0 if W / size.y > 1.95 else 58.0
 	var icones := [["amigos", 2.0, false], ["correio", 1.0, false], ["opcoes", 0.0, true]]

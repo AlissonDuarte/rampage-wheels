@@ -1,6 +1,7 @@
 ## Regras de fim (20 pontos ou 12 min), estatisticas por assento, ranking e o POST /finish do backend.
 extends Node
 
+const MIN_HUMANOS_RANK := 3 # carros com jogador humano para a partida valer trofeus (o backend decide o mesmo)
 var alvo_pontos := 20
 var pontos_abate := 2
 var pontos_morte := 1
@@ -89,6 +90,10 @@ func ranking() -> Array:
 		var empate: bool = i > 0 and l.saldo == linhas[i - 1].saldo and l.deaths == linhas[i - 1].deaths and l.dano == linhas[i - 1].dano
 		l.pos = linhas[i - 1].pos if empate else i + 1
 	return linhas
+
+## A partida conta para o rank?
+func vale_rank() -> bool:
+	return ranking().filter(func(l): return not l.bot).size() >= MIN_HUMANOS_RANK
 
 ## "alvo", "tempo" ou "" (segue a partida).
 func motivo_de_fim() -> String:

@@ -34,7 +34,7 @@ func _partida(regras: Dictionary, participantes: Array, motivo: String) -> void:
 	http.stop()
 	http.listen(porta_http, "127.0.0.1")
 	DirAccess.remove_absolute(arq_log)
-	if not await _subir(2, {"vazio_s": 5, "bases": [0, 0], "participantes": participantes, "regras": regras,
+	if not await _subir(2, {"vazio_s": 5, "bases": [0, 0], "participantes": participantes, "nivel_bots": "ultra", "regras": regras,
 			"finish_url": "http://127.0.0.1:%d/v1/service/matches/x/finish" % porta_http}):
 		ver(false, "servidor pronto")
 		return
@@ -43,6 +43,8 @@ func _partida(regras: Dictionary, participantes: Array, motivo: String) -> void:
 	await esperar(func(): return a.snaps > 0 and b.snaps > 0, 8.0)
 	if motivo == "alvo":
 		a.comando = {"tiro": true}
+	if participantes.any(func(p): return p.get("bot", false)):
+		ver("SERVIDOR_BOTS nivel=ultra" in FileAccess.get_file_as_string(arq_log), "bots no nivel que o backend pede (ultra)")
 	var fim := func(c: Cliente) -> Array: return c.eventos.filter(func(e): return e.type == "fim")
 	var registro := func(c: Cliente) -> Array: return c.eventos.filter(func(e): return e.type == "registro")
 	var chegou := await esperar(func():
