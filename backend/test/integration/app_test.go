@@ -299,7 +299,7 @@ func TestGarageAndWallet(t *testing.T) {
 		} `json:"wallets"`
 	}
 	code = doJSON(t, http.MethodGet, "/v1/wallet", s.Tokens.AccessToken, nil, &wallet)
-	if code != http.StatusOK || len(wallet.Wallets) != 2 {
+	if code != http.StatusOK || len(wallet.Wallets) != 3 {
 		t.Fatalf("wallet code=%d len=%d", code, len(wallet.Wallets))
 	}
 }

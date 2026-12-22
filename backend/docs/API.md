@@ -42,6 +42,44 @@ Respostas de erro seguem `{"error": "<mensagem>"}`.
  "time_per_car":{"buggy":0},"time_per_role":{"driver":0,"gunner":0}}
 ```
 
+## Diárias (login e missões)
+
+Exigem o token do jogador. O dia vira à meia-noite de Brasília (UTC-3).
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/v1/daily` | estado de hoje (abaixo) |
+| POST | `/v1/daily/login/claim` | resgate |
+| POST | `/v1/daily/missions/{id}/claim` | resgate |
+
+```json
+{"date":"2026-12-22","resets_at":"2026-12-23T00:00:00-03:00",
+ "login":{"day":1,"claimed":false,"rewards":[{"day":1,"currency":"coins","amount":50}]},
+ "missions":[{"id":"play","title":"Jogue 2 partidas","progress":0,"target":2,
+   "reward":{"currency":"coins","amount":100},"claimed":false}]}
+```
+
+| Dia do login | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Recompensa | 50 coins | 75 coins | 100 coins | 150 coins | 200 coins | 250 coins | 5 gems |
+
+A sequência avança com resgates em dias seguidos; depois do 7, ou se faltar um dia, volta a 1.
+
+| Missão | Título | Meta | Recompensa |
+| --- | --- | --- | --- |
+| `play` | Jogue 2 partidas | 2 | 100 coins |
+| `kills` | Faça 5 abates | 5 | 150 coins |
+| `orbs` | Colete 5 esferas | 5 | 100 coins |
+
+O progresso sobe no `/finish` (junto com o resto, uma única vez), no dia em que a partida
+terminou, só para humanos e com os números do próprio assento (no duo não soma a dupla).
+Partida sem `/finish` não conta. `progress` nunca passa de `target`. Missão não resgatada
+até a virada do dia se perde.
+
+Resgate: `200 {"currency":"coins","amount":50,"wallets":[...]}` (`wallets` igual ao de
+`GET /v1/wallet`, que agora inclui `gems`). `409` se já resgatado ou missão incompleta;
+`404` missão desconhecida.
+
 ## Amigos
 
 | Método | Rota | Corpo |

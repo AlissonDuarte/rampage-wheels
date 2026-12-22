@@ -71,6 +71,7 @@ type Currency string
 const (
 	CurrencyCoins    Currency = "coins"
 	CurrencyTrophies Currency = "trophies"
+	CurrencyGems     Currency = "gems"
 )
 
 type Wallet struct {

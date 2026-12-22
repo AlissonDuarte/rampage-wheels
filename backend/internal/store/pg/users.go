@@ -79,7 +79,7 @@ func (s *Store) getOrCreateUser(ctx context.Context, provider domain.AuthProvide
 	if _, err = tx.Exec(ctx, `INSERT INTO player_stats (user_id) VALUES ($1)`, userID); err != nil {
 		return domain.User{}, domain.Profile{}, false, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO wallets (user_id, currency, balance) VALUES ($1,'coins',0),($1,'trophies',0)`, userID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO wallets (user_id, currency, balance) VALUES ($1,'coins',0),($1,'trophies',0),($1,'gems',0)`, userID); err != nil {
 		return domain.User{}, domain.Profile{}, false, err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO player_cars (user_id, car_id, equipped) VALUES ($1,$2,true)`, userID, defaultCar); err != nil {

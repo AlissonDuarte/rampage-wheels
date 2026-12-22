@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/clashofcars/backend/internal/scoring"
 	"github.com/clashofcars/backend/internal/store"
+	"time"
 )
 
 type finalRow struct {
@@ -84,6 +85,10 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	if err != nil {
 		return false, store.ErrInvalidResult
 	}
+	var finishedAt time.Time
+	if err = tx.QueryRow(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1 RETURNING finished_at`, matchID).Scan(&finishedAt); err != nil {
+		return false, err
+	}
 	for i, p := range all {
 		r := result[i]
 		st := p.stats
@@ -110,6 +115,10 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err != nil {
 			return false, err
 		}
+		// Missões antes das carteiras: mesma ordem de locks do resgate.
+		if err = addMissionProgress(ctx, tx, *p.user, finishedAt, st.Kills, st.OrbsCollected); err != nil {
+			return false, err
+		}
 		for _, reward := range []struct {
 			currency string
 			amount   int64
@@ -124,10 +133,6 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 				return false, err
 			}
 		}
-	}
-	_, err = tx.Exec(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1`, matchID)
-	if err != nil {
-		return false, err
 	}
 	return false, tx.Commit(ctx)
 }

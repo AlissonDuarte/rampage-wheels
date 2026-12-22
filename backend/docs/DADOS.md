@@ -71,7 +71,7 @@ erDiagram
     }
     wallets {
         uuid user_id PK,FK
-        text currency PK "coins|trophies"
+        text currency PK "coins|gems|trophies"
         bigint balance
     }
     currency_transactions {
@@ -178,6 +178,10 @@ erDiagram
   separada; solitários de duo são pareados dois a dois.
 - **Carteiras**: saldo em `wallets`, histórico imutável em
   `currency_transactions` (`balance_after` fecha o ledger).
+- **Diárias**: `daily_logins` (um por jogador: data do último resgate e dia 1..7 da
+  sequência) e `daily_missions` (progresso e resgate por jogador, dia e missão). A data é a
+  de Brasília (UTC-3). Migração `000004`; o `down` apaga só essas duas tabelas e mantém
+  carteiras e ledger.
 - **Amizades**: `friend_requests` guarda o ciclo do pedido; `friends` é
   materializada nas duas direções ao aceitar (consulta simples de "meus amigos").
 - **Passe (deserto)**: `battle_pass_levels` é o catálogo (30 níveis) por

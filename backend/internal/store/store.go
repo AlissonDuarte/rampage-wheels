@@ -45,6 +45,30 @@ type FinalSeat struct {
 
 var ErrInvalidResult = errors.New("resultado inv?lido")
 
+// DailyState é o que o jogador tem hoje de login e missões.
+type DailyState struct {
+	LoginDay     int
+	LoginClaimed bool
+	Missions     map[string]MissionState
+}
+
+type MissionState struct {
+	Progress int64
+	Claimed  bool
+}
+
+// DailyClaim é o resultado de um resgate, com os saldos já atualizados.
+type DailyClaim struct {
+	Currency domain.Currency `json:"currency"`
+	Amount   int64           `json:"amount"`
+	Wallets  []domain.Wallet `json:"wallets"`
+}
+
+var (
+	ErrAlreadyClaimed = errors.New("já resgatado")
+	ErrNotClaimable   = errors.New("missão incompleta ou já resgatada")
+)
+
 // ErrMatchClosed: a partida já foi cancelada (ou ainda não está pronta).
 var ErrMatchClosed = errors.New("partida não está aberta")
 
@@ -78,6 +102,11 @@ type Store interface {
 	// ---- Carteiras ----
 	GetWallets(ctx context.Context, userID string) ([]domain.Wallet, error)
 	Credit(ctx context.Context, userID string, currency domain.Currency, amount int64, reason string) (int64, error)
+
+	// ---- Diárias ----
+	GetDaily(ctx context.Context, userID string, now time.Time) (DailyState, error)
+	ClaimDailyLogin(ctx context.Context, userID string, now time.Time) (DailyClaim, error)
+	ClaimDailyMission(ctx context.Context, userID, missionID string, now time.Time) (DailyClaim, error)
 
 	// ---- Amigos ----
 	SendFriendRequest(ctx context.Context, senderID, receiverID string) (domain.FriendRequest, error)

@@ -90,6 +90,10 @@ func (s *Server) Router() http.Handler {
 			r.Get("/stats", s.handleGetStats)
 			r.Get("/wallet", s.handleGetWallet)
 
+			r.Get("/daily", s.handleGetDaily)
+			r.Post("/daily/login/claim", s.handleClaimDailyLogin)
+			r.Post("/daily/missions/{id}/claim", s.handleClaimDailyMission)
+
 			r.Get("/cars", s.handleListCars)
 			r.Get("/garage", s.handleListGarage)
 			r.Post("/garage/equip", s.handleEquipCar)
