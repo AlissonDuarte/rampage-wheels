@@ -158,11 +158,20 @@ func _rodar() -> void:
 	ver(menu.conta == null and menu.alvos.has("entrar") and not menu.alvos.has("moedas") and "SEM CONTA" in _textos(menu._ui) and "PRECISA DE UMA CONTA" in _textos(menu._ui) and "CONTRA BOTS · SEM PRÊMIOS" in _textos(menu._ui), "sem conta: o menu diz o que nao tem")
 	ver(srv.pedidos.is_empty(), "sem conta: nenhuma chamada ao servidor %s" % str(srv.pedidos))
 	await _foto_em("menu_sem_conta")
-	for alvo in ["jogar_online", "missoes", "aba_missões"]:
+	for alvo in ["jogar_online", "criar_sala", "missoes", "aba_missões"]:
 		await clicar(menu.alvos[alvo].get_center())
 		await esperar()
 		ver(menu.conta != null and menu.janela == "", "sem conta: %s pede a conta" % alvo)
 		await _tocar(menu.conta.alvos.fechar)
+	menu.abrir_janela("codigo") # ENTRAR COM CODIGO fica dentro de PARTIDA ONLINE; nem por fora abre
+	await esperar()
+	ver(menu.conta != null and menu.janela == "", "sem conta: entrar com codigo pede a conta")
+	await _tocar(menu.conta.alvos.fechar)
+	menu.entrar_na_arena()
+	await esperar()
+	ver(menu.conta != null and Perfil.online.is_empty() and not menu._saindo, "sem conta: nao entra em partida online")
+	await _tocar(menu.conta.alvos.fechar)
+	ver(srv.pedidos.is_empty(), "sem conta: nada disso chama o servidor")
 	menu = await _abrir_menu()
 	ver(menu.conta == null, "a escolha de jogar sem conta fica guardada")
 	# criar conta

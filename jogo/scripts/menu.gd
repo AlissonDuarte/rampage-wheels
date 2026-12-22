@@ -283,6 +283,8 @@ func jogar() -> void:
 
 ## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
 func entrar_na_arena() -> void:
+	if _pede_conta():
+		return
 	var meu := 0
 	for p in _online.partida.get("participants", []):
 		if str(p.get("user_id", "")) == String(_online.meu_id):
@@ -292,6 +294,7 @@ func entrar_na_arena() -> void:
 		"arena": str(_online.partida.get("arena", ""))}
 	if _online.partida.has("ranked"): # o backend diz se a partida vale trofeus
 		Perfil.online["ranked"] = bool(_online.partida.ranked)
+	Perfil.online["custom"] = bool(_online.partida.get("custom", false))
 	jogar()
 
 func abrir_conta(motivo := "", primeira := false) -> void:
@@ -690,7 +693,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	var jg := _grupo(Rect2(W - m - 350.0, jy, 350, 110))
 	_peca(jg, "jogar")
 	_rotulo(jg, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
-	_rotulo(jg, "PARTIDA RÁPIDA · CONTRA BOTS" if _online.logado() else "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
+	_rotulo(jg, "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 	_acao(jg, jogar, "jogar")
 	# CRIAR SALA (partida personalizada com codigo)
 	var cy := jy - 13.0 - 72.0
@@ -730,8 +733,15 @@ func _moldura(titulo: String, tam: Vector2) -> Vector2:
 	return o
 
 func _ao_online() -> void:
-	if tela == "inicio" and janela == "salas":
+	if tela == "inicio" and janela == "salas" and not _pede_conta():
 		montar.call_deferred()
+
+## So quem tem conta joga online. A sessao pode vencer com a janela ja aberta: volta para a tela de conta.
+func _pede_conta() -> bool:
+	if _online.logado():
+		return false
+	abrir_conta.call_deferred("Entre ou crie uma conta para usar o online.")
+	return true
 
 ## A sala mudou: entrar nela abre o lobby; sair (ou ela fechar) volta para PARTIDA ONLINE, que mostra o motivo.
 func _ao_salas() -> void:
@@ -741,9 +751,7 @@ func _ao_salas() -> void:
 		janela = "lobby"
 	elif janela == "lobby":
 		janela = "salas"
-		if not _online.logado():
-			abrir_conta.call_deferred(salas.erro, true)
-	if janela in ["criar", "codigo", "lobby", "salas"]:
+	if janela in ["criar", "codigo", "lobby", "salas"] and not _pede_conta():
 		montar.call_deferred()
 
 func _sala_iniciou(partida: Dictionary) -> void:

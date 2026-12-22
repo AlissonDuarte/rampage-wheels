@@ -128,6 +128,10 @@ func _rodar() -> void:
 	ver(fim._trofeus.text == "Sem troféus: menos de 3 carros com jogadores" and MenuRank.ultima_sem_rank, "2 carros com jogador: avisa que nao valeu")
 	fim.queue_free()
 	var PerfilJogo: GDScript = load("res://scripts/perfil.gd")
+	PerfilJogo.online = {"ranked": false, "custom": true}
+	fim = await _partida("sala", [750, cromo2], [750, cromo2], 5)
+	ver(fim._trofeus.text == "Sem troféus: partida personalizada", "sala personalizada: o motivo certo")
+	fim.queue_free()
 	PerfilJogo.online = {"ranked": false} # o que o backend disse vale mais que a contagem do placar
 	fim = await _partida("backend_nao_vale", [750, cromo2], [750, cromo2], 5)
 	ver(fim._trofeus.text.begins_with("Sem troféus"), "partida marcada ranked=false pelo backend")
