@@ -22,7 +22,7 @@ func TestCustomMatchNeverRanks(t *testing.T) {
 		var seats []map[string]any
 		var users []sessionResp
 		for car := 0; car < 3; car++ {
-			u := createGuest(t, fmt.Sprintf("custom-rank-%v-%d", custom, car))
+			u := createUser(t, fmt.Sprintf("custom-rank-%v-%d", custom, car))
 			users = append(users, u)
 			ps = append(ps, domain.MatchParticipant{UserID: u.User.ID, CarIndex: car, Role: domain.RoleDriver, Token: fmt.Sprintf("c%d", car)})
 			seats = append(seats, map[string]any{"car_index": car, "role": "driver", "kills": 3 - car, "deaths": car,

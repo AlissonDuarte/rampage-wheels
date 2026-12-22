@@ -17,6 +17,7 @@ type finalRow struct {
 	car   int
 	role  string
 	bot   bool
+	guest bool // sem conta registrada: não recebe recompensa nem estatística
 	stats scoring.Stats
 }
 
@@ -38,14 +39,14 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	if status != "ready" && status != "in_progress" {
 		return false, store.ErrMatchClosed
 	}
-	rows, err := tx.Query(ctx, `SELECT id::text,user_id::text,car_index,role,is_bot FROM match_participants WHERE match_id=$1`, matchID)
+	rows, err := tx.Query(ctx, `SELECT mp.id::text,mp.user_id::text,mp.car_index,mp.role,mp.is_bot,COALESCE(u.provider='guest',false) FROM match_participants mp LEFT JOIN users u ON u.id=mp.user_id WHERE mp.match_id=$1`, matchID)
 	if err != nil {
 		return false, err
 	}
 	var all []finalRow
 	for rows.Next() {
 		var p finalRow
-		if err = rows.Scan(&p.id, &p.user, &p.car, &p.role, &p.bot); err != nil {
+		if err = rows.Scan(&p.id, &p.user, &p.car, &p.role, &p.bot, &p.guest); err != nil {
 			rows.Close()
 			return false, err
 		}
@@ -110,8 +111,8 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err != nil {
 			return false, err
 		}
-		if p.bot {
-			continue
+		if p.bot || p.guest {
+			continue // bots e convidados ficam só no registro da partida
 		}
 		wins := 0
 		if r.Placement == 1 {

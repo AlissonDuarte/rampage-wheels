@@ -6,6 +6,8 @@ package integration
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -194,6 +197,47 @@ func createGuest(t *testing.T, deviceID string) sessionResp {
 	return s
 }
 
+
+var userSeq atomic.Int64
+
+// createUser cria (ou reentra em) uma conta registrada com usuário e senha: é o
+// jogador "de verdade", o único que pode entrar em fila e salas. Cada chamada
+// usa um IP próprio para não esbarrar no limite de cadastro por IP.
+func createUser(t *testing.T, tag string) sessionResp {
+	t.Helper()
+	sum := sha256.Sum256([]byte(tag))
+	body := map[string]string{"username": "t" + hex.EncodeToString(sum[:])[:14], "password": "senha-de-teste-123", "device_id": "dev-" + tag}
+	ip := fmt.Sprintf("10.%d.%d.%d", (userSeq.Add(1)>>16)&255, (userSeq.Load()>>8)&255, userSeq.Load()&255)
+	for _, path := range []string{"/v1/auth/register", "/v1/auth/login"} {
+		raw, _ := json.Marshal(body)
+		req, err := http.NewRequest(http.MethodPost, testApp.server.URL+path, bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Forwarded-For", ip)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusConflict {
+			continue // já existe: entra com a senha
+		}
+		if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s status=%d body=%s", path, resp.StatusCode, out)
+		}
+		var s sessionResp
+		if err := json.Unmarshal(out, &s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	t.Fatalf("não foi possível criar a conta %s", tag)
+	return sessionResp{}
+}
+
 // ---- testes ----
 
 func TestHealthz(t *testing.T) {
@@ -240,8 +284,8 @@ func TestGuestAuthAndProfile(t *testing.T) {
 }
 
 func TestFriendsFlow(t *testing.T) {
-	a := createGuest(t, "device-friend-a")
-	b := createGuest(t, "device-friend-b")
+	a := createUser(t, "device-friend-a")
+	b := createUser(t, "device-friend-b")
 	// pedido de A para B
 	code := doJSON(t, http.MethodPost, "/v1/friends/requests", a.Tokens.AccessToken,
 		map[string]string{"user_id": b.User.ID}, nil)
@@ -277,7 +321,7 @@ func TestFriendsFlow(t *testing.T) {
 }
 
 func TestGarageAndWallet(t *testing.T) {
-	s := createGuest(t, "device-garage-1")
+	s := createUser(t, "device-garage-1")
 	var garage struct {
 		Garage []struct {
 			CarID    string `json:"car_id"`
@@ -308,8 +352,8 @@ func TestGarageAndWallet(t *testing.T) {
 
 func TestDuoMatchmakingPartyNotSeparatedAndSolosPaired(t *testing.T) {
 	// 2 convidados formam uma party (duo fechado) -> 1 carro.
-	leader := createGuest(t, "device-duo-leader")
-	member := createGuest(t, "device-duo-member")
+	leader := createUser(t, "device-duo-leader")
+	member := createUser(t, "device-duo-member")
 	var party struct {
 		ID   string `json:"id"`
 		Code string `json:"code"`
@@ -323,8 +367,8 @@ func TestDuoMatchmakingPartyNotSeparatedAndSolosPaired(t *testing.T) {
 		t.Fatalf("join party code=%d", code)
 	}
 	// 2 solitários de duo (duo aleatório) -> serão pareados em 1 carro.
-	solo1 := createGuest(t, "device-duo-solo1")
-	solo2 := createGuest(t, "device-duo-solo2")
+	solo1 := createUser(t, "device-duo-solo1")
+	solo2 := createUser(t, "device-duo-solo2")
 
 	// Líder entra no duo fechado.
 	code = doJSON(t, http.MethodPost, "/v1/matchmaking/join", leader.Tokens.AccessToken,
@@ -355,7 +399,7 @@ func TestDuoMatchmakingPartyNotSeparatedAndSolosPaired(t *testing.T) {
 func TestSoloMatchmaking(t *testing.T) {
 	var players []sessionResp
 	for i := 0; i < 2; i++ { // MATCH_SIZE=2 no app de teste
-		players = append(players, createGuest(t, fmt.Sprintf("device-solo-%d", i)))
+		players = append(players, createUser(t, fmt.Sprintf("device-solo-%d", i)))
 	}
 	for _, p := range players {
 		doJSON(t, http.MethodPost, "/v1/matchmaking/join", p.Tokens.AccessToken, map[string]any{"mode": "solo"}, nil)

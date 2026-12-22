@@ -93,7 +93,7 @@ func matchCount(t *testing.T, token string) int {
 // Reenvios simultâneos pontuam uma vez só, e bots não recebem nada.
 func TestFinishWithBotsConcurrent(t *testing.T) {
 	st := openStore(t)
-	u := createGuest(t, "finish-bots-device")
+	u := createUser(t, "finish-bots-device")
 	id := botMatch(t, st, u.User.ID)
 
 	var wg sync.WaitGroup
@@ -138,7 +138,7 @@ func TestFinishWithBotsConcurrent(t *testing.T) {
 
 func TestFinishRejectsImplausibleAndIncomplete(t *testing.T) {
 	st := openStore(t)
-	u := createGuest(t, "finish-limits-device")
+	u := createUser(t, "finish-limits-device")
 	id := botMatch(t, st, u.User.ID)
 
 	for name, body := range map[string]any{
@@ -162,7 +162,7 @@ func TestFinishRejectsImplausibleAndIncomplete(t *testing.T) {
 func TestFinishCancelledAndStaleMatches(t *testing.T) {
 	st := openStore(t)
 	ctx := context.Background()
-	u := createGuest(t, "finish-cancel-device")
+	u := createUser(t, "finish-cancel-device")
 
 	aborted := botMatch(t, st, u.User.ID)
 	if _, err := st.AbortMatchIfActive(ctx, aborted); err != nil {

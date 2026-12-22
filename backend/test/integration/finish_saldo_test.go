@@ -11,8 +11,8 @@ import (
 // Colocacao pelo saldo (+2 abate, -1 morte), nao pelos abates: B tem mais
 // abates (6 x 5) mas mais mortes (5 x 0), entao saldo 7 < 10 de A e fica em 2.
 func TestFinishRankingFollowsSaldo(t *testing.T) {
-	a := createGuest(t, "saldo-device-a")
-	b := createGuest(t, "saldo-device-b")
+	a := createUser(t, "saldo-device-a")
+	b := createUser(t, "saldo-device-b")
 	for _, p := range []sessionResp{a, b} {
 		if code := doJSON(t, http.MethodPost, "/v1/matchmaking/join", p.Tokens.AccessToken, map[string]any{"mode": "solo"}, nil); code != 201 {
 			t.Fatalf("join %d", code)

@@ -33,7 +33,7 @@ func TestRankNeedsThreeHumanCars(t *testing.T) {
 			for i, role := range roles {
 				p := domain.MatchParticipant{CarIndex: car, Role: role, IsBot: i >= humans}
 				if !p.IsBot {
-					u := createGuest(t, fmt.Sprintf("ranked-%d-%d-%d", n, car, i))
+					u := createUser(t, fmt.Sprintf("ranked-%d-%d-%d", n, car, i))
 					users = append(users, u)
 					p.UserID, p.Token = u.User.ID, fmt.Sprintf("t%d%d", car, i)
 				}

@@ -107,7 +107,7 @@ var roomUsers int
 func newUser(t *testing.T) sessionResp {
 	t.Helper()
 	roomUsers++
-	return createGuest(t, fmt.Sprintf("room-user-%d-%d", time.Now().UnixNano(), roomUsers))
+	return createUser(t, fmt.Sprintf("room-user-%d-%d", time.Now().UnixNano(), roomUsers))
 }
 
 func newRoom(t *testing.T, host sessionResp, body map[string]any) roomResp {

@@ -85,6 +85,10 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "não autorizado", http.StatusUnauthorized)
 		return
 	}
+	if isGuestProvider(claims.Provider) {
+		http.Error(w, msgContaNecessaria, http.StatusForbidden)
+		return
+	}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return

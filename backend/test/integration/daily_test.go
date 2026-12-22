@@ -90,7 +90,7 @@ func ledger(t *testing.T, userID, reason string) (n int) {
 }
 
 func TestDailyLoginClaim(t *testing.T) {
-	u := createGuest(t, "daily-login-device")
+	u := createUser(t, "daily-login-device")
 	tok := u.Tokens.AccessToken
 	d := getDaily(t, tok)
 	if d.Login.Day != 1 || d.Login.Claimed || len(d.Login.Rewards) != 7 || d.Login.Rewards[6].Currency != "gems" || len(d.Missions) != 3 || d.ResetsAt.IsZero() {
@@ -110,7 +110,7 @@ func TestDailyLoginClaim(t *testing.T) {
 
 func TestDailyLoginStreak(t *testing.T) {
 	st := openStore(t)
-	u := createGuest(t, "daily-streak-device")
+	u := createUser(t, "daily-streak-device")
 	ctx := context.Background()
 	start := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	for i := range 8 {
@@ -142,7 +142,7 @@ func TestDailyLoginStreak(t *testing.T) {
 
 func TestDailyMissionsFromFinish(t *testing.T) {
 	st := openStore(t)
-	u := createGuest(t, "daily-mission-device")
+	u := createUser(t, "daily-mission-device")
 	tok := u.Tokens.AccessToken
 
 	if code := doJSON(t, "POST", "/v1/daily/missions/nada/claim", tok, nil, nil); code != 404 {
