@@ -15,7 +15,7 @@ Para os testes automáticos: `docker compose run --rm test`.
 
 ## B. Sem Docker: Postgres portátil + `go run` (Windows, testado)
 
-Precisa do Go (1.27) e de `curl`/`tar` (Git Bash serve). Tudo numa pasta de trabalho `PG` fora do repositório.
+Precisa do Go (1.27) e de `curl`/`tar` (Git Bash serve; o fluxo de curl no fim usa também `jq`). Tudo numa pasta de trabalho `PG` fora do repositório.
 
 ```bash
 PG=/c/caminho/para/pg && mkdir -p $PG/dl && cd $PG/dl
@@ -24,15 +24,14 @@ curl -fsSL -o pg.jar $U && echo "$(curl -fsSL $U.sha1)  pg.jar" | sha1sum -c -
 unzip -q pg.jar && mkdir -p $PG/bin && tar -xf postgres-windows-x86_64.txz -C $PG/bin
 $PG/bin/bin/initdb.exe -D $PG/data -U rampage -A trust -E UTF8 --no-locale
 $PG/bin/bin/pg_ctl.exe -D $PG/data -o "-p 55433 -c listen_addresses=127.0.0.1" -l $PG/pg.log start
-# criar o banco (uma vez):
-$PG/bin/bin/createdb.exe -h 127.0.0.1 -p 55433 -U rampage rampage_dev   # se não houver createdb, use o psql do pacote
+# o pacote não traz createdb/psql: use o banco "postgres", que já existe
 ```
 
 Subir a API (a migração roda sozinha no start), com a porta que o cliente espera:
 
 ```bash
 cd backend
-DATABASE_URL="postgres://rampage@127.0.0.1:55433/rampage_dev?sslmode=disable" \
+DATABASE_URL="postgres://rampage@127.0.0.1:55433/postgres?sslmode=disable" \
 JWT_SECRET=dev-local-secret MATCH_SERVER_TOKEN=dev-service-token \
 HTTP_ADDR=127.0.0.1:8081 AUTH_GUEST_ENABLED=true MATCH_TIMEOUT=2s FILL_WITH_BOTS=true \
 RATE_LIMIT_RPS=1000 RATE_LIMIT_BURST=1000 go run ./cmd/api
