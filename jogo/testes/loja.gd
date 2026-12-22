@@ -84,7 +84,7 @@ func _rodar() -> void:
 	await _tocar_em(menu, "aba_loja")
 	var t := _textos(menu._ui)
 	ver(menu.tela == "loja" and menu.loja.secao == "destaques" and "LOJA" in t and "OFERTA DO DIA" in t, "aba LOJA abre nos destaques")
-	ver("1350" in t or str(saldos.coins) in t, "saldos na barra")
+	ver(ML.milhar(int(saldos.coins)) in t, "saldos na barra")
 	ver(["voltar", "casa", "moedas", "oferta_dia", "oferta_urutu_x", "oferta_night_city", "oferta_police"].all(func(a): return menu.alvos.has(a)), "oferta do dia e tres ofertas")
 	ver("-30%" in t and "NOVO" in t and "840" in t and "1.200" in t and "RAZOR FLAMES" in t, "nome, preco e selos")
 	_separados(menu, "destaques")
@@ -129,8 +129,13 @@ func _rodar() -> void:
 	t = _textos(menu.loja._secoes.skins)
 	ver(["COMUM", "RARA", "ÉPICA", "LENDÁRIA"].all(func(r): return r in t) and catalogo.all(func(id): return menu.loja._botoes.skins.has("item_" + id)), "cartoes de todas as skins e raridades")
 	_separados(menu, "skins")
+	if is_instance_valid(menu._aviso):
+		menu._aviso.hide() # so para a foto
 	await _foto_em("skins")
 	var rolo: ScrollContainer = menu._ui.find_child("RoloSkins", true, false)
+	ver(catalogo.all(func(id): return menu.alvos.has("item_" + id)) and rolo.get_v_scroll_bar().max_value <= rolo.size.y + 1.0, "as skins de hoje cabem inteiras na tela")
+	(rolo.get_child(0) as Control).custom_minimum_size.y += 307.0 # como se houvesse mais uma linha
+	await esperar()
 	var cartao: Rect2 = menu.alvos["item_razor_flames"]
 	if DisplayServer.is_touchscreen_available(): # sem tela de toque o ScrollContainer ignora o arrasto
 		await _arrastar(cartao.get_center(), -200.0)
@@ -169,8 +174,10 @@ func _rodar() -> void:
 
 	# passe
 	await _tocar_em(menu, "secao_passe")
-	ver("PASSE DO DESERTO" in _textos(menu.loja._secoes.passe) and menu.loja._secoes.passe.find_child("Arte_comprar_passe", true, false) != null, "passe com a arte oficial")
+	ver("PASSE DO DESERTO" in _textos(menu.loja._secoes.passe) and menu.loja._secoes.passe.find_child("ComprarPasse", true, false) != null and "COMPRAR PASSE" in _textos(menu.loja._secoes.passe), "passe com preco e botao")
 	_separados(menu, "passe")
+	if is_instance_valid(menu._aviso):
+		menu._aviso.hide() # so para a foto
 	await _foto_em("passe")
 	await _tocar_em(menu, "comprar_passe")
 	ver("Pagamento: em breve" in _textos(menu._ui), "COMPRAR PASSE so avisa em breve")

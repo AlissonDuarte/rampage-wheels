@@ -10,28 +10,42 @@ const Skins := preload("res://scripts/skins.gd")
 const SECOES := [["destaques", "DESTAQUES"], ["skins", "SKINS"], ["pacotes", "PACOTES"], ["passe", "PASSE"]]
 # nome e cor de cada raridade
 const RARIDADES := {
-	"comum": ["COMUM", Color("9fb0c0")],
-	"rara": ["RARA", Color("4aa3f0")],
-	"epica": ["ÉPICA", Color("b06cf2")],
-	"lendaria": ["LENDÁRIA", Color("f2a62c")],
+	"comum": ["COMUM", Color("a3afbb")],
+	"rara": ["RARA", Color("5fa9f2")],
+	"epica": ["ÉPICA", Color("ab78f3")],
+	"lendaria": ["LENDÁRIA", Color("e6ae50")],
 }
-const FUNDO_ITEM := Color("0b131e")
-const VAO := 14.0
-const TOPO := 92.0 # abaixo do toque de 84 px do voltar
-const ABA_L := 128.0
-const FOLGA_ARTE := 48.0 # sombra em volta das placas g_*.png, em px da textura
+# cartao da skin: cor de cima, cor de baixo e contorno
+const TONS := {
+	"comum": [Color("515f6d"), Color("192029"), Color("8393a3")],
+	"rara": [Color("245482"), Color("111b28"), Color("4c93d8")],
+	"epica": [Color("55397d"), Color("151325"), Color("9468cf")],
+	"lendaria": [Color("755322"), Color("17181a"), Color("c0913f")],
+}
+const PLACA := preload("res://menu/loja/placa.gdshader")
+const BRANCO := Color("f4f6f8")
+const CINZA := Color("a7b0ba")
+const PRAZO := Color("b9b8b4")
+const FIO := Color("3f4d5b") # contorno das placas
+const OURO := Color("d9a951")
+const OURO_VIVO := Color("e9b95c")
+# medidas da referencia do usuario (1344 x 756) na tela de 1280 x 720
+const VAO := 20.0
+const TOPO := 93.0 # abaixo do toque de 84 px do voltar
+const BARRA := 57.0
 
 var menu: Control
 var secao := "destaques"
 var item := {} # item aberto no detalhe ({} = nenhum)
+var aba_l := 99.0
+var mais := 0 # letra pequena cresce no celular, onde sobra largura
 var area: Rect2 # onde ficam as secoes
 var _secoes := {} # nome -> Control
-var _abas := {} # nome -> [placa, rotulo]
+var _abas := {} # nome -> [placa, rotulo, barrinha, icone]
 var _botoes := {} # onde -> {nome: Button}; onde = "abas", uma secao ou "detalhe"
 var _barra := {} # alvos da barra de cima
 var _prazos: Array = [] # [Label, prazo, texto antes]
 var _detalhe: Control
-var _brilho: GradientTexture2D
 
 func montar(m: Control) -> void:
 	menu = m
@@ -41,14 +55,17 @@ func montar(m: Control) -> void:
 	menu._ui.add_child(self)
 	menu.alvos.clear()
 	var W := size.x
-	var margem: float = menu._margem()
+	var margem := maxf(menu._margem(), 61.0)
+	if margem > 61.0:
+		aba_l = 118.0
+		mais = 3
 	var capa: TextureRect = menu._foto(self, load("res://menu/perfil/capa.jpg"), Rect2(Vector2.ZERO, size))
 	capa.name = "CapaLoja"
 	capa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	menu._desenho(self, Rect2(Vector2.ZERO, size), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), Color(0.05, 0.05, 0.07, 0.34)))
-	area = Rect2(margem + ABA_L + 16.0, TOPO, W - 2.0 * margem - ABA_L - 16.0, size.y - menu._baixo() - TOPO)
-	_fazer_abas(margem - 6.0 if margem < 40.0 else margem)
-	menu._barra_garagem(W, margem, "LOJA", menu.volta_loja)
+	area = Rect2(margem + aba_l + VAO + 7.0, TOPO, W - 2.0 * margem - aba_l - VAO - 7.0, size.y - maxf(menu._baixo(), 34.0) - TOPO)
+	menu._desenho(self, Rect2(Vector2.ZERO, size), _pinta_fundo.bind(margem - 40.0))
+	_fazer_abas(margem)
+	_fazer_barra(margem)
 	_barra = menu.alvos.duplicate()
 	var relogio := Timer.new()
 	relogio.wait_time = 1.0
@@ -57,6 +74,72 @@ func montar(m: Control) -> void:
 	add_child(relogio)
 	secao = menu.secao_loja
 	_mostrar_secao(false)
+
+## Noite sobre o deserto e a moldura fina, com cantos em colchete, em volta do conteudo.
+func _pinta_fundo(d: Control, x: float) -> void:
+	var t := d.size
+	d.draw_rect(Rect2(Vector2.ZERO, t), Color(0.035, 0.035, 0.05, 0.60))
+	var some := Color(0.03, 0.03, 0.045, 0.0)
+	var cheio := Color(0.03, 0.03, 0.045, 0.55)
+	for lado in [[0.0, 260.0], [t.x, t.x - 260.0]]: # bordas mais escuras
+		d.draw_polygon(PackedVector2Array([Vector2(lado[0], 0), Vector2(lado[1], 0), Vector2(lado[1], t.y), Vector2(lado[0], t.y)]), PackedColorArray([cheio, some, some, cheio]))
+	d.draw_polygon(PackedVector2Array([Vector2(0, t.y - 200), Vector2(t.x, t.y - 200), t, Vector2(0, t.y)]), PackedColorArray([some, some, cheio, cheio]))
+	var r := Rect2(x, TOPO - 15.0, t.x - 2.0 * x, area.end.y + 13.0 - TOPO + 15.0)
+	var fio := Color(0.62, 0.70, 0.78, 0.30)
+	var forte := Color(0.70, 0.78, 0.86, 0.5)
+	d.draw_line(r.position, Vector2(r.position.x, r.end.y), fio, 1.0)
+	d.draw_line(Vector2(r.end.x, r.position.y), r.end, fio, 1.0)
+	for y in [r.position.y, r.end.y]:
+		d.draw_line(Vector2(r.position.x, y), Vector2(r.position.x + 275, y), fio, 1.0)
+		d.draw_line(Vector2(r.end.x - 275, y), Vector2(r.end.x, y), fio, 1.0)
+		d.draw_circle(Vector2(r.position.x + 275, y), 1.8, fio)
+		d.draw_circle(Vector2(r.end.x - 275, y), 1.8, fio)
+	for sx in [1.0, -1.0]:
+		var cx := r.position.x if sx > 0 else r.end.x
+		d.draw_circle(Vector2(cx, r.get_center().y), 2.0, fio)
+		for sy in [1.0, -1.0]:
+			var q := Vector2(cx, r.position.y if sy > 0 else r.end.y)
+			d.draw_polyline(PackedVector2Array([q + Vector2(0, 15 * sy), q, q + Vector2(15 * sx, 0)]), forte, 2.0)
+			q += Vector2(7 * sx, 7 * sy)
+			d.draw_polyline(PackedVector2Array([q + Vector2(0, 56 * sy), q, q + Vector2(26 * sx, 0)]), fio, 1.0)
+
+## Faixa fina de cima: voltar, LOJA, moedas, gemas e casa.
+func _fazer_barra(m: float) -> void:
+	var W := size.x
+	menu._desenho(menu._ui, Rect2(0, 0, W, BARRA), func(d: Control):
+		menu._grad(d, PackedVector2Array([Vector2.ZERO, Vector2(W, 0), Vector2(W, BARRA), Vector2(0, BARRA)]), Color("0b131b"), Color("131d27"), 0, BARRA)
+		d.draw_rect(Rect2(0, BARRA - 1.5, W, 1.5), Color("33414e"))
+		var x: float = m + 69.0 + menu._largura("LOJA", 30) + 14.0
+		d.draw_line(Vector2(x, 12), Vector2(x, 46), Color(FIO, 0.8), 1.0)
+		d.draw_circle(Vector2(x, 29), 2.2, Color("6d7b89")))
+	var vg: Control = menu._grupo(Rect2(m, 10, 50, 38))
+	_placa(vg, "grafite", Rect2(Vector2.ZERO, vg.size))
+	menu._foto(vg, _peca("seta"), Rect2(10, 4, 30, 30))
+	menu._acao(vg, menu.abrir.bind(menu.volta_loja), "voltar")
+	menu._rotulo(menu._ui, "LOJA", Rect2(m + 69, 9, 120, 40), 30, BRANCO)
+	var cg: Control = menu._grupo(Rect2(W - m - 50, 10, 50, 38))
+	_placa(cg, "grafite", Rect2(Vector2.ZERO, cg.size))
+	menu._foto(cg, _peca("casa"), Rect2(10, 4, 30, 30))
+	menu._acao(cg, menu.abrir.bind("inicio"), "casa")
+	if menu._online.logado():
+		var mg: Control = menu._grupo(Rect2(W - m - 50 - 235, 13, 217, 32))
+		mg.name = "PilulasTopo"
+		_pilulas(mg)
+		menu._acao(mg, menu.abrir_pacotes, "moedas")
+
+func _pilulas(g: Control) -> void:
+	var saldos_: Dictionary = menu.diario.saldos
+	for p in [["coins", 0.0, 98.0, 60.0], ["gems", 113.0, 104.0, 40.0]]:
+		_placa(g, "grafite", Rect2(p[1], 0, p[2], 32), 8.0)
+		MenuDiario.icone(menu, g, p[0], Rect2(p[1] + 9.0, 5, 22, 22))
+		var v := int(saldos_.get(p[0], 0))
+		var l: Label = menu._rotulo(g, "—" if not saldos_.has(p[0]) else (milhar(v) if v < 100000 else MenuDiario.curto(v)), Rect2(p[1] + 33.0, 3, p[3], 26), 18, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
+		l.name = "Saldo_" + str(p[0])
+	menu._desenho(g, Rect2(189, 5, 22, 22), func(d: Control): # mais
+		d.draw_colored_polygon(menu._poli(Rect2(Vector2.ZERO, d.size), 4), Color("2f9e55"))
+		d.draw_polyline(menu._fecha(menu._poli(Rect2(Vector2.ZERO, d.size), 4)), Color("6fdc93"), 1.0, true)
+		d.draw_rect(Rect2(5, 9.5, 12, 3), Color.WHITE)
+		d.draw_rect(Rect2(9.5, 5, 3, 12), Color.WHITE))
 
 # ---------------------------------------------------------------- navegacao
 func mudar(nova: String) -> void:
@@ -85,8 +168,7 @@ func _mostrar_secao(anima: bool) -> void:
 	for s in _secoes:
 		_secoes[s].visible = s == secao
 	for a in _abas:
-		_abas[a][0].texture = load("res://menu/ui/%s.png" % ("g_aba_on" if a == secao else "g_aba"))
-		_abas[a][1].add_theme_color_override("font_color", menu.BRANCO_TXT if a == secao else menu.CINZA_TXT)
+		_acender_aba(a, a == secao)
 	var atual: Control = _secoes[secao]
 	if anima:
 		atual.modulate.a = 0.0
@@ -125,28 +207,47 @@ func saldos() -> void:
 	for f in g.get_children():
 		g.remove_child(f)
 		f.queue_free()
-	MenuDiario.pilulas(menu, g, menu.PILULAS)
+	_pilulas(g)
 
 func _fazer_abas(x: float) -> void:
 	_botoes["abas"] = {}
-	var passo := minf((area.size.y + 8.0) / SECOES.size(), 134.0)
 	for i in SECOES.size():
 		var id: String = SECOES[i][0]
-		var g := _grupo(self, Rect2(x, TOPO + i * passo, ABA_L, 126))
-		var placa: TextureRect = menu._peca(g, "g_aba")
-		var fr := Rect2(18, 12, 92, 74)
-		match id:
-			"destaques": menu._foto(g, menu._icone("estrela"), fr)
-			"skins": menu._foto(g, menu._icone("spray"), fr)
-			"pacotes": MenuDiario.icone(menu, g, "gems", fr.grow(-4))
-			"passe": menu._foto(g, load("res://menu/ui/arte_estrela.png"), fr)
-		var l: Label = menu._rotulo(g, SECOES[i][1], Rect2(4, 90, 120, 28), 20, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
-		_abas[id] = [placa, l]
+		var g := _grupo(self, Rect2(x, TOPO + i * 102.0, aba_l, 92))
+		var placa := _chapa(g, Rect2(Vector2.ZERO, g.size), {"cortes": Vector4(10, 0, 10, 0)})
+		var faixa := ColorRect.new() # barrinha dourada da aba ativa
+		faixa.color = Color("f0b64a")
+		faixa.position = Vector2(0, 10)
+		faixa.size = Vector2(4, 82)
+		faixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		g.add_child(faixa)
+		var ic: TextureRect = null
+		if id == "pacotes": # a gema e sempre azul, como na referencia
+			MenuDiario.icone(menu, g, "gems", Rect2((aba_l - 47.0) * 0.5, 13, 47, 47))
+		else:
+			ic = menu._foto(g, _peca("aba_" + id), Rect2((aba_l - 64.0) * 0.5, 8, 64, 56))
+		var l: Label = menu._rotulo(g, SECOES[i][1], Rect2(2, 62, aba_l - 4, 24), 16 + mais, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
+		_abas[id] = [placa, l, faixa, ic]
 		_tocar(self, g, mudar.bind(id), "abas", "secao_" + id)
+
+func _acender_aba(id: String, on: bool) -> void:
+	var a: Array = _abas[id]
+	var m: ShaderMaterial = a[0].material
+	m.set_shader_parameter("cima", Color("3a3a3c") if on else Color("1b232d"))
+	m.set_shader_parameter("baixo", Color("2b2a2a") if on else Color("151b24"))
+	m.set_shader_parameter("luz", Color(0.78, 0.53, 0.18, 0.55) if on else Color(0, 0, 0, 0))
+	m.set_shader_parameter("luz_o", Vector2(0, 60))
+	m.set_shader_parameter("luz_r", Vector2(125, 105))
+	m.set_shader_parameter("fio", Color("a98243") if on else FIO)
+	m.set_shader_parameter("brilho", Color(0.95, 0.65, 0.2, 0.22) if on else Color(0, 0, 0, 0))
+	a[1].add_theme_color_override("font_color", BRANCO if on else Color("8d98a5"))
+	a[2].visible = on
+	if a[3]:
+		a[3].texture = _peca("aba_" + id + ("_on" if on else ""))
 
 # ---------------------------------------------------------------- secoes
 func _destaques(c: Control) -> void:
-	var dir := roundf(c.size.x * 0.43)
+	var dir := roundf(c.size.x * 0.429)
 	var esq := c.size.x - dir - VAO
 	_oferta_do_dia(c, Rect2(0, 0, esq, c.size.y), Exemplo.skin(Exemplo.OFERTA_DO_DIA))
 	var n: int = Exemplo.OFERTAS.size()
@@ -155,46 +256,48 @@ func _destaques(c: Control) -> void:
 		_oferta(c, Rect2(esq + VAO, i * (alto + VAO), dir, alto), Exemplo.skin(Exemplo.OFERTAS[i]))
 
 func _oferta_do_dia(c: Control, r: Rect2, it: Dictionary) -> void:
-	var cor := _cor(it)
-	var g := _cartao(c, r, cor)
-	_palco(g, Rect2(9, 9, r.size.x - 18, r.size.y - 18), it, minf(r.size.x * 1.42, r.size.y * 1.34), r.size.y * 0.71)
-	_sombra_baixo(g, r.size, 250.0)
-	_texto_faixa(g, "OFERTA DO DIA", Vector2(24, 24), menu.DOURADO, 26)
-	_prazo(g, it, Rect2(26, 66, 300, 30), 22, "Termina em ")
-	_selo(g, it, Vector2(r.size.x - 24, 24), 34)
-	var y := r.size.y - 178.0
-	_raridade(g, it, Vector2(30, y), 20)
-	menu._rotulo(g, _sk(it).nome, Rect2(30, y + 26, r.size.x - 60, 60), 50, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_TITULO).name = "NomeOferta"
-	var b := Rect2(r.size.x - 280, r.size.y - 94, 254, 70)
-	_placa(g, "g_comprar", b)
-	_preco(g, it, b.get_center(), 32, false)
+	var g := _grupo(c, r)
+	var t := r.size
+	_chapa(g, Rect2(Vector2.ZERO, t), {"cortes": Vector4(16, 0, 16, 0), "cima": Color("49381f"), "baixo": Color("131921"), "luz": Color(0.62, 0.46, 0.17, 0.62), "luz_o": Vector2(t.x * 0.5, t.y * 0.40),
+		"luz_r": Vector2(t.x * 0.62, t.y * 0.60), "raios": 0.21, "fio": Color("b0853f"), "canto": OURO_VIVO, "canto_l": 5.0, "trama": 0.05})
+	var larg := minf(t.x * 1.27, 800.0)
+	_carro(g, it, larg, Vector2(t.x * 0.485, t.y * 0.672))
+	_faixa_titulo(g, "OFERTA DO DIA", Vector2(17, 17), 21)
+	_prazo(g, it, Rect2(18, 52, 260, 26), 17)
+	_selo(g, it, Vector2(t.x - 17, 17), 27)
+	_raridade(g, it, Vector2(18, t.y - 128), 20)
+	_nome(g, _sk(it).nome, Rect2(17, t.y - 107, t.x - 34, 54), 43).name = "NomeOferta"
+	menu._rotulo(g, _nome_carro(it), Rect2(18, t.y - 57, 150, 30), 21, CINZA, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+	var b := Rect2(t.x - 199, t.y - 61, 182, 44)
+	_placa(g, "ouro", b)
+	_preco(g, it, b.get_center(), 24, false)
 	if it.has("de"):
-		_riscado(g, it, Vector2(b.position.x - 24.0, b.get_center().y), 26)
-	menu._rotulo(g, _nome_carro(it), Rect2(30, r.size.y - 80, 150, 40), 24, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+		_riscado(g, it, Vector2(b.position.x - 16.0, b.get_center().y), 21)
 	_tocar(c, g, abrir_item.bind(it), "destaques", "oferta_dia")
 
 ## Oferta deitada: carro a esquerda, nome, prazo e preco a direita.
 func _oferta(c: Control, r: Rect2, it: Dictionary) -> void:
-	var g := _cartao(c, r, _cor(it))
-	var fl := roundf(r.size.x * 0.46)
-	_halo(g, Rect2(-10, 0, fl + 20.0, r.size.y), _cor(it))
-	menu._foto(g, menu._icone(_sk(it).icone), Rect2(14, 12, fl - 18, r.size.y - 24))
-	var x := fl + 6.0
-	var l := r.size.x - x - 20.0
-	_raridade(g, it, Vector2(x, 20), 18)
-	_nome(g, _sk(it).nome, Rect2(x, 44, l, 36), 30)
-	_prazo(g, it, Rect2(x, 80, l, 26), 20, "Termina em ")
-	_selo(g, it, Vector2(r.size.x - 18, 18), 24)
-	var b := Rect2(x, r.size.y - 68, l, 50)
-	_placa(g, "g_equipado", b)
-	_preco(g, it, b.get_center(), 26, it.has("de"))
+	var g := _grupo(c, r)
+	var t := r.size
+	var cor := _cor(it)
+	var x := roundf(t.x * 0.493)
+	var l := t.x - x - 17.0
+	_chapa(g, Rect2(Vector2.ZERO, t), {"cortes": Vector4(14, 0, 14, 0), "luz": Color(cor.darkened(0.32), 0.80), "luz_o": Vector2(x * 0.46, t.y * 0.48), "luz_r": Vector2(x * 0.98, t.y * 0.92),
+		"fio": FIO, "canto": cor, "canto_l": 4.0, "quais": Vector4(1, 0, 0, 0), "trama": 0.045})
+	menu._foto(g, menu._icone(_sk(it).icone), Rect2(12, 12, x - 22, t.y - 24))
+	_raridade(g, it, Vector2(x, 25), 19)
+	_nome(g, _sk(it).nome, Rect2(x, 47, l, 38), 27)
+	_prazo(g, it, Rect2(x, 81, l, 26), 17)
+	_selo(g, it, Vector2(t.x - 15, 17), 18)
+	var b := Rect2(x, t.y - 58, l, 41)
+	_placa(g, "grafite", b)
+	_preco(g, it, b.get_center(), 23, it.has("de"))
 	_tocar(c, g, abrir_item.bind(it), "destaques", "oferta_" + str(it.skin))
 
 func _skins(c: Control) -> void:
 	var cols := 4
-	var folga := 12.0 # faixa da barrinha de rolagem
-	var larg := floorf((c.size.x - folga - VAO * (cols - 1)) / cols)
-	var alto := 350.0
+	var larg := (c.size.x - VAO * (cols - 1)) / cols
+	var alto := (c.size.y - VAO) * 0.5 # duas linhas inteiras; com mais skins a lista rola
 	var linhas := ceili(Exemplo.SKINS.size() / float(cols))
 	var rolo := ScrollContainer.new()
 	rolo.name = "RoloSkins"
@@ -204,19 +307,19 @@ func _skins(c: Control) -> void:
 	rolo.scroll_deadzone = 8
 	c.add_child(rolo)
 	var dentro := Control.new()
-	dentro.custom_minimum_size = Vector2(c.size.x, linhas * (alto + VAO) - VAO + 6.0)
+	dentro.custom_minimum_size = Vector2(c.size.x, linhas * (alto + VAO) - VAO)
 	dentro.mouse_filter = Control.MOUSE_FILTER_PASS
 	rolo.add_child(dentro)
 	for i in Exemplo.SKINS.size():
 		_cartao_skin(dentro, Rect2((i % cols) * (larg + VAO), (i / cols) * (alto + VAO), larg, alto), Exemplo.SKINS[i])
 	# barrinha: mostra que ha mais embaixo
 	var barra := rolo.get_v_scroll_bar()
-	var trilho: Control = menu._desenho(c, Rect2(c.size.x - 5, 4, 5, c.size.y - 8), func(d: Control):
-		if dentro.custom_minimum_size.y <= rolo.size.y:
+	var trilho: Control = menu._desenho(c, Rect2(c.size.x + 9, 4, 4, c.size.y - 8), func(d: Control):
+		if dentro.custom_minimum_size.y <= rolo.size.y + 1.0:
 			return
 		var parte := rolo.size.y / dentro.custom_minimum_size.y
 		d.draw_rect(Rect2(Vector2.ZERO, d.size), Color(0.03, 0.05, 0.08, 0.6))
-		d.draw_rect(Rect2(0, d.size.y * (rolo.scroll_vertical / dentro.custom_minimum_size.y), d.size.x, d.size.y * parte), Color(menu.DOURADO, 0.85)))
+		d.draw_rect(Rect2(0, d.size.y * (rolo.scroll_vertical / dentro.custom_minimum_size.y), d.size.x, d.size.y * parte), Color(OURO_VIVO, 0.85)))
 	trilho.name = "Rolagem"
 	barra.value_changed.connect(func(_v: float):
 		menu.rolo_loja = rolo.scroll_vertical
@@ -226,17 +329,19 @@ func _skins(c: Control) -> void:
 		(func(): rolo.scroll_vertical = menu.rolo_loja).call_deferred()
 
 func _cartao_skin(c: Control, r: Rect2, it: Dictionary) -> void:
-	var cor := _cor(it)
-	var g := _cartao(c, r, cor)
-	_halo(g, Rect2(0, 20, r.size.x, 190), cor)
-	menu._foto(g, menu._icone(_sk(it).icone), Rect2(14, 40, r.size.x - 28, 172))
-	_selo(g, it, Vector2(r.size.x - 18, 18), 24)
-	_raridade(g, it, Vector2(20, 20), 19)
-	_nome(g, _sk(it).nome, Rect2(18, 214, r.size.x - 36, 36), 28, HORIZONTAL_ALIGNMENT_CENTER)
-	menu._rotulo(g, _nome_carro(it), Rect2(18, 246, r.size.x - 36, 24), 19, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-	var b := Rect2(18, r.size.y - 70, r.size.x - 36, 52)
-	_placa(g, "g_equipado", b)
-	_preco(g, it, b.get_center(), 26, it.has("de"))
+	var g := _grupo(c, r)
+	var t := r.size
+	var tons: Array = TONS[it.raridade]
+	_chapa(g, Rect2(Vector2.ZERO, t), {"folga": 0.0, "cortes": Vector4(14, 0, 14, 0), "cima": tons[0], "baixo": tons[1], "luz": Color(tons[0].lightened(0.12), 0.75), "luz_o": Vector2(t.x * 0.5, t.y * 0.34),
+		"luz_r": Vector2(t.x * 0.66, t.y * 0.52), "fio": tons[2], "canto": tons[2].lightened(0.2), "canto_l": 3.0})
+	menu._foto(g, menu._icone(_sk(it).icone), Rect2(14, 28, t.x - 28, t.y - 126))
+	_raridade(g, it, Vector2(12, 10), 18)
+	_selo(g, it, Vector2(t.x - 8, 9), 19)
+	_nome(g, _sk(it).nome, Rect2(10, t.y - 104, t.x - 20, 34), 25, HORIZONTAL_ALIGNMENT_CENTER)
+	menu._rotulo(g, _nome_carro(it), Rect2(10, t.y - 77, t.x - 20, 24), 17 + mais, CINZA, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
+	var b := Rect2(11, t.y - 48, t.x - 22, 37)
+	_placa(g, "grafite", b)
+	_preco(g, it, b.get_center(), 21, it.has("de"))
 	_tocar(c, g, abrir_item.bind(it), "skins", "item_" + str(it.skin), true)
 
 func _pacotes(c: Control) -> void:
@@ -246,59 +351,82 @@ func _pacotes(c: Control) -> void:
 	var alto := (c.size.y - VAO * (linhas - 1)) / linhas
 	for i in Exemplo.PACOTES.size():
 		var it: Dictionary = Exemplo.PACOTES[i]
-		var g := _cartao(c, Rect2((i % cols) * (larg + VAO), (i / cols) * (alto + VAO), larg, alto), Color("3fa7e8"))
-		_halo(g, Rect2(larg * 0.5 - 150, 0, 300, 190), Color("4fb9ee"))
-		_gemas(g, Vector2(larg * 0.5, 98), i, 1.0)
-		_selo(g, it, Vector2(larg - 18, 18), 24)
-		menu._rotulo(g, "%s GEMAS" % milhar(it.gemas + it.bonus), Rect2(18, alto - 132, larg - 36, 38), 32, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+		var g := _grupo(c, Rect2((i % cols) * (larg + VAO), (i / cols) * (alto + VAO), larg, alto))
+		_chapa(g, Rect2(Vector2.ZERO, g.size), {"cortes": Vector4(14, 0, 14, 0), "luz": Color(0.13, 0.42, 0.60, 0.80), "luz_o": Vector2(larg * 0.5, 96), "luz_r": Vector2(larg * 0.6, 170),
+			"fio": FIO, "canto": Color("5cc0ee"), "canto_l": 4.0, "quais": Vector4(1, 0, 0, 0), "trama": 0.045})
+		_gemas(g, Vector2(larg * 0.5, 96), i, 0.95)
+		_selo(g, it, Vector2(larg - 14, 14), 20)
+		menu._rotulo(g, "%s GEMAS" % milhar(it.gemas + it.bonus), Rect2(18, alto - 124, larg - 36, 38), 30, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
 		if it.bonus > 0:
-			menu._rotulo(g, "%s de bônus" % milhar(it.bonus), Rect2(18, alto - 98, larg - 36, 24), 19, Color("8fe3ff"), HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-		var b := Rect2(larg * 0.5 - 110, alto - 70, 220, 54)
-		_placa(g, "g_equipar", b)
-		_preco(g, it, b.get_center(), 28, false)
+			menu._rotulo(g, "%s de bônus" % milhar(it.bonus), Rect2(18, alto - 91, larg - 36, 24), 19 + mais, Color("8fd8f5"), HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
+		var b := Rect2(16, alto - 58, larg - 32, 42)
+		_placa(g, "ouro", b)
+		_preco(g, it, b.get_center(), 25, false)
 		_tocar(c, g, abrir_item.bind(it), "pacotes", "pacote_%d" % i)
 
 func _passe(c: Control) -> void:
 	var p: Dictionary = Exemplo.PASSE
-	var trilha := 176.0
+	var trilha := 165.0
 	var r := Rect2(0, 0, c.size.x, c.size.y - trilha - VAO)
-	var g := _cartao(c, r, menu.DOURADO)
-	var px := r.size.x * 0.44
-	_palco(g, Rect2(px, 9, r.size.x - px - 9, r.size.y - 18), p, 640.0, r.size.y - 30.0, Color.BLACK, true)
-	menu._arte(g, "estrela", Rect2(28, 26, 84, 92))
-	menu._rotulo(g, "PASSE DO DESERTO", Rect2(126, 30, px + 40.0, 50), 42, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_TITULO)
-	menu._rotulo(g, "%d níveis de prêmios" % p.niveis, Rect2(128, 78, px - 100.0, 30), 23, menu.DOURADO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+	var g := _grupo(c, r)
+	var t := r.size
+	var palco := t.x - 280.0 # centro do carro
+	_chapa(g, Rect2(Vector2.ZERO, t), {"cortes": Vector4(16, 16, 16, 16), "luz": Color(0.12, 0.29, 0.34, 0.85), "luz_o": Vector2(palco, t.y * 0.44), "luz_r": Vector2(430, t.y * 0.86),
+		"fio": FIO, "canto": OURO, "canto_l": 62.0, "quais": Vector4.ONE, "fio_dentro": 7.0, "trama": 0.05})
+	menu._foto(g, _peca("plataforma"), Rect2(palco - 287, t.y - 143, 575, 153))
+	_carro(g, p, 627.0, Vector2(palco, t.y - 38.0))
+	menu._foto(g, _peca("escudo"), Rect2(16, 26, 108, 84))
+	_nome(g, "PASSE DO DESERTO", Rect2(130, 28, 420, 54), 42)
+	menu._rotulo(g, "%d níveis de prêmios" % p.niveis, Rect2(131, 77, 400, 32), 23, OURO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 	var linhas := ["Moedas e gemas ao subir de nível", "Skin %s no nível %d" % [_sk(p).nome, p.niveis], "Vale até o fim da temporada"]
 	for i in linhas.size():
-		var y := 146.0 + i * 42.0
-		menu._peca(g, "g_certo", Vector2(32, y + 8.0)).scale = Vector2.ONE * 0.8
-		menu._rotulo(g, linhas[i], Rect2(78, y, px - 40.0, 34), 24)
-	var bg := _grupo(c, Rect2(28, r.size.y - 104, 366, 80))
-	menu._arte(bg, "comprar_passe", Rect2(Vector2.ZERO, bg.size))
+		var y := 146.0 + i * 41.0
+		menu._foto(g, _peca("certo"), Rect2(35, y + 3.0, 28, 28))
+		menu._rotulo(g, linhas[i], Rect2(74, y, 400, 34), 23, BRANCO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+	var bg := _grupo(c, Rect2(34, t.y - 90, 322, 60))
+	bg.name = "ComprarPasse"
+	_placa(bg, "ouro", Rect2(Vector2.ZERO, bg.size), 16.0)
+	var lt: float = menu._largura("COMPRAR PASSE", 30)
+	var x0 := (bg.size.x - lt - 58.0) * 0.5
+	var rot: Label = menu._rotulo(bg, "COMPRAR PASSE", Rect2(x0, 0, lt + 4.0, 58), 30, Color("3d260a"))
+	rot.add_theme_color_override("font_shadow_color", Color(1, 0.93, 0.7, 0.35))
+	rot.add_theme_constant_override("shadow_offset_y", 1)
+	menu._foto(bg, _peca("ticket"), Rect2(x0 + lt + 12.0, 6, 48, 48))
 	_tocar(c, bg, pagar.bind(p), "passe", "comprar_passe")
-	_preco(g, p, Vector2(406 + 74, r.size.y - 64), 34, false)
-	# premios: um cartao por etapa
+	menu._rotulo(g, valor(p), Rect2(376, t.y - 85, 150, 50), 34, BRANCO)
+	_trilha(c, Rect2(0, r.end.y + VAO, c.size.x, trilha), p)
+
+## Trilha do passe: linha dourada com os niveis e um cartao por premio; o ultimo e a skin.
+func _trilha(c: Control, r: Rect2, p: Dictionary) -> void:
+	var g := _grupo(c, r)
+	_chapa(g, Rect2(Vector2.ZERO, r.size), {"cortes": Vector4(14, 14, 14, 14), "fio": FIO, "canto": Color("71869a"), "canto_l": 22.0, "quais": Vector4(1, 0, 1, 0), "trama": 0.05})
 	var n: int = p.premios.size()
-	var tg := _grupo(c, Rect2(0, r.end.y + VAO, c.size.x, trilha))
-	menu._painel(tg, Rect2(Vector2.ZERO, tg.size)).modulate = menu.PAINEL_TOM
-	var passo := (tg.size.x - 40.0) / n
-	menu._desenho(tg, Rect2(20, 24, tg.size.x - 40, 4), func(d: Control): d.draw_rect(Rect2(passo * 0.5, 0, d.size.x - passo, 4), Color(menu.DOURADO, 0.5)))
+	var vao := 13.0
+	var l := (r.size.x - 38.0 - vao * (n - 1)) / n
+	menu._desenho(g, Rect2(19 + l * 0.5, 14, r.size.x - 38 - l, 20), func(d: Control):
+		d.draw_rect(Rect2(0, 4, d.size.x, 12), Color(0.95, 0.68, 0.22, 0.10))
+		d.draw_rect(Rect2(0, 7.5, d.size.x, 5), Color("a87a2c"))
+		d.draw_rect(Rect2(0, 8, d.size.x, 3), Color("f3cf7c")))
 	for i in n:
 		var pr: Array = p.premios[i]
-		var x := 20.0 + i * passo
+		var x := 19.0 + i * (l + vao)
 		var ultimo: bool = pr[1] == "skin"
-		menu._desenho(tg, Rect2(x + passo * 0.5 - 20, 12, 40, 28), func(d: Control):
-			d.draw_colored_polygon(menu._poli(Rect2(Vector2.ZERO, d.size), 8), menu.DOURADO.darkened(0.45))
-			d.draw_colored_polygon(menu._poli(Rect2(Vector2(2, 2), d.size - Vector2(4, 4)), 7), Color("2a1f12")))
-		menu._rotulo(tg, str(pr[0]), Rect2(x + passo * 0.5 - 20, 12, 40, 28), 19, menu.DOURADO, HORIZONTAL_ALIGNMENT_CENTER)
-		var l := minf(passo - 10.0, 146.0)
-		var q := Rect2(x + (passo - l) * 0.5, 46, l, 116)
-		_nove(tg, "g_card_on" if ultimo else "g_card", q, 0.5, 90.0)
+		menu._desenho(g, Rect2(x + l * 0.5 - 22, 11, 44, 26), func(d: Control): # nivel
+			var h := PackedVector2Array([Vector2(11, 0), Vector2(33, 0), Vector2(44, 13), Vector2(33, 26), Vector2(11, 26), Vector2(0, 13)])
+			d.draw_colored_polygon(h, Color("33270f") if ultimo else Color("1a232d"))
+			d.draw_polyline(menu._fecha(h), OURO_VIVO if ultimo else Color("5d6d7c"), 1.6, true))
+		menu._rotulo(g, str(pr[0]), Rect2(x + l * 0.5 - 20, 11, 40, 25), 18, Color("f3cf7c") if ultimo else OURO, HORIZONTAL_ALIGNMENT_CENTER)
+		var q := Rect2(x, 46, l, r.size.y - 59)
+		var o := {"cortes": Vector4(12, 0, 12, 0), "cima": Color("1d2934"), "baixo": Color("212e3a"), "fio": Color("465565"), "sombra": 0.3}
 		if ultimo:
-			menu._foto(tg, menu._icone(_sk(p).icone), q.grow(-8))
+			o = {"cortes": Vector4(12, 0, 12, 0), "cima": Color("4a3a1c"), "baixo": Color("3a2d17"), "luz": Color(0.66, 0.48, 0.18, 0.5), "luz_o": q.size * 0.5, "luz_r": q.size * 0.75, "fio": Color("d9a548"),
+				"canto": Color("ffd98a"), "canto_l": 14.0, "brilho": Color(1.0, 0.68, 0.2, 0.42), "fio_dentro": 5.0}
+		_chapa(g, q, o)
+		if ultimo:
+			menu._foto(g, menu._icone(_sk(p).icone), q.grow_individual(-12, -8, -12, -8))
 		else:
-			MenuDiario.icone(menu, tg, pr[1], Rect2(q.position.x + l * 0.5 - 28, q.position.y + 14, 56, 56))
-			menu._rotulo(tg, milhar(pr[2]), Rect2(q.position.x, q.end.y - 40, l, 30), 23, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+			MenuDiario.icone(menu, g, pr[1], Rect2(x + l * 0.5 - 27, 56, 54, 54))
+			menu._rotulo(g, milhar(pr[2]), Rect2(x, r.size.y - 49, l, 30), 22, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
 
 # ---------------------------------------------------------------- detalhe do item
 func abrir_item(it: Dictionary) -> void:
@@ -323,41 +451,39 @@ func abrir_item(it: Dictionary) -> void:
 	var g := _grupo(_detalhe, Rect2(((size - tam) * 0.5).floor(), tam))
 	g.position.y = size.y - menu._baixo() - tam.y - 22.0 # o aviso "em breve" cabe em cima
 	g.mouse_filter = Control.MOUSE_FILTER_STOP
-	menu._painel(g, Rect2(Vector2.ZERO, tam)).modulate = Color(0.95, 0.97, 1.0, 1.0)
-	menu._desenho(g, Rect2(8, 8, tam.x - 16, tam.y - 16), func(d: Control): # o vidro da moldura deixava a tela de tras vazar
-		d.draw_colored_polygon(menu._poli(Rect2(Vector2.ZERO, d.size), 12), Color("0f1826")))
 	var pl := roundf(tam.x * 0.58)
-	var pr := Rect2(9, 9, pl, tam.y - 18)
+	var meio := Vector2(pl * 0.5 + 6.0, tam.y * 0.5)
+	_chapa(g, Rect2(Vector2.ZERO, tam), {"cortes": Vector4(16, 16, 16, 16), "luz": Color(cor.darkened(0.35), 0.85), "luz_o": meio, "luz_r": Vector2(pl * 0.60, tam.y * 0.62), "raios": 0.16,
+		"fio": FIO, "canto": OURO, "canto_l": 62.0, "quais": Vector4.ONE, "fio_dentro": 7.0, "trama": 0.05})
 	if skin:
-		_palco(g, pr, it, 840.0, pr.size.y - 34.0, Color.BLACK, true)
+		_carro(g, it, 770.0, meio + Vector2(0, 150))
 	else:
-		_palco(g, pr, {}, 0, 0, cor, true)
-		_gemas(g, pr.get_center(), Exemplo.PACOTES.find(it), 2.0)
-	_selo(g, it, Vector2(pl - 8, 28), 34)
+		_gemas(g, meio, Exemplo.PACOTES.find(it), 1.9)
 	var x := pl + 34.0
 	var l := tam.x - x - 34.0
 	var y := 112.0
+	_selo(g, it, Vector2(x + menu._largura(selo_de(it), 26) + 30.0, 48), 26)
 	if skin:
 		_raridade(g, it, Vector2(x, y), 23)
 		_nome(g, _sk(it).nome, Rect2(x, y + 28, l, 54), 46)
-		menu._rotulo(g, "Skin do " + _nome_carro(it), Rect2(x, y + 82, l, 32), 24, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+		menu._rotulo(g, "Skin do " + _nome_carro(it), Rect2(x, y + 82, l, 32), 24, CINZA, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 		var extra := _extra(it)
 		if extra != "":
-			menu._rotulo(g, extra, Rect2(x, y + 114, l, 32), 23, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
-		_prazo(g, it, Rect2(x, y + 146, l, 32), 22, "Termina em ")
+			menu._rotulo(g, extra, Rect2(x, y + 114, l, 32), 23, BRANCO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+		_prazo(g, it, Rect2(x, y + 148, l, 32), 21)
 	else:
 		_nome(g, "%s GEMAS" % milhar(it.gemas + it.bonus), Rect2(x, y + 28, l, 54), 46)
 		if it.bonus > 0:
 			menu._rotulo(g, "%s + %s de bônus" % [milhar(it.gemas), milhar(it.bonus)], Rect2(x, y + 82, l, 32), 24, Color("8fe3ff"), HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 	_preco(g, it, Vector2(x + l * 0.5, tam.y - 164), 40, it.has("de"))
 	var o := g.position
-	var bg := _grupo(_detalhe, Rect2(o + Vector2(x, tam.y - 128), Vector2(l, 98)))
-	_placa(bg, "g_comprar", Rect2(Vector2.ZERO, bg.size))
-	menu._rotulo(bg, "PAGAR" if it.moeda == "brl" else "COMPRAR", Rect2(0, 0, l, 94), 40, Color("fffaf0"), HORIZONTAL_ALIGNMENT_CENTER)
+	var bg := _grupo(_detalhe, Rect2(o + Vector2(x, tam.y - 122), Vector2(l, 88)))
+	_placa(bg, "ouro", Rect2(Vector2.ZERO, bg.size), 18.0)
+	menu._rotulo(bg, "PAGAR" if it.moeda == "brl" else "COMPRAR", Rect2(0, 0, l, 86), 38, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
 	_tocar(_detalhe, bg, pagar.bind(it), "detalhe", "pagar")
 	var xg := _grupo(_detalhe, Rect2(o + Vector2(tam.x - 92, 12), Vector2(84, 84)))
-	menu._chapa(xg, Rect2(14, 14, 56, 56), "vidro", 14.0)
-	menu._rotulo(xg, "X", Rect2(Vector2.ZERO, xg.size), 32, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_placa(xg, "grafite", Rect2(18, 18, 48, 48))
+	menu._rotulo(xg, "X", Rect2(Vector2.ZERO, xg.size), 28, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
 	_tocar(_detalhe, xg, fechar, "detalhe", "fechar")
 	_detalhe.modulate.a = 0.0
 	_detalhe.create_tween().tween_property(_detalhe, "modulate:a", 1.0, 0.12)
@@ -434,6 +560,9 @@ func _contar() -> void:
 		p[0].text = p[2] + tempo(falta(p[1], agora))
 
 # ---------------------------------------------------------------- pecas
+func _peca(nome: String) -> Texture2D:
+	return load("res://menu/loja/%s.png" % nome)
+
 func _grupo(pai: Control, r: Rect2) -> Control:
 	var g := Control.new()
 	g.position = r.position
@@ -465,148 +594,118 @@ func _tocar(pai: Control, g: Control, acao: Callable, onde: String, nome: String
 	pai.add_child(b)
 	_botoes[onde][nome] = b
 
-## Cartao: miolo na cor da raridade e a moldura oficial por cima da borda.
-func _cartao(pai: Control, r: Rect2, cor: Color) -> Control:
-	var g := _grupo(pai, r)
-	menu._painel(g, Rect2(Vector2.ZERO, r.size)).modulate = Color(1.0, 0.98, 0.95, 0.96)
-	menu._desenho(g, Rect2(Vector2.ZERO, r.size), func(d: Control):
-		var p: PackedVector2Array = menu._poli(Rect2(Vector2(8, 8), d.size - Vector2(16, 16)), 10)
-		menu._grad(d, p, cor.lerp(FUNDO_ITEM, 0.45), FUNDO_ITEM, 8, d.size.y * 0.8)
-		d.draw_polyline(menu._fecha(p), Color(cor, 0.75), 2.0, true))
-	return g
+## Placa desenhada por menu/loja/placa.gdshader; `o` troca os parametros do padrao grafite.
+func _chapa(pai: Control, r: Rect2, o := {}) -> ColorRect:
+	var folga: float = o.get("folga", 12.0)
+	var m := ShaderMaterial.new()
+	m.shader = PLACA
+	m.set_shader_parameter("tam", r.size)
+	m.set_shader_parameter("folga", folga)
+	m.set_shader_parameter("cima", Color("18212b"))
+	m.set_shader_parameter("baixo", Color("121922"))
+	m.set_shader_parameter("fio", FIO)
+	for k in o:
+		m.set_shader_parameter(k, o[k])
+	var c := ColorRect.new()
+	c.material = m
+	c.position = r.position - Vector2.ONE * folga
+	c.size = r.size + Vector2.ONE * folga * 2.0
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pai.add_child(c)
+	return c
 
-## Luz redonda atras do item.
-func _halo(pai: Control, r: Rect2, cor: Color) -> void:
-	if _brilho == null:
-		_brilho = GradientTexture2D.new()
-		_brilho.gradient = Gradient.new()
-		_brilho.gradient.set_color(0, Color.WHITE)
-		_brilho.gradient.set_color(1, Color(1, 1, 1, 0))
-		_brilho.fill = GradientTexture2D.FILL_RADIAL
-		_brilho.fill_from = Vector2(0.5, 0.5)
-		_brilho.fill_to = Vector2(1.0, 0.5)
-		_brilho.width = 128
-		_brilho.height = 128
-	var t: TextureRect = menu._foto(pai, _brilho, r)
-	t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.modulate = Color(cor.lightened(0.25), 0.5)
+## Fundo de botao: "ouro" (comprar) ou "grafite" (preco e barra).
+func _placa(pai: Control, estilo: String, r: Rect2, corte := 10.0) -> ColorRect:
+	var o := {"folga": 5.0, "cortes": Vector4(corte, 0, corte, 0), "sombra": 0.45}
+	if estilo == "ouro":
+		o.merge({"cima": Color("e2ae4a"), "baixo": Color("b47d26"), "luz": Color(1.0, 0.84, 0.48, 0.55), "luz_o": Vector2(r.size.x * 0.5, 0), "luz_r": Vector2(r.size.x * 0.62, r.size.y * 1.1), "fio": Color("f6d48a"), "fio_l": 2.0})
+	else:
+		o.merge({"cima": Color("33404c"), "baixo": Color("232d38"), "fio": Color("5f6f7e")})
+	return _chapa(pai, r, o)
 
-## Palco do item grande: raios, luz e o render de alta do carro com o chao em `chao`.
-func _palco(pai: Control, r: Rect2, it: Dictionary, largura: float, chao: float, cor := Color.BLACK, solto := false) -> void:
-	if it.has("raridade"):
-		cor = _cor(it)
-	elif not it.is_empty():
-		cor = menu.DOURADO
-	var c := _grupo(pai, r)
-	c.clip_contents = true
-	menu._desenho(c, Rect2(Vector2.ZERO, r.size), func(d: Control):
-		var o := d.size * Vector2(0.5, 0.48)
-		var raio := d.size.x * 0.52 if solto else d.size.length() * 0.62 # solto: apaga antes da borda, sem emenda
-		for i in 14: # raios que somem para fora
-			var a := TAU * i / 14.0 + 0.12
-			d.draw_polygon(PackedVector2Array([o, o + Vector2.from_angle(a) * raio, o + Vector2.from_angle(a + 0.2) * raio]), PackedColorArray([Color(cor, 0.30), Color(cor, 0.0), Color(cor, 0.0)])))
-	_halo(c, Rect2(r.size.x * 0.5 - r.size.y * 0.62, -r.size.y * 0.1, r.size.y * 1.24, r.size.y * 1.1), cor)
-	if largura <= 0.0:
-		return
+## Render de alta do carro (menu/perfil) com a base das rodas em `chao` e o carro centrado nele.
+func _carro(pai: Control, it: Dictionary, largura: float, chao: Vector2) -> void:
 	var tex: Texture2D = load("res://menu/perfil/carro_%s_%s.webp" % [it.carro, it.skin])
 	var a := largura * tex.get_height() / tex.get_width()
-	menu._foto(c, tex, Rect2(r.size.x * 0.5 - largura * 0.5, chao - r.position.y - a, largura, a)).name = "CarroGrande"
+	menu._foto(pai, tex, Rect2(chao.x - largura * 0.49, chao.y - a * 0.90, largura, a)).name = "CarroGrande"
 
-## Escurece a base do cartao para o texto ler por cima do carro.
-func _sombra_baixo(g: Control, tam: Vector2, alto: float) -> void:
-	menu._desenho(g, Rect2(9, tam.y - alto - 9, tam.x - 18, alto), func(d: Control):
-		var c := Color(FUNDO_ITEM, 0.0)
-		var e := Color(FUNDO_ITEM, 0.94)
-		d.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(d.size.x, 0), Vector2(d.size.x, d.size.y - 9), Vector2(d.size.x - 9, d.size.y), Vector2(9, d.size.y), Vector2(0, d.size.y - 9)]), PackedColorArray([c, c, e, e, e, e])))
-
-## Placa oficial (menu/ui/<nome>.png) em 9-slice; escala = px da tela por px da textura.
-func _nove(pai: Control, nome: String, r: Rect2, escala: float, canto: float) -> void:
-	var n := NinePatchRect.new()
-	n.texture = load("res://menu/ui/%s.png" % nome)
-	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	n.patch_margin_left = int(canto)
-	n.patch_margin_right = int(canto)
-	n.patch_margin_top = int(canto)
-	n.patch_margin_bottom = int(canto)
-	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	n.position = r.position - Vector2.ONE * FOLGA_ARTE * escala
-	n.size = r.size / escala + Vector2.ONE * FOLGA_ARTE * 2.0
-	n.scale = Vector2.ONE * escala
-	pai.add_child(n)
-
-## Botao oficial (g_comprar, g_equipar, g_equipado) em qualquer largura.
-func _placa(pai: Control, nome: String, r: Rect2) -> void:
-	_nove(pai, nome, r, r.size.y / 196.0, 140.0)
-
-func _nome(pai: Control, t: String, r: Rect2, tam: int, alinhar := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _nome(pai: Control, t: String, r: Rect2, tam: int, alinhar := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	while tam > 18 and menu._largura(t, tam) > r.size.x:
 		tam -= 1
-	menu._rotulo(pai, t, r, tam, menu.BRANCO_TXT, alinhar)
+	return menu._rotulo(pai, t, r, tam, BRANCO, alinhar)
 
 func _raridade(pai: Control, it: Dictionary, pos: Vector2, tam: int) -> void:
+	tam += mais
 	var r: Array = RARIDADES[it.raridade]
 	var h := tam + 6.0
 	menu._desenho(pai, Rect2(pos, Vector2(12, h)), func(d: Control):
 		var o := d.size * 0.5
-		d.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -7), o + Vector2(6, 0), o + Vector2(0, 7), o + Vector2(-6, 0)]), r[1]))
-	menu._rotulo(pai, r[0], Rect2(pos + Vector2(18, 0), Vector2(menu._largura(r[0], tam) + 4.0, h)), tam, r[1].lightened(0.35))
+		var p := PackedVector2Array([o + Vector2(0, -5.4), o + Vector2(5.4, 0), o + Vector2(0, 5.4), o + Vector2(-5.4, 0)])
+		d.draw_colored_polygon(p, r[1])
+		d.draw_polyline(menu._fecha(p), r[1], 1.0, true))
+	menu._rotulo(pai, r[0], Rect2(pos + Vector2(18, 0), Vector2(menu._largura(r[0], tam) + 4.0, h)), tam, r[1])
 
-## Faixa inclinada com texto escuro (titulo da oferta e selos). Devolve a largura.
-func _texto_faixa(pai: Control, t: String, pos: Vector2, cor: Color, tam: int) -> float:
-	var l: float = menu._largura(t, tam) + tam * 1.1
-	var h := tam * 1.4
+## Placa do titulo da oferta: reta a esquerda e inclinada a direita.
+func _faixa_titulo(pai: Control, t: String, pos: Vector2, tam: int) -> void:
+	var l: float = menu._largura(t, tam) + 34.0
+	var h := tam * 1.5
 	menu._desenho(pai, Rect2(pos, Vector2(l, h)), func(d: Control):
-		var k := h * 0.22
-		var p := PackedVector2Array([Vector2(k, 0), Vector2(l, 0), Vector2(l - k, h), Vector2(0, h)])
-		d.draw_colored_polygon(PackedVector2Array([p[0] + Vector2(-2, 1), p[1] + Vector2(3, 1), p[2] + Vector2(2, 4), p[3] + Vector2(-3, 4)]), Color(0, 0, 0, 0.45))
-		menu._grad(d, p, cor.lightened(0.18), cor.darkened(0.22), 0, h)
-		d.draw_line(p[0] + Vector2(1, 1), p[1] + Vector2(-2, 1), Color(1, 1, 1, 0.45), 1.5, true))
-	var claro := cor.get_luminance() > 0.35
-	var r: Label = menu._rotulo(pai, t, Rect2(pos, Vector2(l, h - 1.0)), tam, Color("22170a") if claro else Color("fff6ee"), HORIZONTAL_ALIGNMENT_CENTER)
-	if claro:
-		r.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0.25))
-	return l
+		var p := PackedVector2Array([Vector2.ZERO, Vector2(l, 0), Vector2(l - 8, h), Vector2(0, h)])
+		menu._grad(d, p, Color("84632c"), Color("5d4420"), 0, h)
+		d.draw_polyline(menu._fecha(p), Color("c99a4c"), 1.6, true))
+	menu._rotulo(pai, t, Rect2(pos + Vector2(12, 0), Vector2(l - 24, h - 1.0)), tam, BRANCO)
 
-## Selo no canto de cima, a direita de `canto`.
+## Selo no canto de cima, a direita de `canto`: desconto, bonus ou NOVO.
 func _selo(pai: Control, it: Dictionary, canto: Vector2, tam: int) -> void:
 	var t := selo_de(it)
 	if t == "":
 		return
-	var cor := Color("c8372f") if it.has("de") else (Color("45c46a") if it.has("bonus") else Color("45d6ee"))
-	_texto_faixa(pai, t, canto - Vector2(menu._largura(t, tam) + tam * 1.1, 0), cor, tam)
+	var cor := Color("b5312f") if it.has("de") else (Color("2c8a4c") if it.has("bonus") else Color("1f8a99"))
+	var l: float = menu._largura(t, tam) + tam * 1.15
+	var h := tam * 1.42
+	var pos := canto - Vector2(l, 0)
+	menu._desenho(pai, Rect2(pos, Vector2(l, h)), func(d: Control):
+		var k := h * 0.2
+		var p := PackedVector2Array([Vector2(k, 0), Vector2(l, 0), Vector2(l - k, h), Vector2(0, h)])
+		d.draw_colored_polygon(PackedVector2Array([p[0] + Vector2(-1, 3), p[1] + Vector2(1, 3), p[2] + Vector2(1, 3), p[3] + Vector2(-1, 3)]), Color(0, 0, 0, 0.35))
+		menu._grad(d, p, cor.lightened(0.10), cor.darkened(0.22), 0, h)
+		d.draw_polyline(menu._fecha(p), cor.lightened(0.32), 1.4, true))
+	menu._rotulo(pai, t, Rect2(pos, Vector2(l, h - 1.0)), tam, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
 
-func _prazo(pai: Control, it: Dictionary, r: Rect2, tam: int, antes: String) -> void:
+func _prazo(pai: Control, it: Dictionary, r: Rect2, tam: int) -> void:
 	if not it.has("prazo"):
 		return
-	menu._desenho(pai, Rect2(r.position.x, r.position.y, 22, r.size.y), func(d: Control): # relogio
-		var o := Vector2(10, d.size.y * 0.5)
-		d.draw_arc(o, 8.0, 0, TAU, 28, Color("ffcf8a"), 2.2, true)
-		d.draw_polyline(PackedVector2Array([o + Vector2(0, -5), o, o + Vector2(4, 2)]), Color("ffcf8a"), 2.0, true))
-	var l: Label = menu._rotulo(pai, "", Rect2(r.position + Vector2(26, 0), r.size - Vector2(26, 0)), tam, Color("ffcf8a"), HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+	tam += mais
+	menu._desenho(pai, Rect2(r.position, Vector2(18, r.size.y)), func(d: Control): # relogio
+		var o := Vector2(8, d.size.y * 0.5 + 0.5)
+		d.draw_arc(o, 7.0, 0, TAU, 28, PRAZO, 1.6, true)
+		d.draw_polyline(PackedVector2Array([o + Vector2(0, -4.5), o, o + Vector2(3.5, 1.5)]), PRAZO, 1.5, true))
+	var l: Label = menu._rotulo(pai, "", Rect2(r.position + Vector2(20, 0), r.size - Vector2(20, 0)), tam, PRAZO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 	l.name = "Prazo"
-	_prazos.append([l, it.prazo, antes])
+	_prazos.append([l, it.prazo, "Termina em "])
 
 ## Icone da moeda e preco, centrados em c; com `antigo`, o preco cheio riscado antes.
 func _preco(pai: Control, it: Dictionary, c: Vector2, tam: int, antigo: bool) -> void:
 	var t := valor(it)
+	var ta := int(tam * 0.92)
 	var lt: float = menu._largura(t, tam)
-	var ic := 0.0 if it.moeda == "brl" else tam * 1.15
-	var la: float = menu._largura(valor(it, "de"), int(tam * 0.78)) + 14.0 if antigo else 0.0
+	var ic := 0.0 if it.moeda == "brl" else tam * 1.12
+	var la: float = menu._largura(valor(it, "de"), ta) + 10.0 if antigo else 0.0
 	var x := c.x - (lt + ic + (6.0 if ic > 0.0 else 0.0) + la) * 0.5
 	if antigo:
-		_riscado(pai, it, Vector2(x + la - 14.0, c.y), int(tam * 0.78))
+		_riscado(pai, it, Vector2(x + la - 10.0, c.y), ta)
 		x += la
 	if ic > 0.0:
 		MenuDiario.icone(menu, pai, it.moeda, Rect2(x, c.y - ic * 0.5, ic, ic))
 		x += ic + 6.0
-	menu._rotulo(pai, t, Rect2(x, c.y - tam * 0.75, lt + 4.0, tam * 1.5 - 2.0), tam)
+	menu._rotulo(pai, t, Rect2(x, c.y - tam * 0.75, lt + 4.0, tam * 1.5 - 2.0), tam, BRANCO)
 
-## Preco cheio riscado, terminando em `fim`.
+## Preco cheio riscado em vermelho, terminando em `fim`.
 func _riscado(pai: Control, it: Dictionary, fim: Vector2, tam: int) -> void:
 	var t := valor(it, "de")
 	var l: float = menu._largura(t, tam)
-	menu._rotulo(pai, t, Rect2(fim.x - l, fim.y - tam * 0.75, l + 4.0, tam * 1.5 - 2.0), tam, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_FORTE)
-	menu._desenho(pai, Rect2(fim.x - l - 3.0, fim.y - 8, l + 8.0, 16), func(d: Control): d.draw_line(Vector2(0, 11), Vector2(d.size.x, 4), Color("ff7a68"), 2.5, true))
+	menu._rotulo(pai, t, Rect2(fim.x - l, fim.y - tam * 0.75, l + 4.0, tam * 1.5 - 2.0), tam, Color("c97a72"))
+	menu._desenho(pai, Rect2(fim.x - l - 3.0, fim.y - 1.0, l + 6.0, 2.4), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), Color("e0554c")))
 
 ## Monte de gemas: mais gemas a cada pacote.
 func _gemas(pai: Control, c: Vector2, nivel: int, k: float) -> void:
