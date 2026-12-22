@@ -73,13 +73,15 @@ type Rules struct {
 
 // Match descreve a partida a alocar.
 type Match struct {
-	ID   string
-	Mode string
-	// Arena e BotDifficulty só existem nas salas personalizadas; vazios = padrão.
-	Arena         string
-	BotDifficulty string
-	Seats         []Seat
-	Participants  []Participant
+	ID           string
+	Mode         string
+	Seats        []Seat
+	Participants []Participant
+	// BotLevel é o nível que o servidor de jogo lê em "nivel_bots"
+	// (facil, medio, dificil ou ultra); vazio = padrão do servidor de partida.
+	BotLevel string
+	// Arena só existe nas salas personalizadas; vazia = padrão.
+	Arena string
 }
 
 // Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
@@ -322,20 +324,6 @@ func (a *Allocator) maxSeconds() int {
 	return max(MaxSeconds, a.cfg.Rules.DurationS+endMarginSeconds)
 }
 
-// botLevel traduz a dificuldade da API para o nome que o servidor de jogo lê
-// em "nivel_bots". Vazio (partida da fila) fica fora da configuração.
-func botLevel(d string) string {
-	switch d {
-	case "easy":
-		return "facil"
-	case "normal":
-		return "medio"
-	case "hard":
-		return "dificil"
-	}
-	return ""
-}
-
 func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 	finishURL := ""
 	if a.cfg.APIURL != "" {
@@ -347,7 +335,6 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		MatchID       string        `json:"match_id"`
 		Mode          string        `json:"mode"`
 		Arena         string        `json:"arena,omitempty"`
-		NivelBots     string        `json:"nivel_bots,omitempty"`
 		Assentos      []Seat        `json:"assentos"`
 		Participantes []Participant `json:"participantes"`
 		Regras        Rules         `json:"regras"`
@@ -355,13 +342,13 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		EsperaS       int           `json:"espera_s"`
 		VazioS        int           `json:"vazio_s"`
 		MaxS          int           `json:"max_s"`
+		NivelBots     string        `json:"nivel_bots,omitempty"`
 	}{
 		Porta:         port,
 		Bind:          a.cfg.Bind,
 		MatchID:       m.ID,
 		Mode:          m.Mode,
 		Arena:         m.Arena,
-		NivelBots:     botLevel(m.BotDifficulty),
 		Assentos:      m.Seats,
 		Participantes: m.Participants,
 		Regras:        a.cfg.Rules,
@@ -369,6 +356,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		EsperaS:       WaitSeconds,
 		VazioS:        EmptySeconds,
 		MaxS:          a.maxSeconds(),
+		NivelBots:     m.BotLevel,
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {

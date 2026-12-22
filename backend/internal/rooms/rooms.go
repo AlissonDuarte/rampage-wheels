@@ -330,7 +330,7 @@ func (s *Service) mapErr(err error) error {
 // primeiro é o motorista).
 func BuildLineup(r domain.Room, maxCars int) (matchmaking.FormedMatch, error) {
 	n := len(r.Players)
-	fm := matchmaking.FormedMatch{Mode: r.Mode, Arena: r.Arena}
+	fm := matchmaking.FormedMatch{Mode: r.Mode, Arena: r.Arena, Custom: true}
 	humanCars := n
 	if r.Mode == domain.ModeDuo {
 		humanCars = (n + 1) / 2

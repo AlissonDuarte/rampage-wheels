@@ -39,6 +39,8 @@ func (m *TokenManager) IssueAccessToken(userID, provider, deviceID string) (stri
 	now := time.Now()
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
+			// jti: sem ele, dois tokens emitidos no mesmo segundo saem idênticos.
+			ID:        rand.Text(),
 			Subject:   userID,
 			Issuer:    "rampage-wheels",
 			IssuedAt:  jwt.NewNumericDate(now),

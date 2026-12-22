@@ -142,10 +142,10 @@ func (s *Store) ListQueuedTickets(ctx context.Context, mode domain.MatchMode) ([
 
 func (s *Store) CreateMatch(ctx context.Context, m domain.Match) (domain.Match, error) {
 	err := s.pool.QueryRow(ctx,
-		`INSERT INTO matches (mode, status, match_size, arena, bot_difficulty)
-		 VALUES ($1,'waiting',$2,NULLIF($3,''),NULLIF($4,''))
+		`INSERT INTO matches (mode, status, match_size, arena, bot_difficulty, custom)
+		 VALUES ($1,'waiting',$2,NULLIF($3,''),NULLIF($4,''),$5)
 		 RETURNING id::text, created_at`,
-		string(m.Mode), m.MatchSize, m.Arena, m.BotDifficulty).Scan(&m.ID, &m.CreatedAt)
+		string(m.Mode), m.MatchSize, m.Arena, m.BotDifficulty, m.Custom).Scan(&m.ID, &m.CreatedAt)
 	if err != nil {
 		return domain.Match{}, err
 	}
@@ -222,9 +222,9 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 	var serverAddr, serverToken, arena, botDifficulty *string
 	var startedAt, finishedAt *time.Time
 	err := s.pool.QueryRow(ctx,
-		`SELECT id::text, mode, status, match_size, server_addr, server_token, created_at, started_at, finished_at, arena, bot_difficulty
+		`SELECT id::text, mode, status, match_size, server_addr, server_token, created_at, started_at, finished_at, arena, bot_difficulty, custom
 		 FROM matches WHERE id = $1`, matchID).
-		Scan(&m.ID, &m.Mode, &m.Status, &m.MatchSize, &serverAddr, &serverToken, &m.CreatedAt, &startedAt, &finishedAt, &arena, &botDifficulty)
+		Scan(&m.ID, &m.Mode, &m.Status, &m.MatchSize, &serverAddr, &serverToken, &m.CreatedAt, &startedAt, &finishedAt, &arena, &botDifficulty, &m.Custom)
 	if err != nil {
 		return domain.Match{}, mapErr(err)
 	}
@@ -267,6 +267,7 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 		}
 		m.Participants = append(m.Participants, p)
 	}
+	m.Ranked = !m.Custom && domain.IsRanked(m.Participants)
 	return m, rows.Err()
 }
 

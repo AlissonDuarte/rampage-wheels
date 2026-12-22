@@ -51,6 +51,7 @@ type FormedMatch struct {
 	Cars      []Car
 	BotFilled bool
 	// Só nas partidas de sala personalizada (vazios na fila).
+	Custom        bool
 	Arena         string
 	BotDifficulty string
 }

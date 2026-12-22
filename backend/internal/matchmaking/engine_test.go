@@ -198,3 +198,11 @@ func mustEnqueue(t *testing.T, e *Engine, tkt *Ticket) {
 		t.Fatalf("enqueue %s: %v", tkt.ID, err)
 	}
 }
+
+func TestBotLevelMapping(t *testing.T) {
+	for in, want := range map[string]string{"easy": "facil", "normal": "medio", "hard": "dificil", "": "", "ultra": ""} {
+		if got := botLevel(in); got != want {
+			t.Fatalf("%q -> %q, esperado %q", in, got, want)
+		}
+	}
+}

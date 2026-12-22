@@ -201,6 +201,10 @@ type Match struct {
 	StartedAt     *time.Time         `json:"started_at,omitempty"`
 	FinishedAt    *time.Time         `json:"finished_at,omitempty"`
 	Participants  []MatchParticipant `json:"participants"`
+	// Ranked: a partida vale troféus (derivado dos participantes; nunca em sala).
+	Ranked bool `json:"ranked"`
+	// Custom: partida de sala personalizada (não vale rank).
+	Custom bool `json:"custom"`
 }
 
 // ---- Seasons / Battle Pass ----

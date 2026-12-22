@@ -205,7 +205,7 @@ func (s *Service) StartRoomMatch(ctx context.Context, m FormedMatch) (string, er
 }
 
 func (s *Service) persistMatch(ctx context.Context, m FormedMatch) (string, error) {
-	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars), Arena: m.Arena, BotDifficulty: m.BotDifficulty})
+	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars), Arena: m.Arena, BotDifficulty: m.BotDifficulty, Custom: m.Custom})
 	if err != nil {
 		return "", err
 	}
@@ -279,12 +279,15 @@ type humanSeat struct {
 func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, participants []domain.MatchParticipant, seats []humanSeat) error {
 	addr := s.matchServerAddr
 	if s.alloc != nil && s.alloc.Enabled() {
-		spec := matchalloc.Match{ID: matchID, Mode: string(m.Mode), Arena: m.Arena, BotDifficulty: m.BotDifficulty}
+		spec := matchalloc.Match{ID: matchID, Mode: string(m.Mode), Arena: m.Arena, BotLevel: botLevel(m.BotDifficulty)}
 		for _, st := range seats {
 			spec.Seats = append(spec.Seats, matchalloc.Seat{Car: st.carIndex, Role: string(st.role), Token: st.token})
 		}
 		for _, p := range participants {
 			spec.Participants = append(spec.Participants, matchalloc.Participant{Car: p.CarIndex, Role: string(p.Role), Bot: p.IsBot})
+		}
+		if !m.Custom && domain.IsRanked(participants) {
+			spec.BotLevel = "ultra"
 		}
 		realAddr, err := s.alloc.Allocate(ctx, spec)
 		if err != nil {
@@ -334,6 +337,20 @@ func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, pa
 	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": matchID}})
 
 	return nil
+}
+
+// botLevel traduz a dificuldade da sala (easy, normal, hard) para o nome que o
+// servidor de jogo lê em "nivel_bots".
+func botLevel(d string) string {
+	switch d {
+	case "easy":
+		return "facil"
+	case "normal":
+		return "medio"
+	case "hard":
+		return "dificil"
+	}
+	return ""
 }
 
 func playerUserIDs(players []Player) []string {

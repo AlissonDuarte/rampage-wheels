@@ -98,6 +98,7 @@ func (s *Server) Router() http.Handler {
 
 			r.Get("/stats", s.handleGetStats)
 			r.Get("/wallet", s.handleGetWallet)
+			r.Get("/rank", s.handleGetRank)
 
 			r.Get("/daily", s.handleGetDaily)
 			r.Post("/daily/login/claim", s.handleClaimDailyLogin)

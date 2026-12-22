@@ -27,4 +27,6 @@ CREATE TABLE room_players (
 CREATE INDEX idx_room_players_user ON room_players (user_id);
 
 -- Arena e dificuldade dos bots da partida (nulos nas partidas da fila).
-ALTER TABLE matches ADD COLUMN arena text, ADD COLUMN bot_difficulty text;
+-- "custom" marca a partida de sala: nunca vale troféus.
+ALTER TABLE matches ADD COLUMN arena text, ADD COLUMN bot_difficulty text,
+    ADD COLUMN custom boolean NOT NULL DEFAULT false;

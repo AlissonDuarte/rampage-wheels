@@ -52,6 +52,34 @@ convidado dá `401`.
  "time_per_car":{"buggy":0},"time_per_role":{"driver":0,"gunner":0}}
 ```
 
+## Rank
+
+`GET /v1/rank` (token do jogador). Os troféus são o saldo `trophies` da carteira.
+
+```json
+{"trophies":750,"tier":"cromo","name":"Cromo","division":2,"floor":700,"next_at":800,
+ "tiers":[{"id":"sucata","name":"Sucata","min":0,"divisions":3}]}
+```
+
+| Tier (`id`) | Troféus | Divisões |
+| --- | --- | --- |
+| `sucata` | 0-299 | I a III |
+| `ferrugem` | 300-599 | I a III |
+| `cromo` | 600-899 | I a III |
+| `turbo` | 900-1199 | I a III |
+| `nitro` | 1200-1499 | I a III |
+| `inferno` | 1500-1799 | I a III |
+| `lenda` | 1800-2199 | sem (`division` 0) |
+| `rei_da_poeira` | 2200+ | sem (`division` 0) |
+
+Cada divisão tem 100 troféus e a III é a mais alta. `floor` e `next_at` são os limites da
+divisão atual (ou do tier, sem divisão); `next_at` é `null` no último.
+
+Só há ganho ou perda de troféus com pelo menos **3 carros com humano** (dois humanos no mesmo\ncarro contam 1). A partida informa isso em `ranked` (bool), em `GET /v1/matches`,\n`GET /v1/matches/{id}` e no `match` do status do matchmaking. Nas partidas `ranked` o alocador\nmanda `nivel_bots: "ultra"` ao servidor de partida. Moedas, XP e missões valem sempre.\n\nNo `/finish`, por colocação: 1º +30, 2º +15, 3º +5, 4º -10, 5º -20 (empate divide colocação
+e valor; no duo os dois recebem o mesmo; partidas com bots contam, bots não recebem). Com
+menos de 300 troféus não se perde nada; a partir de 300 a perda é cheia, mesmo que leve
+abaixo de 300. Nunca abaixo de 0. O ledger grava o valor aplicado (negativo na perda).
+
 ## Diárias (login e missões)
 
 Exigem o token do jogador. O dia vira à meia-noite de Brasília (UTC-3).
@@ -267,6 +295,6 @@ Com os tetos padrão, os limites são: `kills` e `deaths` 500, `distance_m` 1000
 `damage_dealt` e `damage_healed` 250000, `orbs_collected` 1000. O servidor de
 partida atual (fase 2) ainda não chama esta rota.
 
-Recompensas sugeridas: 1 ponto = 1 XP e 1 moeda; 10 pontos = 1 troféu
+Recompensas sugeridas: 1 ponto = 1 XP e 1 moeda; os troféus vêm da colocação (veja Rank)
 (arredondado para baixo). Nível = 1 + XP total / 1000, divisão inteira. Bots não
 recebem nada. Veja `PONTOS.md`.

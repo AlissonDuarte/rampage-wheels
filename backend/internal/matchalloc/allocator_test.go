@@ -298,10 +298,10 @@ func TestWriteConfigArenaAndBotLevel(t *testing.T) {
 		}
 		return cfg
 	}
-	for in, want := range map[string]string{"easy": "facil", "normal": "medio", "hard": "dificil"} {
-		cfg := read(Match{ID: "m", Arena: "parque_do_deserto", BotDifficulty: in})
+	for _, want := range []string{"facil", "medio", "dificil"} {
+		cfg := read(Match{ID: "m", Arena: "parque_do_deserto", BotLevel: want})
 		if cfg["arena"] != "parque_do_deserto" || cfg["nivel_bots"] != want {
-			t.Fatalf("%s: %v", in, cfg)
+			t.Fatalf("%s: %v", want, cfg)
 		}
 	}
 	cfg := read(Match{ID: "m"})
