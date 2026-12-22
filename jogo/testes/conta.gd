@@ -42,7 +42,7 @@ class Servidor extends Node:
 				continue
 			var linha := cab.get_slice("\r\n", 0).split(" ")
 			var r := _rota(linha[0], linha[1], JSON.parse_string(corpo) if corpo != "" else {}, auth)
-			var txt := "" if r[1] == null else JSON.stringify(r[1])
+			var txt := "" if r[1] == null else (str(r[1]) if r[1] is String else JSON.stringify(r[1]))
 			c.put_data(("HTTP/1.1 %d X\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [r[0], txt.to_utf8_buffer().size(), txt]).to_utf8_buffer())
 			abertas.erase(a)
 

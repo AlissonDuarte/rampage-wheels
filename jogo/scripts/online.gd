@@ -108,7 +108,9 @@ static func motivo_do_ws(no: Node, rota_http: String, acesso: String) -> String:
 	if req.request(rota_http, PackedStringArray(["Accept: application/json", "Authorization: Bearer " + acesso])) == OK:
 		var r: Array = await req.request_completed
 		if r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 403:
-			texto = pede_conta(r[1], JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8()))
+			# nas rotas de WebSocket o backend responde so o texto, sem JSON
+			var corpo := (r[3] as PackedByteArray).get_string_from_utf8().strip_edges()
+			texto = corpo if corpo == CONTA_NECESSARIA else (pede_conta(r[1], JSON.parse_string(corpo)) if corpo.begins_with("{") else "")
 	req.queue_free()
 	return texto
 

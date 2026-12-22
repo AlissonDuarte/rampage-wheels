@@ -10,6 +10,8 @@ class Recusa extends Mock:
 	func _rota(metodo: String, rota: String, d: Variant, auth: String) -> Array:
 		if recusar.any(func(r): return r in rota):
 			pedidos.append(metodo + " " + rota)
+			if "/ws?" in rota: # como o backend: so o texto
+				return [403, TEXTO + "\n"]
 			return [403, {"error": TEXTO, "code": "conta_necessaria"}]
 		return super(metodo, rota, d, auth)
 
