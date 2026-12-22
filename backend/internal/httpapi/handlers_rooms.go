@@ -19,11 +19,8 @@ import (
 
 // Limites do "entrar com código": o código tem ~30^6 combinações, então o
 // limite por usuário e por IP é o que impede adivinhar por força bruta.
-var (
-	roomJoinByUser = ratelimit.New(0.2, 8)  // 12 por minuto, rajada de 8
-	roomJoinByIP   = ratelimit.New(0.5, 20) // mais folgado: várias pessoas na mesma rede
-	roomJoinCalls  atomic.Int64
-)
+// Os valores vêm de ROOM_JOIN_* (padrão: usuário 0,2/s rajada 8; IP 0,5/s rajada 20).
+var roomJoinCalls atomic.Int64
 
 type roomPlayerView struct {
 	ID   string `json:"id"`
@@ -135,10 +132,10 @@ func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleJoinRoom(w http.ResponseWriter, r *http.Request) {
 	if roomJoinCalls.Add(1)%500 == 0 {
-		roomJoinByUser.Cleanup(10 * time.Minute)
-		roomJoinByIP.Cleanup(10 * time.Minute)
+		s.roomJoinByUser.Cleanup(10 * time.Minute)
+		s.roomJoinByIP.Cleanup(10 * time.Minute)
 	}
-	if !roomJoinByIP.Allow(ratelimit.ClientIP(r)) || !roomJoinByUser.Allow(userID(r)) {
+	if !s.roomJoinByIP.Allow(ratelimit.ClientIP(r)) || !s.roomJoinByUser.Allow(userID(r)) {
 		w.Header().Set("Retry-After", "10")
 		writeError(w, http.StatusTooManyRequests, "Muitas tentativas de entrar. Aguarde um pouco e tente de novo.")
 		return

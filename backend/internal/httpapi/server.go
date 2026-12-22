@@ -37,9 +37,19 @@ type Server struct {
 	log     *slog.Logger
 	limiter *ratelimit.Limiter
 	rooms   *rooms.Service
+
+	roomJoinByUser *ratelimit.Limiter
+	roomJoinByIP   *ratelimit.Limiter
 }
 
 func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hub, cfg config.Config, log *slog.Logger) *Server {
+	// Config montada à mão (testes) sem os limites de sala: usa os padrões.
+	if cfg.RoomJoinUserRPS <= 0 || cfg.RoomJoinUserBurst <= 0 {
+		cfg.RoomJoinUserRPS, cfg.RoomJoinUserBurst = 0.2, 8
+	}
+	if cfg.RoomJoinIPRPS <= 0 || cfg.RoomJoinIPBurst <= 0 {
+		cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst = 0.5, 20
+	}
 	return &Server{
 		store:   st,
 		auth:    a,
@@ -49,6 +59,8 @@ func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hu
 		cfg:     cfg,
 		log:     log,
 		limiter: ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
+		roomJoinByUser: ratelimit.New(cfg.RoomJoinUserRPS, cfg.RoomJoinUserBurst),
+		roomJoinByIP:   ratelimit.New(cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst),
 		rooms:   rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
 	}
 }
