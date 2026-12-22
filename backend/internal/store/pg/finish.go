@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/clashofcars/backend/internal/domain"
+	"github.com/clashofcars/backend/internal/profile"
 	"github.com/clashofcars/backend/internal/rank"
 	"github.com/clashofcars/backend/internal/scoring"
 	"github.com/clashofcars/backend/internal/store"
@@ -17,6 +18,8 @@ type finalRow struct {
 	car   int
 	role  string
 	bot   bool
+	model *int
+	skin  *string
 	guest bool // sem conta registrada: não recebe recompensa nem estatística
 	stats scoring.Stats
 }
@@ -61,6 +64,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		return false, store.ErrInvalidResult
 	}
 	bySeat := map[string]scoring.Stats{}
+	carBySeat := map[string]store.FinalSeat{}
 	for _, p := range seats {
 		k := fmt.Sprintf("%d:%s", p.CarIndex, p.Role)
 		if _, ok := bySeat[k]; ok {
@@ -69,7 +73,14 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if !scoring.Plausible(p.Stats, cfg) {
 			return false, store.ErrInvalidResult
 		}
+		if p.CarModel != nil && (*p.CarModel < 0 || *p.CarModel >= profile.MaxCarModel) {
+			return false, store.ErrInvalidResult
+		}
+		if p.Skin != nil && !profile.ValidSkin(*p.Skin) {
+			return false, store.ErrInvalidResult
+		}
 		bySeat[k] = p.Stats
+		carBySeat[k] = p
 	}
 	calc := make([]scoring.Participant, 0, len(all))
 	for i := range all {
@@ -81,6 +92,9 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		}
 		delete(bySeat, k)
 		p.stats = v
+		if seat := carBySeat[k]; !p.bot {
+			p.model, p.skin = seat.CarModel, seat.Skin
+		}
 		calc = append(calc, scoring.Participant{ID: p.id, CarIndex: p.car, IsBot: p.bot, Stats: v})
 		if !p.bot && p.user == nil {
 			return false, store.ErrInvalidResult
@@ -107,7 +121,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if r.Placement == 1 {
 			resultName = "win"
 		}
-		_, err = tx.Exec(ctx, `UPDATE match_participants SET kills=$2,deaths=$3,distance_m=$4,damage_dealt=$5,damage_healed=$6,orbs_collected=$7,placement=$8,points=$9,result=$10 WHERE id=$1`, p.id, st.Kills, st.Deaths, st.DistanceM, st.DamageDealt, st.DamageHealed, st.OrbsCollected, r.Placement, r.Points, resultName)
+		_, err = tx.Exec(ctx, `UPDATE match_participants SET kills=$2,deaths=$3,distance_m=$4,damage_dealt=$5,damage_healed=$6,orbs_collected=$7,placement=$8,points=$9,result=$10,car_model=$11,skin=$12 WHERE id=$1`, p.id, st.Kills, st.Deaths, st.DistanceM, st.DamageDealt, st.DamageHealed, st.OrbsCollected, r.Placement, r.Points, resultName, p.model, p.skin)
 		if err != nil {
 			return false, err
 		}

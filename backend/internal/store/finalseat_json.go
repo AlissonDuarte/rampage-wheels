@@ -18,6 +18,8 @@ func (s *FinalSeat) UnmarshalJSON(b []byte) error {
 		DamageDealt   json.Number `json:"damage_dealt"`
 		DamageHealed  json.Number `json:"damage_healed"`
 		OrbsCollected json.Number `json:"orbs_collected"`
+		CarModel      json.Number `json:"car_model"`
+		Skin          *string     `json:"skin"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return err
@@ -42,6 +44,18 @@ func (s *FinalSeat) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	s.CarIndex = int(car)
+	s.CarModel, s.Skin = nil, nil
+	if raw.CarModel != "" {
+		m, err := toInt("car_model", raw.CarModel)
+		if err != nil {
+			return err
+		}
+		mi := int(m)
+		s.CarModel = &mi
+	}
+	if raw.Skin != nil && *raw.Skin != "" {
+		s.Skin = raw.Skin
+	}
 	for _, f := range []struct {
 		name string
 		n    json.Number

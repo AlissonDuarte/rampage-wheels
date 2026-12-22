@@ -46,13 +46,67 @@ não existe no servidor e nunca recebe nada.
 
 | Método | Rota | Corpo | Resposta |
 | --- | --- | --- | --- |
-| GET | `/v1/profile` | — | `Profile` |
+| GET | `/v1/profile` | — | `Profile` + agregados do perfil (abaixo) |
 | PATCH | `/v1/profile` | `{"nickname"?,"avatar"?,"country"?}` | `Profile` |
+| GET | `/v1/profile/history` | `?limit=20` (1-50) `&offset=0` | `{"matches":[...],"limit","offset"}` |
+| POST | `/v1/profile/avatar` | `{"avatar":"piloto_2"}` | `Profile` |
 | GET | `/v1/stats` | — | `PlayerStats` |
 | GET | `/v1/wallet` | — | `{"wallets":[{"currency","balance"}]}` |
 | GET | `/v1/cars` | — | `{"cars":[Car]}` (catálogo) |
 | GET | `/v1/garage` | — | `{"garage":[{car_id,name,stats,unlocked,equipped}]}` |
 | POST | `/v1/garage/equip` | `{"car_id":"buggy"}` | `{"equipped":"buggy"}` |
+
+### Perfil (`GET /v1/profile`)
+
+Só do próprio jogador (token). Os campos de `Profile` (`user_id`, `nickname`, `level`, `xp`, `avatar`,
+`country`, `created_at`) continuam iguais; vêm junto os agregados, calculados só das partidas **online**
+encerradas (fila e salas; partida local não existe no servidor):
+
+```json
+{"nickname":"Piloto_X","level":42,"xp":41250,"avatar":"piloto_2","xp_in_level":250,"xp_per_level":1000,
+ "avatar_border":"sucata",
+ "rank":{"has_elo":true,"trophies":30,"tier":"sucata","name":"Sucata","division":1},
+ "totals":{"matches":4,"wins":2,"losses":2,"win_rate":0.5,"kills":14,"deaths":18,"kd":0.78,"damage":1200,
+   "damage_healed":0,"orbs":4,"distance_m":3600,"best_win_streak":1},
+ "averages":{"damage":300,"damage_healed":0,"orbs":1,"distance_m":900,"kills":3.5},
+ "top_cars":[{"model":2,"skin":"tanuki","matches":2,"wins":1,"mastery":1,"mastery_name":"I","next_mastery_at":10}],
+ "radar":[{"id":"damage","grade":"D","value":300}],
+ "recent":["loss","win","loss","win"]}
+```
+
+- **Elo e borda:** `has_elo` só é verdadeiro depois de uma partida **ranqueada** (fila, 3 ou mais humanos).
+  Sem ela, `rank.tier/name/division` são `null` e `avatar_border` é `"none"` ("SEM ELO"). Com elo, a borda
+  é o id do tier (`sucata`... `rei_da_poeira`), os mesmos de `GET /v1/rank`. A borda nunca vem do cliente.
+- **Sem partidas:** `win_rate`, `averages` e as notas do radar são `null` (a tela mostra "—"); `kd` é `null`
+  sem mortes; `top_cars` e `recent` são `[]`.
+- **Maestria** (por modelo de carro, em partidas online): I a partir de 1 partida, II 10, III 30, IV 75, V 150.
+  `next_mastery_at` é o total de partidas do próximo nível (`null` no V). Fica numa tabela no servidor
+  (`internal/profile`). Só entram partidas em que o servidor de partida informou o `car_model`.
+- **`top_cars`:** até 3 modelos mais usados (desempate: uso mais recente); `model` é o índice do modelo do
+  cliente (`carro.modelo`, 0 a 63) e `skin` a skin da partida mais recente com esse modelo (pode ser `null`).
+- **Radar** (ordem fixa: `damage`, `orbs`, `distance`, `heal`, `kills`, `wins`): nota `S`, `A`, `B`, `C`, `D` ou
+  `E` pela **média por partida** (vitórias: % de vitórias) contra limiares fixos, não ranking entre jogadores.
+  Limiares iniciais (mínimo para S / A / B / C / D, abaixo de D é E), ajustáveis em `internal/profile`:
+
+| Eixo | S | A | B | C | D |
+| --- | --- | --- | --- | --- | --- |
+| `damage` (dano causado) | 4000 | 2500 | 1500 | 800 | 300 |
+| `orbs` (esferas) | 9 | 6 | 4 | 2 | 1 |
+| `distance` (metros) | 4500 | 3000 | 2000 | 1200 | 500 |
+| `heal` (cura) | 1500 | 800 | 400 | 150 | 50 |
+| `kills` (abates) | 7 | 5 | 3,5 | 2 | 1 |
+| `wins` (% de vitórias) | 65 | 50 | 35 | 20 | 10 |
+
+`GET /v1/profile/history`: partidas online encerradas, mais recentes primeiro. Cada item: `match_id`,
+`finished_at`, `mode`, `arena`, `room` (true se foi sala), `result` (`win`/`loss`), `placement`, `kills`,
+`deaths`, `damage`, `damage_healed`, `orbs`, `distance_m`, `points`, `car_model`, `skin` (podem ser `null`) e
+`trophy_delta` (`null` quando a partida não valeu troféus; sala nunca vale). `limit` fora de 1 a 50 ou
+`offset` inválido: `400`.
+
+`POST /v1/profile/avatar`: `avatar` é o id de um piloto do jogo (minúsculas, números e `_`, até 32); outro
+formato ou campo extra dá `400` e devolve o `Profile`. O backend não guarda a lista de pilotos: quem
+define os ids é o cliente. O encerramento da partida aceita, por assento, `car_model` (0 a 63) e `skin`
+(`[A-Za-z0-9_.-]`, até 40) opcionais; valores inválidos dão `400`.
 
 `PlayerStats`:
 ```json
