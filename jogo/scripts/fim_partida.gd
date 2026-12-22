@@ -102,4 +102,4 @@ func registrado(ok: bool) -> void:
 	if depois.is_empty() or _antes.is_empty():
 		_premio.text = "Resultado gravado. Confira as recompensas no seu perfil."
 		return
-	_premio.text = "+%d XP  ·  +%d moedas  ·  +%d troféus  ·  nível %d" % [depois.xp - _antes.xp, depois.coins - _antes.coins, depois.trophies - _antes.trophies, depois.level]
+	_premio.text = "Você ganhou +%d moedas  ·  +%d troféus  ·  +%d XP\nSaldo: %d moedas  ·  %d troféus  ·  nível %d" % [depois.coins - _antes.coins, depois.trophies - _antes.trophies, depois.xp - _antes.xp, depois.coins, depois.trophies, depois.level]

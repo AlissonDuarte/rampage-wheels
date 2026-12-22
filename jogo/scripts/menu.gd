@@ -9,6 +9,8 @@ const Mobile := preload("res://scripts/mobile.gd")
 const Skins := preload("res://scripts/skins.gd")
 const Online := preload("res://scripts/online.gd")
 const Vitrine := preload("res://scripts/vitrine.gd")
+const Diario := preload("res://scripts/diario.gd")
+const MenuDiario := preload("res://scripts/menu_diario.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -23,7 +25,11 @@ var tela := "inicio" # "inicio" ou "garagem"
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
 var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
-var janela := "" # "salas", "controles" ou nada
+var janela := "" # "salas", "controles", "missoes", "bonus" ou nada
+var diario: Node # saldos, missoes e bonus de login (diario.gd)
+var pagina_missoes := 0
+static var bonus_visto := "" # data do bonus que ja abriu sozinho nesta execucao
+var _saindo := false
 var _ui: Control
 var _palco: SubViewportContainer
 var _vp: SubViewport
@@ -49,10 +55,15 @@ func _ready() -> void:
 	add_child(_online)
 	_online.mudou.connect(_ao_online)
 	vendo = Perfil.escolhido
+	diario = Diario.new()
+	diario.url = _online.url
+	add_child(diario)
+	diario.mudou.connect(_ao_diario)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	resized.connect(montar)
 	montar()
+	diario.atualizar()
 
 func _garantir_garagem() -> void:
 	if _palco != null:
@@ -140,6 +151,10 @@ func montar() -> void:
 		_janela_salas()
 	elif janela == "opcoes" or janela == "controles":
 		_janela_controles()
+	elif janela == "missoes":
+		MenuDiario.missoes(self)
+	elif janela == "bonus":
+		MenuDiario.bonus(self)
 
 func abrir(nova: String) -> void:
 	tela = nova
@@ -157,6 +172,10 @@ func abrir_janela(qual: String) -> void:
 	janela = qual
 	if qual == "salas":
 		_online.verificar()
+	if qual == "missoes" or qual == "bonus":
+		diario.erro = ""
+		diario.url = _online.url
+		diario.atualizar() # progresso fresco; a tela se refaz quando chegar
 	_arrastando = false
 	_toques.clear()
 	if _garagem:
@@ -203,6 +222,7 @@ func jogar() -> void:
 	if _online.estado == "fila":
 		_online.cancelar()
 	Perfil.do_menu = true
+	_saindo = true
 	var veu := ColorRect.new()
 	veu.color = Color(0.02, 0.03, 0.07, 0.94)
 	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -221,6 +241,16 @@ func entrar_na_arena() -> void:
 	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token(),
 		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", ""))}
 	jogar()
+
+## Chegou resposta do backend: redesenha e, se o bonus do dia esta esperando, abre o popup uma vez.
+func _ao_diario() -> void:
+	if _saindo:
+		return
+	if tela == "inicio" and janela == "" and diario.bonus_pendente() and bonus_visto != str(diario.daily.get("date", "")):
+		bonus_visto = str(diario.daily.get("date", ""))
+		janela = "bonus"
+	if janela != "salas" and janela != "opcoes": # nao apagar o que se esta digitando
+		montar.call_deferred()
 
 func em_breve(oque: String) -> void:
 	if _aviso:
@@ -269,7 +299,7 @@ func _margem() -> float:
 ## a esquerda o passe e as missoes; embaixo GARAGEM/LOJA/PILOTOS; a direita JOGAR ONLINE, CRIAR SALA e JOGAR.
 ## O que o jogo ainda nao tem fica no lugar com um cadeado discreto (o toque avisa "em breve"), sem numeros inventados.
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
-const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", ""]]
+const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", "missoes"]]
 const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
 # cores suaves, na luz quente da arte do deserto: branco creme, cinza de areia e dourado menos vivo
 const BRANCO_TXT := Color("f6eee2")
@@ -475,10 +505,8 @@ func _barra_topo(W: float, m: float) -> void:
 	# moedas: trofeus, ouro e gemas ainda nao existem
 	var mx := W - m - 44.0 - 2.0 * passo - (34.0 if passo > 60.0 else 10.0) - 262.0
 	var mg := _grupo(Rect2(mx, 12, 262, 34))
-	_peca(mg, "trofeus")
-	_peca(mg, "moedas_topo", Vector2(82, 0))
-	_peca(mg, "gemas", Vector2(164, 0))
-	_acao(mg, em_breve.bind("Moedas"), "moedas", false)
+	MenuDiario.pilulas(self, mg, [["trofeus", "trophies", 0.0], ["moedas_topo", "coins", 82.0], ["gemas", "gems", 164.0]])
+	_acao(mg, em_breve.bind("Loja"), "moedas", false)
 	# abas no meio do que sobra
 	var larguras := []
 	var total := 0.0
@@ -504,6 +532,10 @@ func _barra_topo(W: float, m: float) -> void:
 		if not existe:
 			_peca(g, "cadeado", Vector2(x0 + tw + 5.0, 22))
 		var acao: Callable = (func(): pass) if ativa else (abrir.bind(a[1]) if existe else em_breve.bind(str(a[0]).capitalize()))
+		if a[1] == "missoes":
+			acao = abrir_janela.bind("missoes")
+			if diario.ha_premio():
+				MenuDiario.ponto(self, g, Vector2(x0 + tw + 1.0, 15))
 		_acao(g, acao, "aba_" + str(a[0]).to_lower(), existe and not ativa)
 		ax += larguras[i]
 
@@ -524,13 +556,14 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	var cp := _grupo(Rect2(m + 11.0, py + 122.0, 260, 57))
 	_arte(cp, "comprar_passe", Rect2(0, 0, 260, 57))
 	_acao(cp, em_breve.bind("Passe"), "comprar_passe")
-	# missoes diarias (em breve)
+	# missoes diarias
 	var mg := _grupo(Rect2(m, py + 192.0 + 13.0, 282, 50))
 	_painel(mg, Rect2(0, 0, 282, 50))
 	_peca(mg, "missoes_ic")
 	_rotulo(mg, "MISSÕES DIÁRIAS", Rect2(48, 8, 150, 34), 20)
-	_peca(mg, "cadeado", Vector2(205, 18))
-	_acao(mg, em_breve.bind("Missões"), "missoes", false)
+	if diario.ha_premio():
+		MenuDiario.ponto(self, mg, Vector2(212, 25))
+	_acao(mg, abrir_janela.bind("missoes"), "missoes")
 	# garagem, loja e pilotos
 	# icones oficiais saindo um pouco por cima da placa (profundidade)
 	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
@@ -716,9 +749,8 @@ func _barra_garagem(W: float, m: float) -> void:
 	_peca(cg, "g_casa")
 	_acao(cg, abrir.bind("inicio"), "casa")
 	var mg := _grupo(Rect2(W - x - 82.0 - 22.0 - 180.0, 12, 180, 34))
-	_peca(mg, "moedas_topo")
-	_peca(mg, "gemas", Vector2(82, 0))
-	_acao(mg, em_breve.bind("Moedas"), "moedas", false)
+	MenuDiario.pilulas(self, mg, [["moedas_topo", "coins", 0.0], ["gemas", "gems", 82.0]])
+	_acao(mg, em_breve.bind("Loja"), "moedas", false)
 
 func _abas_garagem(m: float) -> void:
 	var x := m - 6.0
@@ -896,6 +928,8 @@ func _sobre_botao(pos: Vector2) -> bool:
 	return false
 
 func _notification(n: int) -> void:
+	if n == NOTIFICATION_APPLICATION_RESUMED and diario != null:
+		diario.atualizar() # voltou ao app: pode ter virado o dia
 	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_arrastando = false
 		_toques.clear()

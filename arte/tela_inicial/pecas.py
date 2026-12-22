@@ -252,11 +252,12 @@ def perfil():
     s += cadeado(243.5, 37, 15, "#f0c39c")
     return w, h, s
 
-def pilula(tipo):
+def pilula(tipo, trancada=True):
     w, h = 74 if tipo != "gema" else 98, 34
     p = [(x + 12, y) for x, y in placa(w - 12, h, 3, 5)]
     s = P(rp(p, 3), "#0f1822", 'stroke="#54677c" stroke-width="1.3"') + carbono(p, 3, .3)
-    s += cadeado(43, 9, 14.5, "#8fa2b8")
+    if trancada:
+        s += cadeado(43, 9, 14.5, "#8fa2b8")
     if tipo == "gema":
         g = [(4, 11), (12, 1.5), (27, 1.5), (35, 11), (19.5, 32)]
         s += P(rp(g, 1.5), "#072a44", 'stroke="#072a44" stroke-width="3.6" stroke-linejoin="round"')
@@ -328,6 +329,7 @@ def jogar():
     return w, h, s
 
 PECAS = {"perfil": perfil, "trofeus": lambda: pilula("trofeu"), "moedas_topo": lambda: pilula("moeda"), "gemas": lambda: pilula("gema"),
+         "trofeus_ok": lambda: pilula("trofeu", False), "moedas_topo_ok": lambda: pilula("moeda", False), "gemas_ok": lambda: pilula("gema", False),
          "opcoes": lambda: quadrado("opcoes", True), "correio": lambda: quadrado("correio", False), "amigos": lambda: quadrado("amigos", False),
          "missoes_ic": missoes_ic, "pessoas_ic": pessoas_ic, "criar_ic": criar_ic, "jogar": jogar, "cadeado": lambda: (12, 14, cadeado(0, 0, 13, "#8496aa"))}
 # barra, aba, passe, missoes, atalhos, online e criar sairam: viraram a moldura e as artes oficiais (artes_oficiais.py)

@@ -156,11 +156,17 @@ func _tela_inicial(menu: Control, t: Vector2) -> void:
 	var molduras: int = menu._ui.find_children("Moldura*", "NinePatchRect", true, false).size() + menu._ui.find_children("@NinePatchRect*", "NinePatchRect", true, false).size()
 	ver(molduras >= 7, "cartoes e atalhos usam a moldura oficial em 9-slice (%d)" % molduras)
 	# o que nao existe so avisa; abre a janela de opcoes e volta
-	for nome in ["loja", "pilotos", "passe", "missoes", "criar_sala", "moedas", "amigos", "correio", "aba_loja", "aba_missões"]:
+	for nome in ["loja", "pilotos", "passe", "criar_sala", "moedas", "amigos", "correio", "aba_loja"]:
 		if menu.alvos.has(nome):
 			await clicar(menu.alvos[nome].get_center())
 			await esperar(2)
 	ver(menu.tela == "inicio" and menu.janela == "" and current_scene == menu, "itens EM BREVE nao mudam de tela")
+	for nome in ["missoes", "aba_missões"]: # sem servidor: a janela abre, diz que esta indisponivel e fecha
+		await clicar(menu.alvos[nome].get_center())
+		await esperar()
+		ver(menu.janela == "missoes" and menu._ui.find_children("*", "Label", true, false).any(func(l): return l.text == "Indisponível no momento"), "%s abre as missoes, indisponiveis sem servidor" % nome)
+		await clicar(menu.alvos["fechar"].get_center())
+		await esperar()
 	await clicar(menu.alvos["opcoes"].get_center())
 	await esperar()
 	ver(menu.janela == "opcoes", "engrenagem abre as opcoes (controles)")
