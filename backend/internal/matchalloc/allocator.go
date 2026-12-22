@@ -59,6 +59,9 @@ type Participant struct {
 	Car  int    `json:"car"`
 	Role string `json:"role"`
 	Bot  bool   `json:"bot"`
+	// Name é o apelido do jogador humano (vazio e omitido nos bots); o servidor
+	// de partida o usa no placar e cai em "Jogador N" quando não vem.
+	Name string `json:"nome,omitempty"`
 }
 
 // Rules são as regras da partida que o servidor de jogo aplica.
