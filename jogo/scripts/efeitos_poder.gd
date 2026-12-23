@@ -103,8 +103,7 @@ func ajustar_dano(alvo: Node3D, dano: float, autor: Node3D) -> float:
 		_escudo[alvo] -= absorve
 		dano -= absorve
 		if _escudo[alvo] <= 0.001:
-			q.ultimo_motivo = "quebrou"
-			q.limpar()
+			q.quebrar()
 			tocar("escudo_quebra", alvo)
 		elif absorve > 0.0:
 			tocar("escudo_absorve", alvo, 0.12)

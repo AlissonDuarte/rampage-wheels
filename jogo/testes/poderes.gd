@@ -173,6 +173,31 @@ func _testar_estado() -> void:
 	ver(k1.vazio() and not k1.ativo and k1.restante == 0.0 and k1.ultimo_motivo == "morreu" and k1.cancelamentos == 1, "cancelar na morte limpa poder ativo e tempo restante")
 	k1.cancelar()
 	ver(k1.cancelamentos == 1, "cancelar de novo nao conta outra morte")
+	# reserva: so durante o efeito ativo, uma so, e sobe sozinha
+	var z := PoderDoCarro.new()
+	ver(z.pode_guardar() and z.guardar("turbo") and not z.pode_guardar() and not z.guardar("escudo") and z.reserva == "", "reserva: com poder guardado sem usar, nao colhe outro")
+	z.usar()
+	ver(z.pode_guardar() and z.guardar("escudo") and z.id == "turbo" and z.ativo and z.reserva == "escudo" and is_equal_approx(z.restante, 6.0), "reserva: com efeito ativo colhe +1 sem mexer no efeito atual")
+	ver(not z.pode_guardar() and not z.guardar("iscas") and z.reserva == "escudo", "reserva: ativo + reserva cheia recusa")
+	z.atualizar(6.01)
+	ver(z.id == "escudo" and z.reserva == "" and not z.ativo and z.restante == 0.0 and is_equal_approx(z.duracao_total, 15.0) and z.ultimo_motivo == "expirou", "reserva: expirou, a reserva sobe pronta para usar")
+	ver(z.usar() and z.guardar("granadas"), "reserva: o segundo efeito e acionado e abre vaga de novo")
+	z.quebrar()
+	ver(z.id == "granadas" and z.usos == int(Poderes.PODERES.granadas.usos) and not z.ativo and z.ultimo_motivo == "quebrou", "reserva: escudo quebrado sobe a reserva com os usos certos")
+	z.limpar()
+	z.guardar("tiro_inversor")
+	z.usar()
+	z.guardar("tiro_inversor")
+	ver(z.consumir_armado("tiro_inversor") and z.id == "tiro_inversor" and not z.ativo and not z.consumir_armado("tiro_inversor"), "reserva: acerto armado sobe a reserva, sem gastar a do mesmo tipo")
+	z.usar()
+	z.guardar("pulo")
+	z.cancelar()
+	ver(z.vazio() and z.reserva == "" and z.ultimo_motivo == "morreu", "reserva: morrer perde o ativo e a reserva")
+	z.guardar("turbo")
+	z.usar()
+	z.guardar("escudo")
+	z.limpar()
+	ver(z.vazio() and z.reserva == "", "reserva: renascer ou trocar de carro limpa tudo")
 
 # ---------------------------------------------------------------- cena
 
@@ -293,6 +318,30 @@ func _rodar() -> void:
 	Input.action_release("poder")
 	ver(carro.poder.ativacoes == 1 and carro.poder.ultimo_acionado == "turbo", "Q sem poder nao registra acionamento")
 
+	# ---- reserva: anda ate outra esfera com o efeito ativo, e a HUD mostra o mini-slot
+	carro.poder.limpar()
+	esf = main.esferas_poder
+	var orb_r: Dictionary = {}
+	for o in esf.esferas:
+		if o.ativa:
+			orb_r = o
+	carro.poder.guardar("turbo")
+	_no_orbita(carro, orb_r)
+	await _fis(2)
+	ver(orb_r.ativa and carro.poder.reserva == "", "esfera e ignorada com poder guardado sem usar")
+	carro.poder.usar()
+	await _fis(3)
+	ver(not orb_r.ativa and carro.poder.id == "turbo" and carro.poder.ativo and Poderes.PODERES.has(carro.poder.reserva), "com o Turbo ativo, a mesma esfera vai para a reserva (%s)" % carro.poder.reserva)
+	ver(painel.retrato_poder().reserva == carro.poder.reserva, "HUD recebe a reserva")
+	var rr_pc: Rect2 = painel.rect_reserva()
+	ver(not rr_pc.intersects(painel.rect_poder()) and Rect2(0, 0, 1280, 720).encloses(rr_pc), "mini-slot PROXIMO ao lado do poder no PC (%s)" % str(rr_pc))
+	await _fis(30)
+	await _foto("poder_reserva_pc")
+	var esperada: String = carro.poder.reserva
+	await _seg(6.0)
+	ver(carro.poder.id == esperada and not carro.poder.ativo and carro.poder.reserva == "", "acabou o Turbo: a reserva sobe sozinha no jogo")
+	carro.poder.limpar()
+
 	# ---- cancelamento ao morrer
 	ver(carro.poder.guardar("escudo") and carro.poder.usar(), "Escudo guardado e acionado")
 	await _fis(2)
@@ -329,7 +378,7 @@ func _rodar() -> void:
 	ver(not o3.ativa and not (o3.no as Node3D).visible, "bot que passa perto coleta a esfera roxa")
 	ver(Poderes.poderes_da("roxo").has(bot.poder.id), "bot guarda um poder roxo (%s)" % bot.poder.id)
 	ver(esf.ultima_coleta.get("carro") == bot and esf.ultima_coleta.get("poder") == bot.poder.id, "coleta do bot registrada")
-	ver(esf.coletas == 2, "duas coletas no total: uma do jogador e uma do bot")
+	ver(esf.coletas == 3, "tres coletas no total: duas do jogador (uma na reserva) e uma do bot")
 	var guardado_bot: String = bot.poder.id
 	var ig1: int = esf.ignorados
 	var o4: Dictionary = esf.esferas[4] # azul
@@ -449,6 +498,17 @@ func _rodar() -> void:
 			encosta_botao = true
 	ver(not encosta_botao, "painel de poder nao encosta em nenhum botao de toque")
 	ver(_dist_ret(ct.repouso(), rp_m) > ct.RAIO_BASE + 8.0, "painel de poder longe do analogico")
+	# reserva no celular: o mini-slot cabe entre o poder e a barra de vida, e os nomes ainda cabem no painel encolhido
+	carro.poder.usar()
+	carro.poder.guardar("escudo")
+	await _processar(2)
+	await _foto("poder_reserva_celular")
+	var rr_m: Rect2 = painel.rect_reserva()
+	ver(not rr_m.intersects(r_vida) and not rr_m.intersects(Rect2(minimapa.position, minimapa.size)) and not rr_m.intersects(r_pausa) and _dist_ret(ct.repouso(), rr_m) > ct.RAIO_BASE + 8.0, "mini-slot PROXIMO livre da vida, da pausa, do minimapa e do analogico (%s)" % str(rr_m))
+	var larg_res := rr_m.position.x - 6.0 - 12.0 - (rp_m.position.x + 64.0)
+	for id in Poderes.PODERES:
+		if fonte.get_string_size(str(Poderes.PODERES[id].nome), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > larg_res:
+			ver(false, "nome cabe no painel encolhido: " + str(Poderes.PODERES[id].nome))
 	var xm := rp_m.position.x + 34.0 + 21.0 + 9.0
 	var largura_m := rp_m.end.x - 12.0 - xm
 	var cabe_m := true

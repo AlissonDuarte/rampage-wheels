@@ -34,6 +34,7 @@ func _testar() -> void:
 	ver(await esperar(func(): return bool(b.carro(0).pw[1]) and float(b.carro(0).es) > 0.0, 4.0), "botao de poder liga o escudo no servidor")
 	ver(await esperar(func(): return not (b.snap.get("iscas", []) as Array).is_empty() and not (a.snap.get("iscas", []) as Array).is_empty(), 4.0), "iscas chegam aos dois")
 	b.comando = {}
+	ver((a.carro(0).pw as Array).size() == 6 and str(a.carro(0).pw[5]) == "", "snapshot leva a reserva (vazia)")
 	# Tanuki solta mina (o carro anda para se afastar dela)
 	a.comando = {"tiro": true, "l": [[0.0, 0.0, 0.0, 0]]}
 	ver(await esperar(func(): return not (a.snap.get("minas", []) as Array).is_empty(), 4.0), "dono recebe a propria mina")

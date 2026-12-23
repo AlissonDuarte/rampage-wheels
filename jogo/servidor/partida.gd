@@ -545,7 +545,7 @@ func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 	var q := c.global_basis.get_rotation_quaternion()
 	var v := c.velocity
 	return {"car": i, "bot": bots.has(i), "vm": c.vida_max, "es": snappedf(efeitos_poder._escudo.get(c, 0.0), 0.1),
-		"pw": [c.poder.id, c.poder.ativo, snappedf(c.poder.restante, 0.01), c.poder.usos, c.poder.duracao_total], "m": c.modelo, "skin": Skins.id_de(c), "vida": c.vida, "morto": c.morto, "renasce": c.renasce, "geracao": c.geracao, "municao": c.municao,
+		"pw": [c.poder.id, c.poder.ativo, snappedf(c.poder.restante, 0.01), c.poder.usos, c.poder.duracao_total, c.poder.reserva], "m": c.modelo, "skin": Skins.id_de(c), "vida": c.vida, "morto": c.morto, "renasce": c.renasce, "geracao": c.geracao, "municao": c.municao,
 		"p": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
 		"q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
 		"lv": [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)],

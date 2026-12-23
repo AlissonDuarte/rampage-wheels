@@ -8,6 +8,7 @@ signal mudou
 const Poderes := preload("res://scripts/poderes.gd")
 
 var id := "" # id do poder guardado; "" = nenhum
+var reserva := "" # id da esfera colhida durante o efeito ativo; sobe para "id" quando ele acaba
 var ativo := false # efeito temporario em andamento (etapa 1: so conta o tempo)
 var restante := 0.0 # segundos que faltam do efeito ativo
 var duracao_total := 0.0 # duracao do efeito ativo (para a barra da HUD)
@@ -51,18 +52,28 @@ func eh_imediato() -> bool:
 func ativo_id(id_esperado: String) -> bool:
 	return ativo and id == id_esperado
 
-## Guarda o poder sorteado. Um por vez: com poder guardado, ignora o novo e devolve false.
+## Cabe mais uma esfera? Sem poder, sim; com efeito ativo, uma na reserva; com poder guardado sem usar, nao.
+func pode_guardar() -> bool:
+	return id == "" or (ativo and reserva == "")
+
+## Guarda o poder sorteado, no lugar principal ou na reserva (ver pode_guardar). Devolve false se nao cabe.
 func guardar(novo: String) -> bool:
-	if id != "" or not Poderes.PODERES.has(novo):
+	if not pode_guardar() or not Poderes.PODERES.has(novo):
 		return false
+	if id != "":
+		reserva = novo
+	else:
+		_preparar(novo)
+	mudou.emit()
+	return true
+
+func _preparar(novo: String) -> void:
 	var d: Dictionary = Poderes.PODERES[novo]
 	id = novo
 	ativo = false
 	restante = 0.0
 	duracao_total = _duracao_ativa(d)
 	usos = int(d.get("usos", 0))
-	mudou.emit()
-	return true
 
 ## Aciona o poder guardado: registra, gasta um uso ou comeca a contar o tempo.
 ## "quem" vazio = jogador local unico; no duo, "motorista" ou "atirador" (Poderes.quem_aciona).
@@ -95,9 +106,6 @@ func atualizar(delta: float) -> void:
 		return
 	restante -= delta
 	if restante <= 0.0:
-		restante = 0.0
-		ativo = false
-		duracao_total = 0.0
 		ultimo_motivo = "expirou"
 		_soltar()
 		mudou.emit()
@@ -112,13 +120,22 @@ func consumir_armado(id_esperado: String) -> bool:
 	mudou.emit()
 	return true
 
-## Morreu: perde o poder guardado (ou ativo) e cancela o efeito.
+## O escudo ativo foi destruido: o efeito acaba antes do tempo e a reserva sobe.
+func quebrar() -> void:
+	if not ativo:
+		return
+	ultimo_motivo = "quebrou"
+	_soltar()
+	mudou.emit()
+
+## Morreu: perde o poder guardado (ou ativo) e a reserva, e cancela o efeito.
 func cancelar() -> void:
 	if id == "" and not ativo and usos == 0:
 		return
 	if id != "":
 		cancelamentos += 1
 		ultimo_motivo = "morreu"
+	reserva = ""
 	_soltar()
 	mudou.emit()
 
@@ -126,12 +143,18 @@ func cancelar() -> void:
 func limpar() -> void:
 	if id == "" and not ativo and usos == 0 and restante == 0.0:
 		return
+	reserva = ""
 	_soltar()
 	mudou.emit()
 
+## O poder principal acabou: o da reserva, se houver, fica pronto para usar.
 func _soltar() -> void:
 	id = ""
 	ativo = false
 	restante = 0.0
 	duracao_total = 0.0
 	usos = 0
+	if reserva != "":
+		var proximo := reserva
+		reserva = ""
+		_preparar(proximo)

@@ -32,8 +32,10 @@ func carro_estado(c: Node3D, d: Dictionary) -> void:
 	c.vida_max = float(d.get("vm", c.vida_max))
 	_escudos[c] = float(d.get("es", 0.0))
 	var p: RefCounted = c.poder
-	var mudou: bool = p.id != str(pw[0]) or p.ativo != bool(pw[1]) or p.usos != int(pw[3])
+	var reserva := str(pw[5]) if pw.size() > 5 else "" # servidor antigo nao manda
+	var mudou: bool = p.id != str(pw[0]) or p.reserva != reserva or p.ativo != bool(pw[1]) or p.usos != int(pw[3])
 	p.id = str(pw[0])
+	p.reserva = reserva
 	p.ativo = bool(pw[1])
 	p.restante = float(pw[2])
 	p.usos = int(pw[3])

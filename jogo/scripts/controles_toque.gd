@@ -270,6 +270,12 @@ func _botao(nome: String) -> void:
 				Poderes.desenhar_icone(self, str(pc.id), c + Vector2(0, -r * 0.22), r * 0.42, Color.WHITE)
 				if pc.ativo:
 					rotulo = "%.1f s" % float(pc.restante)
+				if pc.reserva != "": # selo da esfera reserva, na beirada do botao
+					var cr := Poderes.cor(str(Poderes.PODERES[pc.reserva].categoria))
+					var b := c + Vector2(-r, -r) * 0.74
+					draw_circle(b, 17.0, Poderes.FUNDO_ICONE)
+					draw_arc(b, 17.0, 0, TAU, 32, cr, 2.5, true)
+					Poderes.desenhar_icone(self, str(pc.reserva), b, 10.5, Color.WHITE)
 			else:
 				_texto(c + Vector2(0, -r * 0.1), "?", 30, Color(1, 1, 1, 0.45))
 		"pausa":

@@ -88,8 +88,8 @@ func _physics_process(delta: float) -> void:
 				_contato.erase(chave)
 				continue
 			var pc: Variant = car.poder
-			if not pc.vazio():
-				# Um poder por vez: ignora a esfera (ela continua la para outro carro) e registra.
+			if not pc.pode_guardar():
+				# Um poder por vez (mais um na reserva durante o efeito ativo): ignora a esfera (ela continua la para outro carro) e registra.
 				if not _contato.has(chave):
 					_contato[chave] = true
 					ignorados += 1

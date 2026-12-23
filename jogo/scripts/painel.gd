@@ -154,17 +154,25 @@ func rect_poder() -> Rect2:
 		return Rect2(m.x + 100.0, m.y + 6.0, 290.0, 62.0)
 	return Rect2(20.0, 84.0, 280.0, 72.0)
 
+## Mini-slot PROXIMO, a direita do poder: a esfera reserva. No celular o painel do poder cede a largura que faltar
+## para nao encostar na barra de vida.
+func rect_reserva() -> Rect2:
+	var r := rect_poder()
+	if Tela.toque():
+		return Rect2(minf(r.end.x + 6.0, size.x * 0.5 - 204.0 - 66.0), r.position.y, 66.0, r.size.y)
+	return Rect2(r.end.x + 8.0, r.position.y, 72.0, r.size.y)
+
 ## O que a HUD esta mostrando agora (usado pelo desenho e pelos testes).
 func retrato_poder() -> Dictionary:
 	var p: Variant = carro.get("poder") if carro != null else null
 	if p == null or p.vazio():
-		return {"id": "", "nome": "", "categoria": "", "icone": "", "cor": Color(0.55, 0.61, 0.70), "restante": 0.0, "usos": 0, "ativo": false, "duracao": 0.0, "imediato": false}
+		return {"id": "", "nome": "", "categoria": "", "icone": "", "cor": Color(0.55, 0.61, 0.70), "restante": 0.0, "usos": 0, "ativo": false, "duracao": 0.0, "imediato": false, "reserva": ""}
 	var dados: Dictionary = Poderes.PODERES.get(p.id, {})
 	var usos: int = int(p.usos)
 	var dur := float(dados.get("duracao", 0.0))
 	return {"id": str(p.id), "nome": str(dados.get("nome", p.id)), "categoria": str(p.categoria()), "icone": str(dados.get("icone", p.id)),
 		"cor": Poderes.cor(str(p.categoria())), "restante": float(p.restante), "usos": usos, "ativo": bool(p.ativo),
-		"duracao": maxf(float(p.duracao_total), dur), "imediato": usos <= 0 and dur <= 0.0}
+		"duracao": maxf(float(p.duracao_total), dur), "imediato": usos <= 0 and dur <= 0.0, "reserva": str(p.reserva)}
 
 func _texto_esq(fonte: Font, base: Vector2, texto: String, tam: int, cor: Color) -> void:
 	draw_string(fonte, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
@@ -194,6 +202,11 @@ func _poder(fonte: Font) -> void:
 	if not tem:
 		return
 	var r := rect_poder()
+	var tc := _t_coleta if str(t.reserva) == "" else 99.0 # com reserva, quem brilha na coleta e o mini-slot
+	if str(t.reserva) != "":
+		var rr := rect_reserva()
+		r.size.x = minf(r.size.x, rr.position.x - 6.0 - r.position.x)
+		_reserva(fonte, rr, str(t.reserva))
 	var cor: Color = t.cor
 	var toque := Tela.toque()
 	var borda := Color(cor, 0.9 if tem else 0.35)
@@ -203,8 +216,8 @@ func _poder(fonte: Font) -> void:
 		r.position.x += sin(ur * TAU * 2.0) * 5.0 * (1.0 - ur)
 		borda = Color(cor, 1.0)
 		larg_borda = 3.0
-	if _t_coleta < 0.36:
-		var uc := _t_coleta / 0.36
+	if tc < 0.36:
+		var uc := tc / 0.36
 		borda = _cor_coleta.lightened(0.45)
 		larg_borda = lerpf(3.5, 2.0, uc)
 	var caixa := _caixa(Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), borda)
@@ -212,8 +225,8 @@ func _poder(fonte: Font) -> void:
 	draw_style_box(caixa, r)
 	var raio := 21.0 if toque else 25.0
 	var bc := Vector2(r.position.x + (34.0 if toque else 38.0), r.position.y + r.size.y * 0.5)
-	if _t_coleta < 0.22:
-		var ua := _t_coleta / 0.22
+	if tc < 0.22:
+		var ua := tc / 0.22
 		draw_arc(bc, lerpf(raio, raio * 1.8, ua), 0, TAU, 36, Color(_cor_coleta.lightened(0.35), 0.85 * (1.0 - ua)), 2.5, true)
 	draw_circle(bc, raio, Poderes.FUNDO_ICONE if tem else Color(0.07, 0.09, 0.14, 0.85))
 	draw_arc(bc, raio, 0, TAU, 36, Color(cor, 0.95 if tem else 0.4), 2.5, true)
@@ -222,8 +235,8 @@ func _poder(fonte: Font) -> void:
 	var tam_nome := 18 if toque else 20
 	draw_string(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nome, Color.WHITE)
 	var esc_icone := 1.0
-	if _t_coleta < 0.32:
-		esc_icone = lerpf(0.55, 1.32, _t_coleta / 0.12) if _t_coleta < 0.12 else lerpf(1.32, 1.0, (_t_coleta - 0.12) / 0.20)
+	if tc < 0.32:
+		esc_icone = lerpf(0.55, 1.32, tc / 0.12) if tc < 0.12 else lerpf(1.32, 1.0, (tc - 0.12) / 0.20)
 	Poderes.desenhar_icone(self, str(t.id), bc, raio * 0.62 * esc_icone, Color.WHITE)
 	var estado := "PRONTO"
 	if t.ativo:
@@ -247,6 +260,18 @@ func _poder(fonte: Font) -> void:
 		draw_rect(Rect2(x, by, bl, ba), Color(1, 1, 1, 0.16))
 		if fracao > 0.0:
 			draw_rect(Rect2(x, by, bl * fracao, ba), cor.lightened(0.18))
+
+## Esfera reserva: icone na cor da categoria e o rotulo PROXIMO.
+func _reserva(fonte: Font, r: Rect2, id: String) -> void:
+	var cor := Poderes.cor(str(Poderes.PODERES[id].categoria))
+	var brilho := clampf(1.0 - _t_coleta / 0.36, 0.0, 1.0)
+	draw_style_box(_caixa(Color(0.04, 0.06, 0.11, 0.76), Color(cor.lerp(Color.WHITE, brilho * 0.7), 0.75 + 0.25 * brilho)), r)
+	_texto(fonte, Vector2(r.get_center().x, r.position.y + 13.0), "PRÓXIMO", 12, Color(1, 1, 1, 0.9))
+	var c := Vector2(r.get_center().x, r.end.y - r.size.y * 0.5 + 8.0)
+	var raio := r.size.y * 0.29
+	draw_circle(c, raio, Poderes.FUNDO_ICONE)
+	draw_arc(c, raio, 0, TAU, 32, Color(cor, 0.95), 2.0, true)
+	Poderes.desenhar_icone(self, id, c, raio * 0.62 * (1.0 + 0.35 * brilho), Color.WHITE)
 
 ## Mira no centro (so do atirador) e um circulo onde os canos ainda estao.
 func _mira() -> void:
