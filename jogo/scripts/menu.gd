@@ -99,7 +99,7 @@ func _ready() -> void:
 		if Perfil.de_novo != "": # JOGAR NOVAMENTE no resultado de uma partida online
 			abrir_janela("salas")
 			if Perfil.de_novo == "fila":
-				_online.buscar.call_deferred("solo")
+				_online.buscar.call_deferred(_online.modo_fila)
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
 	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
 		abrir_conta.call_deferred("", true)

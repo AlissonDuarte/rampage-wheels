@@ -94,5 +94,5 @@ static func janela(menu: Control) -> void:
 	if ultima_sem_rank:
 		menu._rotulo(menu._ui, "Última partida — " + motivo(), Rect2(o + Vector2(230, 470), Vector2(842, 28)), 20, Color("ffb347"))
 	menu._rotulo(menu._ui, "Só vale troféus com 3 ou mais carros com jogadores (os bots ficam no nível Ultra).", Rect2(o + Vector2(20, 506), Vector2(tam.x - 40, 26)), 18, menu.BRANCO_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-	menu._rotulo(menu._ui, "Por partida: 1º +30  ·  2º +15  ·  3º +5  ·  4º −10  ·  5º −20  ·  abaixo de 300 troféus não se perde",
+	menu._rotulo(menu._ui, "1º +30 · 2º +15 · 3º +5 · 4º −10 · 5º −20 · solo ganha 20% a mais · abaixo de 300 não se perde",
 		Rect2(o + Vector2(20, 536), Vector2(tam.x - 40, 30)), 18, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)

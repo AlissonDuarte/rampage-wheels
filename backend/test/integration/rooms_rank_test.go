@@ -56,7 +56,7 @@ func TestCustomMatchNeverRanks(t *testing.T) {
 		if custom && (bal["trophies"] != 0 || got.Arena != "parque_do_deserto" || got.BotDifficulty != "hard") {
 			t.Fatalf("sala não pode mexer em troféus: %+v %v", got, bal)
 		}
-		if !custom && bal["trophies"] != 30 {
+		if !custom && bal["trophies"] != 36 {
 			t.Fatalf("partida da fila com 3 humanos deveria render troféus: %v", bal)
 		}
 	}

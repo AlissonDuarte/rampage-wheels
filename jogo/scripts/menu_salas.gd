@@ -213,13 +213,18 @@ static func fila(menu: Control) -> void:
 		_principal(menu, o + Vector2(396, 430), "ENTRAR NA ARENA", menu.entrar_na_arena, "arena")
 		_placa(menu, Rect2(o + Vector2(64, 437), Vector2(300, 84)), "BUSCAR OUTRA", 28, func():
 			on.cancelar()
-			on.buscar("solo"), "outra")
+			on.buscar(on.modo_fila), "outra")
 	elif st == "conectando" or st == "fila":
 		_placa(menu, Rect2(o + Vector2(meio, 400), Vector2(300, 84)), "CANCELAR", 30, on.cancelar, "cancelar")
 	else:
 		_principal(menu, o + Vector2(meio, 200), "BUSCAR PARTIDA", func():
 			menu.salas.erro = ""
-			on.buscar("solo"), "buscar")
+			on.buscar(on.modo_fila), "buscar")
+		var modos := [["solo", "SOLO +20%", 40.0], ["duo", "DUO", 540.0]]
+		for md in modos:
+			_placa(menu, Rect2(o + Vector2(md[2], 206), Vector2(180, 74)), md[1], 25, func():
+				on.modo_fila = md[0]
+				menu.montar.call_deferred(), "fila_" + str(md[0]), on.modo_fila == md[0])
 		menu._rotulo(menu._ui, "ou jogue com os amigos", Rect2(o + Vector2(0, 306), Vector2(tam.x, 26)), 19, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
 		_placa(menu, Rect2(o + Vector2(meio - 20, 338), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 28, menu.abrir_janela.bind("codigo"), "codigo")
 		var cr := Rect2(o + Vector2(40, 468), Vector2(500, 84))

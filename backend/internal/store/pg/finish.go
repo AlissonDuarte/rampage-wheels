@@ -30,9 +30,9 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		return false, err
 	}
 	defer tx.Rollback(ctx)
-	var status string
+	var status, mode string
 	var custom bool
-	err = tx.QueryRow(ctx, `SELECT status, custom FROM matches WHERE id=$1 FOR UPDATE`, matchID).Scan(&status, &custom)
+	err = tx.QueryRow(ctx, `SELECT status, custom, mode FROM matches WHERE id=$1 FOR UPDATE`, matchID).Scan(&status, &custom, &mode)
 	if err != nil {
 		return false, mapErr(err)
 	}
@@ -110,6 +110,7 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		humans = append(humans, domain.MatchParticipant{CarIndex: p.car, IsBot: p.bot})
 	}
 	ranked := !custom && domain.IsRanked(humans) // sala personalizada nunca vale troféus
+	soloBonus := !custom && domain.MatchMode(mode) == domain.ModeSolo
 	var finishedAt time.Time
 	if err = tx.QueryRow(ctx, `UPDATE matches SET status='finished',finished_at=now() WHERE id=$1 RETURNING finished_at`, matchID).Scan(&finishedAt); err != nil {
 		return false, err
@@ -141,7 +142,11 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err != nil {
 			return false, err
 		}
-		_, err = tx.Exec(ctx, `UPDATE profiles SET xp=xp+$2,level=1+((xp+$2)/1000)::int WHERE user_id=$1`, *p.user, r.Points)
+		reward := int64(r.Points)
+		if soloBonus {
+			reward = withSoloBonus(reward)
+		}
+		_, err = tx.Exec(ctx, `UPDATE profiles SET xp=xp+$2,level=1+((xp+$2)/1000)::int WHERE user_id=$1`, *p.user, reward)
 		if err != nil {
 			return false, err
 		}
@@ -149,11 +154,11 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 		if err = addMissionProgress(ctx, tx, *p.user, finishedAt, st.Kills, st.OrbsCollected); err != nil {
 			return false, err
 		}
-		if err = credit(ctx, tx, *p.user, "coins", r.Points, matchID); err != nil {
+		if err = credit(ctx, tx, *p.user, "coins", reward, matchID); err != nil {
 			return false, err
 		}
 		if ranked {
-			if err = applyRank(ctx, tx, *p.user, r.Placement, carDamage[p.car], matchID); err != nil {
+			if err = applyRank(ctx, tx, *p.user, r.Placement, carDamage[p.car], soloBonus, matchID); err != nil {
 				return false, err
 			}
 		}
@@ -161,9 +166,12 @@ func (s *Store) FinishMatch(ctx context.Context, matchID string, seats []store.F
 	return false, tx.Commit(ctx)
 }
 
+// withSoloBonus: a fila solo paga 20% a mais que a duo (arredonda ao inteiro mais próximo).
+func withSoloBonus(v int64) int64 { return (v*6 + 2) / 5 }
+
 // applyRank move os troféus conforme a colocação. O lock na carteira garante o
 // piso quando duas partidas do mesmo jogador encerram juntas.
-func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, dealtDamage bool, matchID string) error {
+func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, dealtDamage, soloBonus bool, matchID string) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO wallets(user_id,currency,balance) VALUES($1,'trophies',0) ON CONFLICT(user_id,currency) DO NOTHING`, userID); err != nil {
 		return err
 	}
@@ -175,6 +183,9 @@ func applyRank(ctx context.Context, tx pgx.Tx, userID string, placement int, dea
 	delta := rank.Apply(have, placement) - have
 	if !dealtDamage && delta > 0 {
 		delta = 0 // carro que não causou dano não ganha troféu (perdas continuam)
+	}
+	if soloBonus && delta > 0 {
+		delta = withSoloBonus(delta) // só os ganhos: as perdas são iguais nos dois modos
 	}
 	return credit(ctx, tx, userID, "trophies", delta, matchID)
 }

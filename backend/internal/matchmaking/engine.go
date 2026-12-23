@@ -6,6 +6,7 @@ package matchmaking
 
 import (
 	"errors"
+	"math/rand/v2"
 	"sync"
 	"time"
 
@@ -195,6 +196,9 @@ func (e *Engine) Tick() []FormedMatch {
 		a := e.duoSolo[0]
 		b := e.duoSolo[1]
 		e.duoSolo = e.duoSolo[2:]
+		if rand.IntN(2) == 1 { // quem dirige e quem atira é sorteado
+			a, b = b, a
+		}
 		e.duoFull = append(e.duoFull, pairSolos(a, b))
 	}
 

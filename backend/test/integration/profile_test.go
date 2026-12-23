@@ -162,8 +162,8 @@ func TestProfileAggregatesHistoryAndMastery(t *testing.T) {
 	if p.Averages == nil || p.Averages.Kills != 3.5 || p.Averages.DistanceM != 900 {
 		t.Fatalf("médias: %+v", p.Averages)
 	}
-	// elo: só a partida 1 foi ranqueada (a sala e a contra bots não); 30 troféus = Sucata I
-	if !p.Rank.HasElo || p.Rank.Trophies != 30 || p.Rank.Tier == nil || *p.Rank.Tier != "sucata" || p.AvatarBorder != "sucata" {
+	// elo: só a partida 1 foi ranqueada (a sala e a contra bots não); 30 + 20% do solo = 36, Sucata I
+	if !p.Rank.HasElo || p.Rank.Trophies != 36 || p.Rank.Tier == nil || *p.Rank.Tier != "sucata" || p.AvatarBorder != "sucata" {
 		t.Fatalf("elo: %+v borda=%s", p.Rank, p.AvatarBorder)
 	}
 	if len(p.TopCars) != 2 || p.TopCars[0].Model != 2 || p.TopCars[0].Matches != 2 || p.TopCars[0].Wins != 1 ||
@@ -198,7 +198,7 @@ func TestProfileAggregatesHistoryAndMastery(t *testing.T) {
 	if h.Matches[1].MatchID != m2 || h.Matches[1].Room || h.Matches[1].Result != "loss" || h.Matches[1].Placement != 5 {
 		t.Fatalf("m2: %+v", h.Matches[1])
 	}
-	if h.Matches[2].MatchID != m1 || h.Matches[2].TrophyDelta == nil || *h.Matches[2].TrophyDelta != 30 || h.Matches[2].Skin == nil || *h.Matches[2].Skin != "tanuki" {
+	if h.Matches[2].MatchID != m1 || h.Matches[2].TrophyDelta == nil || *h.Matches[2].TrophyDelta != 36 || h.Matches[2].Skin == nil || *h.Matches[2].Skin != "tanuki" {
 		t.Fatalf("m1: %+v", h.Matches[2])
 	}
 	for _, bad := range []string{"limit=0", "limit=51", "limit=x", "offset=-1", "offset=y"} {

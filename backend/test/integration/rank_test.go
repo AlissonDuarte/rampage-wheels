@@ -58,11 +58,11 @@ func TestRankOnFinish(t *testing.T) {
 		t.Fatalf("inicial %+v", s)
 	}
 	// subida: 1º lugar, reenviado 3 vezes, conta uma
-	if d := play(true, 3); d != 30 || get().Trophies != 30 {
+	if d := play(true, 3); d != 36 || get().Trophies != 36 { // 30 + 20% do solo
 		t.Fatalf("subida %d %d", d, get().Trophies)
 	}
 	// piso: em Sucata a última colocação não tira nada
-	if d := play(false, 1); d != 0 || get().Trophies != 30 {
+	if d := play(false, 1); d != 0 || get().Trophies != 36 {
 		t.Fatalf("piso %d %d", d, get().Trophies)
 	}
 	// queda: acima de 300 o ledger guarda a perda real

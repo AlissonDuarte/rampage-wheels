@@ -56,6 +56,9 @@ O mínimo é `SCORE_MINIMUM=1` (4º e 5º recebem valor simbólico, nunca zero).
 - `moedas = pontos`
 - troféus: não vêm dos pontos; sobem ou descem pela colocação (rank, veja `API.md`); carro que não causou dano não ganha (mas pode perder)
 - `nível = 1 + XP total / 1000` (divisão inteira)
+- **Bônus solo (fila pública)**: quem joga solo ganha 20% a mais em XP, moedas e troféus ganhos
+  (arredondado ao inteiro mais próximo). Perdas de troféus, duo e sala personalizada não mudam.
+  Solo e duo somam no mesmo rank.
 
 Esses valores são sugestões iniciais para balanceamento. Todos os pesos, tetos e
 multiplicadores são configuráveis por variável de ambiente.

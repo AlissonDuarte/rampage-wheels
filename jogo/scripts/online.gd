@@ -26,6 +26,7 @@ var apelido := ""
 var meu_id := ""
 var servidor_ok := false # resultado do ultimo teste do /healthz
 var segundos_na_fila := 0.0
+static var modo_fila := "solo" # o que a pessoa escolheu na fila ranqueada; o solo paga 20% a mais
 
 var _s := {} # sessao: device_id, acesso, renovar, visitante, meu_id, apelido, renovando
 var _ws := WebSocketPeer.new()
