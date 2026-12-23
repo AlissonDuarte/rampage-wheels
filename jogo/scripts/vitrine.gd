@@ -21,15 +21,15 @@ var pronto := false # o carro esta na tela
 var _fundo: TextureRect
 var _tela: TextureRect
 
-## Carro do jogo como na partida: skin, escapamentos e esteira parada (o tanque).
-static func carro_3d(nome: String, com_skin := true) -> Node3D:
+## Carro do jogo como na partida: skin (a equipada ou `skin`), escapamentos e esteira parada (o tanque).
+static func carro_3d(nome: String, com_skin := true, skin := "") -> Node3D:
 	var caminho := "res://modelos/%s.glb" % nome
 	if not ResourceLoader.exists(caminho):
 		return null
 	var rec := load(caminho)
 	if not rec is PackedScene:
 		return null
-	var cena: PackedScene = Skins.cena_de(rec, nome) if com_skin else rec
+	var cena: PackedScene = Skins.cena_de(rec, nome, skin) if com_skin else rec
 	var n: Node = cena.instantiate()
 	if not n is Node3D:
 		n.free()
@@ -46,7 +46,7 @@ static func carro_3d(nome: String, com_skin := true) -> Node3D:
 				n.add_child(copia)
 		elo.visible = false
 	if com_skin:
-		Skins.aplicar(n as Node3D, nome)
+		Skins.aplicar(n as Node3D, nome, skin)
 	Escapes.abrir(n as Node3D, nome)
 	return n
 

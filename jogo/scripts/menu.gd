@@ -92,9 +92,14 @@ func _ready() -> void:
 		Online.recado = ""
 	elif _online.logado():
 		diario.atualizar()
+		if Perfil.de_novo != "": # JOGAR NOVAMENTE no resultado de uma partida online
+			abrir_janela("salas")
+			if Perfil.de_novo == "fila":
+				_online.buscar.call_deferred("solo")
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
 	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
 		abrir_conta.call_deferred("", true)
+	Perfil.de_novo = ""
 
 ## Teste local com varios clientes no mesmo PC: -- --conta=a --servidor=http://127.0.0.1:8080
 ## Cada --conta usa um arquivo proprio (user://online_teste_<conta>.cfg); a conta e o endereco de quem joga nao mudam.

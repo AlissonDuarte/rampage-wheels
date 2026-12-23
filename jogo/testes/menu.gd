@@ -402,13 +402,13 @@ func _rodar() -> void:
 		await esperar(6)
 		var fim: CanvasLayer = main.get_node_or_null("ResultadoLocal")
 		var textos: Array = [] if fim == null else fim.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
-		ver(paused and "RESULTADO" in textos and "Você" in textos and "40" in textos, "partida local: sair mostra o desempenho")
+		ver(paused and "RESULTADO DA PARTIDA" in textos and "Você" in textos and "40" in textos, "partida local: sair mostra o desempenho")
 		ver("Sem prêmios: moedas, XP, troféus e missões só nas partidas online." in textos and not textos.any(func(t): return "Você ganhou" in t or "Gravando" in t), "e nenhum premio")
 		ver(root.find_children("*", "Node", true, false).filter(func(n): return n.get_script() == Online).is_empty(), "a partida local nao fala com o servidor")
 		await _salvar("menu_resultado_local")
 		if fim:
-			var volta: Button = fim.find_children("*", "Button", true, false)[0]
-			ver(volta.size.y >= 84.0 and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(volta.get_global_rect()), "botao de voltar cabe e tem tamanho de toque")
+			var volta: Button = fim.find_child("Voltar", true, false)
+			ver(volta.size.y >= (84.0 if load("res://scripts/tela.gd").toque() else 40.0) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(volta.get_global_rect()), "botao de voltar cabe e tem tamanho de toque")
 			volta.pressed.emit()
 		await esperar(10)
 		ver(not paused and current_scene != null and current_scene.get("tela") != null, "volta ao menu")

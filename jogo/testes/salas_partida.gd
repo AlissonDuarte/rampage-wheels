@@ -152,8 +152,7 @@ func _rodar() -> void:
 	if not pela_fila:
 		ver(rede.tela_fim._trofeus.text == "Sem troféus: partida personalizada", "sala nao da trofeus")
 	await _foto_real("fim_real")
-	for b in rede.tela_fim.find_children("*", "Button", true, false):
-		b.pressed.emit()
+	rede.tela_fim.find_child("Voltar", true, false).pressed.emit()
 	ver(await _ate(func(): return current_scene != null and current_scene.scene_file_path == "res://menu.tscn"), "volta ao menu")
 	await esperar(20)
 	menu = current_scene

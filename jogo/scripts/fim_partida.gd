@@ -6,15 +6,21 @@ const Online := preload("res://scripts/online.gd")
 const Perfil := preload("res://scripts/perfil.gd")
 const MenuRank := preload("res://scripts/menu_rank.gd")
 const Emblema := preload("res://scripts/emblema.gd")
+const PainelFim := preload("res://scripts/painel_fim.gd")
+const Carro := preload("res://scripts/carro.gd")
+const Skins := preload("res://scripts/skins.gd")
 
 var url := ""
 var _online: Node
 var _antes := {}
-var _premio := Label.new()
+var _premio: Label
 var _trofeus: Label
 var _linha_rank: HBoxContainer
 var _destaque: Label
 var _placar: Dictionary = {}
+var _painel: Control
+var _local := false
+var _saindo := false
 
 func _ready() -> void:
 	layer = 20
@@ -42,41 +48,50 @@ func _saldos() -> Dictionary:
 	s["rank"] = k.dados if k.ok and MenuRank.valido(k.dados) else {}
 	return s
 
-static func titulo(linhas: Array, meu_car: int) -> String:
-	for l in linhas:
-		if int(l.car) == meu_car:
-			if int(l.pos) == 1:
-				return "EMPATE" if linhas.filter(func(o): return int(o.pos) == 1).size() > 1 else "VITÓRIA!"
-			return "%dº LUGAR" % int(l.pos)
-	return "FIM DE PARTIDA"
-
 func mostrar(placar: Dictionary, meu_car: int) -> void:
 	if visible:
 		return
 	_placar = placar
 	visible = true
-	var motivo := "Alguém chegou a 20 pontos" if str(placar.get("motivo", "")) == "alvo" else "Tempo esgotado"
-	var coluna := _tabela(titulo(placar.get("linhas", []), meu_car), motivo, placar.get("linhas", []), meu_car)
-	_premio.text = "Gravando o resultado…"
-	_premio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_premio.add_theme_font_size_override("font_size", 18)
-	coluna.add_child(_premio)
-	_trofeus = _rotulo("", 30, Color.WHITE)
-	_trofeus.visible = false
-	coluna.add_child(_trofeus)
-	MenuRank.ultima_de_sala = bool(Perfil.online.get("custom", false))
+	var sala := bool(Perfil.online.get("custom", false))
+	MenuRank.ultima_de_sala = sala
 	MenuRank.ultima_sem_rank = not (bool(Perfil.online.ranked) if Perfil.online.has("ranked") else MenuRank.valeu(placar))
+	var linhas := []
+	for l in placar.get("linhas", []):
+		var car := int(l.car)
+		var meu := car == meu_car
+		var bot := bool(l.get("bot", false))
+		var nome := "Você" if meu else " + ".join(load("res://scripts/placar.gd").nomes(_da_rede("gente", []), car, false, bot))
+		var no: Variant = _carro_de(car, meu)
+		linhas.append({"pos": int(l.pos), "nome": nome, "meu": meu, "saldo": l.saldo, "kills": l.kills, "deaths": l.deaths, "dano": l.dano,
+			"arq": str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename()) if no else "", "skin": Skins.id_de(no)})
+	var motivo := "META ALCANÇADA" if str(placar.get("motivo", "")) == "alvo" else "TEMPO ESGOTADO"
+	_abrir(("SALA PERSONALIZADA · " if sala else "PARTIDA ONLINE · ") + motivo, linhas, false)
+	_premio = _rotulo("Gravando o resultado…", 16, Color("f1f4f6"))
+	_premio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_premio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trofeus = _rotulo("", 21, Color.WHITE)
+	_trofeus.visible = false
+	_linha_rank = HBoxContainer.new()
+	_linha_rank.add_theme_constant_override("separation", 6)
+	_linha_rank.visible = false
+	for n in [_premio, _trofeus, _linha_rank]:
+		_painel.rodape.add_child(n)
 	if MenuRank.ultima_sem_rank: # ja avisa, mesmo que o registro falhe
 		_sem_trofeus()
-	_linha_rank = HBoxContainer.new()
-	_linha_rank.alignment = BoxContainer.ALIGNMENT_CENTER
-	_linha_rank.add_theme_constant_override("separation", 12)
-	_linha_rank.visible = false
-	coluna.add_child(_linha_rank)
-	_destaque = _rotulo("", 28, Color.WHITE)
-	_destaque.visible = false
-	coluna.add_child(_destaque)
-	coluna.add_child(_voltar())
+
+func _da_rede(campo: String, padrao: Variant) -> Variant:
+	var v: Variant = get_parent().get(campo) if get_parent() else null
+	return v if v != null else padrao
+
+## No do carro na arena (para o modelo e a skin), ou null se quem estava nele ja saiu.
+func _carro_de(car: int, meu: bool) -> Variant:
+	var no: Variant = null
+	if meu:
+		no = _da_rede("carro", null)
+	else:
+		no = _da_rede("remotos", {}).get(car, {}).get("no")
+	return no if is_instance_valid(no) and no.get("MODELOS") != null else null
 
 ## Resultado da partida local: linhas de metricas.gd. Nada e gravado nem premiado.
 func mostrar_local(metricas: Array) -> void:
@@ -86,64 +101,83 @@ func mostrar_local(metricas: Array) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # o jogo fica parado atras
 	var linhas := []
 	for d in metricas:
-		linhas.append({"car": 0 if d.nivel == "jogador" else 1, "nome": d.nome, "kills": d.abates, "deaths": d.mortes, "saldo": 2 * int(d.abates) - int(d.mortes), "dano": d.dano_causado})
+		var meu: bool = d.nivel == "jogador"
+		var arq := _arq_do_modelo(str(d.get("carro", "")))
+		linhas.append({"meu": meu, "nome": "Você" if meu else str(d.nome), "kills": d.abates, "deaths": d.mortes, "saldo": 2 * int(d.abates) - int(d.mortes), "dano": d.dano_causado,
+			"arq": arq, "skin": Perfil.skin_de(arq) if meu else "padrao"})
 	linhas.sort_custom(func(a, b): # a mesma ordem do placar e do servidor
 		if a.saldo != b.saldo:
 			return a.saldo > b.saldo
 		return a.deaths < b.deaths if a.deaths != b.deaths else a.dano > b.dano)
 	for i in linhas.size():
 		linhas[i]["pos"] = i + 1
-	var coluna := _tabela("RESULTADO", "Partida local contra bots", linhas, 0)
-	coluna.add_child(_rotulo("Sem prêmios: moedas, XP, troféus e missões só nas partidas online.", 18, Color("ffb347")))
-	coluna.add_child(_voltar())
+	_abrir("PARTIDA LOCAL CONTRA BOTS", linhas, true)
+	var aviso := _rotulo("Sem prêmios: moedas, XP, troféus e missões só nas partidas online.", 16, Color("c9d1d8"))
+	aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_painel.rodape.add_child(aviso)
 
-func _tabela(nome_da_tela: String, motivo: String, linhas: Array, meu_car: int) -> VBoxContainer:
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.02, 0.03, 0.06, 0.86)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(fundo)
-	var centro := CenterContainer.new()
-	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centro)
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 8)
-	centro.add_child(coluna)
-	coluna.add_child(_rotulo(nome_da_tela, 40, Color("ffc21f")))
-	coluna.add_child(_rotulo(motivo, 16, Color("9fb3c8")))
-	var grade := GridContainer.new()
-	grade.columns = 6
-	grade.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grade.add_theme_constant_override("h_separation", 28)
-	coluna.add_child(grade)
-	for t in ["#", "Jogador", "Saldo", "Abates", "Mortes", "Dano"]:
-		grade.add_child(_rotulo(t, 16, Color("9fb3c8")))
+static func _arq_do_modelo(nome: String) -> String:
+	for m in Carro.MODELOS:
+		if m.nome == nome:
+			return str(m.cena.resource_path.get_file().get_basename())
+	return ""
+
+func _abrir(subtitulo: String, linhas: Array, local: bool) -> void:
 	for l in linhas:
-		var meu := int(l.car) == meu_car
-		var cor := Color("4dff94") if meu else Color.WHITE
-		var nome := "Você" if meu else ("Bot %d" if l.get("bot", false) else "Jogador %d") % (int(l.car) + 1)
-		if not meu and l.has("nome"):
-			nome = l.nome
-		for v in [str(int(l.pos)), nome, str(int(l.saldo)), str(int(l.kills)), str(int(l.deaths)), str(int(l.dano))]:
-			grade.add_child(_rotulo(v, 20, cor))
-	return coluna
+		var iguais := linhas.filter(func(o): return o.pos == l.pos).size()
+		l["rotulo"] = "EMPATE" if iguais > 1 else ("VENCEDOR" if l.pos == 1 else "%dº LUGAR" % l.pos)
+	_local = local
+	_painel = PainelFim.new()
+	_painel.name = "PainelFim"
+	_painel.linhas = linhas
+	_painel.subtitulo = subtitulo
+	_painel.local = local
+	_painel.voltar.connect(_voltar)
+	_painel.de_novo.connect(_jogar_novamente)
+	_destaque = _painel.destaque
+	add_child(_painel)
+	if is_inside_tree(): # a arena fica toda coberta: nao precisa ser desenhada
+		get_viewport().disable_3d = true
 
-func _voltar() -> Button:
-	var botao := Button.new()
-	botao.text = "Voltar ao menu"
-	botao.custom_minimum_size = Vector2(300, 84) # alvo de toque do celular
-	botao.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	botao.pressed.connect(func():
-		Perfil.online = {}
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://menu.tscn"))
-	return botao
+func _exit_tree() -> void:
+	if _painel:
+		get_viewport().disable_3d = false
+
+func _voltar() -> void:
+	if _saindo:
+		return
+	_saindo = true
+	Perfil.online = {}
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://menu.tscn")
+
+## Local: a mesma arena de novo. Online: o menu volta direto para a fila; de uma sala, para a tela PARTIDA ONLINE.
+func _jogar_novamente() -> void:
+	if _saindo:
+		return
+	if not _local:
+		Perfil.de_novo = "sala" if bool(Perfil.online.get("custom", false)) else "fila"
+		_voltar()
+		return
+	_saindo = true
+	var veu := ColorRect.new()
+	veu.color = Color("070b10")
+	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(veu)
+	var texto := _rotulo("CARREGANDO A ARENA…", 40, Color("f7dfae"))
+	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veu.add_child(texto)
+	for i in 3:
+		await get_tree().process_frame
+	get_tree().paused = false
+	get_tree().change_scene_to_file(get_tree().current_scene.scene_file_path)
 
 func _rotulo(texto: String, tam: int, cor: Color) -> Label:
 	var r := Label.new()
+	_painel._estilo(r, tam, cor, HORIZONTAL_ALIGNMENT_LEFT, _painel.FORTE)
 	r.text = texto
-	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	r.add_theme_font_size_override("font_size", tam)
-	r.add_theme_color_override("font_color", cor)
 	return r
 
 ## O servidor de partida avisou se o /finish foi aceito.
@@ -155,12 +189,15 @@ func registrado(ok: bool) -> void:
 	if depois.is_empty() or _antes.is_empty():
 		_premio.text = "Resultado gravado. Confira as recompensas no seu perfil."
 		return
+	_premio.autowrap_mode = TextServer.AUTOWRAP_OFF # duas linhas certas
 	_premio.text = "Você ganhou +%d moedas  ·  +%d XP\nSaldo: %d moedas  ·  nível %d" % [depois.coins - _antes.coins, depois.xp - _antes.xp, depois.coins, depois.level]
 	_mostrar_rank(depois)
 
 func _sem_trofeus() -> void:
 	_trofeus.text = MenuRank.motivo()
-	_trofeus.add_theme_font_size_override("font_size", 22)
+	_trofeus.add_theme_font_size_override("font_size", 16)
+	_trofeus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trofeus.custom_minimum_size.x = 190
 	_trofeus.add_theme_color_override("font_color", Color("ffb347"))
 	_trofeus.visible = true
 
@@ -170,20 +207,22 @@ func _mostrar_rank(depois: Dictionary) -> void:
 	_trofeus.text = ("+%d troféus" % dif) if dif > 0 else (("−%d troféus" % -dif) if dif < 0 else "Troféus sem mudança")
 	_trofeus.add_theme_color_override("font_color", Color("4dff94") if dif > 0 else (Color("ff7a6b") if dif < 0 else Color("cfc6b9")))
 	_trofeus.visible = true
-	_trofeus.add_theme_font_size_override("font_size", 30)
+	_trofeus.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_trofeus.custom_minimum_size.x = 0
+	_trofeus.add_theme_font_size_override("font_size", 21)
 	if MenuRank.ultima_sem_rank and dif == 0:
 		_sem_trofeus()
 	else:
 		MenuRank.ultima_sem_rank = false # o servidor mexeu nos trofeus: vale o que ele fez
 	var rank: Dictionary = depois.rank
 	if rank.is_empty():
-		_premio.text += "\n%d troféus  ·  rank indisponível" % depois.trophies
+		_premio.text += "  ·  %d troféus  ·  rank indisponível" % depois.trophies
 		return
 	var caixa := Control.new()
-	caixa.custom_minimum_size = Vector2(72, 72)
-	caixa.add_child(Emblema.criar(rank.tier, int(rank.get("division", 0)), Rect2(0, 0, 72, 72)))
+	caixa.custom_minimum_size = Vector2(48, 48)
+	caixa.add_child(Emblema.criar(rank.tier, int(rank.get("division", 0)), Rect2(0, 0, 48, 48)))
 	_linha_rank.add_child(caixa)
-	_linha_rank.add_child(_rotulo("%s  ·  %d troféus" % [MenuRank.nome(rank), int(rank.trophies)], 24, Color("ffd98a")))
+	_linha_rank.add_child(_rotulo("%s\n%d troféus" % [MenuRank.nome(rank), int(rank.trophies)], 16, Color("ffd98a")))
 	_linha_rank.visible = true
 	var antes: Dictionary = _antes.rank
 	if antes.is_empty() or MenuRank.degrau(antes) == MenuRank.degrau(rank):
@@ -191,9 +230,10 @@ func _mostrar_rank(depois: Dictionary) -> void:
 	var subiu := MenuRank.degrau(rank) > MenuRank.degrau(antes)
 	_destaque.text = ("▲ PROMOVIDO PARA %s!" if subiu else "▼ REBAIXADO PARA %s") % MenuRank.nome(rank).to_upper()
 	_destaque.add_theme_color_override("font_color", Color("ffc21f") if subiu else Color("ff7a6b"))
+	_painel._ajustar(_destaque, 300)
 	_destaque.visible = true
 	if subiu: # pulso curto para comemorar
 		var t := caixa.create_tween().set_loops(3)
-		caixa.pivot_offset = Vector2(36, 36)
+		caixa.pivot_offset = Vector2(24, 24)
 		t.tween_property(caixa, "scale", Vector2.ONE * 1.25, 0.22)
 		t.tween_property(caixa, "scale", Vector2.ONE, 0.22)
