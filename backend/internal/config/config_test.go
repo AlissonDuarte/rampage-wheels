@@ -51,7 +51,7 @@ func TestArenaSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.RoomArenas) != 2 || c.RoomArenas[0] != "deserto" || c.RoomArenas[1] != "neo_shangai" || c.NeoShangaiMatchSize != 8 {
+	if len(c.RoomArenas) != 3 || c.RoomArenas[0] != "deserto" || c.RoomArenas[1] != "neo_shangai" || c.RoomArenas[2] != "fabrica_colapsada" || c.NeoShangaiMatchSize != 8 {
 		t.Fatalf("padrão: %v / %d", c.RoomArenas, c.NeoShangaiMatchSize)
 	}
 

@@ -10,6 +10,8 @@ const (
 	Deserto = "deserto"
 	// NeoShangai é a Arena 2.
 	NeoShangai = "neo_shangai"
+	// FabricaColapsada é a Arena 3; mesmos limites de carros do Deserto.
+	FabricaColapsada = "fabrica_colapsada"
 
 	// Default é a arena usada quando nada é pedido (clientes antigos).
 	Default = Deserto
@@ -24,7 +26,7 @@ const (
 )
 
 // All lista as arenas válidas, na ordem em que o cliente as mostra.
-var All = []string{Deserto, NeoShangai}
+var All = []string{Deserto, NeoShangai, FabricaColapsada}
 
 // Parse valida um id vindo do cliente (ou da config). Vazio vira o padrão e o
 // id antigo "parque_do_deserto" vira "deserto". ok=false para qualquer outro.
@@ -34,6 +36,8 @@ func Parse(id string) (string, bool) {
 		return Deserto, true
 	case NeoShangai:
 		return NeoShangai, true
+	case FabricaColapsada:
+		return FabricaColapsada, true
 	}
 	return "", false
 }

@@ -55,6 +55,8 @@ var _mina_espera := 0.0
 var _rota := PackedVector4Array()
 var _rota_i := 0
 var _rota_t := 0.0
+var _via := Vector3.INF # desvio de obstaculo grande
+var _via_t := 0.0
 var _saltando := false
 var _pula := false
 var _pula_t := 0.0
@@ -430,6 +432,17 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				break
 	else:
 		_rampa_alvo = []
+
+	# mapa fechado: com obstaculo no meio, vai pelo ponto de passagem (revisto 4 vezes por segundo)
+	if not na_rampa and not andares:
+		_via_t -= delta
+		if _via_t <= 0.0:
+			_via_t = 0.25
+			var reto := Vector2(meta.x, meta.z)
+			var p: Vector2 = combate.arena.desvio(Vector2(pos.x, pos.z), reto)
+			_via = Vector3(p.x, pos.y, p.y) if p != reto else Vector3.INF
+		if _via.is_finite():
+			meta = _via
 
 	# encalhado: contorna por um ponto ao lado; sem sair do lugar por muito tempo, volta a base (tecla R)
 	if _desvio_t > 0.0:

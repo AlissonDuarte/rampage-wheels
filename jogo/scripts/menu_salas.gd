@@ -44,10 +44,10 @@ static func _escolher(menu: Control, chave: String, valor: Variant) -> void:
 
 static func criar(menu: Control) -> void:
 	var salas: Node = menu.salas
-	var tam := Vector2(860, 664)
+	var arenas := Arenas.visiveis()
+	var tam := Vector2(maxf(860.0, 366.0 + arenas.size() * 245.0), 664) # cresce com o numero de arenas
 	var o: Vector2 = MenuDiario._fundo(menu, tam, "PARTIDA PERSONALIZADA", "Escolha as regras e chame os amigos pelo código")
 	var op: Dictionary = Salas.opcoes
-	var arenas := Arenas.visiveis()
 	var linhas := [
 		["PREENCHER COM BOTS", "fill_bots", [[true, "SIM"], [false, "NÃO"]], 150.0],
 		["DIFICULDADE", "bot_difficulty", Salas.DIFICULDADES, 150.0],

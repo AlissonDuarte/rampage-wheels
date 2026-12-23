@@ -33,7 +33,7 @@ func _rodar() -> void:
 func _catalogo() -> void:
 	ver(Arenas.id("") == "deserto" and Arenas.id("parque_do_deserto") == "deserto" and Arenas.id("deserto") == "deserto" and Arenas.id("neo_shangai") == "neo_shangai" and Arenas.id("lua") == "deserto", "ids, nome antigo e padrao")
 	ver(Arenas.existe("parque_do_deserto") and not Arenas.existe("lua"), "arena desconhecida")
-	ver(Arenas.visiveis() == ["deserto", "neo_shangai"], "as duas arenas aparecem para o jogador")
+	ver(Arenas.visiveis() == ["deserto", "neo_shangai", "fabrica_colapsada"], "as tres arenas aparecem para o jogador")
 	ver(Arenas.da_partida() == "deserto", "sem escolha: deserto")
 	Perfil.online = {"arena": "neo_shangai"}
 	ver(Arenas.da_partida() == "neo_shangai", "partida online manda na arena")
@@ -72,7 +72,7 @@ func _contrato() -> void:
 			if chao.is_empty() or absf(chao.position.y - bases[i].origin.y + 1.0) > 0.6 or (not neo and frente.dot(-bases[i].origin.normalized()) < 0.95) or (neo and not arena.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(bases[i].origin, bases[i].origin + frente * 25.0)).is_empty()):
 				ruins += 1
 		ver(bases.size() >= d.max_carros and perto > 12.0 and ruins == 0, "%s: %d largadas no chao com a frente livre, a %.0f m uma da outra" % [id, bases.size(), perto])
-		ver(arena.esferas_de_poder().size() == (30 if neo else 25) and arena._turbos.size() > 4, "%s: esferas e setas" % id)
+		ver(arena.esferas_de_poder().size() == (30 if neo else 25) and arena._turbos.size() >= (2 if id == "fabrica_colapsada" else 5), "%s: esferas e setas" % id)
 		var img: Image = arena.imagem_mapa()
 		ver(img.get_width() == int(arena.raio() * 2.0 / 3.0), "%s: minimapa do tamanho do mapa" % id)
 		var fora := 0
@@ -87,7 +87,7 @@ func _contrato() -> void:
 						t.append(str(arena.terreno_em(Vector3(x, y, z))))
 			ver("".join(t).md5_text() == DESERTO_TERRENO, "deserto: piso identico ao de sempre")
 			ver(img.get_data().hex_encode().md5_text() == DESERTO_MAPA, "deserto: minimapa identico")
-		else:
+		elif neo:
 			_dois_niveis(arena)
 		arena.free()
 		ver(Superficies.arena == null, "%s: saiu, ninguem fica com ela" % id)
@@ -109,7 +109,7 @@ func _dois_niveis(arena: Node3D) -> void:
 	ver(not arena.mesmo_nivel(0.0, 8.0) and arena.mesmo_nivel(0.4, 1.0), "niveis separados")
 
 func _servidor_config() -> void:
-	var casos := [["", 4, true], ["", 5, false], ["deserto", 4, true], ["parque_do_deserto", 4, true], ["parque_do_deserto", 5, false], ["neo_shangai", 9, true], ["neo_shangai", 10, false], ["lua", 0, false], [7, 0, false]]
+	var casos := [["", 4, true], ["", 5, false], ["deserto", 4, true], ["parque_do_deserto", 4, true], ["parque_do_deserto", 5, false], ["neo_shangai", 9, true], ["neo_shangai", 10, false], ["fabrica_colapsada", 4, true], ["fabrica_colapsada", 5, false], ["lua", 0, false], [7, 0, false]]
 	for c in casos:
 		var s: Node = load("res://servidor/partida.gd").new()
 		s.cfg.merge({"porta": 19377, "match_id": "x", "arena": c[0], "assentos": [{"car": c[1], "role": "driver", "token": "t"}]}, true)

@@ -91,7 +91,10 @@ func main() {
 		}
 	}, log)
 	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 500*time.Millisecond, cfg.MatchTimeout, alloc)
-	// Uma fila por arena: o Deserto segue o MATCH_SIZE; a Neo Shangai tem o seu alvo (6 a 10).
+	// Uma fila por arena: o Deserto e a Fábrica seguem o MATCH_SIZE; a Neo Shangai tem o seu alvo (6 a 10).
+	if slices.Contains(cfg.RoomArenas, arena.FabricaColapsada) {
+		mm.AddArena(matchmaking.New(cfg.MatchSize, cfg.MatchTimeout, cfg.FillWithBots).ForArena(arena.FabricaColapsada))
+	}
 	if slices.Contains(cfg.RoomArenas, arena.NeoShangai) {
 		mm.AddArena(matchmaking.New(cfg.NeoShangaiMatchSize, cfg.MatchTimeout, cfg.FillWithBots).ForArena(arena.NeoShangai))
 	}

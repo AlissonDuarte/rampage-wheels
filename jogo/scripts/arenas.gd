@@ -19,6 +19,12 @@ const CATALOGO := {
 		"musica": ["res://sons/mus_cyber_camada1_base.ogg", "res://sons/mus_cyber_camada2_tensao.ogg", "res://sons/mus_cyber_camada3_final.ogg"],
 		"compasso": 2.0, # s (120 BPM, 4/4)
 	},
+	"fabrica_colapsada": {
+		"nome": "Fábrica Colapsada", "script": "res://scripts/fabrica.gd", "servidor": "fabrica_colapsada",
+		"min_carros": 2, "max_carros": 5, "carros": 5, "pronta": true,
+		"musica": ["res://sons/mus_partida_camada1_base.ogg", "res://sons/mus_partida_camada2_tensao.ogg", "res://sons/mus_partida_camada3_final.ogg"],
+		"compasso": 1.875,
+	},
 }
 
 static var teste := false # mostra tambem as que nao estao prontas
