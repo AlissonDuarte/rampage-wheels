@@ -36,6 +36,27 @@ func _cabe(f: Node, nome: String) -> void:
 	if "--toque" in OS.get_cmdline_user_args():
 		ver(f.find_children("*", "Button", true, false).all(func(b): return b.size.x >= 84.0 and b.size.y >= 84.0), "%s: alvos de 44 pt" % nome)
 
+## Cada carro com a sombra embaixo, a roda da frente no tampo do pedestal, entre os holofotes e livre do cartao.
+func _no_piso(f: Node, n: int, nome: String) -> void:
+	var p: Control = f._painel
+	for i in n:
+		var c: TextureRect = f.find_child("Carro_%d" % (i + 1), true, false)
+		var s: TextureRect = f.find_child("Sombra_%d" % (i + 1), true, false)
+		if c == null or s == null:
+			ver(false, "%s: carro %d com sombra" % [nome, i + 1])
+			continue
+		var im := c.texture.get_image()
+		if im.is_compressed():
+			im.decompress()
+		var u := Rect2(im.get_used_rect())
+		var k := c.size.x / im.get_width()
+		var r := Rect2(c.position + u.position * k, u.size * k)
+		var topo: float = p._na(Vector2(0, [331.0, 370.0, 391.0][i])).y # beirada da frente do tampo, na arte
+		var meio: float = p._na(p.PE[i]).x
+		var cartao: Control = f.find_child("Cartao_%d" % (i + 1), true, false)
+		ver(r.end.y <= topo + 1.0 and r.end.y >= topo - 7.0 * p._k and absf(r.get_center().x - meio) < 6.0 and r.size.x < 275.0 * p._k and s.position.is_equal_approx(c.position) and s.get_index() < c.get_index() and cartao.position.y + cartao.size.y <= r.position.y + 1.0,
+			"%s: carro %d apoiado no pedestal, com sombra e livre do cartao" % [nome, i + 1])
+
 func _rodar() -> void:
 	if DisplayServer.get_name() == "headless":
 		await process_frame
@@ -65,6 +86,12 @@ func _rodar() -> void:
 	await esperar(130)
 	ver(painel._particulas.all(func(p): return p.emitting and p.visible) and painel._palco.scale.is_equal_approx(Vector2.ONE) and painel._entram.all(func(e): return e[0].position.is_equal_approx(e[1]) and e[0].modulate == Color.WHITE), "animado: tudo assenta no lugar, com confete e faiscas, mesmo com o jogo parado")
 	_cabe(f, "local")
+	_no_piso(f, 3, "local")
+	ver(f.find_children("*", "SubViewport", true, false).is_empty(), "podio sem 3D")
+	for arq in load("res://scripts/vitrine.gd").VARIANTE:
+		for sk in load("res://scripts/skins.gd").do_carro(arq):
+			for fim in ["", "_sombra"]:
+				ver(ResourceLoader.exists("res://menu/fim/carros/%s_%s%s.webp" % [arq, sk.id, fim]), "foto do podio: %s %s%s" % [arq, sk.id, fim])
 	await _foto_em("local_animado")
 	# desliga e liga
 	await clicar(f.find_child("Animacao", true, false).get_global_rect().get_center())
@@ -115,9 +142,13 @@ func _rodar() -> void:
 	rede.add_child(rede.carro)
 	var outro := CarroFalso.new()
 	outro.modelo = 1
-	outro.skin_rede = "tanque_urutu"
+	outro.skin_rede = "urutu_x"
 	rede.add_child(outro)
-	rede.remotos = {1: {"no": outro}}
+	var robo := CarroFalso.new()
+	robo.modelo = 2
+	robo.skin_rede = "police"
+	rede.add_child(robo)
+	rede.remotos = {1: {"no": outro}, 2: {"no": robo}}
 	P.online = {"custom": false, "ranked": true}
 	f = _novo(rede)
 	f.mostrar({"motivo": "alvo", "linhas": [{"car": 1, "pos": 1, "saldo": 20, "kills": 11, "deaths": 2, "dano": 2100, "bot": false}, {"car": 0, "pos": 1, "saldo": 20, "kills": 11, "deaths": 2, "dano": 2100, "bot": false},
@@ -125,9 +156,10 @@ func _rodar() -> void:
 	await esperar(12)
 	t = _visiveis(f)
 	ver("PARTIDA ONLINE · META ALCANÇADA" in t and "PilotoDaPoeira_99" in t and "Bot 3" in t and "Zé" in t and "Você" in t and t.count(" · EMPATE") == 2 and "−3" in t, "online: motivo, nomes da rede, empate e saldo negativo")
-	ver(f._painel.linhas.map(func(l): return l.arq) == ["tanque", "razor", "", ""] and f._painel.linhas[0].skin == load("res://scripts/skins.gd").normalizar("tanque", "tanque_urutu"), "online: modelo e skin da rede; quem saiu fica sem carro")
+	ver(f._painel.linhas.map(func(l): return l.arq) == ["tanque", "razor", "interceptador", ""] and f._painel.linhas[0].skin == "urutu_x" and f._painel.linhas[2].skin == "police", "online: modelo e skin da rede; quem saiu fica sem carro")
 	ver(f._premio.text == "Gravando o resultado…" and not "Sem prêmios: moedas, XP, troféus e missões só nas partidas online." in t, "online: sem o aviso local")
 	_cabe(f, "online")
+	_no_piso(f, 3, "online")
 	await _foto_em("online")
 	f.find_child("JogarNovamente", true, false).pressed.emit()
 	await esperar(10)

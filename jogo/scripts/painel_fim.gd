@@ -5,7 +5,6 @@ extends "res://scripts/pecas.gd"
 const Perfil := preload("res://scripts/perfil.gd")
 const Tela := preload("res://scripts/tela.gd")
 const Mobile := preload("res://scripts/mobile.gd")
-const PodioCarros := preload("res://scripts/podio_carros.gd")
 const ChaveAnimacao := preload("res://scripts/chave_animacao.gd")
 const FORTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
 const MEDIA := preload("res://fontes/RobotoCondensed-Medium.ttf")
@@ -13,10 +12,12 @@ const PASTA := "res://menu/fim/"
 
 const ARTE := Vector2(1344, 756)
 const SOBRA_CIMA := 0.64 # tela mais larga que a arte: esta parte do corte sai do ceu
-const PE := [Vector2(672, 330), Vector2(338, 367), Vector2(1005, 387)] # onde a roda toca em cada pedestal, na arte
+const PE := [Vector2(672, 330), Vector2(338, 368), Vector2(1005, 389)] # onde a roda da frente toca em cada pedestal, na arte
 const BASE_PEDESTAL := 478.0
 const ALTO_CARTAO := [182.0, 240.0, 271.0] # base de cada cartao na arte
-const CARRO_MAX := [Vector2(246, 122), Vector2(206, 104), Vector2(206, 104)]
+const CARRO_MAX := [Vector2(258, 138), Vector2(220, 116), Vector2(214, 108)] # na arte
+const FOTO_LADO := 0.08 # folga das fotos dos carros em volta do carro (arte/fim_partida/carros_podio.py)
+const FOTO_BAIXO := 0.05
 const FAISCAS := [Vector2(150, 398), Vector2(1190, 398)]
 const METAL := [[Color("ffe28a"), Color("b9801f")], [Color("e3ebf3"), Color("7c8a99")], [Color("f3b184"), Color("9a5630")]]
 const TROFEUS := ["ouro", "prata", "bronze"]
@@ -41,7 +42,6 @@ var _ui: Control
 var _palco: Control # fundo, carros e cartoes
 var _k := 1.0
 var _o := Vector2.ZERO
-var _fotos := []
 var _entram := [] # [no, posicao final, de onde vem, atraso]
 var _cenas: Array[Tween] = []
 var _particulas: Array[CPUParticles2D] = []
@@ -63,11 +63,8 @@ func _ready() -> void:
 			_sub.visible = not destaque.visible)
 	montar()
 	resized.connect(montar)
-	_fotos = await PodioCarros.fotos(self, linhas.slice(0, 3))
-	if is_inside_tree():
-		montar()
-		if Perfil.animacao:
-			_entrada()
+	if Perfil.animacao:
+		_entrada()
 
 func _exit_tree() -> void:
 	for n in [rodape, destaque]:
@@ -134,29 +131,43 @@ func _cenario() -> void:
 			_cartao(i)
 	_confete()
 
+## Foto do carro com fundo transparente, tirada na altura dos pedestais (testes/fotos_podio.gd). Skin sem foto usa a padrao.
+static func foto_de(arq: String, skin: String, fim := "") -> String:
+	for sk in [skin, "padrao"]:
+		var c := PASTA + "carros/%s_%s%s.webp" % [arq, sk, fim]
+		if ResourceLoader.exists(c):
+			return c
+	return ""
+
+## Maior tamanho do carro na tela; no celular sobra o lugar do cartao embaixo da barra.
+func _limite(i: int) -> Vector2:
+	var t: Vector2 = CARRO_MAX[i] * _k
+	if _largo():
+		t.y = minf(t.y, _na(PE[i]).y - 160.0)
+	return t
+
 func _carro(i: int) -> void:
-	var tex: Texture2D = _fotos[i] if i < _fotos.size() else null
-	if tex == null:
+	var l: Dictionary = linhas[i]
+	var caminho := foto_de(str(l.arq), str(l.skin))
+	if caminho == "":
 		return
-	var limite: Vector2 = CARRO_MAX[i] * minf(_k, 1.0)
+	var tex: Texture2D = load(caminho)
+	var limite := _limite(i)
 	var t := tex.get_size()
-	t *= minf(limite.x / t.x, limite.y / t.y)
-	var pe := _na(PE[i])
-	var g := Control.new()
-	g.name = "Carro_%d" % (i + 1)
-	g.position = pe - Vector2(t.x * 0.5, t.y)
-	g.size = t
-	g.pivot_offset = Vector2(t.x * 0.5, t.y)
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s := _foto(_palco, load(PASTA + "brilho.png"), Rect2(pe - Vector2(t.x * 0.62, 21), Vector2(t.x * 1.24, 30))) # sombra de contato
-	s.stretch_mode = TextureRect.STRETCH_SCALE
-	s.modulate = Color(0, 0, 0, 0.95)
-	_palco.add_child(g)
-	var f := _foto(g, tex, Rect2(Vector2.ZERO, t))
-	var m := CanvasItemMaterial.new() # a foto ja sai pre-multiplicada
-	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	f.material = m
-	_entram.append([g, g.position, Vector2(0, -46), 0.25 + [0.36, 0.18, 0.0][i]])
+	var larg := t.x / (1.0 + 2.0 * FOTO_LADO) # so o carro, sem a folga
+	var baixo := larg * FOTO_BAIXO
+	var k := minf(limite.x / larg, limite.y / (t.y - baixo))
+	t *= k
+	baixo *= k
+	var r := Rect2(_na(PE[i]) - Vector2(t.x * 0.5, t.y - baixo), t) # a roda da frente cai em PE
+	var s := _foto(_palco, load(foto_de(str(l.arq), str(l.skin), "_sombra")), r) # fica no piso enquanto o carro cai
+	s.name = "Sombra_%d" % (i + 1)
+	var f := _foto(_palco, tex, r)
+	f.name = "Carro_%d" % (i + 1)
+	f.pivot_offset = Vector2(t.x * 0.5, t.y - baixo)
+	var atraso: float = 0.25 + [0.36, 0.18, 0.0][i]
+	_entram.append([s, r.position, Vector2.ZERO, atraso])
+	_entram.append([f, r.position, Vector2(0, -46), atraso])
 
 func _cartao(i: int) -> void:
 	var l: Dictionary = linhas[i]
@@ -168,7 +179,7 @@ func _cartao(i: int) -> void:
 	c.size = t
 	var y: float = _na(Vector2(0, ALTO_CARTAO[i])).y
 	if _largo(): # sobra menos ceu: o cartao encosta no carro
-		y = _na(PE[i]).y - CARRO_MAX[i].y - 6.0
+		y = _na(PE[i]).y - _limite(i).y - 6.0
 	c.position = Vector2(clampf(_na(PE[i]).x - t.x * 0.5, 8.0, size.x - t.x - 8.0), maxf(y - t.y, 78.0)).round()
 	c.pivot_offset = t * 0.5
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -484,7 +495,7 @@ func _entrada() -> void:
 		var no: Control = e[0]
 		var carro := str(no.name).begins_with("Carro")
 		no.position = e[1] + e[2]
-		no.modulate = Color(0, 0, 0, 0) if carro else Color(1, 1, 1, 0)
+		no.modulate = Color(1, 1, 1, 0)
 		var t := _cena().set_parallel()
 		t.tween_property(no, "position", e[1], 0.5).set_delay(e[3]).set_trans(Tween.TRANS_BOUNCE if carro else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_property(no, "modulate", Color.WHITE, 0.22).set_delay(e[3])
