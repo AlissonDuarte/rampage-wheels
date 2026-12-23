@@ -149,6 +149,7 @@ func _ler_config() -> String:
 func _montar() -> void:
 	arena = Arenas.criar(cfg.arena)
 	arena.name = "Arena"
+	arena.so_fisica = true
 	add_child(arena)
 	arena.set_process(false) # so anima enfeites
 	combate = CombateServidor.new()
@@ -203,9 +204,9 @@ func _montar() -> void:
 		c.transform = bases[a.car % bases.size()]
 		if a.car < cfg.bases.size(): # so para teste: carros na mesma base, um a frente do outro
 			c.transform = bases[int(cfg.bases[a.car]) % bases.size()].translated_local(Vector3(0, 0, -12.0 * a.car))
-		if a.car < cfg.poses.size(): # so para teste: [x, z, graus] da largada de cada carro
+		if a.car < cfg.poses.size(): # so para teste: [x, z, graus, andar] da largada de cada carro
 			var po: Array = cfg.poses[a.car]
-			c.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(po[2]))), Vector3(float(po[0]), arena.altura(float(po[0]), float(po[1])) + 1.0, float(po[1])))
+			c.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(po[2]))), Vector3(float(po[0]), arena.altura_em(float(po[0]), float(po[1]), float(po[3]) if po.size() > 3 else 0.0) + 1.0, float(po[1])))
 		carros[a.car] = c
 		if combate.carro == null:
 			combate.carro = c

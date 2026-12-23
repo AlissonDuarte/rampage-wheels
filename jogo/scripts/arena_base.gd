@@ -18,6 +18,7 @@ const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color(
 var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
 var _pontas: Array = [] # pontas das rampas: [posicao, sentido da subida, inclinacao, altura da ponta]
 var _corredores_rampas: Array = [] # [inicio, fim] livre para aceleracao e pouso
+var cores_salto := [Color("c9824a"), Color("b06d38"), Color("6e4526")] # tabua, tabua escura, viga
 var _quebraveis: Array = [] # [no, posicao, volta em]
 var _turbos: Array = [] # [posicao, direcao, altura do piso]
 var _mat_setas: Array[StandardMaterial3D] = []
@@ -33,12 +34,17 @@ var _flutuantes: Array = [] # [no, altura base, fase]
 var _esferas_poder: Array = [] # esferas coletaveis: {no, base, categoria, cor, raio}
 var _cabines: Array[Node3D] = [] # sempre em pe na roda-gigante
 var _tempo := 0.0
+var so_fisica := false # servidor de partida: sem enfeite nenhum, a colisao e as regras nao mudam
 
 # ---------------------------------------------------------------- contrato: cada arena responde do seu jeito
 
 ## Altura da rua (o nivel 0) neste ponto.
 func altura(_x: float, _z: float) -> float:
 	return 0.0
+
+## O piso mais alto que nao passa de y_ref + 1. Numa arena de um nivel so, e a propria rua.
+func altura_em(x: float, z: float, _y_ref: float) -> float:
+	return altura(x, z)
 
 ## Raio da area jogavel, do centro ao paredao; o minimapa mostra este circulo.
 func raio() -> float:
@@ -67,6 +73,39 @@ func raios_de_ronda() -> Array:
 ## Alvos de treino escondidos.
 func tocaias() -> Array[Vector3]:
 	return []
+
+## Para onde um bot sem alvo vai passear.
+func ponto_de_ronda() -> Vector3:
+	var r: float = raios_de_ronda().pick_random()
+	var ang := randf() * TAU
+	return Vector3(cos(ang) * r, 0, sin(ang) * r)
+
+## Arena com andares: a mira automatica exige linha de tiro livre, os bots seguem caminho() e o minimapa separa niveis.
+func tem_niveis() -> bool:
+	return false
+
+func nivel_de(_y: float) -> int:
+	return 0
+
+## Por onde um carro vai de um ponto a outro (x, y, z; w = 1 nos saltos). Vazio: siga reto.
+func caminho(_de: Vector3, _para: Vector3, _pula: bool) -> PackedVector4Array:
+	return PackedVector4Array()
+
+## Da para dirigir reto de um ponto ao outro, no mesmo andar?
+func reto(_de: Vector3, _para: Vector3) -> bool:
+	return true
+
+## O ponto livre de rua ou pista mais perto, para sair de um encalhe.
+func via_perto(p: Vector3) -> Vector3:
+	return p
+
+## Metros em volta do carro que o minimapa mostra; 0 = o mapa inteiro.
+func alcance_mapa() -> float:
+	return 0.0
+
+## Desenhos do minimapa: um por nivel e, no fim, o que aparece sempre.
+func imagens_mapa() -> Array[Image]:
+	return [imagem_mapa()]
 
 ## Duas alturas no mesmo andar? Numa arena de um nivel so, sempre.
 func mesmo_nivel(_a: float, _b: float) -> bool:
@@ -190,9 +229,9 @@ func salto(p: Vector2, graus: float, corrida := 45.0, pouso := 58.0, piso := NAN
 	const COMPRIDO := 16.0
 	const GOMOS := 12
 	var o := Construcoes.Obra.new(self, Vector3(p.x, _piso(p, piso) - 0.05, p.y), deg_to_rad(graus))
-	var tabua := Formas.mat(Color("c9824a"))
-	var tabua2 := Formas.mat(Color("b06d38"))
-	var viga := Formas.mat(Color("6e4526"))
+	var tabua := Formas.mat(cores_salto[0])
+	var tabua2 := Formas.mat(cores_salto[1])
+	var viga := Formas.mat(cores_salto[2])
 	var faixa := Formas.mat(Color("ffc21f"), 0.6)
 	var aviso := Formas.mat(Color("2f2f33"), 0.6)
 	var pontos: Array[Vector2] = [] # (z, altura)

@@ -1135,7 +1135,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	var no_gelo := piso.y <= ADERENCIA_GELO
 	var lento_ali: float = float(f.agua) if na_agua else (float(f.gelo) if no_gelo else 1.0)
 	var escorrega := no_gelo and lento_ali < 1.0
-	var molhado := piso.is_equal_approx(Superficies.PISO_MOLHADO)
+	var molhado := Superficies.molhado(piso)
 	var imune := (na_agua or no_gelo) and lento_ali >= 1.0
 	if imune:
 		piso = Vector2(1.0, 9.0)

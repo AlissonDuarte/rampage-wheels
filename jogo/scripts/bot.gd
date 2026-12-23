@@ -51,6 +51,13 @@ var _vida_antes := 0.0
 var _apanhando := 0.0
 var _lado := 1.0
 var _mina_espera := 0.0
+# caminho pelos andares (arena.tem_niveis)
+var _rota := PackedVector4Array()
+var _rota_i := 0
+var _rota_t := 0.0
+var _saltando := false
+var _pula := false
+var _pula_t := 0.0
 
 func _ready() -> void:
 	super()
@@ -214,9 +221,70 @@ func _minar(delta: float, n: Dictionary) -> void:
 			return
 
 func _vagar() -> void:
-	var raio: float = combate.arena.raios_de_ronda().pick_random()
-	var ang := randf() * TAU
-	_destino = Vector3(cos(ang) * raio, 0, sin(ang) * raio)
+	_destino = combate.arena.ponto_de_ronda()
+	_rota_t = 0.0
+
+## Arena com andares: o ponto da vez no caminho ate a meta (w = 1: trecho de salto, pe embaixo e reto).
+func _pela_rota(delta: float, pos: Vector3, meta: Vector3, vel: float) -> Vector4:
+	var arena: Node3D = combate.arena
+	_rota_t -= delta
+	_pula_t -= delta
+	if _pula_t <= 0.0: # de tempos em tempos resolve se vai topar saltos
+		_pula_t = 12.0
+		_pula = nivel == "dificil" or nivel == "ultra" or (nivel == "medio" and randf() < 0.3)
+	var no_ar: bool = not carro.is_on_floor()
+	if _rota_t <= 0.0 and not no_ar and not _saltando:
+		_rota_t = randf_range(1.0, 1.5)
+		_rota_i = 0
+		_rota = PackedVector4Array() if arena.reto(pos, meta) else arena.caminho(pos, meta, _pula)
+	if _rota.size() < 2:
+		_saltando = false
+		return Vector4(meta.x, meta.y, meta.z, 0)
+	# em que trecho esta: o mais perto entre o da vez e os dois seguintes
+	var melhor := INF
+	var perto := pos
+	for i in range(_rota_i, mini(_rota_i + 3, _rota.size() - 1)):
+		if _saltando and i > _rota_i and _rota[i].w < 0.5:
+			break
+		var q := Geometry3D.get_closest_point_to_segment(pos, _p3(_rota[i]), _p3(_rota[i + 1]))
+		var d := q.distance_squared_to(pos)
+		if d < melhor - 0.01:
+			melhor = d
+			perto = q
+			_rota_i = i
+	var fim := _rota[_rota_i + 1]
+	if fim.w > 0.5: # corrida ou voo
+		_saltando = true
+		var reta := (_p3(fim) - _p3(_rota[_rota_i])).normalized()
+		if _rota[_rota_i].w > 0.5 and not no_ar and pos.distance_to(_p3(_rota[_rota_i])) > 6.0: # pousou
+			if not arena.mesmo_nivel(pos.y, fim.y): # nao chegou no andar de cima: por um tempo, vai pela rampa
+				_pula = false
+				_pula_t = 25.0
+			_saltando = false
+			_rota_t = 0.0
+		elif melhor > 100.0 or _re > 0.0:
+			_saltando = false
+			_rota_t = 0.0
+		var frente := perto + reta * 14.0
+		return Vector4(frente.x, frente.y, frente.z, 1)
+	_saltando = false
+	if melhor > 400.0:
+		_rota_t = 0.0
+	var falta := 11.0 + vel * 0.5
+	var i := _rota_i
+	while i < _rota.size() - 1:
+		var ate := _p3(_rota[i + 1])
+		var d := perto.distance_to(ate)
+		if d >= falta or _rota[i + 1].w > 0.5:
+			perto = perto.move_toward(ate, falta)
+			return Vector4(perto.x, perto.y, perto.z, 0)
+		falta -= d
+		perto = ate
+		i += 1
+	return Vector4(meta.x, meta.y, meta.z, 0)
+
+static func _p3(v: Vector4) -> Vector3:
+	return Vector3(v.x, v.y, v.z)
 
 ## Quanto da para andar nesta direcao (graus, positivo = direita): um raio por lado do carro.
 func _livre(graus: float, alcance: float) -> float:
@@ -242,6 +310,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 	var pos := carro.global_position
 	var vel := Vector2(carro.velocity.x, carro.velocity.z).length()
 	var meta := _destino
+	var andares: bool = combate.arena.tem_niveis()
 	var foge: bool = alvo != null and carro.vida < carro.vida_max * n.foge
 	var dist := INF
 	if alvo:
@@ -258,9 +327,11 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		else: # rodeia o alvo na distancia da arma
 			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
 			meta = alvo.global_position + fora * quer
+		if andares and (foge or (_ve and arma != "chama" and arma != "mina" and not combate.arena.mesmo_nivel(pos.y, alvo.global_position.y))):
+			meta.y = pos.y # foge ou rodeia no proprio andar
 		if meta.length() > combate.arena.raio() - 20.0: # nao foge contra o paredao
 			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (combate.arena.raio() - 40.0)
-	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0:
+	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0 and combate.arena.mesmo_nivel(pos.y, _destino.y):
 		_vagar()
 
 	# busca esfera vermelha ativa se municao baixa e nenhum rival a <= 40 m (BALANCEAMENTO_BUGGY.md §1)
@@ -283,6 +354,16 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 							melhor_pos = (orb.no as Node3D).global_position
 				if menor_d < 150.0:
 					meta = melhor_pos
+					if andares:
+						meta.y = combate.arena.altura_em(meta.x, meta.z, meta.y)
+
+	var na_rampa := false
+	var na_rota := false
+	if andares:
+		var passo := _pela_rota(delta, pos, meta, vel)
+		meta = _p3(passo)
+		na_rampa = passo.w > 0.5
+		na_rota = _rota.size() > 1
 
 	# caminho longo: passa por uma faixa de setas que esteja na frente
 	if n.setas and carro.turbo <= 0.0 and pos.distance_to(meta) > 55.0:
@@ -293,7 +374,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				break
 
 	# faixa de setas contra o caminho freia: passa por fora dela (o facil nao repara; colado no alvo nao vale o desvio)
-	if nivel != "facil" and _rampa_alvo.is_empty() and dist > 25.0:
+	if nivel != "facil" and _rampa_alvo.is_empty() and dist > 25.0 and not na_rampa:
 		var aqui := Vector2(pos.x, pos.z)
 		var ate_meta := Vector2(meta.x, meta.z) - aqui
 		var rumo := ate_meta.normalized()
@@ -308,8 +389,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				break
 
 	# uso de rampas em caminho longo (RAMPAS.md §7): facil nunca, medio 30%, dificil/ultra sempre
-	var na_rampa := false
-	if nivel != "facil" and carro.vida >= carro.vida_max * 0.40 and (travado == null or dist >= 25.0):
+	if not na_rota and nivel != "facil" and carro.vida >= carro.vida_max * 0.40 and (travado == null or dist >= 25.0):
 		var p2 := Vector2(pos.x, pos.z)
 		if not _rampa_alvo.is_empty():
 			var d_ponta: float = (p2 - _rampa_alvo[0]).dot(_rampa_alvo[1])
@@ -326,7 +406,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				var r: Array = combate.arena._pontas[idx]
 				var pe: Vector2 = r[0] - r[1] * 16.0
 				var dist_pe := p2.distance_to(pe)
-				if dist_pe > 45.0:
+				if dist_pe > 45.0 or not combate.arena.mesmo_nivel(pos.y, r[3] - 5.6):
 					continue
 				var dir_ponta: Vector2 = (r[0] - p2).normalized()
 				if dir_ponta.angle_to(r[1]) > deg_to_rad(12.0) or (meta2 - r[0]).dot(r[1]) <= 0.0:
@@ -392,7 +472,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		gas = 1.0
 		if n.nitro and carro.nitro > 15.0 and dist > 8.0:
 			_botoes["nitro"] = 1.0
-	if dist < 40.0 and not foge and absf(ang) > (0.8 if investe else 0.45) and vel > 11.0:
+	if dist < 40.0 and not foge and not na_rota and absf(ang) > (0.8 if investe else 0.45) and vel > 11.0:
 		gas = 0.0
 		if vel > 18.0:
 			_botoes["frear"] = 0.7
@@ -414,6 +494,11 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 			_encalhes += 1
 			_desvio = pos + carro.global_basis.x * _lado * 22.0 + carro.global_basis.z * 8.0
 			_desvio_t = 3.5
+			if andares: # volta para o meio da rua ou da pista e refaz o caminho
+				_desvio = combate.arena.via_perto(pos + carro.global_basis.z * 10.0)
+				_desvio_t = 1.8
+				_rota_t = 0.0
+				_saltando = false
 			if _encalhes % 2 == 0:
 				_vagar()
 		_botoes["acelerar"] = gas

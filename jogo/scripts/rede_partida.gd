@@ -454,8 +454,8 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 		estat.teleportes += 1
 		print("rede: correcao grande de %.1f m no passo %d (previsto %s, servidor %s)" % [dp.length(), ack, h.p, p])
 		var novo: Vector3 = carro.global_position + dp
-		var chao: float = carro.arena.altura(novo.x, novo.z)
-		if novo.y < chao - 0.5 and p.y > carro.arena.altura(p.x, p.z) - 0.5: # nao enterra (fora dos tuneis)
+		var chao: float = carro.arena.altura_em(novo.x, novo.z, p.y)
+		if novo.y < chao - 0.5 and p.y > carro.arena.altura_em(p.x, p.z, p.y) - 0.5: # nao enterra (fora dos tuneis)
 			novo.y = chao + 0.3
 		dp = novo - carro.global_position
 		carro.global_basis = Basis(Vector3.UP, dyaw) * carro.global_basis

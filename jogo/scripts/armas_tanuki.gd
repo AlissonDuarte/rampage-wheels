@@ -94,7 +94,7 @@ func _no_chao(perto: Vector3) -> Array:
 	var bate := get_world_3d().direct_space_state.intersect_ray(_consulta) if is_inside_tree() else {}
 	if bate:
 		return [bate.position as Vector3, bate.normal as Vector3]
-	var y: float = combate.arena.altura(perto.x, perto.z) if combate.arena and combate.arena.has_method("altura") else perto.y
+	var y: float = combate.arena.altura_em(perto.x, perto.z, perto.y) if combate.arena and combate.arena.has_method("altura_em") else perto.y
 	return [Vector3(perto.x, y, perto.z), Vector3.UP]
 
 func _tirar(m: Dictionary) -> void:

@@ -1,180 +1,328 @@
 @tool
-## Arena 2, "Neo Shangai". PROVISORIA: ruas molhadas, quarteiroes de caixa e um viaduto seco, so para o fluxo de varias
-## arenas e de dois niveis rodar de ponta a ponta. O mapa de verdade (blockout) substitui as pecas daqui.
+## Arena 2, "Neo Shangai": cidade molhada em tres niveis (rua, passarelas a 8 m e viaduto a 16 m). Aqui ficam a colisao e
+## as regras, iguais no PC, no celular e no servidor; as medidas vem de neo_shangai_layout.gd, os caminhos dos bots de
+## neo_shangai_rede.gd e tudo que e so aparencia de neo_shangai_visual.gd.
 extends "res://scripts/arena_base.gd"
 
-const RAIO := 430.0
-const QUADRA := 86.0 # m de uma esquina a outra
-const PREDIO := 56.0
-const VIADUTO_Y := 7.0
-const VIADUTO := 180.0 # meio comprimento, ao longo do eixo X
-const VIADUTO_L := 10.0 # meia largura
-const RAMPA := 70.0 # comprimento de cada rampa de acesso
-const PRACA := 32.0 # meio lado da praca suspensa, no centro
-const NEON := [Color("ff2fa0"), Color("22e0ff"), Color("9b5cff"), Color("ffb02e")]
+const L := preload("res://scripts/neo_shangai_layout.gd")
+const Rede := preload("res://scripts/neo_shangai_rede.gd")
+const SECO := Vector2(1.15, 11.0)
+const N1 := 8.0
+const N2 := 16.0
+const GUARDA := 1.1 # m, altura do guarda-corpo
+const CELA := 20.0
+const CORES_ORBE := {"vermelho": Poderes.VERMELHO, "azul": Poderes.AZUL, "verde": Poderes.VERDE, "roxo": Poderes.ROXO, "dourado": Poderes.DOURADO}
+## Tambores e caixotes que se partem: [x, z, y, caixote]. Os do viaduto avisam a bifurcacao dos mergulhos.
+const QUEBRAVEIS := [
+	[-244, -292, 16, false], [292, -244, 16, false], [244, 292, 16, false], [-292, 244, 16, false],
+	[-250, 160, 0, true], [-232, 162, 0, false], [-160, -36, 0, true], [-205, -50, 0, false], [-275, 0, 0, true],
+	[60, 206, 0, true], [-62, 224, 0, true], [30, 246, 0, false], [70, -62, 0, false], [-70, 60, 0, true],
+	[160, 30, 0, true], [250, -20, 0, false], [320, 250, 0, true], [-330, -250, 0, false], [100, 330, 0, true], [-100, -330, 0, false],
+]
+
+var _pecas: Array = [] # tudo que pode estar por cima ou por baixo de alguem: ver _peca_*
+var _celas := {} # quadra de 20 m -> indices em _pecas
+var _chaos := {} # corpos de asfalto
+var _visual: Node3D
 
 func _ready() -> void:
 	_rng.seed = 2077
-	_ambiente()
-	_rua()
-	_paredao()
-	_predios()
-	_viaduto()
-	for g in [45.0, 135.0, 225.0, 315.0]:
-		var p := Vector2.from_angle(deg_to_rad(g)) * 350.0
-		turbo(p, deg_to_rad(g + 90.0))
-	turbo(Vector2(VIADUTO + RAMPA + 14.0, 0), PI) # embalo para subir
-	turbo(Vector2(-VIADUTO - RAMPA - 14.0, 0), 0.0)
-	turbo(Vector2(0, 0), 0.0, VIADUTO_Y)
-	salto(Vector2(0, 250), 0.0)
-	salto(Vector2(0, -250), 180.0)
-	for i in 10:
-		var p := Vector2.from_angle(TAU * (i + 0.5) / 10.0) * 320.0
-		quebravel(p, i % 2 == 0)
-	quebravel(Vector2(90, 5), true, VIADUTO_Y)
-	quebravel(Vector2(-90, -5), false, VIADUTO_Y)
-	_bases()
-	_esferas()
+	cores_salto = [Color("5a6478"), Color("485062"), Color("2b3040")]
+	_colisao()
+	for s in L.SALTOS:
+		if s.tipo == "salto":
+			salto(Vector2(s.centro[0], s.centro[1]), rad_to_deg(atan2(-s.dir[0], -s.dir[1])))
+	for t in L.TURBOS:
+		turbo(Vector2(t.x, t.z), atan2(t.dir[1], t.dir[0]), t.y)
+	for q in QUEBRAVEIS:
+		quebravel(Vector2(q[0], q[1]), q[3], q[2])
+	_marcas.clear() # o mapa desta arena tem desenho proprio
 	_juntar_malhas(self, 75.0)
+	_bases()
+	for o in L.ORBES:
+		var cat: String = CORES_ORBE[o.cor]
+		var ouro := cat == Poderes.DOURADO
+		_balao_poder(Vector3(o.x, o.y, o.z), Poderes.cor(cat), 1.5 if ouro else 0.9, cat)
+		if ouro:
+			Efeitos.circulo(self, Vector3(o.x, o.y - 3.2, o.z), 4.0, Poderes.cor(cat))
+	if not so_fisica:
+		_visual = load("res://scripts/neo_shangai_visual.gd").new()
+		_visual.arena = self
+		add_child(_visual)
 	_limitar_visao(self)
 
 # ---------------------------------------------------------------- contrato
 
 func raio() -> float:
-	return RAIO
+	return L.MEIA
 
 func partidas() -> Array:
-	var l := []
-	for i in 10:
-		l.append(Vector2.from_angle(TAU * i / 10.0 + 0.16) * 370.0)
+	return L.PARTIDAS.map(func(p): return Vector3(p.x, 0, p.z))
+
+func pontos_de_partida() -> Array[Transform3D]:
+	var l: Array[Transform3D] = []
+	for p in L.PARTIDAS:
+		l.append(Transform3D(Basis(Vector3.UP, atan2(-p.dir[0], -p.dir[1])), Vector3(p.x, p.y, p.z)))
 	return l
 
 func raios_de_ronda() -> Array:
-	return [350.0, 350.0, 172.0, 60.0]
+	return [60.0, 180.0, 300.0, 400.0]
 
 func mesmo_nivel(a: float, b: float) -> bool:
-	return absf(a - b) < 3.0
+	return absf(a - b) < 2.0
 
-## Altura do piso do viaduto neste ponto, ou -INF onde ele nao passa.
-static func piso_alto(p: Vector2) -> float:
-	if maxf(absf(p.x), absf(p.y)) <= PRACA:
-		return VIADUTO_Y
-	if absf(p.y) > VIADUTO_L or absf(p.x) > VIADUTO + RAMPA:
-		return -INF
-	return VIADUTO_Y * clampf((VIADUTO + RAMPA - absf(p.x)) / RAMPA, 0.0, 1.0)
+func tem_niveis() -> bool:
+	return true
 
-func _no_viaduto(pos: Vector3) -> bool:
-	return pos.y > piso_alto(Vector2(pos.x, pos.z)) - 0.6
+func nivel_de(y: float) -> int:
+	return 0 if y < 4.0 else (1 if y < 12.0 else 2)
+
+## O piso mais alto que ainda esta embaixo (ou ate 1 m acima) de y_ref.
+func altura_em(x: float, z: float, y_ref: float) -> float:
+	var melhor := 0.0
+	var p := Vector2(x, z)
+	for i in _celas.get(_cela(p), []):
+		var q: Dictionary = _pecas[i]
+		if q.piso and _dentro(q, p) >= 0.0:
+			var y := _topo(q, p)
+			if y <= y_ref + 1.0 and y > melhor:
+				melhor = y
+	return melhor
+
+## 1 bem embaixo de um teto, 0 ao relento, com a troca em 2 m.
+func abrigo(pos: Vector3) -> float:
+	var p := Vector2(pos.x, pos.z)
+	var t := 0.0
+	for i in _celas.get(_cela(p), []):
+		var q: Dictionary = _pecas[i]
+		var d := _dentro(q, p)
+		if d > -1.0 and _topo(q, p) - q.esp > pos.y + 1.5:
+			t = maxf(t, clampf((d + 1.0) * 0.5, 0.0, 1.0))
+	return t
 
 func terreno_em(pos: Vector3) -> Vector2:
-	return Vector2(1.15, 11.0) if _no_viaduto(pos) and piso_alto(Vector2(pos.x, pos.z)) > -1.0 else Superficies.PISO_MOLHADO
+	return Superficies.PISO_MOLHADO.lerp(SECO, abrigo(pos))
 
 func superficie(pos: Vector3, normal: Vector3) -> StringName:
-	if normal.y < 0.75:
+	if normal.y < 0.6:
 		return &"rocha"
-	return &"asfalto" if piso_alto(Vector2(pos.x, pos.z)) > -1.0 and _no_viaduto(pos) else &"asfalto_molhado"
+	return &"asfalto" if abrigo(pos) > 0.5 else &"asfalto_molhado"
 
-func _cor_mapa(p: Vector2) -> Color:
-	if piso_alto(p) > -1.0:
-		return Color("c9ced8")
-	for c in _quadras():
-		if absf(p.x - c.x) < PREDIO * 0.5 and absf(p.y - c.y) < PREDIO * 0.5:
-			return Color("2a2350")
-	return Color("4a5468")
+func ponto_de_ronda() -> Vector3:
+	var rede: RefCounted = Rede.pegar()
+	var nivel: int = [0, 0, 0, 1, 1, 2, 2].pick_random()
+	for i in 40:
+		var k: int = randi() % rede.pontos.size()
+		if nivel_de(rede.pontos[k].y) == nivel and not rede.salto[k]:
+			return rede.pontos[k]
+	return rede.pontos[0]
 
-# ---------------------------------------------------------------- pecas
+func caminho(de: Vector3, para: Vector3, pula: bool) -> PackedVector4Array:
+	return Rede.pegar().caminho(de, para, pula)
 
-func _peca(tam: Vector3, pos: Vector3, mat: Material, tipo: StringName, rot := Vector3.ZERO) -> void:
-	Formas.caixa(self, tam, mat, pos, rot)
-	Formas.corpo(self, Formas.forma_caixa(tam), pos, rot).set_meta("superficie", tipo)
+func reto(de: Vector3, para: Vector3) -> bool:
+	return Rede.pegar().reto(de, para)
 
-func _rua() -> void:
-	_peca(Vector3(RAIO * 2.2, 2.0, RAIO * 2.2), Vector3(0, -1.0, 0), Formas.mat(Color("2b3040"), 0.28), &"asfalto_molhado")
+func via_perto(p: Vector3) -> Vector3:
+	return Rede.pegar().perto(p)
 
-func _paredao() -> void:
-	var n := 48
-	var largo := TAU * RAIO / n + 2.0
-	for i in n:
-		var a := TAU * i / n
-		var p := Vector3(cos(a), 0, sin(a)) * (RAIO + 2.0)
-		_peca(Vector3(4.0, 14.0, largo), p + Vector3(0, 7.0, 0), Formas.mat(Color("3a3f55")), &"rocha", Vector3(0, -a, 0))
-		if i % 2 == 0:
-			Formas.caixa(self, Vector3(0.3, 0.5, largo * 0.8), Formas.mat(NEON[(i / 2) % NEON.size()], 0.5, 2.2), p + Vector3(0, 5.0, 0) - p.normalized() * 2.2, Vector3(0, -a, 0))
+# ---------------------------------------------------------------- minimapa
 
-static func _quadras() -> Array[Vector2]:
+const MAPA_M := 1.0 # m por ponto da imagem
+const COR_NIVEL := [Color("39415a"), Color("1fb6cc"), Color("a64fe0")]
+
+func alcance_mapa() -> float:
+	return 220.0
+
+## Uma imagem por nivel (rua, passarelas, viaduto) e a ultima com as rampas.
+func imagens_mapa() -> Array[Image]:
+	var lista: Array[Image] = []
+	var lado := int(L.MEIA * 2.0 / MAPA_M)
+	for i in 4:
+		lista.append(Image.create_empty(lado, lado, false, Image.FORMAT_RGBA8))
+	var pinta := func(img: Image, x: Array, z: Array, cor: Color) -> void:
+		img.fill_rect(Rect2i(roundi((x[0] + L.MEIA) / MAPA_M), roundi((z[0] + L.MEIA) / MAPA_M), roundi((x[1] - x[0]) / MAPA_M), roundi((z[1] - z[0]) / MAPA_M)), cor)
+	for j in lado: # octogono, linha por linha
+		var z := absf(j * MAPA_M - L.MEIA)
+		var x := minf(L.MEIA, L.CHANFRO - z) - 1.0
+		pinta.call(lista[0], [-x, x], [j * MAPA_M - L.MEIA, (j + 1) * MAPA_M - L.MEIA], COR_NIVEL[0])
+	for b in L.BLOCOS:
+		if b.h > 2.0:
+			pinta.call(lista[0], b.x, b.z, Color("141827"))
+	for c in L.COBERTURAS:
+		pinta.call(lista[0], c.x, c.z, Color("6b6440"))
+	for p in L.PLACAS:
+		pinta.call(lista[1 if p.y < 12.0 else 2], p.x, p.z, COR_NIVEL[1 if p.y < 12.0 else 2])
+	pinta.call(lista[1], [187, 233], [-23, 23], Color("141827"))
+	for k in 1500:
+		var c := Rede.ponto_do_anel(k / 1500.0)
+		pinta.call(lista[2], [c.x - 6.5, c.x + 6.5], [c.z - 6.5, c.z + 6.5], COR_NIVEL[2])
+	for r in L.RAMPAS:
+		var a := Vector2(r.de[0], r.de[1])
+		var b := Vector2(r.ate[0], r.ate[1])
+		var q := Rect2(a, Vector2.ZERO).expand(b).grow(3.0)
+		pinta.call(lista[3], [q.position.x, q.end.x], [q.position.y, q.end.y], Color("7dff9b"))
+	return lista
+
+# ---------------------------------------------------------------- pecas: quem esta em cima, quem esta embaixo
+
+func _cela(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CELA), floori(p.y / CELA))
+
+func _anotar(q: Dictionary, area: Rect2) -> void:
+	_pecas.append(q)
+	var g := area.grow(1.0)
+	for cx in range(floori(g.position.x / CELA), floori(g.end.x / CELA) + 1):
+		for cz in range(floori(g.position.y / CELA), floori(g.end.y / CELA) + 1):
+			_celas.get_or_add(Vector2i(cx, cz), []).append(_pecas.size() - 1)
+
+## Metros para dentro da borda (negativo = fora).
+func _dentro(q: Dictionary, p: Vector2) -> float:
+	if q.has("anel"):
+		return L.VIADUTO.largura * 0.5 - absf(Rede.dist_anel(p))
+	var r: Rect2 = q.area
+	return minf(minf(p.x - r.position.x, r.end.x - p.x), minf(p.y - r.position.y, r.end.y - p.y))
+
+func _topo(q: Dictionary, p: Vector2) -> float:
+	return perfil_rampa(q.rampa, (p - Vector2(q.rampa.de[0], q.rampa.de[1])).dot(q.dir)) if q.has("rampa") else q.y
+
+## Altura da rampa a s metros do pe: meia inclinacao nos primeiros e nos ultimos 8 m.
+static func perfil_rampa(r: Dictionary, s: float) -> float:
+	var t: float = L.TRANSICAO_RAMPA
+	var inc: float = (r.ate[2] - r.de[2]) / (r.comp - t)
+	s = clampf(s, 0.0, r.comp)
+	return r.de[2] + inc * (minf(s, t) * 0.5 + clampf(s - t, 0.0, r.comp - 2.0 * t) + maxf(s - r.comp + t, 0.0) * 0.5)
+
+# ---------------------------------------------------------------- colisao
+
+func _caixa(x: Array, z: Array, y0: float, y1: float, tipo: StringName) -> void:
+	var tam := Vector3(x[1] - x[0], y1 - y0, z[1] - z[0])
+	var c := Formas.corpo(self, Formas.forma_caixa(tam), Vector3(x[0] + x[1], y0 + y1, z[0] + z[1]) * 0.5)
+	_material_de(c, tipo)
+
+## "terreno" fica sem marca e pergunta a superficie() pela posicao.
+func _material_de(c: Node3D, tipo: StringName) -> void:
+	if tipo == &"terreno":
+		_chaos[c.get_instance_id()] = true
+	else:
+		c.set_meta("superficie", tipo)
+
+func _faces(f: PackedVector3Array, tipo: StringName) -> void:
+	var forma := ConcavePolygonShape3D.new()
+	forma.backface_collision = true
+	forma.set_faces(f)
+	_material_de(Formas.corpo(self, forma), tipo)
+
+static func _quad(f: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	f.append_array([a, b, c, a, c, d])
+
+func superficie_do_corpo(corpo: Node3D) -> StringName:
+	return &"terreno" if _chaos.has(corpo.get_instance_id()) else &"metal" # sem marca: rua ou rampa de salto
+
+func _colisao() -> void:
+	# a rua e o que tem asfalto perguntam pela posicao: molhado ao relento, seco debaixo de teto
+	_caixa([-520, 520], [-520, 520], -2.0, 0.0, &"terreno")
+	for k in 8:
+		var reto := k % 2 == 0
+		var a := PI * 0.25 * k
+		var d := Vector3(cos(a), 0, sin(a))
+		var longe: float = L.MEIA if reto else L.CHANFRO / sqrt(2.0)
+		Formas.corpo(self, Formas.forma_caixa(Vector3(6, 24, 530 if reto else 262)), d * (longe + 3.0) + Vector3(0, 12, 0), Vector3(0, -a, 0)).set_meta("superficie", &"rocha")
+	for b in L.BLOCOS:
+		_caixa(b.x, b.z, b.y0, b.y0 + b.h, &"metal" if b.tipo in ["conteiner", "parede"] else &"rocha")
+	for p in L.PLACAS:
+		_caixa(p.x, p.z, p.y - p.esp, p.y, &"metal" if p.piso == "metal" else &"terreno")
+		var area := Rect2(p.x[0], p.z[0], p.x[1] - p.x[0], p.z[1] - p.z[0])
+		_anotar({"area": area, "y": p.y, "esp": p.esp, "piso": true}, area)
+	for c in L.COBERTURAS:
+		_caixa(c.x, c.z, c.y, c.y + 0.4, &"metal")
+		var area := Rect2(c.x[0], c.z[0], c.x[1] - c.x[0], c.z[1] - c.z[0])
+		_anotar({"area": area, "y": c.y + 0.4, "esp": 0.4, "piso": true}, area)
+		if not c.id.begins_with("TUNEL"):
+			for q in postes(c):
+				Formas.corpo(self, Formas.forma_cilindro(0.25, c.y), Vector3(q.x, c.y * 0.5, q.y)).set_meta("superficie", &"metal")
+	for r in L.RAMPAS:
+		_rampa(r)
+	for p in L.VIADUTO.pilares:
+		var h: float = L.VIADUTO.y - L.VIADUTO.esp
+		Formas.corpo(self, Formas.forma_cilindro(L.VIADUTO.pilares_raio, h), Vector3(p[0], h * 0.5, p[1])).set_meta("superficie", &"rocha")
+	var f := PackedVector3Array()
+	var anel := anel_do_viaduto()
+	for i in anel.size():
+		var a: Array = anel[i]
+		var b: Array = anel[(i + 1) % anel.size()]
+		var baixo := Vector3(0, -L.VIADUTO.esp, 0)
+		_quad(f, a[0], a[1], b[1], b[0])
+		_quad(f, a[0] + baixo, a[1] + baixo, b[1] + baixo, b[0] + baixo)
+		_quad(f, a[0], b[0], b[0] + baixo, a[0] + baixo)
+		_quad(f, a[1], b[1], b[1] + baixo, a[1] + baixo)
+	_faces(f, &"terreno")
+	var tudo := Rect2(-310, -310, 620, 620)
+	_pecas.append({"anel": true, "y": L.VIADUTO.y, "esp": L.VIADUTO.esp, "piso": true})
+	for cx in range(floori(tudo.position.x / CELA), floori(tudo.end.x / CELA) + 1):
+		for cz in range(floori(tudo.position.y / CELA), floori(tudo.end.y / CELA) + 1):
+			if absf(Rede.dist_anel((Vector2(cx, cz) + Vector2(0.5, 0.5)) * CELA)) < 9.0 + CELA * 0.75:
+				_celas.get_or_add(Vector2i(cx, cz), []).append(_pecas.size() - 1)
+	for g in L.GUARDA_CORPOS:
+		var a := Vector3(g[0], g[2], g[1])
+		var b := Vector3(g[3], g[5], g[4])
+		var c := Formas.corpo(self, Formas.forma_caixa(Vector3(0.3, GUARDA, a.distance_to(b) + 0.1)), (a + b) * 0.5 + Vector3(0, GUARDA * 0.5, 0))
+		c.basis = Basis.looking_at(b - a)
+		c.set_meta("superficie", &"metal")
+
+static func postes(c: Dictionary) -> Array[Vector2]:
 	var l: Array[Vector2] = []
-	for i in range(-4, 4):
-		for j in range(-4, 4):
-			var c := Vector2(i + 0.5, j + 0.5) * QUADRA
-			if c.length() > 75.0 and c.length() < 265.0:
-				l.append(c)
+	for x in [c.x[0] + 0.4, c.x[1] - 0.4]:
+		for z in [c.z[0] + 0.4, c.z[1] - 0.4]:
+			l.append(Vector2(x, z))
 	return l
 
-func _predios() -> void:
-	for c in _quadras():
-		var alto := _rng.randf_range(16.0, 58.0)
-		_peca(Vector3(PREDIO, alto, PREDIO), Vector3(c.x, alto * 0.5, c.y), Formas.mat([Color("4b4f6b"), Color("565074"), Color("3f4a66")][_rng.randi() % 3]), &"rocha")
-		var neon := Formas.mat(NEON[_rng.randi() % NEON.size()], 0.5, 2.2)
-		for y in [4.5, minf(alto - 2.0, 12.0)]:
-			Formas.caixa(self, Vector3(PREDIO + 0.5, 0.45, PREDIO + 0.5), neon, Vector3(c.x, y, c.y))
+## [borda de dentro, borda de fora] a cada 3,75 graus das curvas.
+static func anel_do_viaduto() -> Array:
+	var l := []
+	var reta: float = L.VIADUTO.meia - L.VIADUTO.raio_canto
+	for k in 4:
+		var c := Vector3([1, 1, -1, -1][k] * reta, L.VIADUTO.y, [-1, 1, 1, -1][k] * reta)
+		for i in 25:
+			var a := deg_to_rad(-90.0 + 90.0 * k + 3.75 * i)
+			var d := Vector3(cos(a), 0, sin(a))
+			l.append([c + d * (L.VIADUTO.raio_canto - L.VIADUTO.largura * 0.5), c + d * (L.VIADUTO.raio_canto + L.VIADUTO.largura * 0.5)])
+	return l
 
-func _viaduto() -> void:
-	var piso := Formas.mat(Color("6f7688"), 0.8)
-	var guia := Formas.mat(Color("22e0ff"), 0.5, 1.8)
-	const GROSSO := 0.8
-	_peca(Vector3(PRACA * 2.0, GROSSO, PRACA * 2.0), Vector3(0, VIADUTO_Y - GROSSO * 0.5, 0), piso, &"asfalto")
-	var vao := VIADUTO - PRACA
-	var subida := atan2(VIADUTO_Y, RAMPA)
-	for s in [-1.0, 1.0]:
-		_peca(Vector3(vao, GROSSO, VIADUTO_L * 2.0), Vector3(s * (PRACA + vao * 0.5), VIADUTO_Y - GROSSO * 0.5, 0), piso, &"asfalto")
-		var rot := Vector3(0, 0, -s * subida)
-		var meio := Vector3(s * (VIADUTO + RAMPA * 0.5), VIADUTO_Y * 0.5, 0) - Basis.from_euler(rot).y * GROSSO * 0.5
-		_peca(Vector3(Vector2(RAMPA, VIADUTO_Y).length(), GROSSO, VIADUTO_L * 2.0), meio, piso, &"asfalto", rot)
-		for z in [-1.0, 1.0]:
-			_peca(Vector3(vao, 1.1, 0.5), Vector3(s * (PRACA + vao * 0.5), VIADUTO_Y + 0.55, z * (VIADUTO_L - 0.25)), guia, &"metal")
-			for x in range(int(PRACA), int(VIADUTO) + 1, 37):
-				_peca(Vector3(1.6, VIADUTO_Y - GROSSO, 1.6), Vector3(s * x, (VIADUTO_Y - GROSSO) * 0.5, z * 7.5), piso, &"rocha")
+## Cortes da rampa: [s, altura do topo, altura de baixo]. Fechada ate o chao enquanto o topo nao chega a 7 m.
+static func cortes_rampa(r: Dictionary) -> Array:
+	var esp := 0.8 if r.ate[2] < 10.0 else 1.2
+	var passos := [0.0, L.TRANSICAO_RAMPA, r.comp - L.TRANSICAO_RAMPA, r.comp]
+	var da_rua: bool = r.de[2] < 1.0
+	var abre := 0.0
+	if da_rua:
+		abre = L.TRANSICAO_RAMPA + (7.0 - perfil_rampa(r, L.TRANSICAO_RAMPA)) * (r.comp - L.TRANSICAO_RAMPA) / r.ate[2]
+		passos.append_array([minf(abre, r.comp - 8.1), minf(abre, r.comp - 8.1) + 0.05])
+	passos.sort()
+	var l := []
+	for s in passos:
+		var y := perfil_rampa(r, s)
+		l.append([s, y, 0.0 if da_rua and s <= minf(abre, r.comp - 8.1) else y - esp])
+	return l
 
-func _esferas() -> void:
-	var cats := [Poderes.AZUL, Poderes.VERMELHO, Poderes.VERDE, Poderes.ROXO]
-	var i := 0
-	for anel in [[8, 340.0, 0.35], [8, 172.0, 0.0], [4, 60.0, PI * 0.25]]:
-		for k in anel[0]:
-			var p: Vector2 = Vector2.from_angle(TAU * k / anel[0] + anel[2]) * anel[1]
-			if anel[1] == 172.0: # nas esquinas
-				p = [Vector2(172, 86), Vector2(86, 172), Vector2(-86, 172), Vector2(-172, 86), Vector2(-172, -86), Vector2(-86, -172), Vector2(86, -172), Vector2(172, -86)][k]
-			_balao_poder(Vector3(p.x, 2.4, p.y), Poderes.cor(cats[i % 4]), 0.9, cats[i % 4])
-			i += 1
-	for x in [-140.0, -60.0, 60.0, 140.0]:
-		_balao_poder(Vector3(x, VIADUTO_Y + 2.4, 0), Poderes.cor(cats[i % 4]), 0.9, cats[i % 4])
-		i += 1
-	_balao_poder(Vector3(0, VIADUTO_Y + 3.2, 14), Poderes.cor(Poderes.DOURADO), 1.5, Poderes.DOURADO)
-	Efeitos.circulo(self, Vector3(0, VIADUTO_Y, 14), 4.0, Poderes.cor(Poderes.DOURADO))
-
-func _ambiente() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("1b1840")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("8f93d8")
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
-	env.fog_enabled = true
-	env.fog_light_color = Color("3a2f6b")
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = visao() * 0.35
-	env.fog_depth_end = visao()
-	env.fog_depth_curve = 1.6
-	env.fog_density = 1.0
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var lua := DirectionalLight3D.new()
-	lua.rotation_degrees = Vector3(-52, 40, 0)
-	lua.light_color = Color("b9c8ff")
-	lua.light_energy = 1.1
-	lua.shadow_enabled = true
-	lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	lua.directional_shadow_max_distance = 70.0 if preload("res://scripts/mobile.gd").ativo() else 110.0
-	add_child(lua)
+func _rampa(r: Dictionary) -> void:
+	var a := Vector3(r.de[0], 0, r.de[1])
+	var d := (Vector3(r.ate[0], 0, r.ate[1]) - a).normalized()
+	var n: Vector3 = Vector3(-d.z, 0, d.x) * r.largura * 0.5
+	var f := PackedVector3Array()
+	var c := cortes_rampa(r)
+	for k in c.size() - 1:
+		var u: Vector3 = a + d * c[k][0]
+		var v: Vector3 = a + d * c[k + 1][0]
+		var y := [Vector3.UP * c[k][1], Vector3.UP * c[k + 1][1], Vector3.UP * c[k][2], Vector3.UP * c[k + 1][2]]
+		_quad(f, u - n + y[0], u + n + y[0], v + n + y[1], v - n + y[1])
+		if c[k][2] > 0.0 or c[k + 1][2] > 0.0:
+			_quad(f, u - n + y[2], u + n + y[2], v + n + y[3], v - n + y[3])
+		for s in [-1.0, 1.0]:
+			_quad(f, u + n * s + y[0], v + n * s + y[1], v + n * s + y[3], u + n * s + y[2])
+	_faces(f, &"terreno")
+	var e := Vector2(d.x, d.z)
+	var area := Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(r.ate[0], r.ate[1]))
+	var w: float = r.largura * 0.5
+	area = area.grow_individual(absf(e.y) * w, absf(e.x) * w, absf(e.y) * w, absf(e.x) * w)
+	_anotar({"area": area, "rampa": r, "dir": e, "esp": 0.8 if r.ate[2] < 10.0 else 1.2, "piso": true}, area)

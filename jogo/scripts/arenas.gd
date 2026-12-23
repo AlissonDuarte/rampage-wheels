@@ -15,7 +15,7 @@ const CATALOGO := {
 	},
 	"neo_shangai": {
 		"nome": "Neo Shangai", "script": "res://scripts/arena_neo_shangai.gd", "servidor": "neo_shangai",
-		"min_carros": 6, "max_carros": 10, "carros": 8, "pronta": false, # so aparece no menu com -- --arenas-teste
+		"min_carros": 6, "max_carros": 10, "carros": 8, "pronta": true,
 		"musica": ["res://sons/mus_cyber_camada1_base.ogg", "res://sons/mus_cyber_camada2_tensao.ogg", "res://sons/mus_cyber_camada3_final.ogg"],
 		"compasso": 2.0, # s (120 BPM, 4/4)
 	},

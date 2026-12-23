@@ -4,7 +4,11 @@
 extends RefCounted
 
 ## O que arena.terreno_em devolve no asfalto molhado: a velocidade do asfalto, com um pouco menos de aderencia.
-const PISO_MOLHADO := Vector2(1.15, 10.0)
+const PISO_MOLHADO := Vector2(1.15, 10.25)
+
+## Ainda conta como molhado na faixa de troca para o seco (11,0), na beira de um teto.
+static func molhado(piso: Vector2) -> bool:
+	return is_equal_approx(piso.x, PISO_MOLHADO.x) and piso.y >= PISO_MOLHADO.y - 0.01 and piso.y < 10.65
 
 static var arena: Node3D # a arena que esta na arvore (ela mesma se anota)
 static var _sabidos := {} # corpo -> material (so o que nao e terreno)

@@ -120,6 +120,16 @@ func todos() -> Array:
 func eh_carro(no: Object) -> bool:
 	return no != null and (no == carro or inimigos.has(no))
 
+## Na arena com andares a mira automatica nao puxa para quem esta do outro lado de uma laje ou parede.
+func _tiro_livre(origem: Vector3, a: Node3D, quem: Node3D) -> bool:
+	if not arena or not arena.has_method("tem_niveis") or not arena.tem_niveis():
+		return true
+	var raio := PhysicsRayQueryParameters3D.create(origem, a.centro() + Vector3.UP * 0.3)
+	if quem is CollisionObject3D:
+		raio.exclude = [quem.get_rid()]
+	var bate := get_world_3d().direct_space_state.intersect_ray(raio)
+	return not bate or bate.collider == a or eh_carro(bate.collider)
+
 ## Alvo vivo mais proximo dentro do alcance e do angulo (graus para cada lado).
 func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float, quem: Node3D = null) -> Node3D:
 	var melhor: Node3D = null
@@ -129,13 +139,13 @@ func alvo_para(origem: Vector3, frente: Vector3, alcance: float, angulo: float, 
 			continue
 		var d: Vector3 = a.centro() - origem
 		var dist := d.length()
-		if dist < menor and rad_to_deg(frente.angle_to(Vector3(d.x, 0, d.z))) <= angulo:
+		if dist < menor and rad_to_deg(frente.angle_to(Vector3(d.x, 0, d.z))) <= angulo and _tiro_livre(origem, a, quem if quem else carro):
 			menor = dist
 			melhor = a
 	if poderes: # as iscas dos outros enganam a mira automatica quando estao mais perto
 		for i in poderes.iscas_de_outros(quem if quem else carro):
 			var di: Vector3 = i.centro() - origem
-			if di.length() < menor and rad_to_deg(frente.angle_to(Vector3(di.x, 0, di.z))) <= angulo:
+			if di.length() < menor and rad_to_deg(frente.angle_to(Vector3(di.x, 0, di.z))) <= angulo and _tiro_livre(origem, i, quem if quem else carro):
 				menor = di.length()
 				melhor = i
 	return melhor
