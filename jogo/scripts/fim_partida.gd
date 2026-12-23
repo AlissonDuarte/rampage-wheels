@@ -2,6 +2,7 @@
 ## A partida local (contra bots) usa mostrar_local: so o desempenho, sem premio e sem falar com o servidor.
 extends CanvasLayer
 
+const Musica := preload("res://scripts/musica.gd")
 const Online := preload("res://scripts/online.gd")
 const Perfil := preload("res://scripts/perfil.gd")
 const MenuRank := preload("res://scripts/menu_rank.gd")
@@ -124,6 +125,7 @@ static func _arq_do_modelo(nome: String) -> String:
 	return ""
 
 func _abrir(subtitulo: String, linhas: Array, local: bool) -> void:
+	Musica.de(self).encerrar()
 	for l in linhas:
 		var iguais := linhas.filter(func(o): return o.pos == l.pos).size()
 		l["rotulo"] = "EMPATE" if iguais > 1 else ("VENCEDOR" if l.pos == 1 else "%dº LUGAR" % l.pos)

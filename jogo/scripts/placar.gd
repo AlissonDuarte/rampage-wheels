@@ -5,6 +5,7 @@ extends Control
 
 const Tela := preload("res://scripts/tela.gd")
 const Perfil := preload("res://scripts/perfil.gd")
+const Musica := preload("res://scripts/musica.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
 const FONTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
 const FONTE_FORTE := preload("res://fontes/RobotoCondensed-Black.ttf")
@@ -137,6 +138,7 @@ func ler() -> void:
 				"kills": int(d.abates), "deaths": int(d.mortes), "saldo": 2 * int(d.abates) - int(d.mortes), "dano": float(d.dano_causado)})
 	ordenar(novas)
 	linhas = novas
+	Musica.de(self).progresso(resta, linhas.reduce(func(m, l): return maxi(m, l.saldo), 0), alvo)
 	for l in linhas:
 		l.erase("dano") # muda a cada tiro e nao aparece
 		if l.eu:

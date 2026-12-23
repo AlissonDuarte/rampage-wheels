@@ -17,6 +17,7 @@ func _testar() -> void:
 	ver(await esperar(func(): return rede.acabou and rede.tela_fim.visible, 30.0), "placar final aparece no jogo")
 	await pausa(1.5)
 	ver(not current_scene.carro.is_physics_processing(), "carro para no fim")
+	await esperar(func(): return rede.tela_fim.find_children("*", "Label", true, false).any(func(l): return "gravar" in l.text), 15.0)
 	var textos: Array = rede.tela_fim.find_children("*", "Label", true, false).map(func(l): return l.text)
 	ver("Você" in textos and "Bot 2" in textos and textos.any(func(t): return "gravar" in t), "placar lista os carros e avisa o registro")
 	var pasta := _arg("fotos", "")

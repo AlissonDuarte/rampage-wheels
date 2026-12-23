@@ -7,6 +7,7 @@ const Garagem := preload("res://scripts/garagem.gd")
 const Tela := preload("res://scripts/tela.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 const Skins := preload("res://scripts/skins.gd")
+const Musica := preload("res://scripts/musica.gd")
 const Online := preload("res://scripts/online.gd")
 const Vitrine := preload("res://scripts/vitrine.gd")
 const Diario := preload("res://scripts/diario.gd")
@@ -68,6 +69,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	Perfil.carregar()
 	Perfil.online = {}
+	Musica.de(self).menu()
 	var servidor := _conta_de_teste_local(args)
 	_online = Online.new()
 	add_child(_online)

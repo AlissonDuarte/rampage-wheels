@@ -19,6 +19,7 @@ const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
 const RedePartida := preload("res://scripts/rede_partida.gd")
 const Placar := preload("res://scripts/placar.gd")
+const Musica := preload("res://scripts/musica.gd")
 const VoltarBase := preload("res://scripts/voltar_base.gd")
 
 @onready var arena: Node3D = $Arena
@@ -30,6 +31,7 @@ var camera := Camera3D.new()
 var _camera_livre := false
 
 func _ready() -> void:
+	Musica.de(self).partida()
 	_acoes()
 	carro = Carro.new()
 	carro.arena = arena

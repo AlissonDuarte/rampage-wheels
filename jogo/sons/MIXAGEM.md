@@ -86,3 +86,7 @@ Notas de mixagem:
 - `esfera_coleta.wav`: chime ascendente curto (E5 → B5). `esfera_recusa.wav`: pulso duplo descendente abafado (G4 → Eb4), discreto.
 - Os arquivos antigos `poder_coleta_{azul,dourado,roxo,verde,vermelho}.wav` e `poder_ignorada.wav` permanecem intactos caso prefira usá-los por cor.
 - Não ouvi os arquivos nem testei no iPhone real; validação por medição (duração, pico e RMS).
+
+## Música (23/12/2026)
+
+Bus `Musica` em -12 dB, criado por `scripts/musica.gd`. Menu, garagem e loja: `musica_menu.ogg` sem recomeçar entre telas. Partida: três camadas sincronizadas; a tensão entra na metade (6 s) e a reta final em 80%, nos últimos 90 s ou com o líder a 3 pontos da meta (8 s), sempre no começo de um compasso e sem voltar atrás. Menu ↔ partida: passagem de 1 s; fim da partida: some em 1,5 s. Falta ouvir em fone e no alto-falante do iPhone, com motor e tiros.
