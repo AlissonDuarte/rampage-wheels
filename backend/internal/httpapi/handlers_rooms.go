@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/ratelimit"
 	"github.com/clashofcars/backend/internal/rooms"
@@ -46,8 +47,8 @@ type roomView struct {
 
 func (s *Server) roomView(r *http.Request, room domain.Room) roomView {
 	v := roomView{
-		Code: room.Code, HostID: room.HostID, Mode: room.Mode, Arena: room.Arena, FillBots: room.FillBots,
-		BotDifficulty: room.BotDifficulty, MinCars: room.MinCars, MaxCars: s.rooms.MaxCars(), State: room.State,
+		Code: room.Code, HostID: room.HostID, Mode: room.Mode, Arena: arena.Normalize(room.Arena), FillBots: room.FillBots,
+		BotDifficulty: room.BotDifficulty, MinCars: room.MinCars, MaxCars: s.rooms.MaxCarsFor(room.Arena), State: room.State,
 		ExpiresAt: room.ExpiresAt, Players: make([]roomPlayerView, 0, len(room.Players)),
 	}
 	for i, p := range room.Players {
@@ -117,10 +118,13 @@ func (s *Server) handleCreateRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	opts := rooms.Options{
 		Mode: domain.MatchMode(req.Mode), Arena: req.Arena, FillBots: req.FillBots,
-		BotDifficulty: domain.BotDifficulty(req.BotDifficulty), MinCars: 2,
+		BotDifficulty: domain.BotDifficulty(req.BotDifficulty), MinCars: rooms.MinCarsDefault,
 	}
 	if req.MinCars != nil {
 		opts.MinCars = *req.MinCars
+		if opts.MinCars == rooms.MinCarsDefault {
+			opts.MinCars = 0 // -1 é só o marcador interno de "sem min_cars"
+		}
 	}
 	room, err := s.rooms.Create(r.Context(), userID(r), opts)
 	if err != nil {

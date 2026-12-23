@@ -91,6 +91,12 @@ func New() *Relay {
 // roster é a lista completa de assentos (humanos e bots) da partida, usada para
 // montar o `peers` do welcome (inclui todos os bots e os humanos já conectados).
 func (r *Relay) Join(matchID, userID string, car int, role string, roster []Peer, sink Sink) (*Seat, []byte) {
+	return r.JoinArena(matchID, userID, car, role, roster, sink, "")
+}
+
+// JoinArena é o Join que também informa a arena da partida: o id vai no welcome
+// (campo "arena") para o cliente carregar o mapa certo.
+func (r *Relay) JoinArena(matchID, userID string, car int, role string, roster []Peer, sink Sink, arenaID string) (*Seat, []byte) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rm := r.rooms[matchID]
@@ -104,7 +110,7 @@ func (r *Relay) Join(matchID, userID string, car int, role string, roster []Peer
 	}
 	seat := &Seat{userID: userID, car: car, role: role, sink: sink}
 	rm.conns[userID] = seat
-	welcome := buildWelcome(seat, rm, roster)
+	welcome := buildWelcome(seat, rm, roster, arenaID)
 	broadcastExcept(rm, userID, peerEvent("peer_joined", seat.car, seat.role))
 	return seat, welcome
 }
@@ -151,7 +157,7 @@ func (r *Relay) RelayState(matchID string, seat *Seat, data json.RawMessage) {
 	}
 }
 
-func buildWelcome(seat *Seat, rm *room, roster []Peer) []byte {
+func buildWelcome(seat *Seat, rm *room, roster []Peer, arenaID string) []byte {
 	peers := make([]Peer, 0, len(roster)+len(rm.conns))
 	for _, p := range roster {
 		if p.Bot {
@@ -170,7 +176,7 @@ func buildWelcome(seat *Seat, rm *room, roster []Peer) []byte {
 		}
 		return peers[i].Role < peers[j].Role
 	})
-	return envelope("welcome", welcomeData{Car: seat.car, Role: seat.role, Peers: peers})
+	return envelope("welcome", welcomeData{Car: seat.car, Role: seat.role, Peers: peers, Arena: arenaID})
 }
 
 func broadcastExcept(rm *room, userID string, payload []byte) {
@@ -195,6 +201,7 @@ type welcomeData struct {
 	Car   int    `json:"car"`
 	Role  string `json:"role"`
 	Peers []Peer `json:"peers"`
+	Arena string `json:"arena,omitempty"`
 }
 
 type peerEventData struct {

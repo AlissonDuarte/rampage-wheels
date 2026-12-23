@@ -65,7 +65,7 @@ func (s *Server) handleMatchWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	c := &matchClient{conn: conn, send: make(chan []byte, matchWSSendBuffer)}
-	seat, welcome := s.relay.Join(matchID, claims.UserID, car, role, roster, c)
+	seat, welcome := s.relay.JoinArena(matchID, claims.UserID, car, role, roster, c, m.Arena)
 
 	go c.writePump()
 	c.Send(welcome)

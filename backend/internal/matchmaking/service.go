@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/matchalloc"
 	"github.com/clashofcars/backend/internal/store"
@@ -36,8 +37,11 @@ type Notifier interface {
 	NotifyUsers(userIDs []string, ev Event)
 }
 
+// ErrArenaUnavailable: a arena existe, mas não tem fila ligada neste servidor.
+var ErrArenaUnavailable = errors.New("arena indisponível na fila")
+
 type Service struct {
-	engine          *Engine
+	engines         map[string]*Engine // uma fila por arena
 	store           store.Store
 	notify          Notifier
 	log             *slog.Logger
@@ -50,7 +54,7 @@ type Service struct {
 
 func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logger, matchServerAddr string, tickInterval, timeout time.Duration, alloc *matchalloc.Allocator) *Service {
 	return &Service{
-		engine:          engine,
+		engines:         map[string]*Engine{engine.Arena(): engine},
 		store:           st,
 		notify:          notify,
 		log:             log,
@@ -60,6 +64,10 @@ func NewService(engine *Engine, st store.Store, notify Notifier, log *slog.Logge
 		timeout:         timeout,
 	}
 }
+
+// AddArena liga a fila de outra arena (cada arena tem a sua, com o próprio alvo
+// de carros). Chame antes de Start.
+func (s *Service) AddArena(e *Engine) { s.engines[e.Arena()] = e }
 
 // Start marca tickets órfãos como expirados e inicia o loop de matchmaking.
 func (s *Service) Start(ctx context.Context) {
@@ -83,13 +91,15 @@ func (s *Service) loop(ctx context.Context) {
 }
 
 func (s *Service) step(ctx context.Context) {
-	formed := s.engine.Tick()
-	for _, tid := range s.engine.DrainExpired() {
-		_ = s.store.UpdateTicket(ctx, tid, store.TicketUpdate{Status: domain.TicketExpired})
-	}
-	for _, m := range formed {
-		if _, err := s.persistMatch(ctx, m); err != nil {
-			s.log.Error("falha ao persistir partida formada", "err", err, "mode", m.Mode)
+	for _, e := range s.engines {
+		formed := e.Tick()
+		for _, tid := range e.DrainExpired() {
+			_ = s.store.UpdateTicket(ctx, tid, store.TicketUpdate{Status: domain.TicketExpired})
+		}
+		for _, m := range formed {
+			if _, err := s.persistMatch(ctx, m); err != nil {
+				s.log.Error("falha ao persistir partida formada", "err", err, "mode", m.Mode, "arena", m.Arena)
+			}
 		}
 	}
 }
@@ -97,8 +107,18 @@ func (s *Service) step(ctx context.Context) {
 // Wait espera as partidas que ainda estão subindo o servidor.
 func (s *Service) Wait() { s.handoffs.Wait() }
 
-// Join cria o ticket, persiste e entra na fila do engine.
-func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode, partyID string, prefRole *domain.MatchRole) (domain.MatchmakingTicket, error) {
+// Join cria o ticket, persiste e entra na fila da arena (vazia = Deserto).
+// Quem manda a arena é só uma preferência do cliente: cada arena tem a sua fila
+// e só joga junto quem pediu a mesma.
+func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode, partyID string, prefRole *domain.MatchRole, arenaID string) (domain.MatchmakingTicket, error) {
+	arenaID, ok := arena.Parse(arenaID)
+	if !ok {
+		return domain.MatchmakingTicket{}, ErrArenaUnavailable
+	}
+	engine := s.engines[arenaID]
+	if engine == nil {
+		return domain.MatchmakingTicket{}, ErrArenaUnavailable
+	}
 	if _, err := s.store.GetActiveTicket(ctx, userID); err == nil {
 		return domain.MatchmakingTicket{}, ErrAlreadyQueued
 	}
@@ -137,7 +157,7 @@ func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode
 		EnqueuedAt: now,
 		ExpiresAt:  expiresAt,
 	}
-	if err := s.engine.Enqueue(engTicket); err != nil {
+	if err := engine.Enqueue(engTicket); err != nil {
 		_ = s.store.UpdateTicket(ctx, saved.ID, store.TicketUpdate{Status: domain.TicketCancelled})
 		return domain.MatchmakingTicket{}, err
 	}
@@ -146,14 +166,19 @@ func (s *Service) Join(ctx context.Context, userID string, mode domain.MatchMode
 	s.notify.NotifyUsers(userIDs, Event{Type: EventQueueJoined, Data: map[string]any{
 		"ticket_id": saved.ID,
 		"mode":      mode,
+		"arena":     arenaID,
 	}})
 
+	saved.Arena = arenaID
 	return saved, nil
 }
 
 // Cancel remove da fila e marca os tickets como cancelados.
 func (s *Service) Cancel(ctx context.Context, userID string) error {
-	ids := s.engine.Cancel(userID)
+	var ids []string
+	for _, e := range s.engines {
+		ids = append(ids, e.Cancel(userID)...)
+	}
 	if len(ids) == 0 {
 		// Pode haver ticket no banco sem contraparte no engine (ex.: restart).
 		if t, err := s.store.GetActiveTicket(ctx, userID); err == nil {
@@ -338,6 +363,7 @@ func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, pa
 			"car_index": st.carIndex,
 			"role":      st.role,
 			"mode":      m.Mode,
+			"arena":     arena.Normalize(m.Arena),
 		}})
 	}
 
@@ -347,11 +373,12 @@ func (s *Service) handoff(ctx context.Context, matchID string, m FormedMatch, pa
 			"match_id":     matchID,
 			"server_addr":  addr,
 			"server_token": st.token,
+			"arena":        arena.Normalize(m.Arena),
 		}})
 	}
 
 	userIDs := m.UserIDs()
-	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": matchID}})
+	s.notify.NotifyUsers(userIDs, Event{Type: EventStarted, Data: map[string]any{"match_id": matchID, "arena": arena.Normalize(m.Arena)}})
 
 	return nil
 }

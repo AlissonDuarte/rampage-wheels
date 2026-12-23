@@ -208,9 +208,16 @@ Apenas o **líder** inicia o duo. Party suporta exatamente 2 jogadores
 
 | Método | Rota | Corpo | Resposta |
 | --- | --- | --- | --- |
-| POST | `/v1/matchmaking/join` | `{"mode":"solo"\|"duo","party_id"?,"role"?}` | `Ticket` (`201`) |
+| POST | `/v1/matchmaking/join` | `{"mode":"solo"\|"duo","party_id"?,"role"?,"arena"?}` | `Ticket` (`201`) |
 | POST | `/v1/matchmaking/cancel` | — | `{"status":"cancelled"}` |
 | GET | `/v1/matchmaking/status` | — | status + `match` quando `matched` |
+
+`arena` (opcional) é a preferência do jogador: `deserto` (padrão, a Arena 1) ou `neo_shangai` (Arena 2).
+Cada arena tem a sua fila e só joga junto quem pediu a mesma. Sem o campo vale `deserto`, então cliente
+antigo segue igual. O `Ticket` e o `match` devolvem `arena`. Valor desconhecido dá `400` ("Arena inválida.
+Use deserto ou neo_shangai."); arena fora de `ROOM_ARENAS` dá `400` ("Esta arena não está disponível na
+fila agora."). A fila da `neo_shangai` fecha partida com `NEO_SHANGAI_MATCH_SIZE` carros (padrão 8, de 6 a
+10); a do `deserto` com `MATCH_SIZE`.
 
 `join` em `duo`:
 - com `party_id` (líder): entra a party inteira como um carro (2 jogadores).
@@ -221,7 +228,7 @@ Apenas o **líder** inicia o duo. Party suporta exatamente 2 jogadores
 {"status":"idle"}
 {"status":"queued","ticket_id":"...","mode":"solo"}
 {"status":"matched","ticket_id":"...","mode":"duo","match":{
-    "id":"...","mode":"duo","status":"ready","match_size":5,
+    "id":"...","mode":"duo","arena":"deserto","status":"ready","match_size":5,
     "server_addr":"ws://match.local:9100","server_token":"...",
     "participants":[{"user_id":"...","car_index":0,"role":"driver","is_bot":false}, ...]}}
 ```
@@ -255,14 +262,16 @@ permitido: ...`). A partida de sala **nunca vale troféus** (`ranked:false`, `cu
 | POST | `/v1/rooms/{code}/start` | — (só o dono) | `200 {"code","state":"started","match"}` |
 
 Opções (padrão entre parênteses): `mode` `solo` ou `duo` (solo); `arena` da lista fixa do servidor
-(`ROOM_ARENAS`, hoje só `parque_do_deserto`); `fill_bots` bool (false); `bot_difficulty` `easy`,
-`normal` ou `hard` (normal; só vale com `fill_bots`); `min_cars` de 2 até `MATCH_SIZE` (sem o campo vale 2; fora
-do intervalo dá `400`).
+(`ROOM_ARENAS`: `deserto` e `neo_shangai`; sem o campo vale `deserto`; outro valor dá `400`; o id antigo
+`parque_do_deserto` ainda é aceito e volta como `deserto`); `fill_bots` bool (false); `bot_difficulty` `easy`,
+`normal` ou `hard` (normal; só vale com `fill_bots`); `min_cars` depende da arena: no `deserto` de 2 até
+`MATCH_SIZE` (sem o campo vale 2); na `neo_shangai` de 6 a 10 (sem o campo vale 6). Fora do intervalo dá `400`.
+`max_cars` da sala é o teto da arena (`MATCH_SIZE` no deserto, 10 na neo_shangai; no duo são 2 jogadores por carro).
 
 `Room`:
 
 ```json
-{"code":"K7M2QX","host_id":"...","mode":"duo","arena":"parque_do_deserto","fill_bots":true,
+{"code":"K7M2QX","host_id":"...","mode":"duo","arena":"deserto","fill_bots":true,
  "bot_difficulty":"hard","min_cars":3,"max_cars":5,"state":"lobby","expires_at":"...",
  "players":[{"id":"...","name":"Piloto-1","car":0,"role":"driver"},{"id":"...","name":"Piloto-2","car":0,"role":"gunner"}],
  "match":{...}}
@@ -303,7 +312,7 @@ do intervalo dá `400`).
 | `429` | tentativas demais de entrar |
 
 A partida criada passa pelo mesmo caminho da fila (tokens por assento, relay ou servidor de partida,
-`/finish`, moedas e XP). O servidor de partida recebe `arena` e `nivel_bots` (`easy` -> `facil`,
+`/finish`, moedas e XP). O servidor de partida recebe `arena` (`deserto` ou `neo_shangai`, sempre presente) e `nivel_bots` (`easy` -> `facil`,
 `normal` -> `medio`, `hard` -> `dificil`) na configuração.
 
 ## Partidas (histórico)
@@ -328,11 +337,11 @@ Eventos **servidor → cliente** (`{"type":"...","data":{...}}`):
 
 | Tipo | `data` | Quando |
 | --- | --- | --- |
-| `queue_joined` | `{ticket_id, mode}` | entrou na fila |
-| `matched` | `{match_id, car_index, role, mode}` | pareado em uma partida |
+| `queue_joined` | `{ticket_id, mode, arena}` | entrou na fila |
+| `matched` | `{match_id, car_index, role, mode, arena}` | pareado em uma partida |
 | `role_choice` | `{match_id, user_id, role}` | alguém escolheu papel (duo) |
-| `room_ready` | `{match_id, server_addr, server_token}` | sala pronta (handoff stub) |
-| `started` | `{match_id}` | partida iniciada (stub) |
+| `room_ready` | `{match_id, server_addr, server_token, arena}` | sala pronta (handoff stub) |
+| `started` | `{match_id, arena}` | partida iniciada (stub) |
 | `queue_cancelled` | `{}` | saiu da fila |
 | `error` | `{message}` | erro de mensagem |
 

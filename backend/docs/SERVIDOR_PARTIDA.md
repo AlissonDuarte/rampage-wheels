@@ -410,7 +410,8 @@ sem placar, gravaria estatísticas falsas. O alocador encerra sem pontuar a part
 carro do outro. O backend passa a gerar um por participante humano; o formato das respostas não muda.
 
 **Campos que o backend já envia** (o servidor atual ignora; são para a fase 3):
-`mode` (`solo`|`duo`), `participantes` (`[{car, role, bot, nome?}]`, todas as linhas da
+`mode` (`solo`|`duo`), `arena` (`"deserto"`|`"neo_shangai"`, sempre presente; sem ela o servidor deve assumir
+`"deserto"`; a Neo Shangai tem de 6 a 10 carros em `participantes`), `participantes` (`[{car, role, bot, nome?}]`, todas as linhas da
 partida), `regras` (`{alvo_pontos, pontos_abate, pontos_morte, duracao_s}`) e `finish_url`. A credencial vem
 na variável de ambiente `MATCH_SERVER_TOKEN`, nunca no arquivo; o processo não
 recebe `DATABASE_URL` nem `JWT_SECRET`. Na fase 3: chamar o `/finish` só quando a
@@ -463,6 +464,8 @@ Servidor → cliente:
 - `carros` traz todos os assentos, inclusive quem ainda não conectou.
 - `placar` = uma linha por carro (`car`, `kills`, `deaths`, `saldo` com os pesos de `regras`, `pos` = colocação) e
   `jogo` = `[segundos que faltam, saldo alvo]`. O HUD do placar usa só isto. Cliente novo com servidor antigo mostra o saldo sem o tempo.
+- `welcome.arena` = `"deserto"` ou `"neo_shangai"`: o cliente carrega o mapa por ela (campo omitido em
+  backend antigo, então o cliente assume `deserto`).
 - `welcome.gente` = `[carro, papel, é bot, nome]` por assento. O nome vem de `participantes[].nome`, que é opcional;
   sem ele o jogo mostra "Jogador N", "Bot N" ou, no duo, "Dupla N".
 

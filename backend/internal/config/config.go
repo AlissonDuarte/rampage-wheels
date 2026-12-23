@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/clashofcars/backend/internal/arena"
 )
 
 type Config struct {
@@ -28,9 +30,12 @@ type Config struct {
 	RateLimitBurst int
 
 	// Matchmaking
-	MatchSize    int
-	MatchTimeout time.Duration
-	FillWithBots bool
+	MatchSize int
+	// NeoShangaiMatchSize é o alvo de carros da fila online na Neo Shangai
+	// (6 a 10); o Deserto segue o MATCH_SIZE.
+	NeoShangaiMatchSize int
+	MatchTimeout        time.Duration
+	FillWithBots        bool
 	// Regras da partida (usadas pelo servidor de partida; entregues no handoff).
 	// MatchTargetScore: a partida acaba quando alguém chega a este saldo
 	// (abates x KillPoints - mortes x DeathPoints; padrão 20 pts = +2/-1).
@@ -56,7 +61,8 @@ type Config struct {
 	MatchServerBind       string
 	MatchServerAPIURL     string
 	MatchServerStart      time.Duration
-	// Salas personalizadas: expiração do lobby e lista fixa de arenas.
+	// Salas personalizadas: expiração do lobby e arenas liberadas (ids do
+	// catálogo em internal/arena).
 	RoomLobbyTTL time.Duration
 	RoomArenas   []string
 	// Limite de "entrar com código" (anti força bruta), por usuário e por IP.
@@ -89,6 +95,7 @@ func Load() (Config, error) {
 		RateLimitRPS:          envFloat("RATE_LIMIT_RPS", 10),
 		RateLimitBurst:        envInt("RATE_LIMIT_BURST", 30),
 		MatchSize:             envInt("MATCH_SIZE", 5),
+		NeoShangaiMatchSize:   envInt("NEO_SHANGAI_MATCH_SIZE", 8),
 		MatchTimeout:          envDuration("MATCH_TIMEOUT", 30*time.Second),
 		FillWithBots:          envBool("FILL_WITH_BOTS", true),
 		AuthGuestEnabled:      envBool("AUTH_GUEST_ENABLED", false),
@@ -106,7 +113,7 @@ func Load() (Config, error) {
 		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
 		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),
 		RoomLobbyTTL:          envDuration("ROOM_LOBBY_TTL", 30*time.Minute),
-		RoomArenas:            envList("ROOM_ARENAS", []string{"parque_do_deserto"}),
+		RoomArenas:            envList("ROOM_ARENAS", arena.All),
 		RoomJoinUserRPS:       envFloat("ROOM_JOIN_USER_RPS", 0.2),
 		RoomJoinUserBurst:     envInt("ROOM_JOIN_USER_BURST", 8),
 		RoomJoinIPRPS:         envFloat("ROOM_JOIN_IP_RPS", 0.5),
@@ -120,6 +127,11 @@ func Load() (Config, error) {
 		ShutdownTimeout:       envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 	}
 
+	arenas, err := normalizeArenas(c.RoomArenas)
+	if err != nil {
+		return Config{}, err
+	}
+	c.RoomArenas = arenas
 	if err := c.validate(); err != nil {
 		return Config{}, err
 	}
@@ -145,6 +157,9 @@ func (c Config) validate() error {
 	}
 	if c.MatchSize < 1 {
 		return fmt.Errorf("MATCH_SIZE deve ser >= 1")
+	}
+	if c.NeoShangaiMatchSize < arena.NeoShangaiMinCars || c.NeoShangaiMatchSize > arena.NeoShangaiMaxCars {
+		return fmt.Errorf("NEO_SHANGAI_MATCH_SIZE deve estar entre %d e %d", arena.NeoShangaiMinCars, arena.NeoShangaiMaxCars)
 	}
 	if c.MatchTargetScore < 1 || c.MatchTargetScore > 1000 {
 		return fmt.Errorf("MATCH_TARGET_SCORE deve estar entre 1 e 1000")
@@ -178,6 +193,24 @@ func env(k, def string) string {
 		return v
 	}
 	return def
+}
+
+// normalizeArenas põe a lista de ROOM_ARENAS nos ids do catálogo (o id antigo
+// "parque_do_deserto" vira "deserto"), sem repetidos; id desconhecido é erro.
+func normalizeArenas(list []string) ([]string, error) {
+	out := make([]string, 0, len(list))
+	seen := map[string]bool{}
+	for _, raw := range list {
+		id, ok := arena.Parse(raw)
+		if !ok || strings.TrimSpace(raw) == "" {
+			return nil, fmt.Errorf("ROOM_ARENAS tem uma arena que não existe: %q (válidas: %s)", raw, strings.Join(arena.All, ", "))
+		}
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func envList(k string, def []string) []string {

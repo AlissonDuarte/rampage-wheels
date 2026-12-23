@@ -285,7 +285,7 @@ func TestChildEnvHidesSecrets(t *testing.T) {
 }
 
 // Arena e nível dos bots (salas personalizadas) vão na configuração do
-// servidor de jogo; partida da fila não leva nenhum dos dois.
+// servidor de jogo; "arena" sempre vai (padrão "deserto"), o nível só em sala.
 func TestWriteConfigArenaAndBotLevel(t *testing.T) {
 	read := func(m Match) map[string]any {
 		a := New(Config{}, nil, nil)
@@ -302,14 +302,19 @@ func TestWriteConfigArenaAndBotLevel(t *testing.T) {
 		return cfg
 	}
 	for _, want := range []string{"facil", "medio", "dificil"} {
-		cfg := read(Match{ID: "m", Arena: "parque_do_deserto", BotLevel: want})
-		if cfg["arena"] != "parque_do_deserto" || cfg["nivel_bots"] != want {
+		cfg := read(Match{ID: "m", Arena: "deserto", BotLevel: want})
+		if cfg["arena"] != "deserto" || cfg["nivel_bots"] != want {
 			t.Fatalf("%s: %v", want, cfg)
 		}
 	}
-	cfg := read(Match{ID: "m"})
-	if _, ok := cfg["arena"]; ok {
-		t.Fatalf("fila não deve levar arena: %v", cfg)
+	cfg := read(Match{ID: "m", Arena: "neo_shangai"})
+	if cfg["arena"] != "neo_shangai" {
+		t.Fatalf("neo_shangai: %v", cfg)
+	}
+	// sem arena (cliente/partida antiga): sempre "deserto", nunca ausente
+	cfg = read(Match{ID: "m"})
+	if cfg["arena"] != "deserto" {
+		t.Fatalf("arena padrão deve ser deserto: %v", cfg)
 	}
 	if _, ok := cfg["nivel_bots"]; ok {
 		t.Fatalf("fila não deve levar nivel_bots: %v", cfg)

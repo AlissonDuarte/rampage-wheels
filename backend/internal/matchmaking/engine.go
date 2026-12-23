@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 )
 
@@ -86,6 +87,7 @@ type Engine struct {
 	timeout      time.Duration
 	fillWithBots bool
 	now          func() time.Time
+	arena        string // arena das partidas que esta fila forma
 
 	solo    []*Ticket
 	duoFull []*Car
@@ -99,8 +101,19 @@ func New(matchSize int, timeout time.Duration, fillWithBots bool) *Engine {
 		timeout:      timeout,
 		fillWithBots: fillWithBots,
 		now:          time.Now,
+		arena:        arena.Default,
 	}
 }
+
+// ForArena põe a fila numa arena: toda partida formada sai com este id e
+// matchSize é o alvo de carros dela. Chame antes de usar a fila.
+func (e *Engine) ForArena(id string) *Engine {
+	e.arena = id
+	return e
+}
+
+// Arena é a arena das partidas formadas por esta fila.
+func (e *Engine) Arena() string { return e.arena }
 
 // SetClock permite injetar um relógio nos testes.
 func (e *Engine) SetClock(fn func() time.Time) { e.now = fn }
@@ -213,6 +226,9 @@ func (e *Engine) Tick() []FormedMatch {
 		formed = append(formed, e.botFill(now)...)
 	}
 
+	for i := range formed {
+		formed[i].Arena = e.arena
+	}
 	return formed
 }
 

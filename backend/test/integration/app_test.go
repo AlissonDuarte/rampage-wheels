@@ -22,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/auth"
 	"github.com/clashofcars/backend/internal/config"
 	"github.com/clashofcars/backend/internal/httpapi"
@@ -101,21 +102,22 @@ func buildApp(dsn string) (*app, error) {
 	}
 
 	cfg := config.Config{
-		HTTPAddr:           ":0",
-		JWTSecret:          "integration-test-secret",
-		JWTAccessTTL:       time.Hour,
-		JWTRefreshTTL:      24 * time.Hour,
-		CORSAllowedOrigins: nil,
-		RateLimitRPS:       1000,
-		RateLimitBurst:     5000,
-		MatchSize:          2,
-		MatchTimeout:       30 * time.Second,
-		FillWithBots:       false,
-		AuthGuestEnabled:   true,
-		MatchServerAddr:    "ws://match.test:9100",
-		MatchServerToken:   "service-test-secret",
-		LogLevel:           "error",
-		ShutdownTimeout:    5 * time.Second,
+		HTTPAddr:            ":0",
+		JWTSecret:           "integration-test-secret",
+		JWTAccessTTL:        time.Hour,
+		JWTRefreshTTL:       24 * time.Hour,
+		CORSAllowedOrigins:  nil,
+		RateLimitRPS:        1000,
+		RateLimitBurst:      5000,
+		MatchSize:           2,
+		NeoShangaiMatchSize: 6,
+		MatchTimeout:        30 * time.Second,
+		FillWithBots:        false,
+		AuthGuestEnabled:    true,
+		MatchServerAddr:     "ws://match.test:9100",
+		MatchServerToken:    "service-test-secret",
+		LogLevel:            "error",
+		ShutdownTimeout:     5 * time.Second,
 	}
 
 	log := logging.New("error")
@@ -126,6 +128,7 @@ func buildApp(dsn string) (*app, error) {
 	hub := httpapi.NewHub(authSvc, st, log)
 	mmCtx, cancelMM := context.WithCancel(context.Background())
 	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 50*time.Millisecond, cfg.MatchTimeout, nil)
+	mm.AddArena(matchmaking.New(cfg.NeoShangaiMatchSize, cfg.MatchTimeout, false).ForArena(arena.NeoShangai))
 	mm.Start(mmCtx)
 
 	srv := httpapi.NewServer(st, authSvc, mm, hub, cfg, log)
@@ -196,7 +199,6 @@ func createGuest(t *testing.T, deviceID string) sessionResp {
 	}
 	return s
 }
-
 
 var userSeq atomic.Int64
 

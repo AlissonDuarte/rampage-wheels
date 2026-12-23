@@ -161,7 +161,15 @@ O backup `~/rampage_antes.sql.gz` é o último recurso: restaurá-lo perde o que
 A versão com salas acrescenta a migração **000006** (tabelas `rooms` e `room_players` e três colunas em
 `matches`: `arena`, `bot_difficulty`, `custom`). Ela roda sozinha quando a API sobe; as linhas antigas não
 mudam. Não precisa de Nginx novo (as rotas `/v1/rooms` são HTTP comum) nem de variável nova (opcionais:
-`ROOM_LOBBY_TTL=30m`, `ROOM_ARENAS=parque_do_deserto`).
+`ROOM_LOBBY_TTL=30m`, `ROOM_ARENAS=deserto,neo_shangai`).
+
+### G. Várias arenas (Neo Shangai)
+
+Sem migração (a coluna `matches.arena` já existe). Variáveis novas, todas opcionais: `ROOM_ARENAS` agora
+vale também para a fila e o padrão é `deserto,neo_shangai` (o id antigo `parque_do_deserto` é aceito e vira
+`deserto`); `NEO_SHANGAI_MATCH_SIZE` (padrão 8, de 6 a 10) é o alvo de carros da fila da Neo Shangai.
+**Se o `.env` da VPS já define `ROOM_ARENAS` (ex.: `parque_do_deserto`), inclua `neo_shangai`**, senão a arena
+nova continua desligada em salas e na fila. Cliente antigo, que não manda `arena`, segue no `deserto`.
 
 **Atualizar:** é o roteiro B de sempre (passos 5 a 7), com backup antes. Depois confira:
 

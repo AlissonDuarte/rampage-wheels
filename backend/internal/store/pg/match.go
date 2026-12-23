@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	arenas "github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/store"
 )
@@ -237,6 +238,7 @@ func (s *Store) GetMatch(ctx context.Context, matchID string) (domain.Match, err
 	if arena != nil {
 		m.Arena = *arena
 	}
+	m.Arena = arenas.Normalize(m.Arena) // sem arena gravada (partidas antigas) = deserto
 	if botDifficulty != nil {
 		m.BotDifficulty = *botDifficulty
 	}

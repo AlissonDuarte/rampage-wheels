@@ -8,6 +8,7 @@ package matchalloc
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/clashofcars/backend/internal/arena"
 )
 
 // Constantes do contrato de lançamento do servidor headless. Os três tempos são
@@ -83,7 +86,7 @@ type Match struct {
 	// BotLevel é o nível que o servidor de jogo lê em "nivel_bots"
 	// (facil, medio, dificil ou ultra); vazio = padrão do servidor de partida.
 	BotLevel string
-	// Arena só existe nas salas personalizadas; vazia = padrão.
+	// Arena é o id da arena ("deserto" ou "neo_shangai"); vazia = "deserto".
 	Arena string
 }
 
@@ -337,7 +340,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		Bind          string        `json:"bind"`
 		MatchID       string        `json:"match_id"`
 		Mode          string        `json:"mode"`
-		Arena         string        `json:"arena,omitempty"`
+		Arena         string        `json:"arena"`
 		Assentos      []Seat        `json:"assentos"`
 		Participantes []Participant `json:"participantes"`
 		Regras        Rules         `json:"regras"`
@@ -351,7 +354,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		Bind:          a.cfg.Bind,
 		MatchID:       m.ID,
 		Mode:          m.Mode,
-		Arena:         m.Arena,
+		Arena:         cmp.Or(m.Arena, arena.Default),
 		Assentos:      m.Seats,
 		Participantes: m.Participants,
 		Regras:        a.cfg.Rules,

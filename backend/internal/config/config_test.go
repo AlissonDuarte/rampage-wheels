@@ -41,3 +41,37 @@ func TestMatchRulesValidation(t *testing.T) {
 		t.Fatalf("720s deveria ser aceito: %v", err)
 	}
 }
+
+func TestArenaSettings(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://example")
+	t.Setenv("JWT_SECRET", "test-secret")
+	t.Setenv("ROOM_ARENAS", "")
+	t.Setenv("NEO_SHANGAI_MATCH_SIZE", "")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.RoomArenas) != 2 || c.RoomArenas[0] != "deserto" || c.RoomArenas[1] != "neo_shangai" || c.NeoShangaiMatchSize != 8 {
+		t.Fatalf("padrão: %v / %d", c.RoomArenas, c.NeoShangaiMatchSize)
+	}
+
+	// id antigo vira deserto e repetidos somem
+	t.Setenv("ROOM_ARENAS", "parque_do_deserto, deserto")
+	c, err = Load()
+	if err != nil || len(c.RoomArenas) != 1 || c.RoomArenas[0] != "deserto" {
+		t.Fatalf("alias antigo: %v %v", c.RoomArenas, err)
+	}
+	t.Setenv("ROOM_ARENAS", "deserto,lua")
+	if _, err := Load(); err == nil {
+		t.Fatal("arena desconhecida deveria ser recusada")
+	}
+
+	t.Setenv("ROOM_ARENAS", "")
+	for v, ok := range map[string]bool{"5": false, "6": true, "10": true, "11": false} {
+		t.Setenv("NEO_SHANGAI_MATCH_SIZE", v)
+		_, err := Load()
+		if (err == nil) != ok {
+			t.Fatalf("NEO_SHANGAI_MATCH_SIZE=%s: %v", v, err)
+		}
+	}
+}

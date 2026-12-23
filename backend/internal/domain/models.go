@@ -161,6 +161,9 @@ type MatchmakingTicket struct {
 	CreatedAt     time.Time    `json:"created_at"`
 	MatchedAt     *time.Time   `json:"matched_at,omitempty"`
 	ExpiresAt     *time.Time   `json:"expires_at,omitempty"`
+	// Arena só vem na resposta de entrar na fila (o ticket não a guarda); a
+	// arena da partida está em Match.Arena.
+	Arena string `json:"arena,omitempty"`
 }
 
 // ---- Partida ----

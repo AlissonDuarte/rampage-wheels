@@ -67,7 +67,7 @@ func svc() *Service {
 func TestValidateOnlyAcceptsTheFiveOptions(t *testing.T) {
 	s := svc()
 	o, err := s.Validate(Options{MinCars: 2})
-	if err != nil || o.Mode != domain.ModeSolo || o.Arena != "parque_do_deserto" || o.BotDifficulty != domain.BotNormal {
+	if err != nil || o.Mode != domain.ModeSolo || o.Arena != "deserto" || o.BotDifficulty != domain.BotNormal {
 		t.Fatalf("padrões: %+v %v", o, err)
 	}
 	bad := []Options{
@@ -148,7 +148,7 @@ func TestBuildLineup(t *testing.T) {
 		if len(fm.Cars) != c.want.cars || humans != c.want.humans || fm.BotFilled != c.want.botFilled {
 			t.Fatalf("%s: carros=%d humanos=%d bots=%v (esperado %+v)", c.name, len(fm.Cars), humans, fm.BotFilled, c.want)
 		}
-		if fm.Arena != "parque_do_deserto" || fm.Mode != c.r.Mode {
+		if fm.Arena != "deserto" || fm.Mode != c.r.Mode {
 			t.Fatalf("%s: arena/modo não repassados: %+v", c.name, fm)
 		}
 		if c.r.FillBots && fm.BotDifficulty != "hard" || !c.r.FillBots && fm.BotDifficulty != "" {
@@ -208,7 +208,7 @@ func TestStartPassesOnlyRoomOptionsAndReopensOnFailure(t *testing.T) {
 	if err != nil || id != "match-1" || fs.finished != "match-1" {
 		t.Fatalf("start: %v %q %q", err, id, fs.finished)
 	}
-	if st.got.Arena != "parque_do_deserto" || st.got.BotDifficulty != "hard" || st.got.Mode != domain.ModeDuo || len(st.got.Cars) != 3 {
+	if st.got.Arena != "deserto" || st.got.BotDifficulty != "hard" || st.got.Mode != domain.ModeDuo || len(st.got.Cars) != 3 {
 		t.Fatalf("payload da partida: %+v", st.got)
 	}
 
@@ -222,5 +222,87 @@ func TestStartPassesOnlyRoomOptionsAndReopensOnFailure(t *testing.T) {
 	var e *Error
 	if !errors.As(err, &e) || e.Status != http.StatusInternalServerError || !fs.reopened || fs.finished != "" {
 		t.Fatalf("falha deveria reabrir a sala: err=%v reopened=%v finished=%q", err, fs.reopened, fs.finished)
+	}
+}
+
+func neoSvc() *Service {
+	return New(nil, nil, Config{MaxCars: 5, Arenas: []string{"deserto", "neo_shangai"}}, nil)
+}
+
+func TestValidateNeoShangai(t *testing.T) {
+	s := neoSvc()
+	// sem min_cars: o padrão da Neo Shangai é 6; sem arena continua deserto
+	o, err := s.Validate(Options{Arena: "neo_shangai", MinCars: MinCarsDefault})
+	if err != nil || o.Arena != "neo_shangai" || o.MinCars != 6 {
+		t.Fatalf("neo padrão: %+v %v", o, err)
+	}
+	o, err = s.Validate(Options{MinCars: MinCarsDefault})
+	if err != nil || o.Arena != "deserto" || o.MinCars != 2 {
+		t.Fatalf("deserto padrão: %+v %v", o, err)
+	}
+	for n := 6; n <= 10; n++ {
+		if _, err := s.Validate(Options{Arena: "neo_shangai", MinCars: n}); err != nil {
+			t.Fatalf("neo min %d: %v", n, err)
+		}
+	}
+	for _, n := range []int{0, 2, 5, 11} {
+		_, err := s.Validate(Options{Arena: "neo_shangai", MinCars: n})
+		var e *Error
+		if !errors.As(err, &e) || e.Status != 400 {
+			t.Fatalf("neo min %d deveria dar 400, deu %v", n, err)
+		}
+	}
+	// o deserto segue no limite antigo (5), mesmo com a Neo liberada
+	if _, err := s.Validate(Options{Arena: "deserto", MinCars: 6}); err == nil {
+		t.Fatal("deserto com min 6 deveria dar 400")
+	}
+	// id inválido (inclusive caixa diferente) é recusado; id antigo vira deserto
+	for _, id := range []string{"lua", "Neo_Shangai", "neo shangai"} {
+		_, err := s.Validate(Options{Arena: id, MinCars: 2})
+		var e *Error
+		if !errors.As(err, &e) || e.Status != 400 {
+			t.Fatalf("arena %q deveria dar 400, deu %v", id, err)
+		}
+	}
+	o, err = s.Validate(Options{Arena: "parque_do_deserto", MinCars: 2})
+	if err != nil || o.Arena != "deserto" {
+		t.Fatalf("alias antigo: %+v %v", o, err)
+	}
+}
+
+func TestNeoShangaiNotReleased(t *testing.T) {
+	s := New(nil, nil, Config{MaxCars: 5, Arenas: []string{"deserto"}}, nil)
+	if _, err := s.Validate(Options{Arena: "neo_shangai", MinCars: 6}); err == nil {
+		t.Fatal("neo_shangai fora da lista liberada deveria dar 400")
+	}
+}
+
+func TestMaxCarsFor(t *testing.T) {
+	s := neoSvc()
+	if s.MaxCarsFor("deserto") != 5 || s.MaxCarsFor("") != 5 || s.MaxCarsFor("parque_do_deserto") != 5 || s.MaxCarsFor("neo_shangai") != 10 {
+		t.Fatalf("limites: %d %d %d", s.MaxCarsFor("deserto"), s.MaxCarsFor(""), s.MaxCarsFor("neo_shangai"))
+	}
+}
+
+func TestBuildLineupNeoShangai(t *testing.T) {
+	neo := func(mode domain.MatchMode, fill bool, min, players int) domain.Room {
+		r := room(mode, fill, min, players)
+		r.Arena = "neo_shangai"
+		return r
+	}
+	fm, err := BuildLineup(neo(domain.ModeSolo, true, 8, 3), 10)
+	if err != nil || fm.Arena != "neo_shangai" || len(fm.Cars) != 8 {
+		t.Fatalf("neo solo com bots: %+v %v", fm, err)
+	}
+	fm, err = BuildLineup(neo(domain.ModeSolo, false, 6, 10), 10)
+	if err != nil || len(fm.Cars) != 10 {
+		t.Fatalf("neo 10 jogadores: %+v %v", fm, err)
+	}
+	if _, err := BuildLineup(neo(domain.ModeSolo, true, 6, 11), 10); err == nil {
+		t.Fatal("11 jogadores na neo deveria falhar")
+	}
+	fm, err = BuildLineup(neo(domain.ModeDuo, false, 6, 12), 10)
+	if err != nil || len(fm.Cars) != 6 {
+		t.Fatalf("neo duo 12 jogadores: %+v %v", fm, err)
 	}
 }

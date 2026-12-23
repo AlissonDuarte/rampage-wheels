@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/auth"
 	"github.com/clashofcars/backend/internal/config"
 	"github.com/clashofcars/backend/internal/httpapi"
@@ -89,6 +91,10 @@ func main() {
 		}
 	}, log)
 	mm := matchmaking.NewService(engine, st, hub, log, cfg.MatchServerAddr, 500*time.Millisecond, cfg.MatchTimeout, alloc)
+	// Uma fila por arena: o Deserto segue o MATCH_SIZE; a Neo Shangai tem o seu alvo (6 a 10).
+	if slices.Contains(cfg.RoomArenas, arena.NeoShangai) {
+		mm.AddArena(matchmaking.New(cfg.NeoShangaiMatchSize, cfg.MatchTimeout, cfg.FillWithBots).ForArena(arena.NeoShangai))
+	}
 	mm.Start(ctx)
 	// Com servidor de partida, os assentos são fixados na alocação.
 	hub.LockRoles = alloc.Enabled()
@@ -141,7 +147,7 @@ func main() {
 	}
 
 	go func() {
-		log.Info("servidor iniciado", "addr", cfg.HTTPAddr, "match_size", cfg.MatchSize, "fill_with_bots", cfg.FillWithBots)
+		log.Info("servidor iniciado", "addr", cfg.HTTPAddr, "match_size", cfg.MatchSize, "arenas", cfg.RoomArenas, "fill_with_bots", cfg.FillWithBots)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("servidor encerrou com erro", "err", err)
 			stop()

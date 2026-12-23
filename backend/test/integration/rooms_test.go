@@ -179,15 +179,15 @@ func TestRoomCreateRejectsEverythingButTheFiveOptions(t *testing.T) {
 		t.Fatalf("sem login: %d", c)
 	}
 
-	r := newRoom(t, host, map[string]any{"mode": "duo", "arena": "parque_do_deserto", "fill_bots": true, "bot_difficulty": "hard", "min_cars": 2})
+	r := newRoom(t, host, map[string]any{"mode": "duo", "arena": "deserto", "fill_bots": true, "bot_difficulty": "hard", "min_cars": 2})
 	if len(r.Code) != 6 || strings.ContainsAny(r.Code, "0O1IL") || r.HostID != host.User.ID || r.Mode != "duo" ||
-		r.Arena != "parque_do_deserto" || !r.FillBots || r.BotDifficulty != "hard" || r.MinCars != 2 || r.MaxCars != 2 ||
+		r.Arena != "deserto" || !r.FillBots || r.BotDifficulty != "hard" || r.MinCars != 2 || r.MaxCars != 2 ||
 		r.State != "lobby" || len(r.Players) != 1 || r.Players[0].ID != host.User.ID || r.Players[0].Name == "" {
 		t.Fatalf("sala criada: %+v", r)
 	}
 	// padrões: só o mínimo de carros é preciso
 	d := newRoom(t, newUser(t), map[string]any{"min_cars": 2})
-	if d.Mode != "solo" || d.Arena != "parque_do_deserto" || d.FillBots || d.BotDifficulty != "normal" {
+	if d.Mode != "solo" || d.Arena != "deserto" || d.FillBots || d.BotDifficulty != "normal" {
 		t.Fatalf("padrões: %+v", d)
 	}
 }
@@ -282,7 +282,7 @@ func TestRoomStartWithBotsAndHandoff(t *testing.T) {
 		t.Fatalf("iniciar: %d %s", c, e.Error)
 	}
 	m := started.Match
-	if started.State != "started" || m.ID == "" || m.Mode != "solo" || m.Arena != "parque_do_deserto" || m.BotDifficulty != "easy" ||
+	if started.State != "started" || m.ID == "" || m.Mode != "solo" || m.Arena != "deserto" || m.BotDifficulty != "easy" ||
 		len(m.Participants) != 2 || m.ServerToken == "" || m.ServerAddr == "" || m.Status != "ready" {
 		t.Fatalf("partida: %+v", m)
 	}

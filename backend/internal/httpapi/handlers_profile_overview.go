@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/profile"
 	"github.com/clashofcars/backend/internal/rank"
@@ -177,7 +178,7 @@ func (s *Server) handleProfileHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]historyItem, 0, len(rows))
 	for _, h := range rows {
-		items = append(items, historyItem{MatchID: h.MatchID, FinishedAt: h.FinishedAt, Mode: h.Mode, Arena: h.Arena, Room: h.Custom,
+		items = append(items, historyItem{MatchID: h.MatchID, FinishedAt: h.FinishedAt, Mode: h.Mode, Arena: arena.Normalize(h.Arena), Room: h.Custom,
 			Result: h.Result, Placement: h.Placement, Kills: h.Kills, Deaths: h.Deaths, Damage: h.Damage, DamageHeal: h.Healed,
 			Orbs: h.Orbs, DistanceM: h.DistanceM, Points: h.Points, CarModel: h.CarModel, Skin: h.Skin, TrophyDelta: h.TrophyDelta})
 	}

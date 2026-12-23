@@ -9,9 +9,11 @@ import (
 	"crypto/rand"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/store"
@@ -27,7 +29,11 @@ const (
 )
 
 // DefaultArenas é a lista fixa de arenas que existem no jogo.
-var DefaultArenas = []string{"parque_do_deserto"}
+var DefaultArenas = arena.All
+
+// MinCarsDefault pede o mínimo de carros padrão da arena escolhida (2 no
+// Deserto, 6 na Neo Shangai). É o que vale quando o cliente não manda min_cars.
+const MinCarsDefault = -1
 
 // Error leva o status HTTP e a mensagem em português para o cliente.
 type Error struct {
@@ -60,8 +66,8 @@ type Options struct {
 }
 
 type Config struct {
-	MaxCars int           // MATCH_SIZE
-	Arenas  []string      // lista fixa validada no servidor
+	MaxCars int           // MATCH_SIZE (limite de carros do Deserto)
+	Arenas  []string      // arenas liberadas; o servidor valida
 	TTL     time.Duration // lobby inativo expira
 }
 
@@ -82,9 +88,16 @@ func New(st store.Store, starter Starter, cfg Config, log *slog.Logger) *Service
 	if cfg.TTL <= 0 {
 		cfg.TTL = DefaultTTL
 	}
-	if len(cfg.Arenas) == 0 {
-		cfg.Arenas = DefaultArenas
+	list := make([]string, 0, len(cfg.Arenas))
+	for _, a := range cfg.Arenas {
+		if id, ok := arena.Parse(a); ok && !slices.Contains(list, id) {
+			list = append(list, id)
+		}
 	}
+	if len(list) == 0 {
+		list = DefaultArenas
+	}
+	cfg.Arenas = list
 	if cfg.MaxCars < 1 {
 		cfg.MaxCars = 5
 	}
@@ -94,10 +107,21 @@ func New(st store.Store, starter Starter, cfg Config, log *slog.Logger) *Service
 	return &Service{store: st, starter: starter, cfg: cfg, log: log, now: time.Now}
 }
 
+// MaxCars é o limite de carros do Deserto (MATCH_SIZE).
 func (s *Service) MaxCars() int { return s.cfg.MaxCars }
 
-// minAllowed: o mínimo é 2 carros (ou o máximo, se o servidor só comporta 1).
-func (s *Service) minAllowed() int { return min(2, s.cfg.MaxCars) }
+// MaxCarsFor é o limite de carros da sala na arena (10 na Neo Shangai).
+func (s *Service) MaxCarsFor(arenaID string) int {
+	_, hi := arena.CarLimits(arenaID, s.cfg.MaxCars)
+	return hi
+}
+
+// minAllowed: o mínimo é 2 carros no Deserto (ou o máximo, se o servidor só
+// comporta 1) e 6 na Neo Shangai.
+func (s *Service) minAllowed(arenaID string) int {
+	lo, _ := arena.CarLimits(arenaID, s.cfg.MaxCars)
+	return lo
+}
 
 // NewCode sorteia um código com aleatório seguro, sem viés.
 func NewCode() (string, error) {
@@ -139,24 +163,29 @@ func (s *Service) Validate(o Options) (Options, error) {
 	if o.Mode != domain.ModeSolo && o.Mode != domain.ModeDuo {
 		return o, fail(400, "Modo inválido. Use solo ou duo.")
 	}
-	if o.Arena == "" {
-		o.Arena = s.cfg.Arenas[0]
+	id, ok := arena.Parse(o.Arena)
+	if strings.TrimSpace(o.Arena) == "" { // sem arena: o Deserto (ou a primeira liberada, se ele estiver fora)
+		id, ok = arena.Default, true
+		if !slices.Contains(s.cfg.Arenas, id) {
+			id = s.cfg.Arenas[0]
+		}
 	}
-	okArena := false
-	for _, a := range s.cfg.Arenas {
-		okArena = okArena || a == o.Arena
+	if !ok || !slices.Contains(s.cfg.Arenas, id) {
+		return o, fail(400, "Arena inválida. Use "+strings.Join(s.cfg.Arenas, " ou ")+".")
 	}
-	if !okArena {
-		return o, fail(400, "Arena inválida.")
-	}
+	o.Arena = id
 	if o.BotDifficulty == "" {
 		o.BotDifficulty = domain.BotNormal
 	}
 	if !o.BotDifficulty.Valid() {
 		return o, fail(400, "Dificuldade dos bots inválida. Use easy, normal ou hard.")
 	}
-	if o.MinCars < s.minAllowed() || o.MinCars > s.cfg.MaxCars {
-		return o, fail(400, "Mínimo de carros inválido: use um valor de "+itoa(s.minAllowed())+" a "+itoa(s.cfg.MaxCars)+".")
+	lo, hi := s.minAllowed(o.Arena), s.MaxCarsFor(o.Arena)
+	if o.MinCars == MinCarsDefault {
+		o.MinCars = lo
+	}
+	if o.MinCars < lo || o.MinCars > hi {
+		return o, fail(400, "Mínimo de carros inválido: use um valor de "+itoa(lo)+" a "+itoa(hi)+".")
 	}
 	return o, nil
 }
@@ -223,7 +252,12 @@ func (s *Service) Join(ctx context.Context, userID, rawCode string) (domain.Room
 			return domain.Room{}, s.internal(err)
 		}
 	}
-	room, err := s.store.JoinRoom(ctx, code, userID, s.cfg.MaxCars, s.now(), s.cfg.TTL)
+	// o limite de carros depende da arena da sala (que nunca muda depois de criada)
+	cur, err := s.store.GetRoom(ctx, code, s.now())
+	if err != nil {
+		return domain.Room{}, s.mapErr(err)
+	}
+	room, err := s.store.JoinRoom(ctx, code, userID, s.MaxCarsFor(cur.Arena), s.now(), s.cfg.TTL)
 	return room, s.mapErr(err)
 }
 
@@ -276,7 +310,7 @@ func (s *Service) Start(ctx context.Context, userID, rawCode string) (domain.Roo
 	var fm matchmaking.FormedMatch
 	room, err := s.store.LockRoomForStart(ctx, code, userID, s.now(), func(r domain.Room) error {
 		var err error
-		fm, err = BuildLineup(r, s.cfg.MaxCars)
+		fm, err = BuildLineup(r, s.MaxCarsFor(r.Arena))
 		return err
 	})
 	if err != nil {
@@ -324,13 +358,13 @@ func (s *Service) mapErr(err error) error {
 	return s.internal(err)
 }
 
-// BuildLineup monta os carros da partida: total = max(mínimo, carros com
-// gente). Com bots, os carros e assentos que faltam viram bots; sem bots, só
+// BuildLineup monta os carros da partida; maxCars é o limite da arena da sala
+// (MaxCarsFor). total = max(mínimo, carros com gente). Com bots, os carros e assentos que faltam viram bots; sem bots, só
 // inicia com jogadores suficientes. Duo: duplas pela ordem de entrada (o
 // primeiro é o motorista).
 func BuildLineup(r domain.Room, maxCars int) (matchmaking.FormedMatch, error) {
 	n := len(r.Players)
-	fm := matchmaking.FormedMatch{Mode: r.Mode, Arena: r.Arena, Custom: true}
+	fm := matchmaking.FormedMatch{Mode: r.Mode, Arena: arena.Normalize(r.Arena), Custom: true}
 	humanCars := n
 	if r.Mode == domain.ModeDuo {
 		humanCars = (n + 1) / 2

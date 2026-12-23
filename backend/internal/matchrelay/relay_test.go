@@ -215,3 +215,27 @@ func TestEmptyRoomIsCleaned(t *testing.T) {
 		t.Fatalf("seq reiniciado = %d, esperava 1", st.Seq)
 	}
 }
+
+func TestWelcomeCarriesArena(t *testing.T) {
+	arenaOf := func(b []byte) (string, bool) {
+		var m struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		v, ok := m.Data["arena"]
+		s, _ := v.(string)
+		return s, ok
+	}
+	r := New()
+	roster := []Peer{{Car: 0, Role: "driver"}, {Car: 1, Role: "driver"}}
+	_, w := r.JoinArena("m1", "u0", 0, "driver", roster, &fakeSink{}, "neo_shangai")
+	if got, ok := arenaOf(w); !ok || got != "neo_shangai" {
+		t.Fatalf("welcome sem arena: %s", w)
+	}
+	_, w = r.Join("m2", "u0", 0, "driver", roster, &fakeSink{})
+	if _, ok := arenaOf(w); ok {
+		t.Fatalf("Join antigo não deve mandar arena: %s", w)
+	}
+}

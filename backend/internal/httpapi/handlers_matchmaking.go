@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/clashofcars/backend/internal/arena"
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/store"
@@ -16,6 +19,7 @@ func (s *Server) handleMatchmakingJoin(w http.ResponseWriter, r *http.Request) {
 		Mode    string  `json:"mode"`
 		PartyID string  `json:"party_id"`
 		Role    *string `json:"role"`
+		Arena   string  `json:"arena"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -23,6 +27,11 @@ func (s *Server) handleMatchmakingJoin(w http.ResponseWriter, r *http.Request) {
 	mode := domain.MatchMode(req.Mode)
 	if mode != domain.ModeSolo && mode != domain.ModeDuo {
 		writeError(w, http.StatusBadRequest, "mode deve ser 'solo' ou 'duo'")
+		return
+	}
+	arenaID, okArena := arena.Parse(req.Arena) // vazio = deserto (clientes antigos)
+	if !okArena {
+		writeError(w, http.StatusBadRequest, "Arena inválida. Use "+strings.Join(arena.All, " ou ")+".")
 		return
 	}
 	var role *domain.MatchRole
@@ -35,8 +44,12 @@ func (s *Server) handleMatchmakingJoin(w http.ResponseWriter, r *http.Request) {
 		role = &r
 	}
 	s.rooms.LeaveLobbies(r.Context(), userID(r)) // quem entra na fila sai das salas
-	ticket, err := s.mm.Join(r.Context(), userID(r), mode, req.PartyID, role)
+	ticket, err := s.mm.Join(r.Context(), userID(r), mode, req.PartyID, role, arenaID)
 	if err != nil {
+		if errors.Is(err, matchmaking.ErrArenaUnavailable) {
+			writeError(w, http.StatusBadRequest, "Esta arena não está disponível na fila agora.")
+			return
+		}
 		if err == matchmaking.ErrAlreadyQueued {
 			writeError(w, http.StatusConflict, "jogador já está na fila")
 			return
