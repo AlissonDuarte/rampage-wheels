@@ -449,6 +449,8 @@ func _physics_process(delta: float) -> void:
 					telemetria.registrar_impacto(t, bate, true, dano_real)
 			elif telemetria:
 				telemetria.registrar_impacto(t, bate, false, 0.0)
+			if not autoridade_remota and quem.has_meta("peca") and is_instance_valid(t.autor):
+				arena.atingir_peca(int(quem.get_meta("peca")), t.dano, t.autor, self)
 			if t.tipo == "missil" and is_instance_valid(t.autor):
 				aplicar_splash(bate.position, bate.normal, FOGUETE_SPLASH_RAIO, t.dano, t.autor, "missil", quem if veiculo else null)
 			_som_batida(bate, superficie, t.dano, t.autor)

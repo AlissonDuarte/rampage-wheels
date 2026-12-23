@@ -391,7 +391,8 @@ func _caixotes(quebrados: Array) -> void:
 		if partido.has(i) and q[0].visible:
 			q[0].visible = false
 			q[2] = agora + 20.0
-			arena._estilhacar(q[0].position)
+			if q.size() < 4 or q[3].tipo == "barricada":
+				arena._estilhacar(q[0].position) # barril e carga: o efeito vem do evento de explosao
 		elif not partido.has(i) and not q[0].visible and agora - (float(q[2]) - 20.0) > folga:
 			q[0].visible = true
 

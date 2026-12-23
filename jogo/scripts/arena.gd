@@ -886,6 +886,8 @@ func interagir(carro: CharacterBody3D) -> void:
 	var p := Vector2(carro.global_position.x, carro.global_position.z)
 	var agora := Time.get_ticks_msec() / 1000.0
 	for q in _quebraveis:
+		if q.size() > 3:
+			continue # peca com regra propria (arena 2)
 		if q[0].visible:
 			if p.distance_to(q[1]) < carro.MODELOS[carro.modelo].alcance and absf(carro.global_position.y - q[0].position.y) < 2.5:
 				q[0].visible = false

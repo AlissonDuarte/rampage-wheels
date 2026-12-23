@@ -39,6 +39,7 @@ func _rodar(main: Node3D) -> void:
 	ver(via != Vector2(40, 0) and arena.caminho_livre(Vector2(-40, 0), via), "rota contorna o destroco por %s" % via)
 	for t in arena.pontos_de_partida():
 		ver(arena._no_visivel(Vector2(t.origin.x, t.origin.z)) >= 0, "largada %s ligada as rotas" % t.origin)
+	await _pecas(main)
 	# partida so de bots observada: quanto cada um anda e quantas vezes encalha
 	main.mira.sentar(false)
 	main.carro.morto = true
@@ -72,6 +73,50 @@ func _rodar(main: Node3D) -> void:
 			await _fotos(main, a.substr(7))
 	print("FIM falhas=%d" % falhas)
 	quit(1 if falhas else 0)
+
+## Pecas que reagem: tiro, batida, volta e o fogo do centro.
+func _pecas(main: Node3D) -> void:
+	var arena: Node3D = main.arena
+	var por_tipo := {}
+	for i in arena._pecas:
+		var t: String = arena._quebraveis[i][3].tipo
+		por_tipo[t] = por_tipo.get(t, []) + [i]
+	ver(por_tipo.get("barricada", []).size() == 6 and por_tipo.get("barril", []).size() == 6 and por_tipo.get("carga", []).size() == 1, "6 barricadas, 6 barris e 1 carga")
+	var carro: Node3D = main.carro
+	# o raio que um projetil faz acha a peca
+	var b: Array = arena._quebraveis[por_tipo.barril[0]]
+	var rq := PhysicsRayQueryParameters3D.create(Vector3(b[1].x, 0.9, b[1].y - 4.0), Vector3(b[1].x, 0.9, b[1].y))
+	var bate: Dictionary = arena.get_world_3d().direct_space_state.intersect_ray(rq)
+	ver(bate and bate.collider.get_meta("peca", -1) == por_tipo.barril[0], "tiro acerta o barril")
+	var bar: Array = arena._quebraveis[por_tipo.barricada[0]]
+	arena.atingir_peca(por_tipo.barricada[0], 60.0, carro, main.combate)
+	ver(bar[0].visible, "barricada aguenta meio dano")
+	arena.atingir_peca(por_tipo.barricada[0], 70.0, carro, main.combate)
+	await physics_frame
+	ver(not bar[0].visible and bar[3].formas[0].disabled, "barricada quebra e deixa passar")
+	var c: Array = arena._quebraveis[por_tipo.carga[0]]
+	arena.atingir_peca(por_tipo.carga[0], 100.0, carro, main.combate)
+	await physics_frame
+	ver(c[3].caido.visible and not c[3].chao.disabled, "carga cai e fecha a passagem")
+	arena.atingir_peca(por_tipo.barril[0], 5.0, carro, main.combate)
+	ver(not b[0].visible, "barril explode com um tiro")
+	# fogo do centro: fere mas nunca mata
+	carro.global_position = Vector3(6.5, 0.6, 0)
+	var vida: float = carro.vida
+	for i in 30:
+		arena.interagir(carro)
+	ver(carro.vida < vida and carro.vida > 0.0, "fogo fere (%d -> %d)" % [vida, carro.vida])
+	for i in 2000:
+		arena.interagir(carro)
+	ver(carro.vida == 1.0 and not carro.morto, "fogo nao mata")
+	carro.vida = vida
+	carro.global_position = Vector3(0, -15, 0)
+	# voltam depois do tempo
+	for i in arena._pecas:
+		arena._quebraveis[i][2] = 0.0
+	arena.interagir(carro)
+	await physics_frame
+	ver(bar[0].visible and b[0].visible and c[0].visible and not c[3].caido.visible, "pecas voltam")
 
 func _fotos(main: Node3D, pasta: String) -> void:
 	paused = true

@@ -148,6 +148,146 @@ func _silo(p: Vector2, raio: float, alt: float, mat: Material) -> void:
 	Formas.corpo(self, Formas.forma_cilindro(raio, alt), pos).set_meta("superficie", &"metal")
 	_blocos.append([p, Vector2.ONE * raio, 0.0])
 
+# ---------------------------------------------------------------- pecas que reagem
+
+const VOLTA := {"barricada": 30.0, "barril": 25.0, "carga": 20.0} # s ate voltar
+const VIDA := {"barricada": 120.0, "barril": 1.0, "carga": 90.0}
+const RAIO_FOGO := 8.0 # m em volta do destroco central
+const DANO_FOGO := 40.0 # por segundo; o fogo nunca mata, deixa com 1 de vida
+const RAIO_BARRIL := 9.0
+const DANO_BARRIL := 180.0
+const DANO_BATIDA := 60.0 # em quem estoura o barril batendo
+
+var _pecas: Array = [] # indices em _quebraveis das pecas com regra propria
+var _carros := {} # carro -> ultimo instante visto, para nada reaparecer em cima de alguem
+
+## Peca: [no visivel enquanto inteira, posicao, volta em, dados]. Entra em _quebraveis para ir no snapshot online.
+func _peca(tipo: String, p: Vector2, formas: Array) -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3(p.x, 0, p.y)
+	add_child(n)
+	var dados := {"tipo": tipo, "vida": VIDA[tipo], "formas": formas}
+	_pecas.append(_quebraveis.size())
+	_quebraveis.append([n, p, 0.0, dados])
+	return n
+
+## Corpo solido que pertence a ultima peca criada.
+func _solido(pai: Node3D, forma: Shape3D, pos: Vector3, rot: Vector3, superficie: StringName) -> CollisionShape3D:
+	var corpo := Formas.corpo(pai, forma, pos, rot)
+	corpo.set_meta("superficie", superficie)
+	corpo.set_meta("peca", _quebraveis.size() - 1)
+	return corpo.get_child(0)
+
+func _barricada(p: Vector2, giro: float) -> void:
+	var formas: Array = []
+	var n := _peca("barricada", p, formas)
+	Formas.caixa(n, Vector3(9.0, 1.7, 1.6), _m.concreto2, Vector3(0, 0.85, 0), Vector3(0, giro, 0))
+	for k in 3:
+		Formas.caixa(n, Vector3(1.2, 0.5, 1.7), _m.amarelo, Vector3(0, 1.45, 0) + Vector3(cos(giro), 0, -sin(giro)) * (k - 1) * 3.0, Vector3(0, giro, 0))
+	formas.append(_solido(n, Formas.forma_caixa(Vector3(9.0, 1.7, 1.6)), Vector3(0, 0.85, 0), Vector3(0, giro, 0), &"rocha"))
+	_blocos.append([p, Vector2(4.5, 0.8), giro])
+
+func _barril(p: Vector2) -> void:
+	var formas: Array = []
+	var n := _peca("barril", p, formas)
+	Formas.cilindro(n, 0.75, 0.75, 1.7, Formas.mat(Color("d8453b"), 0.45), Vector3(0, 0.85, 0))
+	for y in [0.35, 1.35]:
+		Formas.cilindro(n, 0.8, 0.8, 0.16, _m.amarelo, Vector3(0, y, 0))
+	formas.append(_solido(n, Formas.forma_cilindro(0.75, 1.7), Vector3(0, 0.85, 0), Vector3.ZERO, &"metal"))
+
+## Conteiner pendurado no guindaste: atirando nele, cai e fecha a passagem por um tempo.
+func _carga(p: Vector2) -> void:
+	var formas: Array = []
+	var n := _peca("carga", p, formas)
+	Formas.caixa(n, Vector3(0.25, 4.0, 0.25), _m.escuro, Vector3(0, 11.8, 0))
+	Formas.caixa(n, Vector3(10.0, 3.4, 4.0), _m.ferrugem, Vector3(0, 8.1, 0))
+	formas.append(_solido(n, Formas.forma_caixa(Vector3(10.0, 3.4, 4.0)), Vector3(0, 8.1, 0), Vector3.ZERO, &"metal"))
+	var caido := Node3D.new()
+	caido.position = n.position
+	caido.visible = false
+	add_child(caido)
+	Formas.caixa(caido, Vector3(10.0, 3.4, 4.0), _m.ferrugem, Vector3(0, 1.7, 0))
+	var chao := Formas.corpo(caido, Formas.forma_caixa(Vector3(10.0, 3.4, 4.0)), Vector3(0, 1.7, 0))
+	chao.set_meta("superficie", &"metal")
+	_quebraveis.back()[3].caido = caido
+	_quebraveis.back()[3].chao = chao.get_child(0)
+
+## Tiro numa peca (so quem manda na partida chama).
+func atingir_peca(i: int, dano: float, autor: Node3D, combate: Node) -> void:
+	var q: Array = _quebraveis[i]
+	if not q[0].visible:
+		return
+	q[3].vida -= dano
+	if q[3].vida <= 0.0:
+		_partir(q, autor, combate)
+
+func _partir(q: Array, autor: Node3D, combate: Node) -> void:
+	q[0].visible = false
+	q[2] = Time.get_ticks_msec() / 1000.0 + VOLTA[q[3].tipo]
+	_ajustar(q)
+	if q[3].tipo == "barricada":
+		_estilhacar(q[0].position)
+	elif q[3].tipo == "barril":
+		var pos: Vector3 = q[0].position + Vector3.UP
+		combate.explodir(pos, 2.2)
+		combate.aplicar_splash(pos, Vector3.UP, RAIO_BARRIL, DANO_BARRIL, autor, "missil")
+
+## A colisao acompanha o que esta a vista (o online so manda o que esta partido).
+func _ajustar(q: Array) -> void:
+	var inteira: bool = q[0].visible
+	for f in q[3].formas:
+		f.disabled = not inteira
+	if q[3].has("caido"):
+		q[3].caido.visible = not inteira
+		q[3].chao.disabled = inteira
+
+func _physics_process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	for i in _pecas:
+		_ajustar(_quebraveis[i])
+
+func interagir(carro: CharacterBody3D) -> void:
+	super(carro)
+	var combate: Node = carro.combate
+	if combate == null:
+		return
+	var remoto: bool = combate.autoridade_remota # o cliente so antecipa a batida na barricada, senao o carro trava nela
+	var agora := Time.get_ticks_msec() / 1000.0
+	_carros[carro] = agora
+	var p := Vector2(carro.global_position.x, carro.global_position.z)
+	var rapido := Vector2(carro.velocity.x, carro.velocity.z).length()
+	for i in _pecas:
+		var q: Array = _quebraveis[i]
+		if q[0].visible:
+			if q[3].tipo == "carga" or carro.global_position.y > 2.5 or (remoto and q[3].tipo == "barril"):
+				continue
+			# batida: barril estoura no toque; barricada so cede com velocidade
+			var meio: Vector2 = Vector2(4.5, 0.8) if q[3].tipo == "barricada" else Vector2(0.75, 0.75)
+			var giro: float = q[3].formas[0].get_parent().rotation.y
+			var l := _local([q[1], meio, giro], p)
+			var perto := Vector2(maxf(absf(l.x) - meio.x, 0.0), maxf(absf(l.y) - meio.y, 0.0)).length()
+			if perto < carro.MODELOS[carro.modelo].raio_corpo + 0.6 and (q[3].tipo == "barril" or rapido > 9.0):
+				_partir(q, carro, combate)
+				if q[3].tipo == "barril": # o splash poupa o autor: quem bate leva aqui
+					carro.receber(maxf(minf(DANO_BATIDA, carro.vida - 1.0), 0.0))
+		elif not remoto and agora > q[2] and _livre_de_carros(q[1], agora):
+			q[0].visible = true
+			q[3].vida = VIDA[q[3].tipo]
+	if not remoto and p.length() < RAIO_FOGO and carro.global_position.y < 3.0 and not carro.morto and not Poderes.esta_fantasma(carro):
+		var dano: float = minf(DANO_FOGO / Engine.physics_ticks_per_second, carro.vida - 1.0)
+		if dano > 0.0:
+			carro.receber(dano)
+			combate._arder(carro)
+
+func _livre_de_carros(p: Vector2, agora: float) -> bool:
+	for c in _carros.keys():
+		if not is_instance_valid(c):
+			_carros.erase(c)
+		elif agora - _carros[c] < 0.5 and Vector2(c.global_position.x, c.global_position.z).distance_to(p) < 9.0:
+			return false
+	return true
+
 # ---------------------------------------------------------------- construcao
 
 func _terreno() -> void:
@@ -241,15 +381,14 @@ func _obstaculos() -> void:
 	for d in [[60.0, 98.0], [120.0, 98.0], [255.0, 68.0], [285.0, 68.0], [15.0, 90.0], [168.0, 90.0]]:
 		var p := _polar(d[0], d[1])
 		var giro := atan2(p.x, p.y)
-		_bloco(p, Vector3(9.0, 1.7, 1.6), giro, _m.concreto2)
-		for k in 3:
-			Formas.caixa(self, Vector3(1.2, 0.5, 1.7), _m.amarelo, Vector3(p.x, 1.45, p.y) + Vector3(cos(giro), 0, -sin(giro)) * (k - 1) * 3.0, Vector3(0, giro, 0))
+		_barricada(p, giro)
+	for d in [[14.0, 63.0], [74.0, 58.0], [134.0, 58.0], [200.0, 60.0], [257.0, 57.0], [345.0, 70.0]]:
+		_barril(_polar(d[0], d[1]))
 	# guindaste: duas colunas e a viga passando por cima (nao barra nada em baixo)
 	for x in [42.0, 70.0]:
 		_bloco(Vector2(x, -78), Vector3(2.0, 14.0, 2.0), 0.0, _m.amarelo, 0.0, &"metal")
 	Formas.caixa(self, Vector3(34, 1.6, 2.2), _m.amarelo, Vector3(56, 14.5, -78))
-	Formas.caixa(self, Vector3(0.25, 5.0, 0.25), _m.escuro, Vector3(58, 11.2, -78))
-	Formas.caixa(self, Vector3(3.0, 1.4, 2.0), _m.escuro, Vector3(58, 8.2, -78))
+	_carga(Vector2(58, -78))
 	# caixotes e tambores que os carros arrebentam
 	for d in [[0.0, 44.0], [60.0, 42.0], [120.0, 42.0], [187.0, 44.0], [255.0, 90.0], [285.0, 90.0]]:
 		for k in 3:
