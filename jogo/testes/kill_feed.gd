@@ -46,7 +46,7 @@ func _rodar() -> void:
 	var alvos: Array = combate.inimigos
 	ver(alvos.size() >= 3, "ha alvos para o teste (%d)" % alvos.size())
 
-	ver(feed.frase(1) == "" and feed.frase(2) == "DUPLA!" and feed.frase(3) == "TRIPLA!" and feed.frase(4) == "QUÁDRUPLA!" and feed.frase(5) == "IMPARÁVEL!" and feed.frase(6) == "DOMINANDO!" and feed.frase(7) == "MASSACRE!" and feed.frase(10) == "LENDÁRIO!", "frases mudam conforme a sequencia")
+	ver(feed.frase(1) == "" and feed.frase(2) == "DOUBLE KILL!" and feed.frase(3) == "TRIPLE KILL!" and feed.frase(4) == "QUADRA KILL!" and feed.frase(5) == "PENTA KILL!" and feed.frase(6) == "UNSTOPPABLE!" and feed.frase(7) == "GODLIKE!" and feed.frase(10) == "LEGENDARY!", "frases mudam conforme a sequencia")
 
 	matar(alvos[0], carro, "missil")
 	ver(feed.entradas.size() == 1 and feed.entradas[0].lado == "meu" and feed.entradas[0].arma == "missil" and feed.entradas[0].assassino == "VOCÊ", "abate do jogador entra no feed")
@@ -55,15 +55,15 @@ func _rodar() -> void:
 	await foto("kill_1")
 
 	matar(alvos[1], carro, "metralha")
-	ver(feed.entradas.size() == 2 and feed.entradas[0].tag == "DUPLA!" and feed.aviso.frase == "DUPLA!", "segundo abate seguido: DUPLA!")
+	ver(feed.entradas.size() == 2 and feed.entradas[0].tag == "DOUBLE KILL!" and feed.aviso.frase == "DOUBLE KILL!", "segundo abate seguido: DOUBLE KILL!")
 	matar(alvos[2], carro, "chama")
-	ver(feed.aviso.frase == "TRIPLA!" and feed.aviso.n == 3, "terceiro: TRIPLA! e SEQUÊNCIA x3")
+	ver(feed.aviso.frase == "TRIPLE KILL!" and feed.aviso.n == 3, "terceiro: TRIPLE KILL! e SEQUÊNCIA x3")
 	await _passar(0.4)
 	await foto("kill_3")
 	matar(alvos[0], carro, "granada")
 	matar(alvos[1], carro, "batida")
 	ver(feed.entradas.size() == 3, "no maximo 3 empilhados (%d)" % feed.entradas.size())
-	ver(feed.entradas[0].tag == "IMPARÁVEL!" and feed.entradas[1].tag == "QUÁDRUPLA!", "o mais novo fica em cima, com a frase da sua sequencia")
+	ver(feed.entradas[0].tag == "PENTA KILL!" and feed.entradas[1].tag == "QUADRA KILL!", "o mais novo fica em cima, com a frase da sua sequencia")
 	await _passar(0.4)
 	await foto("kill_5")
 
@@ -79,7 +79,7 @@ func _rodar() -> void:
 	carro.morto = false
 	carro.vida = carro.vida_max
 	matar(alvos[2], carro, "dentes")
-	ver(feed.aviso.is_empty() or feed.aviso.frase != "DUPLA!", "depois de morrer a sequencia recomeca do 1")
+	ver(feed.aviso.is_empty() or feed.aviso.frase != "DOUBLE KILL!", "depois de morrer a sequencia recomeca do 1")
 
 	# bot mata bot: aparece neutro, sem aviso grande
 	feed.limpar()

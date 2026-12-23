@@ -1,6 +1,7 @@
 ## Kill feed v3 (SPEC_HUD): ate 3 abates empilhados abaixo do minimapa (barras azul x vermelha com anel e retrato do carro,
 ## icone da arma no losango central) e, para o jogador, o aviso de sequencia: banner de metal com a caveira em chamas
 ## (neon pulsando, brilho varrendo e raios) mais a faixa dourada "SEQUENCIA xN" com o retrato do carro.
+## Sequencia de adversario (ALERTA_MIN em diante): faixa vermelha com o nome de quem esta matando. Os dois casos tem locutor.
 ## So aparencia: quem avisa e combate.gd. Arte em hud/kf3 (cortada por arte/kill_feed_v3_assets.py).
 extends Control
 
@@ -29,6 +30,10 @@ const ENTRA := 0.22
 const SOME := 0.25
 const AVISO_DURA := 3.0 # entra 0.2 s, fica 2.6 s, recolhe 0.2 s
 const BARRA_W := 760.0 # unidades da arte da barra
+const ALERTA_MIN := 3 # abates seguidos para anunciar
+const ALERTA_DURA := 3.0
+## Gravacoes do locutor com efeito de impacto (ElevenLabs): sons/locutor/meu_N.ogg e rival_N.ogg.
+const FALAS := [2, 3, 4, 5, 6, 7, 10] # o 2 so tem a versao "meu"
 const OURO := Color("ffd25a")
 const CIANO := Color("3fbcff")
 
@@ -37,6 +42,8 @@ var carro: CharacterBody3D
 var entradas: Array = [] # {assassino, vitima, ini_a, ini_v, arma, lado, tag, idade}
 var sequencia := {} # carro -> abates seguidos sem morrer
 var aviso := {} # {frase, n, idade}: o grande, so do jogador
+var alerta := {} # {quem, nome, mod, frase, n, idade}: sequencia de um adversario
+var _voz: AudioStreamPlayer
 var _raios: Array = []
 var _relogio := 0.0
 var _troca_raio := 0.0
@@ -47,7 +54,7 @@ var _brilho: Control # camada aditiva (neon, brilho, raios, brasas)
 static func frase(n: int) -> String:
 	if n < 2:
 		return ""
-	return ["", "", "DUPLA!", "TRIPLA!", "QUÁDRUPLA!", "IMPARÁVEL!", "DOMINANDO!", "MASSACRE!", "MASSACRE!", "MASSACRE!"][n] if n < 10 else "LENDÁRIO!"
+	return ["", "", "DOUBLE KILL!", "TRIPLE KILL!", "QUADRA KILL!", "PENTA KILL!", "UNSTOPPABLE!", "GODLIKE!", "GODLIKE!", "GODLIKE!"][n] if n < 10 else "LEGENDARY!"
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,6 +73,22 @@ func _ready() -> void:
 	_brilho.material = m
 	_brilho.draw.connect(_desenhar_brilho)
 	add_child(_brilho)
+	_voz = AudioStreamPlayer.new() # no Master: o atordoamento nao abafa o locutor
+	add_child(_voz)
+
+## Fala do locutor para o tamanho da sequencia ("" = este abate nao tem fala).
+static func fala(n: int, meu: bool) -> String:
+	if not FALAS.has(n):
+		return ""
+	return "res://sons/locutor/%s_%d.ogg" % ["meu" if meu else "rival", n]
+
+## Fala nova substitui a que esta tocando: a sequencia mais recente e a que importa.
+func _falar(n: int, meu: bool) -> void:
+	var caminho := fala(n, meu)
+	if caminho == "" or _voz == null:
+		return
+	_voz.stream = load(caminho)
+	_voz.play()
 
 func _nome(no: Node) -> String:
 	if no == carro:
@@ -92,6 +115,8 @@ func abatido(assassino: Node3D, vitima: Node3D, arma: String) -> void:
 	if vitima == null:
 		return
 	sequencia[vitima] = 0
+	if not alerta.is_empty() and alerta.quem == vitima:
+		alerta = {} # quem estava em sequencia caiu
 	if vitima == carro:
 		aviso = {} # morreu: o aviso grande sai para nao cobrir o DESTRUIDO
 	if assassino == null or assassino == vitima:
@@ -114,15 +139,22 @@ func abatido(assassino: Node3D, vitima: Node3D, arma: String) -> void:
 		entradas.pop_back()
 	if assassino == carro and n >= 2:
 		aviso = {"frase": frase(n), "n": n, "idade": 0.0}
+		_falar(n, true)
+	elif assassino != carro and n >= ALERTA_MIN:
+		alerta = {"quem": assassino, "nome": _nome(assassino), "mod": _modelo(assassino), "frase": frase(n), "n": n, "idade": 0.0}
+		_falar(n, false)
 
 func limpar() -> void:
 	entradas.clear()
 	sequencia.clear()
 	aviso = {}
+	alerta = {}
+	if _voz != null:
+		_voz.stop()
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	var ativo := not entradas.is_empty() or not aviso.is_empty()
+	var ativo := not entradas.is_empty() or not aviso.is_empty() or not alerta.is_empty()
 	_relogio += delta
 	for e in entradas:
 		e.idade += delta
@@ -135,6 +167,10 @@ func _process(delta: float) -> void:
 			_sortear_raios()
 		if aviso.idade > AVISO_DURA:
 			aviso = {}
+	if not alerta.is_empty():
+		alerta.idade += delta
+		if alerta.idade > ALERTA_DURA:
+			alerta = {}
 	if ativo:
 		queue_redraw()
 		_brilho.queue_redraw()
@@ -184,6 +220,28 @@ func _draw() -> void:
 		y += 108.0 * k + 6.0
 	if not aviso.is_empty():
 		_aviso(self, false)
+	if not alerta.is_empty():
+		_alerta()
+
+## Faixa vermelha "NOME: IMPARAVEL!" no alto da tela; desce quando o aviso do jogador esta na frente.
+func _alerta() -> void:
+	var toque := Tela.toque()
+	var i: float = alerta.idade
+	var alfa := clampf((ALERTA_DURA - i) / 0.2, 0.0, 1.0) * clampf(i / 0.1, 0.0, 1.0)
+	var bw := clampf(size.x * (0.30 if toque else 0.26), 270.0, 460.0)
+	var k := bw / 460.0
+	var topo := size.y * (0.15 if toque else 0.07)
+	if not aviso.is_empty():
+		var g := _geo()
+		topo = g.pos2.y - g.tremor.y + 114.0 * g.k2 + 8.0
+	draw_set_transform(Vector2(size.x * 0.5, topo + 38.0 * k), 0.0, Vector2.ONE * _punch(i) * k)
+	var caixa := Rect2(-230.0, -38.0, 460.0, 76.0)
+	draw_rect(caixa, Color(0.36, 0.05, 0.05, 0.9 * alfa))
+	draw_rect(caixa, Color(1.0, 0.28, 0.2, (0.7 + 0.3 * sin(_relogio * 9.0)) * alfa), false, 3.0)
+	_retrato(Vector2(-188.0, 0.0), 30.0, str(alerta.nome).substr(0, 1), alfa, alerta.mod, Color("5a1414"))
+	_nome_txt(self, Vector2(-146.0, -14.0), "%s: %s" % [alerta.nome, alerta.frase], 30, 362.0, false, alfa)
+	_nome_txt(self, Vector2(-146.0, 18.0), "%d abates seguidos" % alerta.n, 20, 362.0, false, alfa)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Texto com contorno escuro e sombra; cabe na largura `maxw` (reduz a fonte se preciso).
 func _nome_txt(ci: CanvasItem, pos: Vector2, texto: String, tam: int, maxw: float, alinhar_dir: bool, alfa: float) -> void:
