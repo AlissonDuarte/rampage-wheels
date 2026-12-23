@@ -214,7 +214,7 @@ func _minar(delta: float, n: Dictionary) -> void:
 			return
 
 func _vagar() -> void:
-	var raio: float = [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0].pick_random()
+	var raio: float = combate.arena.raios_de_ronda().pick_random()
 	var ang := randf() * TAU
 	_destino = Vector3(cos(ang) * raio, 0, sin(ang) * raio)
 
@@ -258,8 +258,8 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		else: # rodeia o alvo na distancia da arma
 			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
 			meta = alvo.global_position + fora * quer
-		if meta.length() > Relevo.RAIO_PAREDAO - 20.0: # nao foge contra o paredao
-			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (Relevo.RAIO_PAREDAO - 40.0)
+		if meta.length() > combate.arena.raio() - 20.0: # nao foge contra o paredao
+			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (combate.arena.raio() - 40.0)
 	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0:
 		_vagar()
 
@@ -288,7 +288,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 	if n.setas and carro.turbo <= 0.0 and pos.distance_to(meta) > 55.0:
 		for t in combate.arena._turbos:
 			var ate := Vector3(t[0].x, pos.y, t[0].y) - pos
-			if ate.length() < 30.0 and ate.normalized().dot((meta - pos).normalized()) > 0.85 and ate.normalized().dot(Vector3(t[1].x, 0, t[1].y)) > 0.7:
+			if combate.arena.mesmo_nivel(pos.y, t[2]) and ate.length() < 30.0 and ate.normalized().dot((meta - pos).normalized()) > 0.85 and ate.normalized().dot(Vector3(t[1].x, 0, t[1].y)) > 0.7:
 				meta = pos + ate
 				break
 
@@ -300,7 +300,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		for t in combate.arena._turbos:
 			var d: Vector2 = t[0] - aqui
 			var falta := d.dot(rumo)
-			if falta > 0.0 and falta < minf(32.0, ate_meta.length()) and absf(d.cross(rumo)) < 6.0 and rumo.dot(t[1]) < -carro.SETA_LIMIAR:
+			if combate.arena.mesmo_nivel(pos.y, t[2]) and falta > 0.0 and falta < minf(32.0, ate_meta.length()) and absf(d.cross(rumo)) < 6.0 and rumo.dot(t[1]) < -carro.SETA_LIMIAR:
 				var lateral: Vector2 = (t[1] as Vector2).orthogonal()
 				var lado_perto := signf((aqui - t[0]).dot(lateral))
 				var fora: Vector2 = t[0] + lateral * (lado_perto if lado_perto != 0.0 else _lado) * 7.5

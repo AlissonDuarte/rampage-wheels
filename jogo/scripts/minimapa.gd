@@ -13,6 +13,7 @@ const COR_EXPOSTO := Color("ff3b30")
 var carro: CharacterBody3D
 var combate: Node3D
 var _mapa: ImageTexture
+var _raio := 1.0 # m do centro a borda do mapa
 var _redesenho := 0.0
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	offset_right = -MARGEM
 	offset_top = MARGEM
 	offset_bottom = MARGEM + TAM
+	_raio = carro.arena.raio()
 	_mapa = ImageTexture.create_from_image(carro.arena.imagem_mapa())
 
 func exposto(vida: float, vida_max: float) -> bool:
@@ -33,7 +35,7 @@ func visiveis() -> Array:
 
 ## Posicao no mundo -> ponto dentro do minimapa.
 func no_mapa(p: Vector3) -> Vector2:
-	var q := Vector2(p.x, p.z) / Relevo.RAIO_PAREDAO
+	var q := Vector2(p.x, p.z) / _raio
 	return (q.limit_length(1.0) * 0.5 + Vector2(0.5, 0.5)) * size
 
 func _process(delta: float) -> void:

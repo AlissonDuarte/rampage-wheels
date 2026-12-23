@@ -6,6 +6,7 @@ extends Node
 signal mudou
 signal precisa_conta(texto: String) # o servidor recusou: esta sessao nao e de uma conta
 
+const Arenas := preload("res://scripts/arenas.gd")
 const URL_PADRAO := "https://api.rampwheel.online"
 const INTERVALO_STATUS := 2.5
 const INTERVALO_BATIDA := 15.0
@@ -310,7 +311,10 @@ func buscar(modo := "solo") -> void:
 	if g != _geracao:
 		return
 	_abrir_ws()
-	var r := await _http(HTTPClient.METHOD_POST, "/v1/matchmaking/join", {"mode": modo})
+	var corpo := {"mode": modo}
+	if Arenas.escolhida() != Arenas.PADRAO: # sem o campo, o servidor forma a partida no deserto
+		corpo["arena"] = Arenas.escolhida()
+	var r := await _http(HTTPClient.METHOD_POST, "/v1/matchmaking/join", corpo)
 	if g != _geracao:
 		return
 	if not r.ok:

@@ -1,55 +1,21 @@
 @tool
 ## Arena 1, "Parque do Deserto". Montada por codigo: mude as constantes e reabra a cena.
-extends Node3D
+extends "res://scripts/arena_base.gd"
 
 const METADE := 360.0 # meio lado do terreno
 const CELULA := 3.0
 const BLOCO := 30 # celulas por pedaco de terreno (descarta o que esta fora da tela)
-# limite de visao: o mapa aparece por partes em volta de quem joga e some na poeira antes disso
-const VISAO := 230.0
-const VISAO_MOVEL := 170.0
 const ALTURA_MESA := Relevo.ALTURA_MESA
 const LAGOA := Relevo.LAGOA
 const Zonas := preload("res://scripts/zonas.gd")
-const Efeitos := preload("res://scripts/efeitos.gd")
 const Vegetacao := preload("res://scripts/vegetacao.gd")
 const Neve := preload("res://scripts/neve.gd")
-const Construcoes := preload("res://scripts/construcoes.gd")
 const FerroVelho := preload("res://scripts/ferro_velho.gd")
-const Poderes := preload("res://scripts/poderes.gd")
 
-const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
-
-var _marcas: Array = [] # [posicao, raio, cor] para o minimapa
-var _pontas: Array = [] # pontas das rampas: [posicao, sentido da subida, inclinacao]
-var _corredores_rampas: Array = [] # [inicio, fim] livre para aceleracao e pouso
-var _quebraveis: Array = [] # [no, posicao, volta em]
-var _turbos: Array = [] # [posicao, direcao]
-var _mat_setas: Array[StandardMaterial3D] = []
-const AVISO_CONTRA := 24.0 # m: a seta avisa quem dirige de frente para ela
-const PULSO_CONTRA := 1.2 # s de pulso depois que um carro entra contra
-var _contra := {} # indice da faixa -> [malha vermelha, segundos restantes]
-var _malha_contra: ArrayMesh
-var _mat_contra: StandardMaterial3D
-var _molas: Array[Vector2] = []
-var _rng := RandomNumberGenerator.new()
 var _veg: Vegetacao
 var _rochas: Array[ArrayMesh] = []
 var _formas_rocha: Array[Shape3D] = []
 var _mat_rocha := ShaderMaterial.new()
-var _girantes: Array = [] # [no, eixo, velocidade]
-var _flutuantes: Array = [] # [no, altura base, fase]
-var _esferas_poder: Array = [] # esferas coletaveis: {no, base, categoria, cor, raio}
-var _cabines: Array[Node3D] = []
-var _tempo := 0.0
-
-## Shader com as texturas reais ja ligadas: {nome do parametro: arquivo em texturas/}.
-func _material(shader: String, texturas: Dictionary) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/%s.gdshader" % shader)
-	for nome in texturas:
-		mat.set_shader_parameter(nome, load("res://texturas/%s.jpg" % texturas[nome]))
-	return mat
 
 func _ready() -> void:
 	_rng.seed = 2026
@@ -85,69 +51,42 @@ func _ready() -> void:
 	_juntar_malhas(self, 75.0)
 	_limitar_visao(self)
 
-static func visao() -> float:
-	return VISAO_MOVEL if preload("res://scripts/mobile.gd").ativo() else VISAO
-
-## Cada pedaco so e desenhado perto o bastante para aparecer; a troca acontece escondida na neblina.
-## Pecas pequenas somem antes, e o que e enorme (terreno, pistas) fica por conta da camera.
-func _limitar_visao(pai: Node) -> void:
-	for f in pai.get_children():
-		_limitar_visao(f)
-		var g := f as GeometryInstance3D
-		if g == null or g is GPUParticles3D:
-			continue
-		var raio := g.get_aabb().size.length() * 0.5
-		if raio > 140.0:
-			continue
-		var fim := visao() + raio
-		if raio < 4.0:
-			fim = visao() * 0.6
-		if g.visibility_range_end <= 0.0 or g.visibility_range_end > fim:
-			g.visibility_range_end = fim
-
-## Une as pecas paradas com o mesmo material, em blocos de 75 m (menos desenhos no celular).
-func _juntar_malhas(pai: Node, bloco: float) -> void:
-	var grupos := {}
-	for f in pai.get_children():
-		var mi := f as MeshInstance3D
-		if mi == null or mi.material_override == null or mi.mesh.get_surface_count() != 1:
-			continue
-		var chave := [mi.material_override, floori(mi.position.x / bloco), floori(mi.position.z / bloco)]
-		if not grupos.has(chave):
-			grupos[chave] = []
-		grupos[chave].append(mi)
-	for chave in grupos:
-		var lista: Array = grupos[chave]
-		if lista.size() < 2:
-			continue
-		var st := SurfaceTool.new()
-		for mi in lista:
-			st.append_from(mi.mesh, 0, mi.transform)
-		Formas.no(pai, st.commit(), chave[0])
-		for mi in lista:
-			pai.remove_child(mi)
-			mi.queue_free()
-
-func _process(delta: float) -> void:
-	_tempo += delta
-	for g in _girantes:
-		g[0].rotate(g[1], g[2] * delta)
-	for f in _flutuantes:
-		f[0].position.y = f[1] + sin(_tempo * 1.3 + f[2]) * 0.45
-	for k in _mat_setas.size():
-		_mat_setas[k].emission_energy_multiplier = 0.3 + 1.1 * pow(0.5 + 0.5 * sin(_tempo * 9.0 - k * 2.1), 3.0)
-	if _mat_contra:
-		_mat_contra.emission_energy_multiplier = 0.9 + 1.6 * pow(0.5 + 0.5 * sin(_tempo * 14.0), 2.0)
-	for i in _contra:
-		_contra[i][1] -= delta
-		_contra[i][0].visible = _contra[i][1] > 0.0
-	for c in _cabines:
-		c.global_rotation = Vector3(0, c.global_rotation.y, 0)
-
-# ---------------------------------------------------------------- relevo
+# ---------------------------------------------------------------- relevo e contrato da arena (arena_base.gd)
 
 func altura(x: float, z: float) -> float:
 	return Relevo.altura(x, z)
+
+func raio() -> float:
+	return Relevo.RAIO_PAREDAO
+
+func partidas() -> Array:
+	return Relevo.PARTIDAS
+
+func superficie(pos: Vector3, normal: Vector3) -> StringName:
+	return Relevo.superficie(pos, normal)
+
+func superficie_do_corpo(corpo: Node3D) -> StringName:
+	return Relevo.superficie_do_corpo(corpo)
+
+## As duas pistas em anel (a de dentro vale por duas) e a volta da montanha.
+func raios_de_ronda() -> Array:
+	return [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0]
+
+## Um alvo de treino escondido na camara do subterraneo.
+func tocaias() -> Array[Vector3]:
+	return [Vector3(Tuneis.CAMARA.x, Tuneis.FUNDO, Tuneis.CAMARA.y)]
+
+func _cor_mapa(p: Vector2) -> Color:
+	var h := altura(p.x, p.y)
+	var z := Relevo.zona(p.x, p.y)
+	var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("4a403c"), z.g)
+	if h > 3.0:
+		cor = Color("b5663d")
+	if h < -0.45:
+		cor = Color("3fb4c4")
+	if Relevo.estrada(p) < 0.0:
+		cor = Color("4a4652")
+	return cor
 
 func _terreno() -> void:
 	var n := int(METADE * 2.0 / CELULA) + 1
@@ -189,33 +128,6 @@ func _terreno() -> void:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
 			Formas.no(self, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			Formas.corpo(self, mesh.create_trimesh_shape())
-
-## Fita no chao ao longo de uma linha (pistas e rio).
-func _fita(pontos: PackedVector2Array, largura: float, y: float, material: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var comprimento := 0.0
-	var bordas: Array = []
-	for k in pontos.size():
-		var frente := (pontos[mini(k + 1, pontos.size() - 1)] - pontos[maxi(k - 1, 0)]).normalized()
-		var lado := Vector2(-frente.y, frente.x) * largura * 0.5
-		if k > 0:
-			comprimento += pontos[k].distance_to(pontos[k - 1])
-		var a := pontos[k] - lado
-		var b := pontos[k] + lado
-		bordas.append([Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), comprimento])
-	for k in pontos.size() - 1:
-		var q := [bordas[k][0], bordas[k][1], bordas[k + 1][0], bordas[k + 1][1]]
-		var uv := [Vector2(0, bordas[k][2]), Vector2(1, bordas[k][2]), Vector2(0, bordas[k + 1][2]), Vector2(1, bordas[k + 1][2])]
-		var ordem := [0, 1, 3, 0, 3, 2]
-		# mantem a face para cima em qualquer sentido da linha
-		if (q[3] - q[0]).cross(q[1] - q[0]).y < 0.0:
-			ordem = [0, 3, 1, 0, 2, 3]
-		for i in ordem:
-			st.set_normal(Vector3.UP)
-			st.set_uv(uv[i])
-			st.add_vertex(q[i])
-	Formas.no(self, st.commit(), material)
 
 func _estrada() -> void:
 	var mat := _material("estrada", {"piso": "piso_cor", "piso_n": "piso_normal", "cascalho": "cascalho_cor"})
@@ -355,59 +267,6 @@ func _saltos() -> void:
 	turbo(Vector2(146, 0), PI)
 	turbo(Vector2(0, 150), -PI * 0.5)
 	turbo(Vector2(-146, 0), 0.0)
-
-## Rampa de madeira curva (lanca mais alto); sobe no sentido -Z antes do giro (em graus).
-func salto(p: Vector2, graus: float, corrida := 45.0, pouso := 58.0) -> void:
-	const LARGURA := 8.0
-	const ALTO := 5.6
-	const COMPRIDO := 16.0
-	const GOMOS := 12
-	var o := Construcoes.Obra.new(self, Vector3(p.x, altura(p.x, p.y) - 0.05, p.y), deg_to_rad(graus))
-	var tabua := Formas.mat(Color("c9824a"))
-	var tabua2 := Formas.mat(Color("b06d38"))
-	var viga := Formas.mat(Color("6e4526"))
-	var faixa := Formas.mat(Color("ffc21f"), 0.6)
-	var aviso := Formas.mat(Color("2f2f33"), 0.6)
-	var pontos: Array[Vector2] = [] # (z, altura)
-	for k in GOMOS + 1:
-		var t := float(k) / GOMOS
-		pontos.append(Vector2(COMPRIDO * (0.5 - t), ALTO * pow(t, 1.65)))
-	var w := LARGURA * 0.5
-	var faces := PackedVector3Array()
-	for k in GOMOS:
-		var a := pontos[k]
-		var b := pontos[k + 1]
-		var miolo := Vector3(0, -1.0, (a.x + b.x) * 0.5)
-		var topo := [Vector3(-w, a.y, a.x), Vector3(w, a.y, a.x), Vector3(w, b.y, b.x), Vector3(-w, b.y, b.x)]
-		o.quad(tabua if k % 2 == 0 else tabua2, topo[0], topo[1], topo[2], topo[3], miolo)
-		for q in [0, 1, 2, 0, 2, 3]:
-			faces.append(o.base * (topo[q] as Vector3))
-		for x in [-w, w]:
-			var lado := [Vector3(x, 0, a.x), Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, 0, b.x)]
-			o.quad(viga, lado[0], lado[1], lado[2], lado[3], Vector3(0, a.y * 0.5, miolo.z))
-			for q in [0, 1, 2, 0, 2, 3]:
-				faces.append(o.base * (lado[q] as Vector3))
-			# guia amarela e preta na beirada
-			var meio := Vector3(x, (a.y + b.y) * 0.5 + 0.12, (a.x + b.x) * 0.5)
-			o.caixa(faixa if k % 2 == 0 else aviso, Vector3(0.34, 0.22, a.distance_to(b)), meio, Vector3(atan2(b.y - a.y, a.x - b.x), 0, 0))
-		# escoras aparentes
-		if k % 3 == 2:
-			for x in [-w - 0.12, w + 0.12]:
-				o.caixa(tabua2, Vector3(0.22, b.y, 0.34), Vector3(x, b.y * 0.5, b.x))
-	var fim := pontos[GOMOS]
-	var fundo := [Vector3(-w, 0, fim.x), Vector3(w, 0, fim.x), Vector3(w, fim.y, fim.x), Vector3(-w, fim.y, fim.x)]
-	o.quad(viga, fundo[0], fundo[1], fundo[2], fundo[3], Vector3(0, fim.y * 0.5, fim.x + 1.0))
-	for q in [0, 1, 2, 0, 2, 3]:
-		faces.append(o.base * (fundo[q] as Vector3))
-	o.fim()
-	var forma := ConcavePolygonShape3D.new()
-	forma.backface_collision = true
-	forma.set_faces(faces)
-	Formas.corpo(self, forma)
-	var sobe := -Vector2(sin(deg_to_rad(graus)), cos(deg_to_rad(graus)))
-	_pontas.append([p + sobe * COMPRIDO * 0.5, sobe, 1.65 * ALTO / COMPRIDO, o.base.origin.y + ALTO])
-	_corredores_rampas.append([p - sobe * (COMPRIDO * 0.5 + corrida), p + sobe * (COMPRIDO * 0.5 + pouso)])
-	marca(p, 6.0, Color("ff9f2e"))
 
 # ---------------------------------------------------------------- vegetacao
 
@@ -721,39 +580,7 @@ func _horizonte() -> void:
 		Formas.esfera(self, r, branco, p + Vector3(0, 9 + r * 0.8, 0), Vector3(1, 0.9, 1), 20)
 		Formas.anel(self, r * 0.96, r * 1.06, Formas.mat(Color("d8453b")), p + Vector3(0, 9 + r * 0.8, 0))
 
-# ---------------------------------------------------------------- bases e baloes de poder
-
-func pontos_de_partida() -> Array[Transform3D]:
-	var lista: Array[Transform3D] = []
-	for p in Relevo.PARTIDAS:
-		var pos := Vector3(p.x, altura(p.x, p.y) + 1.0, p.y)
-		lista.append(Transform3D(Basis(Vector3.UP, atan2(p.x, p.y)), pos))
-	return lista
-
-func _bases() -> void:
-	var mastros := Node3D.new() # fora da juncao de malhas: o pano usa as proprias coordenadas
-	add_child(mastros)
-	var i := 0
-	for t in pontos_de_partida():
-		var cor: Color = CORES_EQUIPE[i]
-		var chao := t.origin - Vector3(0, 0.9, 0)
-		Efeitos.circulo(self, chao, 4.8, cor)
-		var lado := t.basis.x
-		for s in [-1.0, 1.0]:
-			Construcoes.bandeira(mastros, chao + lado * 6.5 * s, lado, cor)
-		i += 1
-
-func _balao_poder(pos: Vector3, cor: Color, raio: float, categoria: String) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	add_child(n)
-	Efeitos.esfera(n, raio, cor)
-	_flutuantes.append([n, pos.y, pos.x * 0.3 + pos.z * 0.17])
-	_esferas_poder.append({"no": n, "base": pos, "categoria": categoria, "cor": cor, "raio": raio})
-
-## As 25 esferas coletaveis (24 coloridas + a dourada no topo). O esferas_poder.gd usa esta lista.
-func esferas_de_poder() -> Array:
-	return _esferas_poder
+# ---------------------------------------------------------------- baloes de poder
 
 func _baloes_magicos() -> void:
 	# azul utilitario, vermelho belico, verde ajuda, roxo especial
@@ -769,11 +596,6 @@ func _baloes_magicos() -> void:
 		i += 1
 	_balao_poder(Vector3(0, ALTURA_MESA + 3.2, 0), Poderes.cor(Poderes.DOURADO), 1.5, Poderes.DOURADO)
 	Efeitos.circulo(self, Vector3(0, ALTURA_MESA, 0), 4.0, Poderes.cor(Poderes.DOURADO))
-
-# ---------------------------------------------------------------- interacao
-
-func marca(p: Vector2, raio: float, cor: Color) -> void:
-	_marcas.append([p, raio, cor])
 
 ## Ponto bom para por cobertura: fora de pistas, agua, bases e regioes ja construidas.
 func livre(p: Vector2, folga: float) -> bool:
@@ -795,120 +617,6 @@ func livre(p: Vector2, folga: float) -> bool:
 			return false
 	return true
 
-## Caixote ou tambor: o carro passa por cima e ele se parte; volta depois.
-func quebravel(p: Vector2, caixote: bool) -> void:
-	var n := Node3D.new()
-	n.position = Vector3(p.x, altura(p.x, p.y), p.y)
-	add_child(n)
-	if caixote:
-		Formas.caixa(n, Vector3(1.8, 1.8, 1.8), Formas.mat(Color("d99a4e")), Vector3(0, 0.9, 0))
-		for y in [0.2, 1.6]:
-			Formas.caixa(n, Vector3(1.88, 0.2, 1.88), Formas.mat(Color("8a5a34")), Vector3(0, y, 0))
-	else:
-		Formas.cilindro(n, 0.65, 0.65, 1.6, Formas.mat(Color("d8453b"), 0.45), Vector3(0, 0.8, 0))
-		for y in [0.35, 1.25]:
-			Formas.cilindro(n, 0.7, 0.7, 0.12, Formas.mat(Color("f4efe6")), Vector3(0, y, 0))
-	_quebraveis.append([n, p, 0.0])
-
-func turbo(p: Vector2, ang: float) -> void:
-	var y := altura(p.x, p.y) + 0.12
-	var dir := Vector3(cos(ang), 0, sin(ang))
-	if _mat_setas.is_empty():
-		for k in 3:
-			_mat_setas.append(Formas.mat(Color("35e0ff"), 0.4, 2.0 + k * 0.01))
-	Formas.caixa(self, Vector3(8.4, 0.04, 8.0), Formas.mat(Color("143d5c"), 0.6), Vector3(p.x, y - 0.03, p.y), Vector3(0, atan2(dir.x, dir.z), 0))
-	for k in 3:
-		var c := Vector3(p.x, y, p.y) + dir * (k - 1) * 2.4
-		for lado in [-1.0, 1.0]:
-			Formas.barra(self, c + dir * 1.1, c + dir.cross(Vector3.UP) * 3.4 * lado - dir * 0.7, 0.22, _mat_setas[k])
-	_turbos.append([p, Vector2(dir.x, dir.z)])
-
-## Pulso vermelho por cima das setas ciano da faixa i, para quem vem no sentido contrario. So aparencia: uma malha
-## pequena por faixa, criada no primeiro uso. No servidor de partida a arena nao desenha (process desligado).
-func avisar_contra(i: int, segundos := PULSO_CONTRA) -> void:
-	if not is_processing():
-		return
-	if not _contra.has(i):
-		if _malha_contra == null:
-			_mat_contra = StandardMaterial3D.new()
-			_mat_contra.albedo_color = Color("ff4a1f")
-			_mat_contra.emission_enabled = true
-			_mat_contra.emission = Color("ff4a1f")
-			var molde := Node3D.new()
-			var st := SurfaceTool.new()
-			for k in 3:
-				for lado in [-1.0, 1.0]:
-					var c := Vector3((k - 1) * 2.4, 0.0, 0.0)
-					var b := Formas.barra(molde, c + Vector3(1.1, 0, 0), c + Vector3(-0.7, 0, 3.4 * lado), 0.27, _mat_contra)
-					st.append_from(b.mesh, 0, b.transform)
-			_malha_contra = st.commit()
-			_malha_contra.surface_set_material(0, _mat_contra)
-			molde.free()
-		var no := MeshInstance3D.new()
-		no.mesh = _malha_contra
-		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var p: Vector2 = _turbos[i][0]
-		var d: Vector2 = _turbos[i][1]
-		no.position = Vector3(p.x, altura(p.x, p.y) + 0.13, p.y)
-		no.rotation.y = -d.angle()
-		add_child(no)
-		_contra[i] = [no, 0.0]
-	_contra[i][1] = maxf(_contra[i][1], segundos)
-
-func mola(p: Vector2) -> void:
-	var y := altura(p.x, p.y)
-	Efeitos.circulo(self, Vector3(p.x, y, p.y), 3.0, Color("ff4fb0"))
-	_molas.append(p)
-	marca(p, 3.0, Color("ff4fb0"))
-
-## Chamado pelo carro a cada passo.
-func interagir(carro: CharacterBody3D) -> void:
-	var p := Vector2(carro.global_position.x, carro.global_position.z)
-	var agora := Time.get_ticks_msec() / 1000.0
-	for q in _quebraveis:
-		if q[0].visible:
-			if p.distance_to(q[1]) < carro.MODELOS[carro.modelo].alcance and absf(carro.global_position.y - q[0].position.y) < 2.5:
-				q[0].visible = false
-				q[2] = agora + 20.0
-				_estilhacar(q[0].position)
-				carro.tropecar()
-		elif agora > q[2] and p.distance_to(q[1]) > 15.0:
-			q[0].visible = true
-	if carro.is_on_floor():
-		for i in _turbos.size():
-			var t: Array = _turbos[i]
-			var d: Vector2 = p - t[0]
-			var ao_longo := d.dot(t[1])
-			var de_lado := absf(d.cross(t[1]))
-			if absf(ao_longo) < 4.5 and de_lado < 4.4:
-				if carro.pisar_seta(t[1]) and is_processing():
-					carro.efeito_freio_seta()
-					avisar_contra(i)
-			elif carro.piloto == null and ao_longo > 0.0 and ao_longo < AVISO_CONTRA and de_lado < 6.0 and carro.sentido_da_seta(t[1]) < -0.7:
-				avisar_contra(i, 0.15) # quem joga ve a faixa vermelha antes de chegar
-		for m in _molas:
-			if p.distance_squared_to(m) < 9.0:
-				carro.lancar(17.0)
-		# na ponta da rampa o carro sai voando conforme a velocidade com que chegou
-		var plana := Vector2(carro.velocity.x, carro.velocity.z)
-		for r in _pontas:
-			var d: Vector2 = p - r[0]
-			var antes := d.dot(r[1])
-			var embalo := plana.dot(r[1])
-			if antes > -2.2 and antes < 1.2 and absf(d.cross(r[1])) < 4.5 and embalo > 7.5 and absf(carro.global_position.y - r[3]) < 1.6:
-				carro.lancar(minf(embalo * r[2] * 1.18, 18.0))
-
-func _estilhacar(pos: Vector3) -> void:
-	var mat := Formas.mat(Color("c98a48"))
-	for i in 8:
-		var caco := Formas.caixa(self, Vector3(0.5, 0.18, 0.7), mat, pos + Vector3(0, 1, 0))
-		var fim := pos + Vector3(randf_range(-4, 4), 0.1, randf_range(-4, 4))
-		var tw := create_tween().set_parallel(true)
-		tw.tween_property(caco, "position", fim, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(caco, "rotation", Vector3(randf() * 6.0, randf() * 6.0, randf() * 6.0), 0.6)
-		tw.chain().tween_property(caco, "scale", Vector3.ZERO, 0.4).set_delay(0.6)
-		tw.chain().tween_callback(caco.queue_free)
-
 ## Como o chao muda a direcao: x = fator de velocidade, y = aderencia.
 func terreno_em(pos: Vector3) -> Vector2:
 	var p := Vector2(pos.x, pos.z)
@@ -926,34 +634,6 @@ func terreno_em(pos: Vector3) -> Vector2:
 	if p.distance_to(Relevo.DUNAS) < 80.0:
 		return Vector2(0.88, 6.0)
 	return Vector2(1.0, 9.0)
-
-## Minimapa: um pixel por 3 m.
-func imagem_mapa() -> Image:
-	var lado := int(Relevo.RAIO_PAREDAO * 2.0 / 3.0)
-	var img := Image.create_empty(lado, lado, false, Image.FORMAT_RGBA8)
-	for j in lado:
-		for i in lado:
-			var p := Vector2(i, j) * 3.0 - Vector2.ONE * Relevo.RAIO_PAREDAO
-			if p.length() > Relevo.RAIO_PAREDAO:
-				continue
-			var h := altura(p.x, p.y)
-			var z := Relevo.zona(p.x, p.y)
-			var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("4a403c"), z.g)
-			if h > 3.0:
-				cor = Color("b5663d")
-			if h < -0.45:
-				cor = Color("3fb4c4")
-			if Relevo.estrada(p) < 0.0:
-				cor = Color("4a4652")
-			img.set_pixel(i, j, cor)
-	for m in _marcas:
-		var c: Vector2 = (m[0] + Vector2.ONE * Relevo.RAIO_PAREDAO) / 3.0
-		var r: float = maxf(m[1] / 3.0, 1.0)
-		for j in range(int(c.y - r), int(c.y + r) + 1):
-			for i in range(int(c.x - r), int(c.x + r) + 1):
-				if i >= 0 and j >= 0 and i < lado and j < lado and Vector2(i, j).distance_to(c) <= r:
-					img.set_pixel(i, j, m[2])
-	return img
 
 # ---------------------------------------------------------------- luz e ceu
 

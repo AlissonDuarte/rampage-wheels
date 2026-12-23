@@ -40,7 +40,7 @@ var aba_perfil := "geral" # abas de menu_perfil.gd
 var vendo := 0 # carro mostrado na garagem
 var aba := "carros" # "carros", "pilotos" (em breve) ou "skins"
 var skin_vista := "" # skin mostrada na aba SKINS e ainda nao equipada (vazio = a equipada)
-var janela := "" # "salas" (partida online), "criar", "codigo", "lobby", "controles", "missoes", "bonus", "rank", "avatar" ou nada
+var janela := "" # "salas" (partida online), "criar", "codigo", "lobby", "controles", "missoes", "bonus", "rank", "avatar", "arena" ou nada
 var diario: Node # saldos, missoes e bonus de login (diario.gd)
 var pagina_missoes := 0
 var salas: Node # sala personalizada (salas.gd)
@@ -223,6 +223,8 @@ func montar() -> void:
 		MenuSalas.entrar(self)
 	elif janela == "lobby":
 		MenuSalas.lobby(self)
+	elif janela == "arena":
+		MenuSalas.arena(self)
 	elif janela == "opcoes" or janela == "controles":
 		_janela_controles()
 	elif janela == "missoes":
@@ -335,6 +337,19 @@ func equipar() -> void:
 	Perfil.salvar()
 	montar.call_deferred()
 
+## Partida rapida na arena escolhida (janela "arena").
+func jogar_em(id: String) -> void:
+	Perfil.arena = id
+	Perfil.salvar()
+	jogar()
+
+## A proxima arena da fila online.
+func trocar_arena() -> void:
+	var ids := Salas.Arenas.visiveis()
+	Perfil.arena = ids[(ids.find(Salas.Arenas.escolhida()) + 1) % ids.size()]
+	Perfil.salvar()
+	montar.call_deferred()
+
 func jogar() -> void:
 	if _online.estado == "fila":
 		_online.cancelar()
@@ -347,7 +362,7 @@ func jogar() -> void:
 	_texto(_ui, "CARREGANDO A ARENA…", Rect2(0, size.y * 0.5 - 40, size.x, 80), 44, OURO)
 	for i in 3:
 		await get_tree().process_frame
-	get_tree().change_scene_to_file(Salas.arena(str(Perfil.online.get("arena", ""))).cena)
+	get_tree().change_scene_to_file(Salas.Arenas.CENA)
 
 ## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
 func entrar_na_arena() -> void:
@@ -359,7 +374,7 @@ func entrar_na_arena() -> void:
 			meu = int(p.get("car_index", 0))
 	Perfil.online = {"url": _online.url, "match_id": str(_online.partida.get("id", "")), "car": meu, "token": _online.token(),
 		"servidor": str(_online.partida.get("server_addr", "")), "token_servidor": str(_online.partida.get("server_token", "")),
-		"arena": str(_online.partida.get("arena", ""))}
+		"arena": Salas.Arenas.id(str(_online.partida.get("arena", "")))}
 	if _online.partida.has("ranked"): # o backend diz se a partida vale trofeus
 		Perfil.online["ranked"] = bool(_online.partida.ranked)
 	Perfil.online["custom"] = bool(_online.partida.get("custom", false))
@@ -788,7 +803,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	_peca(_pulsa, "jogar")
 	_rotulo(_pulsa, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
 	_rotulo(_pulsa, "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
-	_acao(jg, jogar, "jogar")
+	_acao(jg, jogar if Salas.Arenas.visiveis().size() == 1 else abrir_janela.bind("arena"), "jogar")
 	# CRIAR SALA (partida personalizada com codigo)
 	var cy := jy - 13.0 - 72.0
 	var cg := _grupo(Rect2(W - m - 326.0, cy, 322, 72))

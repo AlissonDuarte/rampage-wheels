@@ -8,13 +8,12 @@ signal iniciou(partida: Dictionary) # o servidor formou a partida desta sala
 const INTERVALO := 1.5
 const TAM_CODIGO := 6
 const ESPERA_PRONTA := 60.0 # s esperando o servidor de partida subir; depois entra assim mesmo (relay)
-const MAX_CARROS := 5
+const Arenas := preload("res://scripts/arenas.gd")
 const DIFICULDADES := [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]
 const MODOS := [["solo", "SOLO"], ["duo", "DUO"]]
-const ARENAS := [{"id": "parque_do_deserto", "nome": "PARQUE DO DESERTO", "cena": "res://main.tscn"}]
 
 ## Ultimas opcoes escolhidas nesta execucao; sao as unicas que vao para o servidor.
-static var opcoes := {"mode": "solo", "arena": ARENAS[0].id, "fill_bots": true, "bot_difficulty": "normal", "min_cars": MAX_CARROS}
+static var opcoes := {"mode": "solo", "arena": Arenas.PADRAO, "fill_bots": true, "bot_difficulty": "normal", "min_cars": 5}
 
 var online: Node
 var sala := {} # resposta do servidor; vazio = fora de sala
@@ -27,11 +26,15 @@ var _t_pronta := 0.0 # ha quanto tempo a partida ja existe sem estar pronta
 var _consultando := false
 var _geracao := 0 # muda ao entrar e sair: resposta atrasada de outra sala e ignorada
 
-static func arena(id: String) -> Dictionary:
-	for a in ARENAS:
-		if a.id == id:
-			return a
-	return ARENAS[0]
+## Quantos carros a sala pode pedir na arena escolhida.
+static func opcoes_carros() -> Array:
+	var a := Arenas.dados(opcoes.arena)
+	return range(a.min_carros, a.max_carros + 1)
+
+static func escolher_arena(id: String) -> void:
+	opcoes.arena = Arenas.id(id)
+	if not opcoes.min_cars in opcoes_carros():
+		opcoes.min_cars = Arenas.dados(id).carros
 
 ## So letras e numeros, maiusculas, ate 6.
 static func limpar_codigo(t: String) -> String:
@@ -66,7 +69,7 @@ func duo() -> bool:
 	return str(sala.get("mode", "solo")) == "duo"
 
 func vagas() -> int:
-	return int(sala.get("max_cars", MAX_CARROS)) * (2 if duo() else 1)
+	return int(sala.get("max_cars", Arenas.dados(str(sala.get("arena", ""))).max_carros)) * (2 if duo() else 1)
 
 ## O que falta para iniciar ("" = pode). O servidor confere de novo.
 func falta() -> String:
@@ -81,7 +84,9 @@ func falta() -> String:
 	return "Precisa de mais jogadores: %d de %d" % [n, minimo] if n < minimo else ""
 
 func criar() -> void:
-	if await _abrir("criar", "/v1/rooms", opcoes.duplicate()):
+	var corpo := opcoes.duplicate()
+	corpo.arena = Arenas.para_servidor(corpo.arena)
+	if await _abrir("criar", "/v1/rooms", corpo):
 		digitado = ""
 
 func entrar(texto: String) -> void:

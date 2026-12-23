@@ -1,5 +1,5 @@
 ## Esferas de poder: coleta por qualquer carro (jogador ou bot) e respawn no mesmo lugar.
-## Os visuais das 25 esferas continuam sendo criados em arena.gd (_baloes_magicos); aqui so
+## Os visuais das esferas sao criados pela arena ativa (arena_base.gd, _balao_poder); aqui so
 ## ligamos/desligamos o no de cada uma e fazemos a conta de distancia — sem particulas novas.
 extends Node
 

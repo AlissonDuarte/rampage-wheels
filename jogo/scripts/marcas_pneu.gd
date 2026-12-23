@@ -56,6 +56,7 @@ func registrar_roda(idx: int, contato: Vector3, normal: Vector3, eixo_lado: Vect
 		&"lama": cor = Color(0.22, 0.15, 0.09, clampf(intensidade * 0.55, 0.14, 0.52))
 		&"grama": cor = Color(0.28, 0.23, 0.14, clampf(intensidade * 0.42, 0.10, 0.40))
 		&"neve": cor = Color(0.68, 0.75, 0.84, clampf(intensidade * 0.45, 0.10, 0.44))
+		&"asfalto_molhado": cor = Color(0.04, 0.04, 0.06, clampf(intensidade * 0.30, 0.08, 0.28))
 		&"agua":
 			if _ativo[idx]:
 				_trilhas[idx].append([])
