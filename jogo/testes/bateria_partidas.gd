@@ -32,6 +32,7 @@ func _initialize() -> void:
 		"niveis": "", # lista separada por virgula (opcional, garante nivel antes de _ready)
 		"carros": "", # lista de indices 0..3 separada por virgula (opcional, garante modelo antes de _ready)
 		"saida": "",
+		"cena": "res://main.tscn",
 		"realtime": "0",
 	}
 	for a in OS.get_cmdline_user_args():
@@ -40,7 +41,7 @@ func _initialize() -> void:
 		elif "=" in a:
 			op[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	seed(int(op.semente))
-	var main: Node3D = load("res://main.tscn").instantiate()
+	var main: Node3D = load(str(op.cena)).instantiate()
 	root.add_child(main)
 	_rodar.call_deferred(main, op)
 

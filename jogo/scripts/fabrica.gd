@@ -227,6 +227,7 @@ func _partir(q: Array, autor: Node3D, combate: Node) -> void:
 	_ajustar(q)
 	if q[3].tipo == "barricada":
 		_estilhacar(q[0].position)
+		combate.som.tocar("impacto_rocha", q[0].position)
 	elif q[3].tipo == "carga":
 		combate.explodir(q[0].position + Vector3.UP, 1.2) # baque e poeira (vai tambem para o online)
 	elif q[3].tipo == "barril":
