@@ -119,3 +119,44 @@ static func zona(x: float, z: float) -> Color:
 	var neve := smoothstep(82.0, 68.0, p.distance_to(NEVE) + n * 11.0)
 	var lama := smoothstep(36.0, 29.0, p.distance_to(LAMA) + n * 9.0)
 	return Color(neve, lama, verde(p), 1.0)
+
+## Material do chao da arena 1 neste ponto, para pneus, tiros e som.
+static func superficie(pos: Vector3, normal: Vector3) -> StringName:
+	var p := Vector2(pos.x, pos.z)
+	if pos.y < -0.5 and not Tuneis.em(p):
+		return &"agua"
+	if normal.y < 0.75:
+		return &"rocha"
+	if pos.y < 1.5 and estrada(p) < 0.0:
+		return &"asfalto"
+	var z := zona(p.x, p.y)
+	if z.g > 0.5:
+		return &"lama"
+	if z.r > 0.5:
+		return &"neve"
+	return &"grama" if z.b > 0.5 else &"areia"
+
+## Material de uma construcao da arena 1, deduzido pela forma da colisao e pela regiao do mapa.
+static func superficie_do_corpo(corpo: Node3D) -> StringName:
+	var forma: Shape3D
+	for filho in corpo.get_children():
+		if filho is CollisionShape3D:
+			forma = filho.shape
+			break
+	var pos := corpo.global_position
+	var p := Vector2(pos.x, pos.z)
+	var na_neve := p.distance_to(NEVE) < 82.0
+	if forma is ConcavePolygonShape3D:
+		return &"terreno" if pos.is_zero_approx() else &"madeira" # rampas de salto
+	if forma is CylinderShape3D:
+		if na_neve and forma.radius >= 1.0:
+			return &"neve" # boneco e montes
+		return &"rocha" if is_equal_approx(forma.radius, 0.75) else &"madeira" # pilar da ponte; troncos
+	if forma is BoxShape3D:
+		if na_neve:
+			return &"neve" # iglu
+		if p.distance_to(PATIO) < 64.0:
+			return &"metal" # contentores
+		if pos.y < -1.0 and maxf(forma.size.x, forma.size.y) < 2.0:
+			return &"madeira" # caixotes do subterraneo
+	return &"rocha" # pedras, predios, ponte e tunel

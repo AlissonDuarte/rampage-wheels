@@ -5,13 +5,14 @@ extends Node
 const Carro := preload("res://scripts/carro.gd")
 const Bot := preload("res://scripts/bot.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
+const Arenas := preload("res://scripts/arenas.gd")
 const Tela := preload("res://scripts/tela.gd")
 const MODOS := ["treino", "facil", "medio", "dificil", "ultra", "misto"]
 const ORDEM := ["facil", "medio", "dificil", "ultra"]
 
 var combate: Node3D
 var modo := "treino"
-var quantos := 4
+var quantos: int = Arenas.dados(Arenas.da_partida()).carros - 1
 var carro_unico := -1 # 0..4 poe todos no mesmo carro (para comparar niveis)
 var rodizio := 0 # gira a distribuicao dos carros entre os lugares (para testes)
 var _aviso := Label.new()
@@ -38,7 +39,7 @@ func _ready() -> void:
 	var pedido := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--qtd="):
-			quantos = clampi(int(a.get_slice("=", 1)), 1, 8)
+			quantos = clampi(int(a.get_slice("=", 1)), 1, 9)
 		elif a.begins_with("--carro="):
 			carro_unico = clampi(int(a.get_slice("=", 1)), 0, Carro.MODELOS.size() - 1)
 		elif a.begins_with("--bots="):

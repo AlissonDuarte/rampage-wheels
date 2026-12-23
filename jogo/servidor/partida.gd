@@ -4,7 +4,7 @@
 extends Node3D
 
 const Skins := preload("res://scripts/skins.gd")
-const Arena := preload("res://scripts/arena.gd")
+const Arenas := preload("res://scripts/arenas.gd")
 const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
 const MiraRemota := preload("res://servidor/mira_remota.gd")
@@ -41,7 +41,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "arena": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -112,7 +112,7 @@ func _ler_config() -> String:
 		cfg.porta = args.porta
 	if args.has("partida"):
 		cfg.match_id = args.partida
-	for k in ["bind", "espera_s", "vazio_s", "max_s", "nitro"]:
+	for k in ["arena", "bind", "espera_s", "vazio_s", "max_s", "nitro"]:
 		if args.has(k):
 			cfg[k] = args[k]
 	if args.has("tokens"): # teste a mao: um motorista por token, carros 0, 1, 2...
@@ -123,6 +123,9 @@ func _ler_config() -> String:
 		return "porta invalida"
 	if str(cfg.match_id) == "":
 		return "match_id vazio"
+	if not cfg.arena is String or not Arenas.existe(cfg.arena):
+		return "arena desconhecida: %s" % cfg.arena
+	cfg.arena = Arenas.id(cfg.arena)
 	if not cfg.assentos is Array or cfg.assentos.is_empty():
 		return "sem assentos"
 	var tokens := {}
@@ -134,7 +137,7 @@ func _ler_config() -> String:
 		var papel := str(a.get("role", "driver"))
 		var token := str(a.get("token", ""))
 		var modelo := int(a.get("modelo", -1))
-		if car < 0 or car > 4 or not papel in ["driver", "gunner"] or token == "" or modelo >= CarroServidor.MODELOS.size():
+		if car < 0 or car >= Arenas.dados(cfg.arena).max_carros or not papel in ["driver", "gunner"] or token == "" or modelo >= CarroServidor.MODELOS.size():
 			return "assento invalido (carro %d)" % car
 		if tokens.has(token) or lugares.has([car, papel]):
 			return "token ou lugar repetido (carro %d)" % car
@@ -144,7 +147,7 @@ func _ler_config() -> String:
 	return ""
 
 func _montar() -> void:
-	arena = Arena.new()
+	arena = Arenas.criar(cfg.arena)
 	arena.name = "Arena"
 	add_child(arena)
 	arena.set_process(false) # so anima enfeites
@@ -162,7 +165,7 @@ func _montar() -> void:
 		for p in cfg.participantes:
 			if p is Dictionary and p.get("bot", false) == true and str(p.get("role", "")) == "driver":
 				var car := int(p.get("car", -1))
-				if car >= 0 and car <= 4 and not humanos.has(car):
+				if car >= 0 and car < Arenas.dados(cfg.arena).max_carros and not humanos.has(car):
 					de_bot[car] = true
 					lugares.append({"car": car, "role": "driver", "modelo": car % CarroServidor.MODELOS.size()})
 	lugares.sort_custom(func(x, y): return int(x.car) < int(y.car))
@@ -379,7 +382,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 				outros.append({"car": o.car, "role": o.role, "bot": false})
 		for car in bots:
 			outros.append({"car": car, "role": "driver", "bot": true})
-		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "gente": _gente()})
+		_mandar(ws, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "arena": cfg.arena, "gente": _gente()})
 		if not fim.is_empty():
 			_mandar(ws, "fim", fim)
 		if not voltou:

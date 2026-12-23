@@ -5,6 +5,7 @@ const Salas := preload("res://scripts/salas.gd")
 const MenuDiario := preload("res://scripts/menu_diario.gd")
 const VERMELHO := Color("ff9a8a")
 const ACESO := Color(2.1, 1.5, 0.72, 1.0) # moldura da opcao escolhida
+const Arenas := Salas.Arenas
 const LINHA := 86.0 # um pouco mais que o alvo de toque
 
 ## Botao verde do modelo (o mesmo EQUIPAR da garagem); apagado quando nao pode.
@@ -35,7 +36,10 @@ static func _aviso(menu: Control, texto: String, r: Rect2, cor := VERMELHO) -> v
 	menu._rotulo(menu._ui, texto, r, tam, cor, HORIZONTAL_ALIGNMENT_CENTER).name = "Aviso"
 
 static func _escolher(menu: Control, chave: String, valor: Variant) -> void:
-	Salas.opcoes[chave] = valor
+	if chave == "arena":
+		Salas.escolher_arena(valor)
+	else:
+		Salas.opcoes[chave] = valor
 	menu.montar.call_deferred()
 
 static func criar(menu: Control) -> void:
@@ -43,12 +47,13 @@ static func criar(menu: Control) -> void:
 	var tam := Vector2(860, 664)
 	var o: Vector2 = MenuDiario._fundo(menu, tam, "PARTIDA PERSONALIZADA", "Escolha as regras e chame os amigos pelo código")
 	var op: Dictionary = Salas.opcoes
+	var arenas := Arenas.visiveis()
 	var linhas := [
 		["PREENCHER COM BOTS", "fill_bots", [[true, "SIM"], [false, "NÃO"]], 150.0],
 		["DIFICULDADE", "bot_difficulty", Salas.DIFICULDADES, 150.0],
-		["MÍNIMO DE CARROS", "min_cars", range(2, Salas.MAX_CARROS + 1).map(func(n): return [n, str(n)]), 110.0],
+		["MÍNIMO DE CARROS", "min_cars", Salas.opcoes_carros().map(func(n): return [n, str(n)]), 110.0 if Salas.opcoes_carros().size() < 5 else 88.0],
 		["MODO", "mode", Salas.MODOS, 150.0],
-		["ARENA", "arena", Salas.ARENAS.map(func(a): return [a.id, a.nome]), 320.0]]
+		["ARENA", "arena", arenas.map(func(a): return [a, Arenas.nome(a).to_upper()]), 320.0 if arenas.size() == 1 else 235.0]]
 	for i in linhas.size():
 		var l: Array = linhas[i]
 		var y := 98.0 + i * LINHA
@@ -57,7 +62,7 @@ static func criar(menu: Control) -> void:
 		for k in l[2].size():
 			var v: Variant = l[2][k][0]
 			var ligada: bool = op[l[1]] == v
-			_placa(menu, Rect2(o + Vector2(340 + k * (l[3] + 10.0), y + 12), Vector2(l[3], 62)), l[2][k][1], 25,
+			_placa(menu, Rect2(o + Vector2(340 + k * (l[3] + 10.0), y + 12), Vector2(l[3], 62)), l[2][k][1], 25 if l[1] != "arena" or arenas.size() == 1 else 21,
 				_escolher.bind(menu, l[1], v), "%s_%s" % [l[1], v], ligada and not apagada, apagada)
 	_aviso(menu, salas.erro, Rect2(o + Vector2(30, 528), Vector2(tam.x - 60, 28)))
 	_principal(menu, o + Vector2((tam.x - 300) * 0.5, 558), "AGUARDE…" if salas.ocupado != "" else "CRIAR", salas.criar, "criar", salas.ocupado == "")
@@ -119,7 +124,7 @@ static func lobby(menu: Control) -> void:
 	# opcoes, so leitura
 	var bots: bool = bool(s.get("fill_bots", false))
 	var linhas := [["PREENCHER COM BOTS", "SIM" if bots else "NÃO"], ["DIFICULDADE", _nome(Salas.DIFICULDADES, str(s.get("bot_difficulty", "")))],
-		["MÍNIMO DE CARROS", str(int(s.get("min_cars", 2)))], ["MODO", _nome(Salas.MODOS, str(s.get("mode", "")))], ["ARENA", Salas.arena(str(s.get("arena", ""))).nome]]
+		["MÍNIMO DE CARROS", str(int(s.get("min_cars", 2)))], ["MODO", _nome(Salas.MODOS, str(s.get("mode", "")))], ["ARENA", Arenas.nome(str(s.get("arena", ""))).to_upper()]]
 	if not bots:
 		linhas.remove_at(1)
 	menu._painel(menu._ui, Rect2(o + Vector2(28, 296), Vector2(456, 204)))
@@ -133,14 +138,19 @@ static func lobby(menu: Control) -> void:
 	menu._painel(menu._ui, Rect2(o + Vector2(498, 98), Vector2(474, 402)))
 	menu._rotulo(menu._ui, "JOGADORES", Rect2(o + Vector2(524, 108), Vector2(250, 34)), 24)
 	menu._rotulo(menu._ui, "%d/%d" % [gente.size(), salas.vagas()], Rect2(o + Vector2(846, 108), Vector2(100, 34)), 24, menu.DOURADO, HORIZONTAL_ALIGNMENT_RIGHT)
+	if not salas.duo() and salas.vagas() > 5: # arena grande: duas colunas; em duo, linhas baixas de um texto so
+		colunas = 2
+	var passo := minf(68.0, floorf(345.0 / ceilf(float(salas.vagas()) / colunas)))
+	var baixa := passo < 50.0
+	var alta := passo - (3.0 if baixa else 6.0)
 	var largo := 430.0 / colunas
 	for i in salas.vagas():
-		var r := Rect2(o + Vector2(520 + (i % colunas) * largo, 146 + (i / colunas) * 68), Vector2(largo - (6 if colunas > 1 else 0), 62))
+		var r := Rect2(o + Vector2(520 + (i % colunas) * largo, 146 + (i / colunas) * passo), Vector2(largo - (6 if colunas > 1 else 0), alta))
 		var g: Control = menu._grupo(r)
-		var p: Control = menu._painel(g, Rect2(Vector2.ZERO, r.size))
+		var p: Control = menu._painel(g, Rect2(Vector2.ZERO, r.size), 0.36 if baixa else 0.5)
 		if i >= gente.size():
 			p.modulate = Color(0.8, 0.8, 0.8, 0.4)
-			menu._rotulo(g, "BOT OU JOGADOR" if bots and i / colunas < int(s.get("min_cars", 2)) else "VAGA LIVRE", Rect2(22, 0, r.size.x - 40, r.size.y), 18, menu.FECHADO_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+			menu._rotulo(g, "BOT OU JOGADOR" if bots and (i / 2 if salas.duo() else i) < int(s.get("min_cars", 2)) else "VAGA LIVRE", Rect2(22, 0, r.size.x - 40, r.size.y), 15 if baixa else 18, menu.FECHADO_TXT, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 			continue
 		var j: Dictionary = gente[i]
 		var id := str(j.get("id", ""))
@@ -149,7 +159,11 @@ static func lobby(menu: Control) -> void:
 		var sinal := "  ·  ".join(PackedStringArray((["VOCÊ"] if eu else []) + (["DONO"] if dono else [])))
 		var nome := str(j.get("name", ""))
 		var estreito := colunas > 1
-		var l: Label = menu._rotulo(g, nome if nome != "" else "Jogador", Rect2(22, 6 if estreito and sinal != "" else 0, r.size.x - (40 if estreito else 200), 30 if estreito and sinal != "" else 62), 20 if estreito else 25, menu.DOURADO if eu else menu.BRANCO_TXT)
+		if baixa and dono:
+			menu._rotulo(g, "DONO", Rect2(r.size.x - 72, 0, 56, alta), 14, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_RIGHT, menu.FONTE_MEDIA)
+		if baixa: # sem lugar para a segunda linha: voce ja aparece em dourado
+			sinal = ""
+		var l: Label = menu._rotulo(g, nome if nome != "" else "Jogador", Rect2(22, 6 if estreito and sinal != "" else 0, r.size.x - ((98 if baixa and dono else 40) if estreito else 200), 30 if estreito and sinal != "" else alta), (17 if baixa else 20) if estreito else 25, menu.DOURADO if eu else menu.BRANCO_TXT)
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if sinal != "":
@@ -225,8 +239,13 @@ static func fila(menu: Control) -> void:
 			_placa(menu, Rect2(o + Vector2(md[2], 206), Vector2(180, 74)), md[1], 25, func():
 				on.modo_fila = md[0]
 				menu.montar.call_deferred(), "fila_" + str(md[0]), on.modo_fila == md[0])
-		menu._rotulo(menu._ui, "ou jogue com os amigos", Rect2(o + Vector2(0, 306), Vector2(tam.x, 26)), 19, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-		_placa(menu, Rect2(o + Vector2(meio - 20, 338), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 28, menu.abrir_janela.bind("codigo"), "codigo")
+		var varias := Arenas.visiveis().size() > 1
+		var xc := 380.0 if varias else meio - 20.0
+		if varias: # a fila e uma por arena: toque para trocar
+			menu._rotulo(menu._ui, "ARENA", Rect2(o + Vector2(40, 306), Vector2(320, 26)), 19, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
+			_placa(menu, Rect2(o + Vector2(40, 338), Vector2(320, 84)), Arenas.nome(Arenas.escolhida()).to_upper(), 24, menu.trocar_arena, "trocar_arena", true)
+		menu._rotulo(menu._ui, "ou jogue com os amigos", Rect2(o + Vector2(xc, 306), Vector2(340, 26)), 19, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
+		_placa(menu, Rect2(o + Vector2(xc, 338), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 28, menu.abrir_janela.bind("codigo"), "codigo")
 		var cr := Rect2(o + Vector2(40, 468), Vector2(500, 84))
 		menu._painel(menu._ui, cr)
 		var campo := LineEdit.new()
@@ -242,3 +261,11 @@ static func fila(menu: Control) -> void:
 		campo.text_submitted.connect(func(t: String): on.usar_url(t))
 		menu._ui.add_child(campo)
 		_placa(menu, Rect2(o + Vector2(556, 468), Vector2(164, 84)), "USAR", 25, func(): on.usar_url(campo.text), "usar")
+
+## Escolha da arena da partida rapida (so abre quando ha mais de uma).
+static func arena(menu: Control) -> void:
+	var ids := Arenas.visiveis()
+	var tam := Vector2(40 + ids.size() * 340, 300)
+	var o: Vector2 = MenuDiario._fundo(menu, tam, "ESCOLHA A ARENA", "Partida rápida contra bots")
+	for i in ids.size():
+		_placa(menu, Rect2(o + Vector2(30 + i * 340, 130), Vector2(320, 110)), Arenas.nome(ids[i]).to_upper(), 28, menu.jogar_em.bind(ids[i]), "arena_" + ids[i], ids[i] == Arenas.escolhida())

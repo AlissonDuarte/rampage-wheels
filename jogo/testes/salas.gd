@@ -278,7 +278,7 @@ func _rodar() -> void:
 	ver(chegou.size() == 1 and chegou[0].id == "partida-1" and not bia.dentro(), "dono inicia e recebe a partida")
 	ver(await _ate(func(): return menu != current_scene or menu._saindo), "convidado vai para a partida")
 	ver(mock.refreshes == renovou + 2, "os dois entram com token novo")
-	ver(Perfil.online.get("match_id") == "partida-1" and Perfil.online.car == 5 and Perfil.online.arena == "parque_do_deserto" and Perfil.do_menu, "entrada de partida online de sempre, com a arena da sala")
+	ver(Perfil.online.get("match_id") == "partida-1" and Perfil.online.car == 5 and Perfil.online.arena == "deserto" and Perfil.do_menu, "entrada de partida online de sempre, com a arena da sala")
 	ver(await _ate(func(): return current_scene != null and current_scene.scene_file_path == "res://main.tscn"), "arena aberta")
 	for arq in [Online.arquivo_padrao, Perfil.arquivo]:
 		DirAccess.remove_absolute(arq)

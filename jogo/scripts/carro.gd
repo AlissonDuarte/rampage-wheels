@@ -12,9 +12,13 @@ const ADERENCIA_CURVA := 2.4 # aderencia de jogo: vira como se espera, sem mudar
 # valores que arena.terreno_em devolve na agua e no gelo
 const PISO_AGUA := Vector2(0.62, 6.0)
 const ADERENCIA_GELO := 3.01
+# asfalto molhado: derrapa um pouco mais que o seco, sem rodar
+const MOLHADO_TRASEIRA := 0.97 # aderencia lateral de tras
+const MOLHADO_ESTAB := 0.9 # controle contra rodopio
+const MOLHADO_ESTEIRA := 0.73 # o quanto as lagartas seguram de lado
 # por material sob cada roda: [aderencia relativa, arrasto m/s2, ondulacao em metros]
 const PISOS := {
-	&"asfalto": [1.0, 0.0, 0.0], &"rocha": [0.92, 0.1, 0.02], &"madeira": [0.88, 0.0, 0.008], &"metal": [0.82, 0.0, 0.0],
+	&"asfalto": [1.0, 0.0, 0.0], &"asfalto_molhado": [0.97, 0.0, 0.0], &"rocha": [0.92, 0.1, 0.02], &"madeira": [0.88, 0.0, 0.008], &"metal": [0.82, 0.0, 0.0],
 	&"areia": [0.82, 0.5, 0.028], &"grama": [0.80, 0.3, 0.022], &"lama": [0.60, 1.5, 0.038], &"neve": [0.50, 0.5, 0.016], &"agua": [0.65, 1.7, 0.03],
 }
 # forca do motor por marcha, em fracao da forca de arrancada
@@ -1131,11 +1135,12 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 	var no_gelo := piso.y <= ADERENCIA_GELO
 	var lento_ali: float = float(f.agua) if na_agua else (float(f.gelo) if no_gelo else 1.0)
 	var escorrega := no_gelo and lento_ali < 1.0
+	var molhado := piso.is_equal_approx(Superficies.PISO_MOLHADO)
 	var imune := (na_agua or no_gelo) and lento_ali >= 1.0
 	if imune:
 		piso = Vector2(1.0, 9.0)
 	var ader_curva: float = 1.0 if escorrega else ADERENCIA_CURVA * float(f.get("curva_agua", f.curva) if na_agua else f.curva)
-	var estab: float = float(f.estab) * (lerpf(1.0, 0.35, absf(_volante)) if escorrega else 1.0)
+	var estab: float = float(f.estab) * (lerpf(1.0, 0.35, absf(_volante)) if escorrega else (MOLHADO_ESTAB if molhado else 1.0))
 
 	# chao ruim pesa conforme o carro: o buggy quase nao sente
 	var ruim: float = f.terreno
@@ -1228,7 +1233,7 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 				acel_t -= sentido * minf(maxf(absf(u) - teto, 0.0) * SETA_FREIO_ARRASTO, absf(u) / h)
 			u += (acel_t + v * _guinada) * h
 			v += -u * _guinada * h
-			v = move_toward(v, 0.0, mu * G * ader_curva * 1.3 * h)
+			v = move_toward(v, 0.0, mu * G * ader_curva * (1.3 * MOLHADO_ESTEIRA if molhado else 1.3) * h)
 			# o mergulho da carroceria nao cresce com o freio mais forte
 			_ax = lerpf(_ax, clampf(acel_t, -mu * G, mu * G), 1.0 - exp(-12.0 * h))
 			_ay = lerpf(_ay, u * _guinada, 1.0 - exp(-12.0 * h))
@@ -1271,6 +1276,8 @@ func _dirigir(delta: float, dados: Dictionary, piso: Vector2, chao: bool, subind
 			if escorrega: # no gelo a traseira segura menos que a frente: o carro sai de lado
 				lat_t *= 0.75
 				lat_f *= 1.15
+			elif molhado: # asfalto molhado: a traseira se solta um pouco e volta sozinha
+				lat_t *= MOLHADO_TRASEIRA
 			var deriva_f := atan2(v + dist_f * _guinada, base_long) - delta_rodas * (1.0 if u >= -0.5 else -1.0)
 			var fy_f := -lat_f * _pneu(deriva_f, 11.0)
 			var fy_t := -lat_t * _pneu(deriva_t, 13.0)
@@ -1499,6 +1506,7 @@ func _atualizar_suspensao_e_efeitos(delta: float, dados: Dictionary, frente: Vec
 			&"grama": cor_p = Color(0.58, 0.52, 0.36, 0.48)
 			&"neve": cor_p = Color(0.94, 0.96, 1.0, 0.58)
 			&"agua": cor_p = Color(0.75, 0.90, 0.98, 0.55)
+			&"asfalto_molhado": cor_p = Color(0.72, 0.80, 0.90, 0.38)
 		_mat_fumaca_cor.albedo_color = cor_p
 		var emite := _no_chao and ((fora_estrada and absf(v_long) > 9.5) or derrapando > 0.38 or _brilho_freio > 0.0 or patinando > 0.42)
 		for p in _fumaca_pneus:

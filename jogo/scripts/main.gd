@@ -20,6 +20,7 @@ const KillFeed := preload("res://scripts/kill_feed.gd")
 const RedePartida := preload("res://scripts/rede_partida.gd")
 const Placar := preload("res://scripts/placar.gd")
 const Musica := preload("res://scripts/musica.gd")
+const Arenas := preload("res://scripts/arenas.gd")
 const VoltarBase := preload("res://scripts/voltar_base.gd")
 
 @onready var arena: Node3D = $Arena
@@ -30,8 +31,14 @@ var mira := Mira.new()
 var camera := Camera3D.new()
 var _camera_livre := false
 
+## A cena traz a arena padrao; as outras entram trocando o script do no, antes de ele montar o mapa.
+func _enter_tree() -> void:
+	var id := Arenas.da_partida()
+	if id != Arenas.PADRAO:
+		$Arena.set_script(load(Arenas.dados(id).script))
+
 func _ready() -> void:
-	Musica.de(self).partida()
+	Musica.de(self).partida(Arenas.da_partida())
 	_acoes()
 	carro = Carro.new()
 	carro.arena = arena

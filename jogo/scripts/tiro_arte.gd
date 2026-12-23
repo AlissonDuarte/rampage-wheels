@@ -99,6 +99,7 @@ const SUPERFICIE := {
 	&"rocha": {"nuvem": C_TUFO, "cor": Color("897d79"), "frag": C_LASCA, "cor_frag": Color("dcc1a2"), "n": [5, 2], "diam": 0.78, "vida": 0.23, "fl": Vector2(0.12, 0.10), "muzz": &"concrete"},
 	&"neve": {"nuvem": C_PO_ALTO, "cor": Color("94aec4"), "frag": C_GRAO, "cor_frag": Color("faffff"), "n": [7, 3], "diam": 1.15, "vida": 0.36, "fl": Vector2(0.08, 0.08)},
 	&"asfalto": {"nuvem": C_PO_BAIXO, "cor": Color("57545a"), "frag": C_LASCA, "cor_frag": Color("989292"), "n": [4, 2], "diam": 0.68, "vida": 0.20, "fl": Vector2(0.05, 0.10), "chato": 0.5},
+	&"asfalto_molhado": {"nuvem": C_PO_ALTO, "cor": Color("6f8094"), "frag": C_GRAO, "cor_frag": Color("dfefff"), "n": [5, 2], "diam": 0.80, "vida": 0.24, "fl": Vector2(0.09, 0.05)},
 	&"grama": {"nuvem": C_PO_BAIXO, "cor": Color("795338"), "frag": C_FOLHA, "cor_frag": Color("b2c54f"), "n": [5, 2], "diam": 0.85, "vida": 0.27, "fl": Vector2(0.16, 0.10)},
 	&"metal": {"brilho": 0.32, "brilho_vida": 0.045, "cor": Color("ffac38"), "frag": C_FAISCA, "cor_frag": Color("ffac38"), "n": [8, 4], "diam": 1.20, "vida": 0.175, "fl": Vector2(0.34, 0.045), "muzz": &"metal"},
 	&"madeira": {"nuvem": C_TUFO, "cor": Color("d49a5c"), "frag": C_FAISCA, "cor_frag": Color("ffe0a6"), "n": [6, 3], "diam": 0.90, "vida": 0.26, "fl": Vector2(0.26, 0.05), "muzz": &"wood"},

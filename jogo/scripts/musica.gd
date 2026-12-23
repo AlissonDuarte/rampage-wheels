@@ -6,11 +6,12 @@ extends Node
 const BUS := &"Musica"
 const BUS_DB := -12.0 # sons/MIXAGEM.md
 const MENU := "res://sons/musica_menu.ogg"
-const CAMADAS := ["res://sons/mus_partida_camada1_base.ogg", "res://sons/mus_partida_camada2_tensao.ogg", "res://sons/mus_partida_camada3_final.ogg"]
+const Arenas := preload("res://scripts/arenas.gd")
+const CAMADAS := Arenas.CATALOGO.deserto.musica # trilha padrao; cada arena pode ter a sua
 const CRUZA := 1.0 # s: menu <-> partida
 const SAIDA := 1.5 # s: fim da partida
 const RAMPA := [0.0, 6.0, 8.0] # s de cada camada
-const COMPASSO := 1.875 # s (128 BPM, 4/4)
+const COMPASSO: float = Arenas.CATALOGO.deserto.compasso
 const TENSAO := 0.5
 const FINAL := 0.8
 const FINAL_S := 90.0 # s que faltam
@@ -22,6 +23,8 @@ var nivel := [1.0, 0.0, 0.0] # volume linear de cada camada
 var ligada := [true, false, false]
 var _espera := [0.0, 0.0, 0.0] # s ate o proximo compasso
 var _duracao := 0.0
+var faixas: Array = [] # arquivos das camadas carregadas
+var compasso := COMPASSO
 var _menu: AudioStreamPlayer
 var _partida: AudioStreamPlayer
 var _sinc: AudioStreamSynchronized
@@ -62,20 +65,29 @@ func menu() -> void:
 	_ir(_menu, 1.0 / CRUZA)
 	_ir(_partida, -1.0 / CRUZA)
 
-## Comeco de uma partida: sempre do inicio, so com a base.
-func partida() -> void:
+## [camadas, compasso] da arena; enquanto a trilha dela nao estiver no jogo, toca a padrao.
+static func trilha(arena: String) -> Array:
+	var a := Arenas.dados(arena)
+	return [a.musica, a.compasso] if a.musica.all(func(f): return ResourceLoader.exists(f)) else [CAMADAS, COMPASSO]
+
+## Comeco de uma partida: sempre do inicio, so com a base, na trilha da arena.
+func partida(arena := "") -> void:
 	tocando = "partida"
 	if _partida == null:
 		_partida = _tocador("Partida")
+	var t := trilha(arena)
+	if faixas != t[0]:
+		faixas = t[0]
+		compasso = t[1]
 		_sinc = AudioStreamSynchronized.new()
-		_sinc.stream_count = CAMADAS.size()
-		for i in CAMADAS.size():
-			_sinc.set_sync_stream(i, load(CAMADAS[i]))
+		_sinc.stream_count = faixas.size()
+		for i in faixas.size():
+			_sinc.set_sync_stream(i, load(faixas[i]))
 		_partida.stream = _sinc
 	nivel = [1.0, 0.0, 0.0]
 	ligada = [true, false, false]
 	_duracao = 0.0
-	for i in CAMADAS.size():
+	for i in faixas.size():
 		_volume(i)
 	_k[_partida] = 0.0
 	_partida.volume_db = linear_to_db(MUDO)
@@ -106,7 +118,7 @@ func _ligar(i: int) -> void:
 	if ligada[i]:
 		return
 	ligada[i] = true
-	_espera[i] = COMPASSO - fmod(_partida.get_playback_position(), COMPASSO)
+	_espera[i] = compasso - fmod(_partida.get_playback_position(), compasso)
 
 func _ir(t: AudioStreamPlayer, vel: float) -> void:
 	if t:

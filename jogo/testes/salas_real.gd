@@ -96,11 +96,11 @@ func _rodar() -> void:
 			for modo in ["solo", "duo"]:
 				for minimo in range(2, 6):
 					feitas += 1
-					Salas.opcoes = {"mode": modo, "arena": "parque_do_deserto", "fill_bots": bots, "bot_difficulty": dif, "min_cars": minimo}
+					Salas.opcoes = {"mode": modo, "arena": "deserto", "fill_bots": bots, "bot_difficulty": dif, "min_cars": minimo}
 					var quem := "%s %s %s min %d" % ["bots" if bots else "sem bots", dif, modo, minimo]
 					await a.criar()
 					var s: Dictionary = a.sala
-					if not a.dentro() or s.mode != modo or s.fill_bots != bots or s.bot_difficulty != dif or int(s.min_cars) != minimo or s.arena != "parque_do_deserto" or int(s.max_cars) != 5 or not a.sou_dono() or a.jogadores().size() != 1:
+					if not a.dentro() or s.mode != modo or s.fill_bots != bots or s.bot_difficulty != dif or int(s.min_cars) != minimo or Salas.Arenas.id(s.arena) != "deserto" or int(s.max_cars) != 5 or not a.sou_dono() or a.jogadores().size() != 1:
 						ruins.append(quem + " criar: " + a.erro)
 						continue
 					if bots:
@@ -116,7 +116,7 @@ func _rodar() -> void:
 						for p in g:
 							carros[int(p.car_index)] = true
 						var por_carro := 2 if modo == "duo" else 1
-						if carros.size() != minimo or g.size() != minimo * por_carro or g.filter(func(p): return not p.is_bot).size() != 1 or m.arena != "parque_do_deserto" or m.bot_difficulty != dif or m.ranked or not m.custom or m.mode != modo:
+						if carros.size() != minimo or g.size() != minimo * por_carro or g.filter(func(p): return not p.is_bot).size() != 1 or Salas.Arenas.id(m.arena) != "deserto" or m.bot_difficulty != dif or m.ranked or not m.custom or m.mode != modo:
 							ruins.append(quem + " partida: " + str(m))
 					else:
 						var cod: String = a.codigo()
@@ -143,7 +143,7 @@ func _rodar() -> void:
 		ver(r.codigo == 400, "valor invalido %s: %d %s" % [troca, r.codigo, r.dados.error if r.dados else ""])
 
 	# ---- codigo, convidado, dono, sair
-	Salas.opcoes = {"mode": "solo", "arena": "parque_do_deserto", "fill_bots": false, "bot_difficulty": "normal", "min_cars": 3}
+	Salas.opcoes = {"mode": "solo", "arena": "deserto", "fill_bots": false, "bot_difficulty": "normal", "min_cars": 3}
 	await a.criar()
 	var cod: String = a.codigo()
 	await _entrar(b, "ZZZZZZ")
@@ -237,7 +237,7 @@ func _rodar() -> void:
 			ver(iguais, "sala pontua XP e moedas igual a fila e nao mexe em trofeus")
 
 	# ---- duo impar
-	Salas.opcoes = {"mode": "duo", "arena": "parque_do_deserto", "fill_bots": false, "bot_difficulty": "hard", "min_cars": 2}
+	Salas.opcoes = {"mode": "duo", "arena": "deserto", "fill_bots": false, "bot_difficulty": "hard", "min_cars": 2}
 	for s in [a, b, c]:
 		s.online.cancelar()
 		s.remove_meta("partida")

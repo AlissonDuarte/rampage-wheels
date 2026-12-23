@@ -379,12 +379,14 @@ godot --headless --path <pasta do jogo> res://servidor/partida.tscn -- --config=
 ```
 
 ```json
-{"porta": 9101, "bind": "127.0.0.1", "match_id": "<uuid>",
+{"porta": 9101, "bind": "127.0.0.1", "match_id": "<uuid>", "arena": "deserto",
  "assentos": [{"car": 0, "role": "driver", "token": "<token deste jogador>", "modelo": 0}],
  "espera_s": 60, "vazio_s": 30, "max_s": 900}
 ```
 
-- `assentos`: só humanos; `car` de 0 a 4; `role` = `driver` ou `gunner`; cada token e cada lugar aparecem uma vez.
+- `arena`: `deserto` (padrão, também sem o campo; `parque_do_deserto` ainda vale) ou `neo_shangai`. Id desconhecido é
+  config inválida. O catálogo fica em `jogo/scripts/arenas.gd`; o `welcome` devolve o id em `arena`.
+- `assentos`: só humanos; `car` de 0 até o limite da arena menos 1 (deserto 4, Neo Shangai 9); `role` = `driver` ou `gunner`; cada token e cada lugar aparecem uma vez.
 - `modelo` é opcional: 0 Buggy, 1 Mini Tanque, 2 Interceptador, 3 Razor. Sem ele vale o
   `&modelo=` da primeira conexão do motorista; sem os dois, 0.
 - Teste à mão: `--porta=9101 --partida=x --tokens=a,b` (motoristas dos carros 0, 1...) e `--bind=0.0.0.0`
