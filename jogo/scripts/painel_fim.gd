@@ -6,6 +6,7 @@ const Perfil := preload("res://scripts/perfil.gd")
 const Tela := preload("res://scripts/tela.gd")
 const Mobile := preload("res://scripts/mobile.gd")
 const PodioCarros := preload("res://scripts/podio_carros.gd")
+const ChaveAnimacao := preload("res://scripts/chave_animacao.gd")
 const FORTE := preload("res://fontes/RobotoCondensed-Bold.ttf")
 const MEDIA := preload("res://fontes/RobotoCondensed-Medium.ttf")
 const PASTA := "res://menu/fim/"
@@ -265,31 +266,14 @@ func _barra() -> void:
 	_botao_de(v, "VoltarTopo", voltar.emit)
 	# animacao
 	var a := _grupo(Rect2(size.x - m - 170, 7, 170, 34))
-	_chave = _desenho(a, Rect2(Vector2.ZERO, a.size), _pinta_chave)
-	_rot(a, "ANIMAÇÃO", Rect2(4, 0, 88, 34), 17, Color("dfe6ec"), HORIZONTAL_ALIGNMENT_RIGHT)
-	_rot(a, "", Rect2(100, 0, 34, 34), 15, Color.WHITE).name = "Estado"
+	_chave = ChaveAnimacao.new()
+	a.add_child(_chave)
 	_botao_de(a, "Animacao", trocar_animacao)
-	_escrever_chave()
-
-func _pinta_chave(d: Control) -> void:
-	var on: bool = Perfil.animacao
-	var r := Rect2(100, 4, 66, 26)
-	d.draw_colored_polygon(_poli(r.grow(2), 9), Color("05080c"))
-	_grad(d, _poli(r, 8), Color("1f9aa3") if on else Color("3a444e"), Color("0e545c") if on else Color("232b33"), r.position.y, r.end.y)
-	d.draw_polyline(_fecha(_poli(r, 8)), CIANO_EU if on else Color("7f8d99"), 1.6, true)
-	var b := Rect2(r.end.x - 25 if on else r.position.x + 3, r.position.y + 3, 22, 20)
-	_grad(d, _poli(b, 6), Color("f4f8fa"), Color("9aa9b5"), b.position.y, b.end.y)
-
-func _escrever_chave() -> void:
-	var e: Label = _chave.get_parent().get_node("Estado")
-	e.text = "ON" if Perfil.animacao else "OFF"
-	e.position.x = 109 if Perfil.animacao else 132
-	_chave.queue_redraw()
 
 ## Liga ou desliga na hora, sem remontar a tela.
 func trocar_animacao() -> void:
 	Perfil.mudar_animacao(not Perfil.animacao)
-	_escrever_chave()
+	_chave.atualizar()
 	_ligar(Perfil.animacao)
 	if Perfil.animacao:
 		_entrada()

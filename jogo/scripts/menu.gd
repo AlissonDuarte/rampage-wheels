@@ -18,6 +18,8 @@ const MenuRank := preload("res://scripts/menu_rank.gd")
 const Emblema := preload("res://scripts/emblema.gd")
 const MenuPerfil := preload("res://scripts/menu_perfil.gd")
 const MenuLoja := preload("res://scripts/menu_loja.gd")
+const VidaInicio := preload("res://scripts/vida_inicio.gd")
+const ChaveAnimacao := preload("res://scripts/chave_animacao.gd")
 
 # "b" = vida, velocidade, aceleracao e curva, de 1 a 5
 const CARROS := [
@@ -477,6 +479,9 @@ static var FONTE_TITULO := _inclinada(preload("res://fontes/RobotoCondensed-Blac
 var alvos := {} # nome -> Rect2 dos botoes da tela atual (os testes clicam no centro)
 var _vitrine: Control
 var _vitrine_chave := ""
+var _vida: Control # animacao leve da tela inicial (vida_inicio.gd)
+var _pulsa: Control # pecas do JOGAR
+var _halo: CanvasItem
 
 static func _inclinada(base: Font) -> FontVariation:
 	var f := FontVariation.new()
@@ -568,6 +573,13 @@ func _inicio() -> void:
 	_foto(_ui, _icone("logo_inicio"), Rect2(W * 0.5 - 205, 64, 410, 220))
 	_lado_esquerdo(m, H, mb)
 	_lado_direito(W, m, H, mb)
+	_vida = VidaInicio.new()
+	_vida.palco = _vitrine
+	_vida.jogar = _pulsa
+	_vida.brilho = _halo
+	_vida.size = size
+	_ui.add_child(_vida)
+	_ui.move_child(_vida, 1) # entre o palco e as pecas
 
 ## Placa pronta (menu/ui/<nome>.png, feita por arte/tela_inicial/pecas.py): 2x, com PECA_FOLGA de sombra em volta.
 func _peca(pai: Control, nome: String, pos := Vector2.ZERO) -> TextureRect:
@@ -763,9 +775,17 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	# JOGAR (partida rapida contra bots)
 	var jy := H - mb - 112.0
 	var jg := _grupo(Rect2(W - m - 350.0, jy, 350, 110))
-	_peca(jg, "jogar")
-	_rotulo(jg, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
-	_rotulo(jg, "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
+	_pulsa = Control.new() # o pulso fica dentro do grupo, que ja tem a escala do toque
+	_pulsa.size = jg.size
+	_pulsa.pivot_offset = jg.size * 0.5
+	_pulsa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jg.add_child(_pulsa)
+	_halo = _desenho(_pulsa, Rect2(Vector2.ZERO, jg.size), func(d: Control):
+		for w in [30.0, 21.0, 13.0]:
+			d.draw_polyline(_fecha(_poli(Rect2(5, 5, d.size.x - 10, d.size.y - 10), 18)), Color(0.35, 1.0, 0.5, 0.13), w, true))
+	_peca(_pulsa, "jogar")
+	_rotulo(_pulsa, "JOGAR", Rect2(28, 8, 230, 66), 60, Color("ecffe6"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_TITULO, Color("0a4a1c"))
+	_rotulo(_pulsa, "CONTRA BOTS · SEM PRÊMIOS", Rect2(22, 71, 238, 24), 17, Color("eafff0"), HORIZONTAL_ALIGNMENT_CENTER, FONTE_MEDIA)
 	_acao(jg, jogar, "jogar")
 	# CRIAR SALA (partida personalizada com codigo)
 	var cy := jy - 13.0 - 72.0
@@ -839,7 +859,7 @@ func _sala_iniciou(partida: Dictionary) -> void:
 	entrar_na_arena()
 
 func _janela_controles() -> void:
-	var o := _moldura("OPÇÕES · CONTROLES", Vector2(760, 600))
+	var o := _moldura("OPÇÕES · CONTROLES", Vector2(760, 676))
 	var linhas := [["W A S D", "dirigir"], ["Espaço", "derrapar"], ["Shift", "nitro"], ["F ou Ctrl", "atirar"], ["E", "trocar entre motorista e atirador"], ["Tab", "segure para ver o placar"],
 		["Botão direito", "travar a mira (atirador)"], ["R", "voltar à base"], ["B  /  M", "nível dos bots / métricas"], ["Esc", "soltar o mouse e pausar"]]
 	if Tela.toque():
@@ -849,6 +869,15 @@ func _janela_controles() -> void:
 		var y := o.y + 104 + i * 47
 		_texto(_ui, linhas[i][0], Rect2(o.x + 50, y, 230, 40), 24, CIANO, HORIZONTAL_ALIGNMENT_LEFT, false)
 		_texto(_ui, linhas[i][1], Rect2(o.x + 300, y, 420, 40), 23, CREME, HORIZONTAL_ALIGNMENT_LEFT, false)
+	var g := _grupo(Rect2(Vector2(o.x + 380 - ChaveAnimacao.TAM.x * 0.7, o.y + 596), ChaveAnimacao.TAM * 1.4))
+	var chave := ChaveAnimacao.new()
+	chave.scale = Vector2.ONE * 1.4
+	g.add_child(chave)
+	_acao(g, func():
+		Perfil.mudar_animacao(not Perfil.animacao)
+		chave.atualizar()
+		if is_instance_valid(_vida):
+			_vida.aplicar(), "animacao")
 
 # ---------------------------------------------------------------- garagem
 const VIDRO_AZUL := Color(0.06, 0.09, 0.13, 0.82) # faixas de cima e de baixo
