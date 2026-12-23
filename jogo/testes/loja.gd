@@ -161,15 +161,25 @@ func _rodar() -> void:
 	# pacotes: pela pilula, ja dentro da loja
 	await _tocar_em(menu, "moedas")
 	t = _textos(menu.loja._secoes.pacotes)
-	ver(menu.loja.secao == "pacotes" and "R$ 4,90" in t and "R$ 249,90" in t and "+25%" in t and "6.250 GEMAS" in t, "pilulas levam aos pacotes, em reais")
+	ver(menu.loja.secao == "pacotes" and "R$ 4,90" in t and "R$ 549,90" in t and "+3.000 de bônus" in t and "14.000" in t and "MAIS POPULAR" in t and "MELHOR VALOR" in t and "PRIMEIRA COMPRA" in t and "x2" in t, "pilulas levam aos pacotes, em reais")
+	var rende: Array = Ex.PACOTES.map(func(i): return float(i.gemas + i.bonus) / i.preco)
+	ver(range(1, rende.size()).all(func(i): return rende[i] > rende[i - 1]) and Ex.PACOTES[-1].selo == "MELHOR VALOR", "pacote maior rende mais, e o MELHOR VALOR e verdade")
+	if is_instance_valid(menu._aviso):
+		menu._aviso.hide() # so para a foto
 	_separados(menu, "pacotes")
 	await _foto_em("pacotes")
 	await _tocar_em(menu, "pacote_4")
-	ver("PAGAR" in _textos(menu.loja._detalhe) and "2.000 + 400 de bônus" in _textos(menu.loja._detalhe), "detalhe do pacote")
+	ver("PAGAR" in _textos(menu.loja._detalhe) and "+1.000 de bônus" in _textos(menu.loja._detalhe) and "Total: 7.500 gemas" in _textos(menu.loja._detalhe), "detalhe do pacote")
 	_separados(menu, "detalhe do pacote")
 	await _foto_em("detalhe_pacote")
 	await _tocar_em(menu, "pagar")
 	ver("Pagamento: em breve" in _textos(menu._ui) and menu.diario.saldos == saldos, "PAGAR so avisa em breve")
+	await _tocar_em(menu, "fechar")
+	menu._aviso.hide()
+	await _tocar_em(menu, "pacote_oferta")
+	ver("Total: 2.400 gemas" in _textos(menu.loja._detalhe) and "Vale uma vez por conta" in _textos(menu.loja._detalhe), "detalhe da primeira compra")
+	_separados(menu, "detalhe da primeira compra")
+	await _foto_em("detalhe_oferta")
 	await _tocar_em(menu, "fechar")
 
 	# passe

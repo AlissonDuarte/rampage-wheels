@@ -25,6 +25,7 @@ const TONS := {
 const PLACA := preload("res://menu/loja/placa.gdshader")
 const BRANCO := Color("f4f6f8")
 const CINZA := Color("a7b0ba")
+const VERDE := Color("6fdc93")
 const PRAZO := Color("b9b8b4")
 const FIO := Color("3f4d5b") # contorno das placas
 const OURO := Color("d9a951")
@@ -345,24 +346,73 @@ func _cartao_skin(c: Control, r: Rect2, it: Dictionary) -> void:
 	_tocar(c, g, abrir_item.bind(it), "skins", "item_" + str(it.skin), true)
 
 func _pacotes(c: Control) -> void:
-	var cols := 3
-	var linhas := ceili(Exemplo.PACOTES.size() / float(cols))
-	var larg := (c.size.x - VAO * (cols - 1)) / cols
-	var alto := (c.size.y - VAO * (linhas - 1)) / linhas
+	var faixa := 152.0
+	_primeira_compra(c, Rect2(0, 0, c.size.x, faixa), Exemplo.PRIMEIRA_COMPRA)
+	# seis pacotes em duas linhas; a coluna da direita e maior, com os dois de moldura dourada
+	var vao := 14.0
+	var topo := faixa + vao
+	var alto := (c.size.y - topo - vao) * 0.5
+	var larg := roundf((c.size.x - 2.0 * vao) / 3.24)
 	for i in Exemplo.PACOTES.size():
-		var it: Dictionary = Exemplo.PACOTES[i]
-		var g := _grupo(c, Rect2((i % cols) * (larg + VAO), (i / cols) * (alto + VAO), larg, alto))
-		_chapa(g, Rect2(Vector2.ZERO, g.size), {"cortes": Vector4(14, 0, 14, 0), "luz": Color(0.13, 0.42, 0.60, 0.80), "luz_o": Vector2(larg * 0.5, 96), "luz_r": Vector2(larg * 0.6, 170),
-			"fio": FIO, "canto": Color("5cc0ee"), "canto_l": 4.0, "quais": Vector4(1, 0, 0, 0), "trama": 0.045})
-		_gemas(g, Vector2(larg * 0.5, 96), i, 0.95)
-		_selo(g, it, Vector2(larg - 14, 14), 20)
-		menu._rotulo(g, "%s GEMAS" % milhar(it.gemas + it.bonus), Rect2(18, alto - 124, larg - 36, 38), 30, BRANCO, HORIZONTAL_ALIGNMENT_CENTER)
-		if it.bonus > 0:
-			menu._rotulo(g, "%s de bônus" % milhar(it.bonus), Rect2(18, alto - 91, larg - 36, 24), 19 + mais, Color("8fd8f5"), HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-		var b := Rect2(16, alto - 58, larg - 32, 42)
-		_placa(g, "ouro", b)
-		_preco(g, it, b.get_center(), 25, false)
-		_tocar(c, g, abrir_item.bind(it), "pacotes", "pacote_%d" % i)
+		var col := i % 3
+		var l := larg if col < 2 else c.size.x - 2.0 * (larg + vao)
+		_pacote(c, Rect2(col * (larg + vao), topo + (i / 3) * (alto + vao), l, alto), Exemplo.PACOTES[i], "pacote_%d" % i)
+
+## Faixa larga de cima: gemas em dobro na primeira compra.
+func _primeira_compra(c: Control, r: Rect2, it: Dictionary) -> void:
+	var g := _grupo(c, r)
+	var t := r.size
+	var meio := t.x * 0.60
+	_chapa(g, Rect2(Vector2.ZERO, t), {"cortes": Vector4(16, 16, 16, 16), "cima": Color("2b2a26"), "baixo": Color("141b24"), "luz": Color(0.14, 0.44, 0.66, 0.95), "luz_o": Vector2(meio, t.y * 0.55), "luz_r": Vector2(320, 190),
+		"raios": 0.24, "fio": Color("b0853f"), "canto": OURO_VIVO, "canto_l": 40.0, "quais": Vector4.ONE, "fio_dentro": 6.0, "trama": 0.05})
+	_arte_gemas(g, it, Rect2(meio - 172, 5, 344, t.y - 10))
+	_faixa_titulo(g, "PRIMEIRA COMPRA", Vector2(20, 16), 19)
+	_nome(g, "DOBRO DE GEMAS", Rect2(20, 48, meio - 195, 48), 40)
+	menu._rotulo(g, "Vale uma vez por conta", Rect2(21, 91, 300, 24), 17 + mais, CINZA, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+	_prazo(g, it, Rect2(21, 115, 300, 24), 17)
+	var l := 212.0
+	var x := t.x - l - 22.0
+	var q := "%s GEMAS" % milhar(it.gemas + it.bonus)
+	menu._rotulo(g, milhar(it.gemas), Rect2(x, 16, l, 26), 19 + mais, CINZA, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA).name = "Antes"
+	var la: float = menu._largura(milhar(it.gemas), 19 + mais) + 8.0
+	menu._desenho(g, Rect2(x + (l - la) * 0.5, 29, la, 2), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), CINZA))
+	_nome(g, q, Rect2(x, 40, l, 42), 32, HORIZONTAL_ALIGNMENT_CENTER)
+	var b := Rect2(x, t.y - 62, l, 44)
+	_placa(g, "ouro", b)
+	_preco(g, it, b.get_center(), 26, false)
+	_selo(g, it, Vector2(minf(meio + 206, x + 4), 18), 34)
+	_tocar(c, g, abrir_item.bind(it), "pacotes", "pacote_oferta")
+
+## Pacote: arte a esquerda; quantidade, bonus e preco a direita. Com selo, moldura dourada.
+func _pacote(c: Control, r: Rect2, it: Dictionary, nome: String) -> void:
+	var g := _grupo(c, r)
+	var t := r.size
+	var ouro := it.has("selo")
+	var arte := Rect2(8, 10, t.x * 0.53 - 8, t.y - 20)
+	var o := {"cortes": Vector4(14, 0, 14, 0), "luz": Color(0.12, 0.42, 0.66, 0.95), "luz_o": arte.get_center(), "luz_r": Vector2(arte.size.x * 0.72, t.y * 0.66),
+		"fio": FIO, "canto": Color("5cc0ee"), "canto_l": 4.0, "quais": Vector4(1, 0, 0, 0), "trama": 0.045}
+	if ouro:
+		o.merge({"cima": Color("2e2a22"), "baixo": Color("161b22"), "fio": Color("d09c45"), "fio_l": 2.0, "canto": Color("ffd98a"), "canto_l": 22.0, "quais": Vector4(1, 0, 1, 0), "fio_dentro": 6.0,
+			"brilho": Color(1.0, 0.68, 0.2, 0.32), "raios": 0.14}, true)
+	_chapa(g, Rect2(Vector2.ZERO, t), o)
+	_arte_gemas(g, it, arte)
+	var x := roundf(t.x * 0.55)
+	var l := t.x - x - 14.0
+	var y := 44.0 if ouro else 30.0
+	_nome(g, milhar(it.gemas), Rect2(x, y, l, 44), 40 if ouro else 36, HORIZONTAL_ALIGNMENT_CENTER)
+	menu._rotulo(g, "GEMAS", Rect2(x, y + 39, l, 24), 18 + mais, CINZA, HORIZONTAL_ALIGNMENT_CENTER)
+	if it.bonus > 0:
+		var ganho := "+%s de bônus" % milhar(it.bonus)
+		var tb := 18 + mais
+		while menu._largura(ganho, tb) > l:
+			tb -= 1
+		menu._rotulo(g, ganho, Rect2(x, y + 63, l, 25), tb, VERDE, HORIZONTAL_ALIGNMENT_CENTER)
+	var b := Rect2(x, t.y - 56, l, 42)
+	_placa(g, "ouro", b)
+	_preco(g, it, b.get_center(), 23, false)
+	if ouro:
+		_selo(g, it, Vector2(t.x - 12, 12), 18)
+	_tocar(c, g, abrir_item.bind(it), "pacotes", nome)
 
 func _passe(c: Control) -> void:
 	var p: Dictionary = Exemplo.PASSE
@@ -458,7 +508,7 @@ func abrir_item(it: Dictionary) -> void:
 	if skin:
 		_carro(g, it, 770.0, meio + Vector2(0, 150))
 	else:
-		_gemas(g, meio, Exemplo.PACOTES.find(it), 1.9)
+		_arte_gemas(g, it, Rect2(meio - Vector2(265, 200), Vector2(530, 400)))
 	var x := pl + 34.0
 	var l := tam.x - x - 34.0
 	var y := 112.0
@@ -472,9 +522,13 @@ func abrir_item(it: Dictionary) -> void:
 			menu._rotulo(g, extra, Rect2(x, y + 114, l, 32), 23, BRANCO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
 		_prazo(g, it, Rect2(x, y + 148, l, 32), 21)
 	else:
-		_nome(g, "%s GEMAS" % milhar(it.gemas + it.bonus), Rect2(x, y + 28, l, 54), 46)
+		_nome(g, "%s GEMAS" % milhar(it.gemas), Rect2(x, y - 8, l, 54), 46)
 		if it.bonus > 0:
-			menu._rotulo(g, "%s + %s de bônus" % [milhar(it.gemas), milhar(it.bonus)], Rect2(x, y + 82, l, 32), 24, Color("8fe3ff"), HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+			menu._rotulo(g, "+%s de bônus" % milhar(it.bonus), Rect2(x, y + 46, l, 34), 27, VERDE)
+			menu._rotulo(g, "Total: %s gemas" % milhar(it.gemas + it.bonus), Rect2(x, y + 82, l, 30), 23, BRANCO, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+		if it.has("primeira"):
+			menu._rotulo(g, "Vale uma vez por conta", Rect2(x, y + 114, l, 30), 21, CINZA, HORIZONTAL_ALIGNMENT_LEFT, menu.FONTE_MEDIA)
+		_prazo(g, it, Rect2(x, y + 146, l, 30), 20)
 	_preco(g, it, Vector2(x + l * 0.5, tam.y - 164), 40, it.has("de"))
 	var o := g.position
 	var bg := _grupo(_detalhe, Rect2(o + Vector2(x, tam.y - 122), Vector2(l, 88)))
@@ -536,6 +590,8 @@ static func valor(it: Dictionary, chave := "preco") -> String:
 
 ## Texto do selo: desconto e bonus saem da conta; "" = sem selo.
 static func selo_de(it: Dictionary) -> String:
+	if it.has("selo"):
+		return it.selo
 	if it.has("de"):
 		return "-%d%%" % roundi(100.0 * (it.de - it.preco) / it.de)
 	if it.get("bonus", 0) > 0:
@@ -660,7 +716,7 @@ func _selo(pai: Control, it: Dictionary, canto: Vector2, tam: int) -> void:
 	var t := selo_de(it)
 	if t == "":
 		return
-	var cor := Color("b5312f") if it.has("de") else (Color("2c8a4c") if it.has("bonus") else Color("1f8a99"))
+	var cor := Color("b5312f") if it.has("de") or it.has("primeira") else (Color("a8741f") if it.has("selo") else Color("2c8a4c") if it.has("bonus") else Color("1f8a99"))
 	var l: float = menu._largura(t, tam) + tam * 1.15
 	var h := tam * 1.42
 	var pos := canto - Vector2(l, 0)
@@ -707,17 +763,8 @@ func _riscado(pai: Control, it: Dictionary, fim: Vector2, tam: int) -> void:
 	menu._rotulo(pai, t, Rect2(fim.x - l, fim.y - tam * 0.75, l + 4.0, tam * 1.5 - 2.0), tam, Color("c97a72"))
 	menu._desenho(pai, Rect2(fim.x - l - 3.0, fim.y - 1.0, l + 6.0, 2.4), func(d: Control): d.draw_rect(Rect2(Vector2.ZERO, d.size), Color("e0554c")))
 
-## Monte de gemas: mais gemas a cada pacote.
-func _gemas(pai: Control, c: Vector2, nivel: int, k: float) -> void:
-	# x, y e tamanho de cada gema, de tras para a frente
-	var montes := [
-		[[0, 0, 84]],
-		[[-34, 6, 70], [34, 10, 64]],
-		[[0, -26, 70], [-42, 20, 66], [42, 20, 66]],
-		[[-26, -30, 66], [32, -26, 62], [-62, 22, 62], [62, 24, 60], [0, 24, 78]],
-		[[0, -44, 66], [-48, -18, 66], [48, -18, 66], [-80, 30, 60], [80, 30, 60], [-28, 30, 72], [30, 32, 74]],
-		[[-24, -50, 62], [30, -48, 64], [-70, -18, 64], [74, -16, 64], [0, -10, 76], [-106, 32, 58], [106, 32, 58], [-58, 34, 68], [58, 34, 68], [0, 38, 82]],
-	]
-	for g in montes[clampi(nivel, 0, montes.size() - 1)]:
-		var l: float = g[2] * k
-		MenuDiario.icone(menu, pai, "gems", Rect2(c + Vector2(g[0], g[1]) * k - Vector2(l, l) * 0.5, Vector2(l, l)))
+## Arte do pacote (arte/loja/gemas.py), inteira dentro de r.
+func _arte_gemas(pai: Control, it: Dictionary, r: Rect2) -> void:
+	var f: TextureRect = menu._foto(pai, _peca("gemas_" + str(it.arte)), r)
+	f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	f.name = "ArteGemas"

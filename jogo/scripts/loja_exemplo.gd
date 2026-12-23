@@ -16,14 +16,17 @@ const SKINS := [
 const OFERTA_DO_DIA := "razor_flames"
 const OFERTAS := ["urutu_x", "night_city", "police"]
 
+## PROVISORIO. "selo" = faixa no canto; "arte" = menu/loja/gemas_<arte>.png. O MELHOR VALOR tem de ser o de mais gemas por real (o teste confere).
 const PACOTES := [
-	{"gemas": 100, "bonus": 0, "moeda": "brl", "preco": 490},
-	{"gemas": 300, "bonus": 0, "moeda": "brl", "preco": 1490},
-	{"gemas": 500, "bonus": 50, "moeda": "brl", "preco": 2490},
-	{"gemas": 1000, "bonus": 150, "moeda": "brl", "preco": 4990},
-	{"gemas": 2000, "bonus": 400, "moeda": "brl", "preco": 9990},
-	{"gemas": 5000, "bonus": 1250, "moeda": "brl", "preco": 24990},
+	{"gemas": 80, "bonus": 0, "moeda": "brl", "preco": 490, "arte": "1"},
+	{"gemas": 500, "bonus": 0, "moeda": "brl", "preco": 2490, "arte": "2"},
+	{"gemas": 1200, "bonus": 100, "moeda": "brl", "preco": 5490, "arte": "3", "selo": "MAIS POPULAR"},
+	{"gemas": 2500, "bonus": 300, "moeda": "brl", "preco": 10990, "arte": "4"},
+	{"gemas": 6500, "bonus": 1000, "moeda": "brl", "preco": 27990, "arte": "5"},
+	{"gemas": 14000, "bonus": 3000, "moeda": "brl", "preco": 54990, "arte": "6", "selo": "MELHOR VALOR"},
 ]
+## PROVISORIO: faixa de cima dos pacotes. O servidor precisa saber quem ja comprou.
+const PRIMEIRA_COMPRA := {"gemas": 1200, "bonus": 1200, "moeda": "brl", "preco": 5490, "arte": "oferta", "selo": "x2", "primeira": true, "prazo": "semana"}
 
 const PASSE := {"moeda": "brl", "preco": 1990, "niveis": 30, "carro": "carro", "skin": "neon_roxo",
 	# nivel, moeda ("skin" = a skin do passe), quantidade
