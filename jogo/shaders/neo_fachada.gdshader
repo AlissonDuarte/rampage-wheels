@@ -43,7 +43,7 @@ void fragment() {
 			forca *= 1.0 - cortina * 0.7;
 			forca *= 1.0 - 0.8 * smoothstep(0.03 + a.x, 0.0, abs(fract(g.x) - 0.5)); // montante
 			float longe = smoothstep(0.35, 0.9, max(a.x, a.y));
-			acende = cor * mix(acesa * vidro * forca, UV2.x * 0.12, longe) * 0.62;
+			acende = cor * mix(acesa * vidro * forca, UV2.x * 0.2, longe) * 0.62;
 			parede = mix(parede, vec3(0.018, 0.024, 0.04), vidro * (1.0 - longe * 0.6));
 			parede *= 1.0 - 0.35 * smoothstep(0.03 + a.y, 0.03 - a.y, abs(fract(g.y) - 0.03)); // laje de cada andar
 			liso = vidro;

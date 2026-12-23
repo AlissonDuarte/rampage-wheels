@@ -22,4 +22,6 @@ Sons das esferas de poder (`poder_*`): sintetizados em `arte/sons_poderes.py`.
 
 Música (`musica_menu`, `mus_partida_camada1_base`, `mus_partida_camada2_tensao`, `mus_partida_camada3_final`): autoral do GAME LAB, 100% procedural, licença CC0-1.0, sem material de terceiros. Gerador: `gerar_trilha_partida.py` (GameLab, `04_audio/rampage_wheels/_fonte`).
 
+Música e chuva de Neo Shangai (`mus_cyber_camada1_base`, `mus_cyber_camada2_tensao`, `mus_cyber_camada3_final`, `amb_cyber_chuva`): autoral do GAME LAB, 100% procedural, licença CC0-1.0, sem material de terceiros. Gerador: `gerar_trilha_neo_shangai.py` (GameLab, `04_audio/rampage_wheels/_fonte`).
+
 Locutor das sequências (`locutor/*.ogg`): voz sintética e efeitos de impacto gerados no ElevenLabs, com a conta do dono do projeto.

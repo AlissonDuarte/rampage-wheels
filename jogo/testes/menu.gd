@@ -382,6 +382,9 @@ func _rodar() -> void:
 	menu.abrir_janela("")
 	await esperar()
 	await clicar(menu.alvos["jogar"].get_center()) # JOGAR
+	await esperar()
+	ver(menu.janela == "arena", "jogar pergunta a arena")
+	await clicar(menu.alvos["arena_deserto"].get_center())
 	for i in 900:
 		await process_frame
 		if current_scene and current_scene != menu and current_scene.get("carro"):

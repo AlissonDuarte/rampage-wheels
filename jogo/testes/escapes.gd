@@ -37,7 +37,7 @@ func _rodar() -> void:
 	carro.trocar_modelo()
 	await esperar(5)
 	ver(_aberturas(carro._visual).is_empty(), "outros carros nao ganham abertura")
-	for k in 3:
+	for k in carro.MODELOS.size() - 1:
 		carro.trocar_modelo()
 	await esperar(5)
 	ver(carro.modelo == 0 and _aberturas(carro._visual).size() == 2, "voltando ao Buggy as aberturas continuam (sem duplicar)")

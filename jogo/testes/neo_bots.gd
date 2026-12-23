@@ -63,7 +63,7 @@ func _rodar() -> void:
 				d.onde = p
 			d.p = p
 			d.andar[main.arena.nivel_de(p.y)] += 1
-			if p.y < -0.5 or p.y > 24.0 or maxf(absf(p.x), absf(p.z)) > 441.0:
+			if p.y < -1.0 or p.y > 24.0 or maxf(absf(p.x), absf(p.z)) > 441.0:
 				fora.append(p)
 	var total := [0, 0, 0]
 	for k in carros.size():

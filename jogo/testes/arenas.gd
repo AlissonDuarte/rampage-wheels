@@ -33,7 +33,7 @@ func _rodar() -> void:
 func _catalogo() -> void:
 	ver(Arenas.id("") == "deserto" and Arenas.id("parque_do_deserto") == "deserto" and Arenas.id("deserto") == "deserto" and Arenas.id("neo_shangai") == "neo_shangai" and Arenas.id("lua") == "deserto", "ids, nome antigo e padrao")
 	ver(Arenas.existe("parque_do_deserto") and not Arenas.existe("lua"), "arena desconhecida")
-	ver(Arenas.visiveis() == ["deserto"], "a arena provisoria nao aparece para o jogador")
+	ver(Arenas.visiveis() == ["deserto", "neo_shangai"], "as duas arenas aparecem para o jogador")
 	ver(Arenas.da_partida() == "deserto", "sem escolha: deserto")
 	Perfil.online = {"arena": "neo_shangai"}
 	ver(Arenas.da_partida() == "neo_shangai", "partida online manda na arena")
@@ -63,15 +63,16 @@ func _contrato() -> void:
 		var bases: Array = arena.pontos_de_partida()
 		var perto := INF
 		var ruins := 0
+		var neo: bool = id == "neo_shangai"
 		for i in bases.size():
 			for j in i:
 				perto = minf(perto, bases[i].origin.distance_to(bases[j].origin))
 			var chao := _bate(arena, bases[i].origin + Vector3.UP * 2.0)
 			var frente: Vector3 = -bases[i].basis.z
-			if chao.is_empty() or absf(chao.position.y - bases[i].origin.y + 1.0) > 0.6 or frente.dot(-bases[i].origin.normalized()) < 0.95:
+			if chao.is_empty() or absf(chao.position.y - bases[i].origin.y + 1.0) > 0.6 or (not neo and frente.dot(-bases[i].origin.normalized()) < 0.95) or (neo and not arena.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(bases[i].origin, bases[i].origin + frente * 25.0)).is_empty()):
 				ruins += 1
-		ver(bases.size() >= d.max_carros and perto > 12.0 and ruins == 0, "%s: %d largadas no chao, viradas para o centro, a %.0f m uma da outra" % [id, bases.size(), perto])
-		ver(arena.esferas_de_poder().size() == 25 and arena._turbos.size() > 4, "%s: 25 esferas e setas" % id)
+		ver(bases.size() >= d.max_carros and perto > 12.0 and ruins == 0, "%s: %d largadas no chao com a frente livre, a %.0f m uma da outra" % [id, bases.size(), perto])
+		ver(arena.esferas_de_poder().size() == (30 if neo else 25) and arena._turbos.size() > 4, "%s: esferas e setas" % id)
 		var img: Image = arena.imagem_mapa()
 		ver(img.get_width() == int(arena.raio() * 2.0 / 3.0), "%s: minimapa do tamanho do mapa" % id)
 		var fora := 0
@@ -92,20 +93,20 @@ func _contrato() -> void:
 		ver(Superficies.arena == null, "%s: saiu, ninguem fica com ela" % id)
 
 func _dois_niveis(arena: Node3D) -> void:
-	for x in [100.0, 170.0]:
-		var cima := _bate(arena, Vector3(x, 12.0, 0))
-		var baixo := _bate(arena, Vector3(x, 4.0, 0))
-		ver(absf(cima.position.y - 7.0) < 0.05 and Superficies.de(cima, false) == &"asfalto" and arena.terreno_em(cima.position).y == 11.0, "em cima do viaduto: asfalto seco")
-		ver(absf(baixo.position.y) < 0.05 and Superficies.de(baixo, false) == &"asfalto_molhado" and arena.terreno_em(baixo.position) == Superficies.PISO_MOLHADO, "embaixo dele: asfalto molhado")
-		ver(arena.superficie(cima.position, Vector3.UP) == &"asfalto" and arena.superficie(baixo.position, Vector3.UP) == &"asfalto_molhado", "a mesma resposta pela posicao")
+	for x in [100.0, 200.0]:
+		var cima := _bate(arena, Vector3(x, 20.0, 300.0))
+		var baixo := _bate(arena, Vector3(x, 4.0, 300.0))
+		ver(absf(cima.position.y - 16.0) < 0.05 and Superficies.de(cima, false) == &"asfalto_molhado" and arena.terreno_em(cima.position) == Superficies.PISO_MOLHADO, "em cima do viaduto: asfalto molhado")
+		ver(absf(baixo.position.y) < 0.05 and Superficies.de(baixo, false) == &"asfalto" and arena.terreno_em(baixo.position).y == 11.0, "embaixo dele: asfalto seco")
+		ver(arena.superficie(cima.position, Vector3.UP) == &"asfalto_molhado" and arena.superficie(baixo.position, Vector3.UP) == &"asfalto", "a mesma resposta pela posicao")
 	var degrau := 0.0
 	var antes := 0.0
-	for i in 280: # da rua ao topo da rampa
-		var bate := _bate(arena, Vector3(260.0 - i * 0.3, 12.0, 3.0))
+	for i in 221: # da rua ao topo da rampa
+		var bate := _bate(arena, Vector3(79.0 + i * 0.3, 12.0, 3.0))
 		degrau = maxf(degrau, absf(bate.position.y - antes))
 		antes = bate.position.y
-	ver(degrau < 0.12 and absf(antes - 7.0) < 0.05, "rampa sem degrau (maior %.2f m)" % degrau)
-	ver(not arena.mesmo_nivel(0.0, 7.0) and arena.mesmo_nivel(0.4, 1.0), "niveis separados")
+	ver(degrau < 0.12 and absf(antes - 8.0) < 0.05, "rampa sem degrau (maior %.2f m)" % degrau)
+	ver(not arena.mesmo_nivel(0.0, 8.0) and arena.mesmo_nivel(0.4, 1.0), "niveis separados")
 
 func _servidor_config() -> void:
 	var casos := [["", 4, true], ["", 5, false], ["deserto", 4, true], ["parque_do_deserto", 4, true], ["parque_do_deserto", 5, false], ["neo_shangai", 9, true], ["neo_shangai", 10, false], ["lua", 0, false], [7, 0, false]]
@@ -123,7 +124,7 @@ func _servidor() -> void:
 		gente.append({"car": i, "role": "driver", "bot": true})
 	s.cfg.merge({"porta": 19377, "match_id": "x", "arena": "neo_shangai", "assentos": [{"car": 0, "role": "driver", "token": "t"}], "participantes": gente}, true)
 	root.add_child(s)
-	ver(s.arena.raio() == 430.0 and s.carros.size() == 10 and s.bots.size() == 9, "servidor monta Neo Shangai com 10 carros")
+	ver(s.arena.raio() == 440.0 and s.carros.size() == 10 and s.bots.size() == 9, "servidor monta Neo Shangai com 10 carros")
 	s._comecar_mundo() # como se o primeiro jogador tivesse entrado
 	await _conferir_carros(s.carros.values(), "servidor")
 	s.free()
@@ -137,7 +138,7 @@ func _conferir_carros(carros: Array, onde: String) -> void:
 	var andaram := 0
 	for i in carros.size():
 		var p: Vector3 = carros[i].global_position
-		ruins += 1 if p.y < -0.5 or p.y > 20.0 or Vector2(p.x, p.z).length() > 432.0 else 0
+		ruins += 1 if p.y < -0.5 or p.y > 24.0 or maxf(absf(p.x), absf(p.z)) > 441.0 else 0
 		andaram += 1 if p.distance_to(de[i]) > 25.0 else 0
 	ver(ruins == 0 and andaram >= carros.size() - 2, "%s: %d carros no mapa, %d andando" % [onde, carros.size(), andaram])
 
@@ -148,11 +149,11 @@ func _partida_local() -> void:
 	for i in 10:
 		await process_frame
 	var main: Node = current_scene
-	ver(main.arena.name == "Arena" and main.arena.raio() == 430.0, "partida rapida abre Neo Shangai")
+	ver(main.arena.name == "Arena" and main.arena.raio() == 440.0, "partida rapida abre Neo Shangai")
 	ver(main.combate.inimigos.size() == 7, "contra 7 bots")
 	ver(main.find_children("*", "WorldEnvironment", true, false).size() == 1, "um ceu so")
 	var mapa: Node = main.find_child("Minimapa", true, false)
-	ver(mapa == null or mapa._raio == 430.0, "minimapa na escala da arena")
+	ver(mapa == null or mapa._raio == 440.0, "minimapa na escala da arena")
 	await _conferir_carros([main.carro] + main.combate.inimigos, "local")
 	ver(main.combate.inimigos.any(func(c): return c.is_on_floor() and Superficies.terreno(c.global_position, Vector3.UP) == &"asfalto_molhado"), "bots no asfalto molhado")
 	Perfil.arena = "deserto"

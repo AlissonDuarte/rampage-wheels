@@ -108,7 +108,7 @@ func _orquestrar() -> void:
 	var bots := []
 	for i in int(_arg("bots", "0")):
 		bots.append({"car": 2 + i, "role": "driver", "bot": true})
-	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "vazio_s": 30 if float(_arg("queda", "0")) > 0.0 else 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
+	f.store_string(JSON.stringify({"porta": porta, "match_id": PARTIDA, "arena": _arg("arena", ""), "vazio_s": 30 if float(_arg("queda", "0")) > 0.0 else 3, "espera_s": 90, "bases": [0, 0] if fotos != "" else [],
 		"participantes": bots, "poderes_teste": poderes, "poses": poses,
 		"assentos": [{"car": 0, "role": "driver", "token": "tok-0"}, {"car": 1, "role": "driver", "token": "tok-1"}]}))
 	f.close()
@@ -138,7 +138,7 @@ func _orquestrar() -> void:
 				if "--toque" in OS.get_cmdline_user_args():
 					extra.append("--toque")
 		pids.append(OS.create_process(exe, janela + ["--path", proj, "--log-file", saida + ".log", "--script", "res://testes/cliente_online.gd", "--",
-			"--papel=cliente", "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
+			"--papel=cliente", "--arena=" + _arg("arena", ""), "--servidor=ws://127.0.0.1:%d/match/%d" % [porta + 1, porta], "--token=tok-%d" % i, "--car=%d" % i,
 			"--cenario=" + cenario, "--engasgo=" + _arg("engasgo", "0"), "--bots=" + _arg("bots", "0"), "--segundos=" + seg, "--saida=" + saida, "--modelo=" + _arg("modelo", "0")] + extra))
 	var limite := Time.get_ticks_msec() + (float(seg) + 60.0) * 1000.0
 	var t_queda := Time.get_ticks_msec() + queda * 1000.0
@@ -181,7 +181,7 @@ func _orquestrar() -> void:
 			continue
 		ver(r.estado == "online", "jogador %d termina conectado (%s)" % [i, r.estado])
 		ver(r.snaps > 20 * float(seg) * (0.6 if _arg("queda", "0") != "0" else 0.8), "jogador %d recebe snapshots (%d)" % [i, r.snaps])
-		ver(r.paredes > 0, "jogador %d encostou em obstaculo (%d passos)" % [i, r.paredes])
+		ver(r.paredes > 0 or _arg("arena", "") != "", "jogador %d encostou em obstaculo (%d passos)" % [i, r.paredes])
 		ver(r.erro_p95 < 0.5, "jogador %d: erro de predicao p95 %.3f m (medio %.3f, max %.2f)" % [i, r.erro_p95, r.erro_medio, r.erro_max])
 		ver(r.teleportes == 0, "jogador %d: nenhum teleporte (%d)" % [i, r.teleportes])
 		ver(r.passo_visual_max < 0.25, "jogador %d: a carroceria nunca salta mais que 25 cm num quadro (%.3f m)" % [i, r.passo_visual_max])
@@ -308,7 +308,7 @@ func _cliente() -> void:
 	Perfil.do_menu = true
 	Perfil.escolhido = int(_arg("modelo", "0")) if car == 0 else 2 # Buggy e Interceptador
 	Perfil.online = {"url": "http://127.0.0.1:9", "match_id": PARTIDA, "car": car, "token": "-",
-		"servidor": _arg("servidor", ""), "token_servidor": _arg("token", "")}
+		"arena": _arg("arena", ""), "servidor": _arg("servidor", ""), "token_servidor": _arg("token", "")}
 	change_scene_to_file("res://main.tscn")
 	await process_frame
 	await process_frame

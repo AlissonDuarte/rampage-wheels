@@ -2,6 +2,7 @@
 ## colide ou interage (corpos, formas, caixotes, setas, molas, rampas) e grava/compara a assinatura.
 ## godot --headless --path jogo --script res://testes/arena_fisica.gd                       (grava a do PC)
 ## godot --headless --path jogo --script res://testes/arena_fisica.gd -- --perfil-mobile    (compara com a do PC)
+## Com --arena=neo_shangai, a mesma conta em Neo Shangai.
 extends SceneTree
 
 func _initialize() -> void:
@@ -22,7 +23,8 @@ func _resumo(no: Node, linhas: PackedStringArray) -> void:
 		_resumo(f, linhas)
 
 func _rodar() -> void:
-	var arena: Node3D = load("res://scripts/arena.gd").new()
+	var neo := "--arena=neo_shangai" in OS.get_cmdline_user_args()
+	var arena: Node3D = load("res://scripts/arenas.gd").criar("neo_shangai" if neo else "deserto")
 	root.add_child(arena)
 	await physics_frame
 	var linhas := PackedStringArray()
@@ -38,7 +40,7 @@ func _rodar() -> void:
 	linhas.sort()
 	var texto := "\n".join(linhas)
 	var movel := "--perfil-mobile" in OS.get_cmdline_user_args()
-	var arq := "user://arena_fisica_pc.txt"
+	var arq := "user://arena_fisica_neo.txt" if neo else "user://arena_fisica_pc.txt"
 	print("%s: %d itens, assinatura %s" % ["celular" if movel else "PC", linhas.size(), texto.md5_text()])
 	var falhas := 0
 	if not movel:

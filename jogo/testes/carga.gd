@@ -1,6 +1,7 @@
 ## Carga de uma partida cheia: 5 duplas (10 clientes), dirigindo, atirando e usando poderes.
 ## Mede passo do servidor, CPU e memoria do processo (Windows) e bytes recebidos por cliente.
 ## godot --headless --path jogo --script res://testes/carga.gd [-- --segundos=60]
+## Com --arena=neo_shangai --carros=10 --pessoas=4: 4 motoristas de verdade e o resto bots, naquela arena.
 extends "res://testes/servidor.gd"
 
 func _processo() -> Array: # [s de CPU, MB residentes]
@@ -17,15 +18,24 @@ func _testar() -> void:
 		for papel in ["driver", "gunner"]:
 			assentos.append({"car": car, "role": papel, "token": "t-%d-%s" % [car, papel]})
 			participantes.append({"car": car, "role": papel, "bot": false})
+	var arena := _arg("arena", "")
+	if arena != "":
+		assentos.clear()
+		participantes.clear()
+		for car in int(_arg("carros", "10")):
+			var gente := car < int(_arg("pessoas", "4"))
+			participantes.append({"car": car, "role": "driver", "bot": not gente})
+			if gente:
+				assentos.append({"car": car, "role": "driver", "token": "t-%d" % car})
 	var poderes := ["granadas", "iscas", "escudo", "sobrecarga", "em_chamas"]
-	if not await _subir(0, {"vazio_s": 2, "assentos": assentos, "participantes": participantes, "poderes_teste": poderes,
+	if not await _subir(0, {"vazio_s": 2, "arena": arena, "assentos": assentos, "participantes": participantes, "poderes_teste": poderes,
 			"regras": {"alvo_pontos": 1000, "duracao_s": 900}}):
 		ver(false, "servidor pronto")
 		return
 	var lista: Array = []
 	for a in assentos:
-		lista.append(conectar(a.token, PARTIDA, "&modelo=%d" % int(a.car)))
-	ver(await esperar(func(): return lista.all(func(c): return c.snaps > 0), 10.0), "10 clientes conectados")
+		lista.append(conectar(a.token, PARTIDA, "&modelo=%d" % (int(a.car) % 5)))
+	ver(await esperar(func(): return lista.all(func(c): return c.snaps > 0), 10.0), "%d clientes conectados" % lista.size())
 	var t0 := Time.get_ticks_msec()
 	var p0 := _processo()
 	var b0: int = lista[0].bytes
@@ -34,7 +44,7 @@ func _testar() -> void:
 		for i in lista.size():
 			var bit := 8 if rodada % 5 == 0 else 0
 			var giro := 0.4 if (rodada / 3 + i) % 2 == 0 else -0.4
-			lista[i].comando = {"l": [[1.0 if i % 2 == 0 else 0.0, 0.0, giro if i % 2 == 0 else 0.0, bit]], "tiro": i % 2 == 1}
+			lista[i].comando = {"l": [[1.0 if i % 2 == 0 or arena != "" else 0.0, 0.0, giro if i % 2 == 0 or arena != "" else 0.0, bit]], "tiro": i % 2 == 1}
 		rodada += 1
 		await pausa(1.0)
 	var dur := (Time.get_ticks_msec() - t0) / 1000.0

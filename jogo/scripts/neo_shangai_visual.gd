@@ -461,10 +461,10 @@ func _lanterna(p: Vector3, cor: Color, r := 0.42) -> void:
 		var da := Vector3(cos(a), 0, sin(a))
 		var db := Vector3(cos(b), 0, sin(b))
 		var n := (da + db).normalized()
-		_m.quad(&"neon", p + da * r * 0.6 + Vector3(0, r * 0.95, 0), p + db * r * 0.6 + Vector3(0, r * 0.95, 0), p + db * r + Vector3(0, 0, 0), p + da * r, n, cor, Vector2(1.15, 0))
-		_m.quad(&"neon", p + da * r, p + db * r, p + db * r * 0.6 - Vector3(0, r * 0.95, 0), p + da * r * 0.6 - Vector3(0, r * 0.95, 0), n, cor.darkened(0.25), Vector2(1.0, 0))
-	_m.caixa(&"estrutura", p + Vector3(-r * 0.4, r * 0.95, -r * 0.4), p + Vector3(r * 0.4, r * 1.2, r * 0.4), Color("1a1410"), Vector2(0.6, LISO))
-	_m.caixa(&"estrutura", p + Vector3(-r * 0.4, -r * 1.2, -r * 0.4), p + Vector3(r * 0.4, -r * 0.95, r * 0.4), Color("1a1410"), Vector2(0.6, LISO), "xXyzZ")
+		_m.quad(&"neon", p + da * r * 0.6 + Vector3(0, r * 0.95, 0), p + db * r * 0.6 + Vector3(0, r * 0.95, 0), p + db * r + Vector3(0, 0, 0), p + da * r, n, cor, Vector2(1.15, -1))
+		_m.quad(&"neon", p + da * r, p + db * r, p + db * r * 0.6 - Vector3(0, r * 0.95, 0), p + da * r * 0.6 - Vector3(0, r * 0.95, 0), n, cor.darkened(0.25), Vector2(1.0, -1))
+	_m.caixa(&"neon", p + Vector3(-r * 0.4, r * 0.95, -r * 0.4), p + Vector3(r * 0.4, r * 1.2, r * 0.4), Color("1a1410"), Vector2(0.6, -1))
+	_m.caixa(&"neon", p + Vector3(-r * 0.4, -r * 1.2, -r * 0.4), p + Vector3(r * 0.4, -r * 0.95, r * 0.4), Color("1a1410"), Vector2(0.6, -1), "xXyzZ")
 	_halo(p, r * 4.0, cor, 0.3)
 
 ## Fio com lanternas de a ate b, com barriga no meio.
@@ -472,27 +472,27 @@ func _varal(a: Vector3, b: Vector3, n: int, cores: Array) -> void:
 	var ant := a
 	for i in range(1, n + 2):
 		var t := float(i) / (n + 1)
-		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.7, 0)
+		var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.35, 0)
 		_m.barra(&"estrutura", ant, p, 0.05, 0.05, Color("101218"), Vector2(0.6, LISO))
 		if i <= n:
 			var cor: Color = _sorteia(cores)
-			_lanterna(p - Vector3(0, 0.55, 0), cor)
+			_lanterna(p - Vector3(0, 0.5, 0), cor, 0.36)
 			_luz(p.x, p.z, 8.0, cor, 0.4)
 		ant = p
 
 func _mercado() -> void:
-	var quentes := [LARANJA, VERMELHO, AMBAR, LARANJA, VERMELHO]
-	# ruas do mercado: varais de parede a parede, abaixo das lajes de 8 m
+	var quentes := [LARANJA, AMBAR, AMBAR, LARANJA, VERMELHO]
+	# ruas do mercado: varais de parede a parede, abaixo das lajes de 8 m e acima da camera (uns 5 m)
 	for x: float in [-150, -138, -126, -114, -102, -90, -80]:
-		_varal(Vector3(x, 6.6, 199.2), Vector3(x + 3, 6.6, 230.8), 6, quentes)
+		_varal(Vector3(x, 7.1, 199.2), Vector3(x + 3, 7.1, 230.8), 6, quentes)
 	for x: float in [132, 144]:
 		_varal(Vector3(x, 7.4, 199.2), Vector3(x + 2, 7.4, 230.8), 6, quentes)
 	for x: float in [-50, -38, -26, -14, 14, 26, 38, 50]:
 		for z: float in [193.0, 208.0, 222.0, 236.0]:
 			var cor: Color = _sorteia(quentes)
-			_m.barra(&"estrutura", Vector3(x, 7.2, z), Vector3(x, 6.1, z), 0.05, 0.05, Color("101218"), Vector2(0.6, LISO))
-			_lanterna(Vector3(x, 5.6, z), cor, 0.5)
-			_luz(x, z, 9.0, cor, 0.45)
+			_m.barra(&"estrutura", Vector3(x, 7.3, z), Vector3(x, 7.0, z), 0.05, 0.05, Color("101218"), Vector2(0.6, LISO))
+			_lanterna(Vector3(x, 6.6, z), cor, 0.36)
+			_luz(x, z, 9.0, cor, 0.36)
 	for z: float in [170.0, 187.0, 246.0, 256.0]:
 		for x: float in [-66.0, 66.0]:
 			_varal(Vector3(x - 8, 7.2, z), Vector3(x + 8, 7.2, z + 2), 4, quentes)

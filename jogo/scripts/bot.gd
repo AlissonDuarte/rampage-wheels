@@ -58,8 +58,8 @@ var _rota_t := 0.0
 var _saltando := false
 var _pula := false
 var _pula_t := 0.0
-var _ronda := false # sem ninguem a vista, passeia pelos andares em vez de cacar quem esta longe
-var _ronda_t := 0.0
+var _ronda := true # sem ninguem a vista, passeia pelos andares em vez de cacar quem esta longe
+var _ronda_t := 25.0
 
 func _ready() -> void:
 	super()
@@ -322,7 +322,7 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		if _ronda_t <= 0.0:
 			_ronda_t = randf_range(20.0, 35.0)
 			_ronda = randf() < 0.65
-	if alvo and not (_ronda and not _ve and dist > 90.0):
+	if alvo and not (_ronda and dist > (150.0 if _ve else 90.0)):
 		var quer: float = DISTANCIA[arma]
 		if foge:
 			meta = pos + (pos - alvo.global_position).normalized() * 50.0
