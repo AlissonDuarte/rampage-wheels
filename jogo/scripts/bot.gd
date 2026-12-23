@@ -16,11 +16,10 @@ const NIVEIS := {
 		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7, "poder": 0.6},
 }
 # distancia de luta que cada arma prefere (m)
-const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "mina": 0.0}
-# Tanuki: solta mina quando alguem vem atras a ate MINA_PERSEGUE m, ou logo depois de passar rente a um rival
+const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "serra": 24.0}
+# poder Minas: o bot solta quando alguem vem atras a ate MINA_PERSEGUE m, ou logo depois de passar rente a um rival
 const MINA_PERSEGUE := 22.0
 const MINA_CONE := 0.55 # cos do angulo atras do carro
-const MINA_INTERVALO := 1.2 # s entre duas minas do bot
 const BOTS_BUSCAM_MUNICAO := true # liga/desliga busca de esfera vermelha com pouca municao
 
 var nivel := "medio"
@@ -50,7 +49,7 @@ var _relogio := 0.0
 var _vida_antes := 0.0
 var _apanhando := 0.0
 var _lado := 1.0
-var _mina_espera := 0.0
+
 # caminho pelos andares (arena.tem_niveis)
 var _rota := PackedVector4Array()
 var _rota_i := 0
@@ -155,9 +154,6 @@ func _olhar(n: Dictionary) -> void:
 
 func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	_presa = false
-	if arma == "mina":
-		_minar(delta, n)
-		return
 	if alvo == null:
 		_ponto = _ponto.lerp(carro.centro() - carro.global_basis.z * 20.0, 1.0 - exp(-3.0 * delta))
 		return
@@ -202,14 +198,8 @@ func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	if _ciclo < n.rajada[0] and absf(erro_cano) < folga:
 		_botoes["atirar"] = 1.0
 
-## Tanuki: nao mira (nao tem tiro). Solta mina em quem vem atras ou acabou de passar rente.
 ## So usa o que um jogador veria: carros a vista (as minas dos outros ficam ocultas para ele tambem).
-func _minar(delta: float, n: Dictionary) -> void:
-	travado = null
-	_ponto = carro.centro() - carro.global_basis.z * 20.0
-	_mina_espera = maxf(_mina_espera - delta, 0.0)
-	if _mina_espera > 0.0 or carro.municao <= 0:
-		return
+func rival_atras() -> bool:
 	var tras: Vector3 = carro.global_basis.z
 	for a in combate.todos():
 		if a == carro or a.morto or Poderes.esta_fantasma(a) or Poderes.oculto_para(a, carro.centro()):
@@ -220,9 +210,8 @@ func _minar(delta: float, n: Dictionary) -> void:
 			continue
 		var atras := Vector3(d.x, 0, d.z).normalized().dot(tras)
 		if atras > MINA_CONE or (dist < 7.0 and atras > 0.0):
-			_mina_espera = MINA_INTERVALO * randf_range(0.8, 1.4) + n.reacao
-			_botoes["atirar"] = 1.0
-			return
+			return true
+	return false
 
 func _vagar() -> void:
 	_destino = combate.arena.ponto_de_ronda()
@@ -326,18 +315,16 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 			_ronda = randf() < 0.65
 	if alvo and not (andares and _ronda and dist > (150.0 if _ve else 90.0)):
 		var quer: float = DISTANCIA[arma]
+		# Tanuki sem serra (recarregando): parte para a batida, que solta a granada
+		var investe: bool = arma == "serra" and carro.municao <= 0 and _ve and not foge and dist < 35.0 and nivel != "facil"
 		if foge:
 			meta = pos + (pos - alvo.global_position).normalized() * 50.0
-		elif arma == "mina" and _ve and nivel != "facil": # Tanuki: mira onde o alvo vai estar e vai para a pancada
-			var vel_alvo: Variant = alvo.get("velocity")
-			var vai: Vector3 = vel_alvo if vel_alvo != null else Vector3.ZERO
-			meta = alvo.global_position + Vector3(vai.x, 0, vai.z) * clampf(dist / 25.0, 0.0, 0.9) * float(n.antecipa)
-		elif arma == "chama" or arma == "mina" or dist > quer * 1.3 or not _ve or nivel == "facil":
+		elif arma == "chama" or investe or dist > quer * 1.3 or not _ve or nivel == "facil":
 			meta = alvo.global_position
 		else: # rodeia o alvo na distancia da arma
 			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
 			meta = alvo.global_position + fora * quer
-		if andares and (foge or (_ve and arma != "chama" and arma != "mina" and not combate.arena.mesmo_nivel(pos.y, alvo.global_position.y))):
+		if andares and (foge or (_ve and arma != "chama" and not combate.arena.mesmo_nivel(pos.y, alvo.global_position.y))):
 			meta.y = pos.y # foge ou rodeia no proprio andar
 		if meta.length() > combate.arena.raio() - 20.0: # nao foge contra o paredao
 			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (combate.arena.raio() - 40.0)
@@ -488,16 +475,11 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		if n.mao and absf(ang) > 1.7:
 			_botoes["derrapar"] = 1.0
 
-	if _apanhando > 0.0 and n.esquiva > 0.0 and arma != "chama" and arma != "mina":
+	if _apanhando > 0.0 and n.esquiva > 0.0 and arma != "chama":
 		giro = clampf(giro + sin(_relogio * 3.4) * n.esquiva, -1.0, 1.0)
 
 	# perto e desalinhado: alivia, senao fica dando voltas em torno do alvo sem nunca apontar para ele
-	var investe: bool = arma == "mina" and alvo != null and _ve and not foge and dist < 35.0
-	if investe and absf(ang) < 0.35: # alinhado para a pancada: pe embaixo (e nitro se tiver)
-		gas = 1.0
-		if n.nitro and carro.nitro > 15.0 and dist > 8.0:
-			_botoes["nitro"] = 1.0
-	if dist < 40.0 and not foge and not na_rota and absf(ang) > (0.8 if investe else 0.45) and vel > 11.0:
+	if dist < 40.0 and not foge and not na_rota and absf(ang) > 0.45 and vel > 11.0 and not (arma == "serra" and carro.municao <= 0):
 		gas = 0.0
 		if vel > 18.0:
 			_botoes["frear"] = 0.7

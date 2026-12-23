@@ -12,7 +12,7 @@ const ControlesToque := preload("res://scripts/controles_toque.gd")
 # id: [categoria, duracao em s, usos]
 const ESPERADO := {
 	"turbo": ["azul", 6.0, 0], "fantasma": ["azul", 6.0, 0], "em_chamas": ["azul", 8.0, 0], "pulo": ["azul", 0.0, 1],
-	"municao_extra": ["vermelho", 0.0, 0], "recarga_rapida": ["vermelho", 15.0, 0], "tiro_forte": ["vermelho", 15.0, 0], "granadas": ["vermelho", 0.0, 3],
+	"municao_extra": ["vermelho", 0.0, 0], "recarga_rapida": ["vermelho", 15.0, 0], "tiro_forte": ["vermelho", 15.0, 0], "granadas": ["vermelho", 0.0, 3], "minas": ["vermelho", 0.0, 5],
 	"reparo": ["verde", 0.0, 0], "escudo": ["verde", 15.0, 0], "nitro_cheio": ["verde", 0.0, 0], "reforco": ["verde", 0.0, 0],
 	"troca_lugar": ["roxo", 0.0, 1], "tiro_inversor": ["roxo", 6.0, 0], "baixa_gravidade": ["roxo", 10.0, 0], "iscas": ["roxo", 12.0, 0],
 	"cortina_fumaca": ["dourado", 10.0, 0], "sobrecarga": ["dourado", 20.0, 0],
@@ -78,7 +78,7 @@ func _borda(tam: Vector2, p: Vector2) -> float:
 # ---------------------------------------------------------------- catalogo e estado (sem cena)
 
 func _testar_catalogo() -> void:
-	ver(Poderes.PODERES.size() == 18, "catalogo tem os 18 poderes da lista")
+	ver(Poderes.PODERES.size() == 19, "catalogo tem os 19 poderes da lista")
 	var certo := true
 	for id in ESPERADO:
 		var e: Array = ESPERADO[id]
@@ -87,7 +87,7 @@ func _testar_catalogo() -> void:
 			certo = false
 			print("  divergencia em ", id)
 	ver(certo, "categoria, duracao e usos de cada poder conferem com a lista")
-	ver(Poderes.poderes_da("azul").size() == 4 and Poderes.poderes_da("vermelho").size() == 4 and Poderes.poderes_da("verde").size() == 4 and Poderes.poderes_da("roxo").size() == 4 and Poderes.poderes_da("dourado").size() == 2, "4 azuis, 4 vermelhos, 4 verdes, 4 roxos e 2 dourados")
+	ver(Poderes.poderes_da("azul").size() == 4 and Poderes.poderes_da("vermelho").size() == 5 and Poderes.poderes_da("verde").size() == 4 and Poderes.poderes_da("roxo").size() == 4 and Poderes.poderes_da("dourado").size() == 2, "4 azuis, 5 vermelhos, 4 verdes, 4 roxos e 2 dourados")
 	ver(Poderes.cor("azul").is_equal_approx(Color("2fa8ff")) and Poderes.cor("vermelho").is_equal_approx(Color("ff4a3d")) and Poderes.cor("verde").is_equal_approx(Color("3ee07a")) and Poderes.cor("roxo").is_equal_approx(Color("b45cff")) and Poderes.cor("dourado").is_equal_approx(Color("ffc21f")), "cores das categorias iguais as das esferas da arena")
 	ver(is_equal_approx(float(Poderes.PODERES.tiro_forte.bonus_dano), 0.40) and is_equal_approx(float(Poderes.PODERES.reparo.cura), 0.40) and is_equal_approx(float(Poderes.PODERES.escudo.absorcao), 80.0) and is_equal_approx(float(Poderes.PODERES.reforco.vida_extra), 0.25) and bool(Poderes.PODERES.reforco.ate_morrer), "numeros dos efeitos guardados nos dados (40%, 80, 25%)")
 	ver(is_equal_approx(float(Poderes.PODERES.tiro_inversor.inverte), 6.0) and Poderes.quem_aciona("tiro_inversor") == "atirador" and bool(Poderes.PODERES.cortina_fumaca.get("oculta", false)) and is_equal_approx(float(Poderes.PODERES.cortina_fumaca.duracao), 10.0), "Tiro inversor (6 s, do atirador) e Cortina de fumaça (10 s, oculta o carro) nos dados")
@@ -103,7 +103,7 @@ func _testar_catalogo() -> void:
 		if not str(d.get("quem", "")) in ["motorista", "atirador"]:
 			dono_ruim.append(id)
 	ver(sem_icone.is_empty(), "cada poder tem nome de icone proprio")
-	ver(icones.size() == 18, "18 icones diferentes (alem da cor) para daltonismo")
+	ver(icones.size() == 19, "19 icones diferentes (alem da cor) para daltonismo")
 	ver(dono_ruim.is_empty(), "todo poder diz quem aciona no duo (motorista ou atirador)")
 	ver(Poderes.quem_aciona("turbo") == "motorista" and Poderes.quem_aciona("tiro_forte") == "atirador" and Poderes.quem_aciona("granadas") == "atirador" and Poderes.quem_aciona("baixa_gravidade") == "motorista", "poderes de ataque no atirador e de movimento no motorista")
 	var rng := RandomNumberGenerator.new()

@@ -30,7 +30,8 @@ np.savez(out / 'malha.npz', V=V, UV=UV, F=F)
 m = j['materials'][0]['pbrMetallicRoughness']
 img = lambda t: Image.open(io.BytesIO(vista(j['images'][j['textures'][t['index']]['source']]['bufferView']))).convert('RGB')
 cor = img(m['baseColorTexture'])
-mr = img(m['metallicRoughnessTexture'])
+# fonte v2 vem so com a cor: metal/rugosidade uniforme (lataria fosca)
+mr = img(m['metallicRoughnessTexture']) if 'metallicRoughnessTexture' in m else Image.new('RGB', (1024, 1024), (255, 170, 60))
 print('texturas', cor.size, mr.size)
 cor.save(out / 'cor4096.jpg', quality=90)
 mr.resize((1024, 1024), Image.LANCZOS).save(out / 'orm.jpg', quality=92)
@@ -46,7 +47,7 @@ rampa = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
 T = V[F].mean(axis=1)
 x, y, z = T.T
 M = np.zeros((2048, 2048), np.uint8)
-for t in np.rint(UV[F[(z > .62) & (y > -.22) & (y < .1)]] * 2047).astype(np.int32):
+for t in np.rint(UV[F[(z > .25) & (y > -.22) & (y < -.04)]] * 2047).astype(np.int32):
     cv2.fillConvexPoly(M, t, 1)
 peso = M.astype(bool) * ((Hh > 25) & (Hh < 70)) * rampa(S, .25, .45) * rampa(B, .72, .9)
 E = np.uint8(A * peso[:, :, None])

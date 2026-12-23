@@ -11,8 +11,9 @@ var _rastros := {} # id do tiro no servidor -> {id, ate}
 var _granadas := {} # id -> {no, alvo}
 var _iscas := {} # id -> Isca
 var _minas := {} # id -> entrada em combate.tanuki.minas
+var _serras := {} # id -> entrada em combate.tanuki.serras
 var _escudos := {} # carro -> dano que o escudo ainda absorve
-var estat := {"coletas": 0, "poderes": 0, "tiros": 0, "impactos": 0, "explosoes": 0, "minas": 0, "granadas": 0, "iscas": 0}
+var estat := {"coletas": 0, "poderes": 0, "tiros": 0, "impactos": 0, "explosoes": 0, "minas": 0, "serras": 0, "granadas": 0, "iscas": 0}
 
 var combate: Node3D:
 	get:
@@ -67,6 +68,7 @@ func snapshot(d: Dictionary) -> void:
 	_por_granadas(d.get("gr", []))
 	_por_iscas(d.get("iscas", []))
 	_por_minas(d.get("minas", []))
+	_por_serras(d.get("serras", []))
 
 func _por_granadas(lista: Array) -> void:
 	var vivas := {}
@@ -133,6 +135,37 @@ func _por_minas(lista: Array) -> void:
 			tanuki._tirar(_minas[id])
 			_minas.erase(id)
 
+func _por_serras(lista: Array) -> void:
+	var tanuki: Node3D = combate.tanuki
+	var vivas := {}
+	for x in lista:
+		var id := int(x[0])
+		var estado := int(x[1])
+		var vitima: Node3D = rede._carro_id(int(x[3]))
+		var tr := Transform3D(Basis(Quaternion(x[7], x[8], x[9], x[10]).normalized()), Vector3(x[4], x[5], x[6]))
+		if estado == ArmasTanuki.PRESA and vitima == null:
+			continue
+		vivas[id] = true
+		if not _serras.has(id):
+			var nova: Dictionary = tanuki.nova_serra(rede._carro_id(int(x[2])))
+			nova.no.global_transform = tr
+			nova.alvo = tr.origin
+			_serras[id] = nova
+			estat.serras += 1
+		var s: Dictionary = _serras[id]
+		if estado == ArmasTanuki.VOANDO:
+			s.alvo = tr.origin
+			s.no.global_basis = tr.basis
+		elif estado == ArmasTanuki.PRESA and s.estado != ArmasTanuki.PRESA:
+			s.local = tr
+			tanuki.mostrar_presa(s, vitima)
+		elif estado == ArmasTanuki.NO_CHAO and s.estado != ArmasTanuki.NO_CHAO:
+			tanuki.mostrar_no_chao(s, tr)
+	for id in _serras.keys():
+		if not vivas.has(id):
+			tanuki.tirar_serra(_serras[id])
+			_serras.erase(id)
+
 func evento(e: Dictionary) -> void:
 	var autor: Node3D = rede._carro_id(int(e.get("autor", -1)))
 	var vitima: Node3D = rede._carro_id(int(e.get("vitima", -1)))
@@ -187,6 +220,10 @@ func evento(e: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if rede.modo != "servidor":
 		return
+	for s in _serras.values():
+		if s.estado == ArmasTanuki.VOANDO:
+			s.no.global_position = (s.no.global_position as Vector3).lerp(s.alvo, minf(delta * 25.0, 1.0))
+	combate.tanuki.animar_serras(delta)
 	for g in _granadas.values():
 		g.no.global_position = (g.no.global_position as Vector3).lerp(g.alvo, minf(delta * 25.0, 1.0))
 		g.no.rotate_x(10.0 * delta)

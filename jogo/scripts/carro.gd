@@ -80,14 +80,14 @@ const MODELOS := [
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
 		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 10.4, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
-	# sem arma de tiro: o gatilho solta minas atras (armas_tanuki.gd); municao = cargas de mina, uma nova a cada
-	# "recarga" s. pancada = batendo num inimigo, empurra e lanca uma granada pelo cano traseiro (torre fica no cano)
-	{"nome": "Tanuki", "cena": preload("res://modelos/tanuki.glb"), "raio_roda": 0.565, "raio_corpo": 1.15, "comprimento": 5.0,
-		"fogo": [Vector3(-0.96, 1.71, 2.0), Vector3(0.93, 1.71, 2.0)], "largura_fogo": 0.34, "camera": Vector2(10.4, 4.2),
+	# atira serras que cravam no alvo ou ficam no chao (armas_tanuki.gd). pancada = batendo num inimigo, empurra
+	# e lanca uma granada para tras
+	{"nome": "Tanuki", "cena": preload("res://modelos/tanuki.glb"), "raio_roda": 0.585, "raio_corpo": 1.15, "comprimento": 4.8,
+		"fogo": [Vector3(-1.41, 1.85, 2.3), Vector3(1.41, 1.85, 2.3)], "largura_fogo": 0.3, "camera": Vector2(10.4, 4.2),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.05, "alcance": 2.8,
-		"pancada": true, "torre_em": Vector3(0.93, 1.71, 2.16),
-		"vida": 220.0, "arma": "mina", "municao": 3, "reserva": 0, "dano": 35.0, "intervalo": 0.5, "recarga": 8.0, "tiro_vel": 1.0, "alcance_tiro": 0.0,
-		"pentes": 1, "bocas": [Vector3(-0.93, -1.3, 0.6), Vector3(-0.93, -1.3, 0.6)]},
+		"pancada": true,
+		"vida": 220.0, "arma": "serra", "municao": 3, "reserva": 30, "dano": 40.0, "intervalo": 0.7, "recarga": 4.0, "tiro_vel": 55.0, "alcance_tiro": 40.0,
+		"pentes": 1, "bocas": [Vector3(0, 0.32, -1.8), Vector3(0, 0.32, -1.8)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py
 const BITOLA := 1.672
@@ -132,7 +132,7 @@ var _canos: Node3D
 var _sons_recarga: Array[AudioStreamPlayer3D] = [] # acompanham o carro, um por arma
 const Motor := preload("res://scripts/motor.gd")
 const Sirene := preload("res://scripts/sirene.gd")
-var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha", "chama": "recarga_chama"}
+var _nome_recarga := {"missil": "recarga_foguete", "espingarda": "recarga_escopeta", "metralha": "recarga_metralha", "chama": "recarga_chama", "serra": "recarga_foguete"}
 var morto := false
 var renasce := 0.0
 var combate: Node3D
@@ -611,9 +611,6 @@ func _armas(delta: float) -> void:
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
 	_imune = maxf(_imune - delta, 0.0)
-	if dados.arma == "mina":
-		_minas(delta, dados)
-		return
 	for i in _pente.size():
 		if _recarga[i] > 0.0:
 			_recarga[i] -= delta
@@ -660,29 +657,7 @@ func _armas(delta: float) -> void:
 			_chama.acompanhar(global_position)
 			_chama.parar()
 
-## Tanuki: o gatilho solta uma mina atras do carro (uma por aperto, ou segurando, uma a cada "intervalo").
-## As cargas voltam sozinhas, uma a cada "recarga" segundos, ate o maximo ("municao").
-func _minas(delta: float, dados: Dictionary) -> void:
-	if _pente[0] < dados.municao:
-		if _recarga[0] <= 0.0:
-			_recarga[0] = dados.recarga
-		_recarga[0] -= delta
-		if _recarga[0] <= 0.0:
-			_pente[0] += 1
-			_recarga[0] = dados.recarga if _pente[0] < dados.municao else 0.0
-			combate.som.tocar("pronta", global_position + Vector3.UP)
-	else:
-		_recarga[0] = 0.0
-	if _segura("atirar") and _cadencia <= 0.001 and _pente[0] > 0 and combate.get("tanuki") != null:
-		_cadencia = dados.intervalo
-		_pente[0] -= 1
-		var atras: Vector3 = global_transform * Vector3(0, 0.0, dados.comprimento * 0.5 + 0.9)
-		combate.tanuki.soltar_mina(self, atras)
-	elif _apertou("atirar") and _pente[0] <= 0:
-		combate.som.tocar("vazio", global_position + Vector3.UP)
-	municao = _pente[0]
-
-## Lentidao (mina): o teto de velocidade cai pela metade por alguns segundos.
+## Lentidao (mina e serra): o teto de velocidade cai pela metade por alguns segundos.
 const LENTIDAO := 0.5
 var _lento := 0.0
 
@@ -748,8 +723,11 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 	var fora: int = 1 if dados.pentes == 1 else lado * 2 - 1 # -1 esquerda, 1 direita
 	combate.vfx.atirador_local = piloto == null and mira != null and mira.ativa
 	var arma: Node3D = _armas_nos[lado] if lado < _armas_nos.size() else _torre # abaixa na recarga, e o fio vai junto
-	combate.vfx.disparo(tipo, boca, direcao, self, fora, arma)
+	if dados.arma != "serra": # o disco que sai e o proprio efeito
+		combate.vfx.disparo(tipo, boca, direcao, self, fora, arma)
 	match dados.arma:
+		"serra":
+			pass
 		"missil":
 			combate.som.distante("foguete_tiro", boca)
 		"espingarda":
@@ -757,6 +735,8 @@ func _atirar(dados: Dictionary, alvo: Node3D) -> void:
 		_:
 			combate.som.rajada(self, boca)
 	match dados.arma:
+		"serra":
+			combate.tanuki.lancar_serra(self, boca, direcao, dados.tiro_vel)
 		"espingarda": # 8 bagos espalhados
 			for i in 8:
 				var espalha := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 0.045

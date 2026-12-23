@@ -115,4 +115,28 @@ func _na_arena() -> void:
 		await physics_frame
 	cam2.look_at_from_position(p - frente * 3.2 + Vector3.UP * 1.8 - base.basis.x * 1.0, p)
 	await _foto("mina_dono")
+	await _serras(main, carro, base, cam2)
 	main.queue_free()
+
+## Serra cravada num inimigo (com faiscas) e serra perdida no chao.
+func _serras(main: Node3D, carro: CharacterBody3D, base: Transform3D, cam: Camera3D) -> void:
+	var tk: Node3D = main.combate.tanuki
+	tk.limpar()
+	var frente := -base.basis.z
+	var alvo: Node3D = main.combate.inimigos[0]
+	var p: Vector3 = carro.global_position + frente * 12.0
+	p.y = main.arena.altura(p.x, p.z) + 0.3
+	alvo.global_transform = Transform3D(base.basis.rotated(Vector3.UP, PI * 0.5), p)
+	for i in 30:
+		await physics_frame
+	var s: Dictionary = tk.nova_serra(carro)
+	tk.prender(s, alvo, alvo.global_position - frente * 1.2 + Vector3.UP * 1.0)
+	for i in 30:
+		await physics_frame
+	cam.look_at_from_position(alvo.global_position - frente * 5.0 + Vector3.UP * 2.4 - base.basis.x * 2.5, alvo.global_position + Vector3.UP * 0.8)
+	await _foto("serra_presa")
+	tk.limpar()
+	var q: Vector3 = carro.global_position + frente * 7.0 - base.basis.x * 4.0
+	tk.largar(tk.nova_serra(carro), q)
+	cam.look_at_from_position(q - frente * 4.0 + Vector3.UP * 2.0, q)
+	await _foto("serra_chao")

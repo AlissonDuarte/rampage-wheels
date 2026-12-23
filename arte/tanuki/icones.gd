@@ -1,7 +1,7 @@
 ## Icones do Tanuki (janela; fora da tela e sem foco com override.cfg):
 ## godot --path jogo --position -4000,-4000 --script ../arte/tanuki/icones.gd
 ## - menu/tanuki.png: retrato da garagem e do kill feed (fundo transparente, 271x214);
-## - hud/kf3/arma_mina.png e arma_granada.png: losango do kill feed (200x200, contorno escuro como os outros).
+## - hud/kf3/arma_serra.png, arma_mina.png e arma_granada.png: losango do kill feed (200x200, contorno escuro como os outros).
 extends SceneTree
 
 func _initialize() -> void:
@@ -75,6 +75,10 @@ func _rodar() -> void:
 	var img := await _render(carro, Vector3(-6.8, 4.7, -8.4), Vector3(0, 1.23, 0), 28)
 	_caber(img, 271, 214, 5).save_png("res://menu/tanuki.png")
 	print("icone tanuki")
+	var serra: Node3D = load("res://modelos/serra.glb").instantiate()
+	img = await _render(serra, Vector3(0.0, 2.3, 0.9), Vector3.ZERO, 34, 0.8)
+	_contorno(_caber(img, 200, 200, 26), 5).save_png("res://hud/kf3/arma_serra.png")
+	print("icone serra")
 	var mina: Node3D = load("res://modelos/mina.glb").instantiate()
 	img = await _render(mina, Vector3(0.0, 0.95, 1.45), Vector3(0, 0.08, 0), 34, 0.5)
 	_contorno(_caber(img, 200, 200, 26), 5).save_png("res://hud/kf3/arma_mina.png")

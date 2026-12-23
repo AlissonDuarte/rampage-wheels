@@ -1,4 +1,4 @@
-## Partidas curtas so de bots com o Tanuki na roda: conta minas, granadas e abates por arma.
+## Partidas curtas so de bots com o Tanuki na roda: conta serras, minas, granadas e abates por arma.
 ## godot --headless --audio-driver Dummy --fixed-fps 60 --path jogo --script res://testes/bots_tanuki.gd -- --partidas=10 --minutos=3
 ## Regra do time: no maximo 10-15 partidas.
 extends SceneTree
@@ -14,7 +14,7 @@ func _rodar() -> void:
 	for a in OS.get_cmdline_user_args():
 		if "=" in a:
 			op[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
-	var total := {"minas": 0, "detonadas": 0, "granadas": 0, "granadas_certas": 0}
+	var total := {"serras": 0, "serras_certas": 0, "serras_chao": 0, "minas": 0, "detonadas": 0, "granadas": 0, "granadas_certas": 0}
 	var tanuki_linhas: Array = []
 	for p in mini(int(op.partidas), 15):
 		var main: Node3D = load("res://main.tscn").instantiate()
@@ -47,9 +47,9 @@ func _rodar() -> void:
 	print("TOTAL ", total)
 	print("ABATES POR ARMA ", abates)
 	print("TANUKI ", tanuki_linhas)
-	if total.minas == 0:
+	if total.serras == 0:
 		falhas += 1
-		print("FALHA bots Tanuki nunca soltaram mina")
+		print("FALHA bots Tanuki nunca atiraram serra")
 	if total.granadas == 0:
 		falhas += 1
 		print("FALHA bots Tanuki nunca lancaram granada")

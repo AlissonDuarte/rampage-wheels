@@ -6,9 +6,9 @@ extends SceneTree
 
 class Folha extends Control:
 	const P := preload("res://scripts/poderes.gd")
-	const IDS := ["turbo", "fantasma", "em_chamas", "pulo", "municao_extra", "recarga_rapida", "tiro_forte", "granadas", "reparo",
+	const IDS := ["turbo", "fantasma", "em_chamas", "pulo", "municao_extra", "recarga_rapida", "tiro_forte", "granadas", "minas", "reparo",
 		"escudo", "nitro_cheio", "reforco", "troca_lugar", "tiro_inversor", "baixa_gravidade", "iscas", "cortina_fumaca", "sobrecarga"]
-	const COLUNAS := 9
+	const COLUNAS := 10
 	const LINHAS := 2
 	var celula := Vector2.ZERO
 	var raio := 44.0
@@ -79,7 +79,7 @@ func _rodar() -> void:
 	var esc := 1.0
 	if img.get_height() != 720:
 		esc = float(img.get_height()) / 720.0
-	ver(folha.IDS.size() == 18 and folha.IDS.size() == folha.catalogo.size(), "18 poderes na folha (os mesmos do catalogo)")
+	ver(folha.IDS.size() == 19 and folha.IDS.size() == folha.catalogo.size(), "19 poderes na folha (os mesmos do catalogo)")
 	# Só o icone: pixels claros (brancos) dentro do selo. Compara as mascaras duas a duas.
 	var mascaras: Array = []
 	var tinta_ok := true

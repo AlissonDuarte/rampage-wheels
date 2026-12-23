@@ -12,20 +12,28 @@ d = np.load(pasta / 'malha.npz')
 V, UV, F = d['V'].astype(float), d['UV'], d['F']
 W, inv = np.unique(np.round(V, 6), axis=0, return_inverse=True)
 FW = inv.reshape(-1)[F]
+# tira faces degeneradas e repetidas da fonte: com elas o Decimate do Blender nao termina
+_s = np.sort(FW, axis=1)
+_boa = np.zeros(len(F), bool)
+_boa[np.unique(_s, axis=0, return_index=True)[1]] = True
+_boa &= (_s[:, 0] != _s[:, 1]) & (_s[:, 1] != _s[:, 2])
+F, FW = F[_boa], FW[_boa]
 x, y, z = V[F].mean(axis=1).T
 ymin = V[:, 1].min()
-# medidas na fonte (frente +Z): eixos em z .3725 e -.4768, cubo em y -.225, pneu de raio .191;
-# a linha de centro esta em x -.03 (pneus de .195 a .37 de um lado e de -.255 a -.43 do outro)
-CX, CZ, ESC = -.03, -.04, 2.95
-EIXOS = (.3725, -.4768)
-CUBO_Y, RAIO, DENTRO = -.225, .199, .215
+# medidas na fonte v2 (frente +Z): eixos em z .184 e -.325, cubo em y -.332, pneu de raio .118;
+# a linha de centro esta em x -.0045 (pneus de .175 a .305 para cada lado). 5.1 = escala para o carro do jogo
+CX, CZ, ESC = -.0045, -.0067, 5.1
+EIXOS = (.184, -.325)
+CUBO_Y, RAIO, DENTRO = -.332, .121, .168
+# lancador de serras: tudo acima do anel do chapeu (menos a cacamba, la atras) gira no eixo do anel
+TORRE_Y, TORRE_Z_MIN, TORRE_PIVO_Z = .118, -.26, -.063
 
 def jogo(px, py, pz):
     """eixos da glb (frente +Z) -> Blender (frente +Y, no Godot vira -Z), chao em 0"""
     return Vector((-(px - CX), pz - CZ, py - ymin)) * ESC
 
-NOMES = ['chassi', 'roda_fe', 'roda_fd', 'roda_te', 'roda_td']
-ALVO = [62000, 4500, 4500, 4500, 4500]
+NOMES = ['chassi', 'roda_fe', 'roda_fd', 'roda_te', 'roda_td', 'torre']
+ALVO = [48000, 4500, 4500, 4500, 4500, 14000]
 parte = np.zeros(len(F), np.int8)
 # roda_fe = frente esquerda do motorista. Frente +Z na fonte vira -Z no Godot e x troca de sinal,
 # entao a esquerda do motorista (Godot -x) e a fonte +x.
@@ -33,6 +41,7 @@ for k, (lado, frente) in enumerate([(1, True), (-1, True), (1, False), (-1, Fals
     cz = EIXOS[0] if frente else EIXOS[1]
     r = np.hypot(z - cz, y - CUBO_Y)
     parte[((x - CX) * lado > DENTRO) & (r < RAIO)] = 1 + k
+parte[(y > TORRE_Y) & (z > TORRE_Z_MIN)] = 5
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -165,6 +174,8 @@ for i, no in enumerate(NOMES):
         cz = EIXOS[0] if no[5] == 'f' else EIXOS[1]
         c = (co.min(0) + co.max(0)) / 2
         pivos[no] = Vector((c[0], (cz - CZ) * ESC, (CUBO_Y - ymin) * ESC))
+    if no == 'torre':
+        pivos[no] = Vector((0.0, (TORRE_PIVO_Z - CZ) * ESC, (TORRE_Y - ymin) * ESC))
     p = np.array(pivos[no])
     uv = UV[F[sel]].copy()
     uv[:, :, 1] = 1 - uv[:, :, 1]

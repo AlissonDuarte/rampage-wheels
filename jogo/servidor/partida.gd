@@ -3,6 +3,7 @@
 ## Contrato de lancamento e protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao "Fase 2".
 extends Node3D
 
+const ArmasTanuki := preload("res://scripts/armas_tanuki.gd")
 const Skins := preload("res://scripts/skins.gd")
 const Arenas := preload("res://scripts/arenas.gd")
 const CarroServidor := preload("res://servidor/carro_servidor.gd")
@@ -530,9 +531,17 @@ func _enviar_snapshot() -> void:
 				var mp: Vector3 = m.no.global_position
 				var mq: Quaternion = m.no.global_basis.get_rotation_quaternion()
 				minas.append([m.no.get_instance_id(), dono, m.visivel, mp.x, mp.y, mp.z, mq.x, mq.y, mq.z, mq.w])
+		var serras := [] # [id, estado, dono, vitima, pos e giro] (presa: relativos a lataria da vitima)
+		for s in combate.tanuki.serras:
+			var tr: Transform3D = s.local if s.estado == ArmasTanuki.PRESA else s.no.global_transform
+			var q := tr.basis.get_rotation_quaternion()
+			var presa: bool = s.estado == ArmasTanuki.PRESA and is_instance_valid(s.vitima)
+			serras.append([s.no.get_instance_id(), s.estado, s.dono.get_meta("car", -1), s.vitima.get_meta("car", -1) if presa else -1,
+				snappedf(tr.origin.x, 0.01), snappedf(tr.origin.y, 0.01), snappedf(tr.origin.z, 0.01),
+				snappedf(q.x, 0.001), snappedf(q.y, 0.001), snappedf(q.z, 0.001), snappedf(q.w, 0.001)])
 		var meu: CharacterBody3D = carros[a.car]
 		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), arm]
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"serras":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), JSON.stringify(serras), arm]
 		var tamanho := txt.length()
 		if a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
 			var pacote := txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)

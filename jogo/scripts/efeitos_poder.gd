@@ -241,6 +241,9 @@ func _ao_usar(car: Node3D, id: String) -> void:
 			car.vida += _reforco[car].base * float(Poderes.PODERES.reforco.vida_extra)
 		"granadas":
 			_lancar_granada(car)
+		"minas": # uma por uso, atras do carro
+			var comprimento: float = car.MODELOS[car.modelo].comprimento if car.get("modelo") != null else 4.4
+			combate.tanuki.soltar_mina(car, car.global_transform * Vector3(0, 0, comprimento * 0.5 + 0.9))
 		"troca_lugar":
 			if not _trocar_lugar(car):
 				car.poder.guardar("troca_lugar") # ninguem para trocar: o poder volta inteiro
@@ -543,6 +546,9 @@ func _bot_decide(bot: Node3D, delta: float) -> void:
 			usa = vida < 0.65 if str(p.id) == "reparo" else perto < 60.0
 		"nitro_cheio":
 			usa = bot.nitro < 40.0
+		"minas": # em quem vem atras ou acabou de passar rente
+			var piloto: Variant = bot.get("piloto")
+			usa = piloto != null and piloto.has_method("rival_atras") and piloto.rival_atras()
 		"troca_lugar":
 			usa = vida < 0.4 and perto < 60.0
 	if usa:

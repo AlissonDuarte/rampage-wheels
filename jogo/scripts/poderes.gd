@@ -11,8 +11,8 @@ const DOURADO := "dourado"
 ## Cortina de fumaça: bots e mira/torre automatica so escolhem o carro oculto a esta distancia ou menos (m).
 const RAIO_FUMACA := 12.0
 ## Pesos do sorteio da esfera vermelha (BALANCEAMENTO_BUGGY.md §1): mais Munição extra.
-const PESOS_VERMELHO := {"municao_extra": 50, "recarga_rapida": 18, "tiro_forte": 17, "granadas": 15}
-const PESOS_VERMELHO_PIEDADE := {"municao_extra": 85, "recarga_rapida": 6, "tiro_forte": 5, "granadas": 4}
+const PESOS_VERMELHO := {"municao_extra": 45, "recarga_rapida": 16, "tiro_forte": 15, "granadas": 12, "minas": 12}
+const PESOS_VERMELHO_PIEDADE := {"municao_extra": 85, "recarga_rapida": 4, "tiro_forte": 4, "granadas": 4, "minas": 3}
 const LIMIAR_PIEDADE_MUNICAO := 0.40
 ## Teto de alcance do foguete com Tiro aprimorado / Sobrecarga (105 * 1,35 = 142 -> 130 m).
 const TETO_ALCANCE_MISSIL := 130.0
@@ -20,7 +20,7 @@ const TETO_ALCANCE_MISSIL := 130.0
 ## Cor de cada categoria (a mesma das esferas da arena) e os poderes que ela pode sortear.
 const CATEGORIAS := {
 	AZUL: {"nome": "Utilitário", "cor": Color("2fa8ff"), "poderes": ["turbo", "fantasma", "em_chamas", "pulo"]},
-	VERMELHO: {"nome": "Bélico", "cor": Color("ff4a3d"), "poderes": ["municao_extra", "recarga_rapida", "tiro_forte", "granadas"]},
+	VERMELHO: {"nome": "Bélico", "cor": Color("ff4a3d"), "poderes": ["municao_extra", "recarga_rapida", "tiro_forte", "granadas", "minas"]},
 	VERDE: {"nome": "Ajuda", "cor": Color("3ee07a"), "poderes": ["reparo", "escudo", "nitro_cheio", "reforco"]},
 	ROXO: {"nome": "Especial", "cor": Color("b45cff"), "poderes": ["troca_lugar", "tiro_inversor", "baixa_gravidade", "iscas"]},
 	DOURADO: {"nome": "Dourado", "cor": Color("ffc21f"), "poderes": ["cortina_fumaca", "sobrecarga"]},
@@ -40,6 +40,7 @@ const PODERES := {
 	"recarga_rapida": {"nome": "Recarga rápida", "categoria": VERMELHO, "duracao": 15.0, "usos": 0, "quem": "atirador", "icone": "recarga_rapida"},
 	"tiro_forte": {"nome": "Tiro aprimorado", "categoria": VERMELHO, "duracao": 15.0, "usos": 0, "quem": "atirador", "icone": "tiro_forte", "bonus_dano": 0.40, "bonus_alcance": 0.35},
 	"granadas": {"nome": "Granadas", "categoria": VERMELHO, "duracao": 0.0, "usos": 3, "quem": "atirador", "icone": "granadas"},
+	"minas": {"nome": "Minas", "categoria": VERMELHO, "duracao": 0.0, "usos": 5, "quem": "atirador", "icone": "minas"},
 	# Verde: ajuda
 	"reparo": {"nome": "Reparo", "categoria": VERDE, "duracao": 0.0, "usos": 0, "quem": "motorista", "icone": "reparo", "imediato": true, "cura": 0.40},
 	"escudo": {"nome": "Escudo", "categoria": VERDE, "duracao": 15.0, "usos": 0, "quem": "motorista", "icone": "escudo", "absorcao": 80.0},
@@ -180,6 +181,13 @@ static func desenhar_icone(ci: CanvasItem, id: String, c: Vector2, r: float, cor
 			ci.draw_rect(Rect2(_v(c, r, -0.20, -0.76), Vector2(0.44, 0.18) * r), cor_fig)
 			ci.draw_polyline(PackedVector2Array([_v(c, r, -0.18, -0.68), _v(c, r, -0.56, -0.44), _v(c, r, -0.68, 0.28)]), cor_fig, 0.16 * r, true)
 			ci.draw_arc(_v(c, r, 0.46, -0.54), 0.20 * r, 0.0, TAU, 16, cor_fig, 0.10 * r, true)
+		"minas": # mina vista de cima: disco com pinos e luz no meio
+			for i in 8:
+				var a := TAU * i / 8.0
+				ci.draw_line(c, c + Vector2(cos(a), sin(a)) * r * 0.96, cor_fig, 0.2 * r, true)
+			ci.draw_circle(c, 0.62 * r, cor_fig)
+			ci.draw_circle(c, 0.3 * r, FUNDO_ICONE)
+			ci.draw_circle(c, 0.14 * r, cor_fig)
 		"reparo":
 			ci.draw_rect(Rect2(_v(c, r, -0.74, -0.23), Vector2(1.48, 0.46) * r), cor_fig)
 			ci.draw_rect(Rect2(_v(c, r, -0.23, -0.74), Vector2(0.46, 1.48) * r), cor_fig)
