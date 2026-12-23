@@ -227,6 +227,8 @@ func _partir(q: Array, autor: Node3D, combate: Node) -> void:
 	_ajustar(q)
 	if q[3].tipo == "barricada":
 		_estilhacar(q[0].position)
+	elif q[3].tipo == "carga":
+		combate.explodir(q[0].position + Vector3.UP, 1.2) # baque e poeira (vai tambem para o online)
 	elif q[3].tipo == "barril":
 		var pos: Vector3 = q[0].position + Vector3.UP
 		combate.explodir(pos, 2.2)
@@ -313,6 +315,10 @@ func _paredao() -> void:
 		var giro := -a - PI * 0.5
 		_bloco(dir * (APOTEMA + 2.0), Vector3(lado + 3.4, 9, 4), giro, _m.concreto2)
 		Formas.caixa(self, Vector3(lado + 3.4, 0.7, 4.4), _m.ferrugem, Vector3(dir.x, 0, dir.y) * (APOTEMA + 2.0) + Vector3(0, 9.3, 0), Vector3(0, giro, 0))
+		var ao_longo := dir.orthogonal()
+		for n in 7:
+			var q: Vector2 = dir * (APOTEMA - 0.2) + ao_longo * (n - 3) * lado / 7.5
+			Formas.caixa(self, Vector3(1.4, 8.6, 0.6), _m.concreto, Vector3(q.x, 4.3, q.y), Vector3(0, giro, 0))
 		# pilar nas quinas
 		var quina := Vector2.from_angle(a + PI / 8.0) * (APOTEMA + 2.0) / cos(PI / 8.0)
 		_silo(quina, 4.0, 14.0, _m.concreto)
@@ -358,6 +364,21 @@ func _predio(graus: float, raio: float, larg: float, em_l: bool, mat: Material) 
 	for s in ([-1.0] if em_l else [-1.0, 1.0]):
 		var p: Vector2 = c + lado * s * (larg * 0.5 - 1.2) + fora * 5.0
 		_bloco(p, Vector3(2.4, 4.5, 8.0), giro, mat)
+	# pecas repetidas (mesmos materiais, juntadas numa malha so): janelas quebradas, vigas e cano
+	var colunas := int(larg / 3.6)
+	for k in colunas:
+		var q := c + lado * (k - (colunas - 1) * 0.5) * 3.6
+		for y in [2.2, 4.9]:
+			if _rng.randf() < 0.8: # as que faltam dao o ar de abandono
+				for f in [-1.24, 1.24]:
+					var j: Vector2 = q + fora * f
+					Formas.caixa(self, Vector3(1.7, 1.4, 0.12), _m.escuro, Vector3(j.x, y, j.y), Vector3(0, giro, 0))
+					Formas.caixa(self, Vector3(2.0, 0.22, 0.3), _m.ferrugem, Vector3(j.x, y - 0.8, j.y), Vector3(0, giro, 0))
+	for s in [-1.0, 1.0]:
+		var v: Vector2 = c + lado * s * (larg * 0.5 - 0.3)
+		Formas.caixa(self, Vector3(0.6, 8.6, 2.8), _m.ferrugem, Vector3(v.x, 4.3, v.y), Vector3(0, giro, 0))
+	var cano := c - fora * 1.5
+	Formas.caixa(self, Vector3(larg * 0.8, 0.45, 0.45), _m.metal, Vector3(cano.x, 6.4, cano.y), Vector3(0, giro, 0))
 	# entulho baixo encostado na parede, do lado do centro
 	for k in 4:
 		var q := c - fora * 2.0 + lado * _rng.randf_range(-larg * 0.45, larg * 0.45)
