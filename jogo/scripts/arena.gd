@@ -17,6 +17,7 @@ const Neve := preload("res://scripts/neve.gd")
 const Construcoes := preload("res://scripts/construcoes.gd")
 const FerroVelho := preload("res://scripts/ferro_velho.gd")
 const Poderes := preload("res://scripts/poderes.gd")
+const Superficies := preload("res://scripts/superficies.gd")
 
 const CORES_EQUIPE := [Color("2f7df6"), Color("f0423c"), Color("3ec46d"), Color("ffc21f"), Color("a55bf0")]
 
@@ -52,6 +53,7 @@ func _material(shader: String, texturas: Dictionary) -> ShaderMaterial:
 	return mat
 
 func _ready() -> void:
+	Superficies.consulta = Callable()
 	_rng.seed = 2026
 	_mat_rocha = _material("rocha", {"rocha_t": "rocha_cor", "rocha_n": "rocha_normal", "cascalho": "cascalho_cor"})
 	for i in 6:
@@ -143,6 +145,24 @@ func _process(delta: float) -> void:
 		_contra[i][0].visible = _contra[i][1] > 0.0
 	for c in _cabines:
 		c.global_rotation = Vector3(0, c.global_rotation.y, 0)
+
+# ---------------------------------------------------------------- o que muda de uma arena para outra
+
+## Ate onde vai a area de jogo, a partir do centro.
+func raio_limite() -> float:
+	return Relevo.RAIO_PAREDAO
+
+func tem_tunel() -> bool:
+	return true
+
+## Para onde um bot sem alvo passeia.
+func destino_vagar() -> Vector2:
+	var raio: float = [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0].pick_random()
+	return Vector2.from_angle(randf() * TAU) * raio
+
+## Proximo ponto do caminho de um bot; aqui o mapa e aberto e o desvio de perto basta.
+func caminho(_de: Vector2, ate: Vector2) -> Vector2:
+	return ate
 
 # ---------------------------------------------------------------- relevo
 
@@ -928,26 +948,32 @@ func terreno_em(pos: Vector3) -> Vector2:
 	return Vector2(1.0, 9.0)
 
 ## Minimapa: um pixel por 3 m.
+## Cor do chao no minimapa; transparente fora da area de jogo.
+func cor_mapa(p: Vector2) -> Color:
+	if p.length() > Relevo.RAIO_PAREDAO:
+		return Color(0, 0, 0, 0)
+	var h := altura(p.x, p.y)
+	var z := Relevo.zona(p.x, p.y)
+	var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("4a403c"), z.g)
+	if h > 3.0:
+		cor = Color("b5663d")
+	if h < -0.45:
+		cor = Color("3fb4c4")
+	if Relevo.estrada(p) < 0.0:
+		cor = Color("4a4652")
+	return cor
+
 func imagem_mapa() -> Image:
-	var lado := int(Relevo.RAIO_PAREDAO * 2.0 / 3.0)
+	var lado := int(raio_limite() * 2.0 / 3.0)
 	var img := Image.create_empty(lado, lado, false, Image.FORMAT_RGBA8)
 	for j in lado:
 		for i in lado:
-			var p := Vector2(i, j) * 3.0 - Vector2.ONE * Relevo.RAIO_PAREDAO
-			if p.length() > Relevo.RAIO_PAREDAO:
-				continue
-			var h := altura(p.x, p.y)
-			var z := Relevo.zona(p.x, p.y)
-			var cor := Color("e3ad74").lerp(Color("7fa85a"), z.b).lerp(Color("f4f0ea"), z.r).lerp(Color("4a403c"), z.g)
-			if h > 3.0:
-				cor = Color("b5663d")
-			if h < -0.45:
-				cor = Color("3fb4c4")
-			if Relevo.estrada(p) < 0.0:
-				cor = Color("4a4652")
-			img.set_pixel(i, j, cor)
+			var p := Vector2(i, j) * 3.0 - Vector2.ONE * raio_limite()
+			var cor := cor_mapa(p)
+			if cor.a > 0.0:
+				img.set_pixel(i, j, cor)
 	for m in _marcas:
-		var c: Vector2 = (m[0] + Vector2.ONE * Relevo.RAIO_PAREDAO) / 3.0
+		var c: Vector2 = (m[0] + Vector2.ONE * raio_limite()) / 3.0
 		var r: float = maxf(m[1] / 3.0, 1.0)
 		for j in range(int(c.y - r), int(c.y + r) + 1):
 			for i in range(int(c.x - r), int(c.x + r) + 1):

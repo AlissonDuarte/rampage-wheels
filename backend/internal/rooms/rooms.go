@@ -27,7 +27,7 @@ const (
 )
 
 // DefaultArenas é a lista fixa de arenas que existem no jogo.
-var DefaultArenas = []string{"parque_do_deserto"}
+var DefaultArenas = domain.Arenas
 
 // Error leva o status HTTP e a mensagem em português para o cliente.
 type Error struct {

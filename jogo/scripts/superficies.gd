@@ -4,6 +4,7 @@
 extends RefCounted
 
 static var _sabidos := {} # corpo -> material (so o que nao e terreno)
+static var consulta := Callable() # arena que responde por conta propria pelo chao (vazio = arena 1)
 
 static func de(bate: Dictionary, veiculo: bool) -> StringName:
 	if veiculo:
@@ -17,6 +18,8 @@ static func de(bate: Dictionary, veiculo: bool) -> StringName:
 	return _sabidos[id] if _sabidos[id] != &"terreno" else terreno(bate.position, bate.normal)
 
 static func terreno(pos: Vector3, normal: Vector3) -> StringName:
+	if consulta.is_valid():
+		return consulta.call(pos, normal)
 	var p := Vector2(pos.x, pos.z)
 	if pos.y < -0.5 and not Tuneis.em(p):
 		return &"agua"

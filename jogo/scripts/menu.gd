@@ -335,6 +335,11 @@ func equipar() -> void:
 	Perfil.salvar()
 	montar.call_deferred()
 
+func _trocar_mapa() -> void:
+	var i := Salas.ARENAS.map(func(a): return a.id).find(Salas.local)
+	Salas.local = Salas.ARENAS[(i + 1) % Salas.ARENAS.size()].id
+	montar()
+
 func jogar() -> void:
 	if _online.estado == "fila":
 		_online.cancelar()
@@ -347,7 +352,7 @@ func jogar() -> void:
 	_texto(_ui, "CARREGANDO A ARENA…", Rect2(0, size.y * 0.5 - 40, size.x, 80), 44, OURO)
 	for i in 3:
 		await get_tree().process_frame
-	get_tree().change_scene_to_file(Salas.arena(str(Perfil.online.get("arena", ""))).cena)
+	get_tree().change_scene_to_file(Salas.arena(str(Perfil.online.get("arena", "")) if not Perfil.online.is_empty() else Salas.local).cena)
 
 ## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
 func entrar_na_arena() -> void:
@@ -797,6 +802,11 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
 	_rotulo(cg, "JOGUE COM AMIGOS", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(cg, abrir_janela.bind("criar"), "criar_sala")
+	# MAPA das partidas contra bots (a fila online sorteia; a sala escolhe o seu)
+	var ag := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0 - 12.0 - 52.0, 322, 52))
+	_painel(ag, Rect2(0, 0, 322, 52))
+	_rotulo(ag, "MAPA: %s  ▸" % Salas.arena(Salas.local).nome, Rect2(14, 9, 294, 34), 21, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_acao(ag, _trocar_mapa, "mapa")
 	# JOGAR ONLINE (fila do servidor)
 	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
 	_painel(og, Rect2(0, 0, 326, 164))

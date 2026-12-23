@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	mrand "math/rand/v2"
 	"sync"
 	"time"
 
@@ -205,6 +206,9 @@ func (s *Service) StartRoomMatch(ctx context.Context, m FormedMatch) (string, er
 }
 
 func (s *Service) persistMatch(ctx context.Context, m FormedMatch) (string, error) {
+	if !m.Custom && m.Arena == "" { // fila pública: sorteia o mapa
+		m.Arena = domain.Arenas[mrand.IntN(len(domain.Arenas))]
+	}
 	match, err := s.store.CreateMatch(ctx, domain.Match{Mode: m.Mode, MatchSize: len(m.Cars), Arena: m.Arena, BotDifficulty: m.BotDifficulty, Custom: m.Custom})
 	if err != nil {
 		return "", err

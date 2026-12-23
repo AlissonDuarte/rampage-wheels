@@ -33,6 +33,8 @@ var _visto := Vector3.ZERO # onde o bot acha que o alvo esta (atrasado pela reac
 var _rumo := Vector3.ZERO # velocidade do alvo na ultima olhada
 var _ve := false
 var _erro := Vector3.ZERO
+var _via := Vector3.INF # desvio de obstaculo grande
+var _via_t := 0.0
 var _destino := Vector3.ZERO
 var _ciclo := 0.0
 var _parado := 0.0
@@ -214,9 +216,8 @@ func _minar(delta: float, n: Dictionary) -> void:
 			return
 
 func _vagar() -> void:
-	var raio: float = [Relevo.ESTRADA_1, Relevo.ESTRADA_1, Relevo.ESTRADA_2, 30.0].pick_random()
-	var ang := randf() * TAU
-	_destino = Vector3(cos(ang) * raio, 0, sin(ang) * raio)
+	var p: Vector2 = combate.arena.destino_vagar()
+	_destino = Vector3(p.x, 0, p.y)
 
 ## Quanto da para andar nesta direcao (graus, positivo = direita): um raio por lado do carro.
 func _livre(graus: float, alcance: float) -> float:
@@ -258,8 +259,9 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 		else: # rodeia o alvo na distancia da arma
 			var fora := (pos - alvo.global_position).normalized().rotated(Vector3.UP, 0.7 * _lado)
 			meta = alvo.global_position + fora * quer
-		if meta.length() > Relevo.RAIO_PAREDAO - 20.0: # nao foge contra o paredao
-			meta = meta.normalized().rotated(Vector3.UP, 0.8 * _lado) * (Relevo.RAIO_PAREDAO - 40.0)
+		var limite: float = combate.arena.raio_limite()
+		if Vector2(meta.x, meta.z).length() > limite - 20.0: # nao foge contra o paredao
+			meta = Vector3(meta.x, 0, meta.z).normalized().rotated(Vector3.UP, 0.8 * _lado) * (limite - 40.0)
 	elif Vector2(pos.x - _destino.x, pos.z - _destino.z).length() < 14.0:
 		_vagar()
 
@@ -342,6 +344,17 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 				break
 	else:
 		_rampa_alvo = []
+
+	# mapa fechado: com obstaculo no meio, vai pelo ponto de passagem (revisto 4 vezes por segundo)
+	if not na_rampa:
+		_via_t -= delta
+		if _via_t <= 0.0:
+			_via_t = 0.25
+			var reto := Vector2(meta.x, meta.z)
+			var p: Vector2 = combate.arena.caminho(Vector2(pos.x, pos.z), reto)
+			_via = Vector3(p.x, pos.y, p.y) if p != reto else Vector3.INF
+		if _via.is_finite():
+			meta = _via
 
 	# encalhado: contorna por um ponto ao lado; sem sair do lugar por muito tempo, volta a base (tecla R)
 	if _desvio_t > 0.0:

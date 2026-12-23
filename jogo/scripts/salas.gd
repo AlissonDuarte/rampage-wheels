@@ -11,7 +11,10 @@ const ESPERA_PRONTA := 60.0 # s esperando o servidor de partida subir; depois en
 const MAX_CARROS := 5
 const DIFICULDADES := [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]
 const MODOS := [["solo", "SOLO"], ["duo", "DUO"]]
-const ARENAS := [{"id": "parque_do_deserto", "nome": "PARQUE DO DESERTO", "cena": "res://main.tscn"}]
+const ARENAS := [{"id": "parque_do_deserto", "nome": "PARQUE DO DESERTO", "cena": "res://main.tscn", "script": "res://scripts/arena.gd"},
+	{"id": "fabrica_colapsada", "nome": "FÁBRICA COLAPSADA", "cena": "res://fabrica.tscn", "script": "res://scripts/fabrica.gd"}]
+## Mapa escolhido para jogar contra bots, sem servidor.
+static var local := "parque_do_deserto"
 
 ## Ultimas opcoes escolhidas nesta execucao; sao as unicas que vao para o servidor.
 static var opcoes := {"mode": "solo", "arena": ARENAS[0].id, "fill_bots": true, "bot_difficulty": "normal", "min_cars": MAX_CARROS}

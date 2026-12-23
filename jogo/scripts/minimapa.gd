@@ -33,7 +33,7 @@ func visiveis() -> Array:
 
 ## Posicao no mundo -> ponto dentro do minimapa.
 func no_mapa(p: Vector3) -> Vector2:
-	var q := Vector2(p.x, p.z) / Relevo.RAIO_PAREDAO
+	var q := Vector2(p.x, p.z) / float(carro.arena.raio_limite())
 	return (q.limit_length(1.0) * 0.5 + Vector2(0.5, 0.5)) * size
 
 func _process(delta: float) -> void:

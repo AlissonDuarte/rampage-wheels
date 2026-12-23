@@ -95,6 +95,8 @@ func criar_alvos() -> void:
 		add_child(alvo)
 		inimigos.append(alvo)
 	# um de tocaia na camara do subterraneo
+	if not arena.tem_tunel():
+		return
 	var tocaia := Inimigo.new()
 	tocaia.combate = self
 	tocaia.tipo = 1

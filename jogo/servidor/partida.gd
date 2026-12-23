@@ -4,7 +4,7 @@
 extends Node3D
 
 const Skins := preload("res://scripts/skins.gd")
-const Arena := preload("res://scripts/arena.gd")
+const Salas := preload("res://scripts/salas.gd")
 const CarroServidor := preload("res://servidor/carro_servidor.gd")
 const CombateServidor := preload("res://servidor/combate_servidor.gd")
 const MiraRemota := preload("res://servidor/mira_remota.gd")
@@ -41,7 +41,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
+var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": [], "arena": ""}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -144,7 +144,7 @@ func _ler_config() -> String:
 	return ""
 
 func _montar() -> void:
-	arena = Arena.new()
+	arena = load(Salas.arena(str(cfg.arena)).script).new()
 	arena.name = "Arena"
 	add_child(arena)
 	arena.set_process(false) # so anima enfeites

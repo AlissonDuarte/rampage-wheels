@@ -5,6 +5,7 @@
 package config
 
 import (
+	"github.com/clashofcars/backend/internal/domain"
 	"fmt"
 	"net"
 	"os"
@@ -106,7 +107,7 @@ func Load() (Config, error) {
 		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
 		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),
 		RoomLobbyTTL:          envDuration("ROOM_LOBBY_TTL", 30*time.Minute),
-		RoomArenas:            envList("ROOM_ARENAS", []string{"parque_do_deserto"}),
+		RoomArenas:            envList("ROOM_ARENAS", domain.Arenas),
 		RoomJoinUserRPS:       envFloat("ROOM_JOIN_USER_RPS", 0.2),
 		RoomJoinUserBurst:     envInt("ROOM_JOIN_USER_BURST", 8),
 		RoomJoinIPRPS:         envFloat("ROOM_JOIN_IP_RPS", 0.5),
