@@ -58,6 +58,8 @@ var _rota_t := 0.0
 var _saltando := false
 var _pula := false
 var _pula_t := 0.0
+var _ronda := false # sem ninguem a vista, passeia pelos andares em vez de cacar quem esta longe
+var _ronda_t := 0.0
 
 func _ready() -> void:
 	super()
@@ -315,6 +317,12 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 	var dist := INF
 	if alvo:
 		dist = pos.distance_to(alvo.global_position)
+	if andares:
+		_ronda_t -= delta
+		if _ronda_t <= 0.0:
+			_ronda_t = randf_range(20.0, 35.0)
+			_ronda = randf() < 0.65
+	if alvo and not (_ronda and not _ve and dist > 90.0):
 		var quer: float = DISTANCIA[arma]
 		if foge:
 			meta = pos + (pos - alvo.global_position).normalized() * 50.0
@@ -430,7 +438,11 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 	_marco_t += delta
 	if _marco_t > 9.0:
 		if pos.distance_to(_marco) < 6.0:
-			_botoes["reiniciar"] = 1.0
+			if andares and alvo and _ve and dist < 30.0: # nao esta preso: roda em volta do rival; abre distancia
+				_desvio = combate.arena.via_perto(pos + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 45.0)
+				_desvio_t = 3.0
+			else:
+				_botoes["reiniciar"] = 1.0
 			_vagar()
 		_marco = pos
 		_marco_t = 0.0
@@ -495,8 +507,9 @@ func _dirigir_bot(delta: float, n: Dictionary, arma: String) -> void:
 			_desvio = pos + carro.global_basis.x * _lado * 22.0 + carro.global_basis.z * 8.0
 			_desvio_t = 3.5
 			if andares: # volta para o meio da rua ou da pista e refaz o caminho
-				_desvio = combate.arena.via_perto(pos + carro.global_basis.z * 10.0)
-				_desvio_t = 1.8
+				_desvio = combate.arena.via_perto(pos + carro.global_basis.z * 16.0)
+				_re = 1.7
+				_desvio_t = 2.6
 				_rota_t = 0.0
 				_saltando = false
 			if _encalhes % 2 == 0:

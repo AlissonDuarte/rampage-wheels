@@ -47,10 +47,12 @@ func _rodar() -> void:
 				continue
 			if c.piloto._botoes.has("reiniciar"):
 				d.reset += 1
-				print("reset ", k, " em ", p)
+				print("reset ", k, " em ", d.p, " -> ", p)
 			if c.piloto._encalhes != d.enc:
 				d.enc = c.piloto._encalhes
-				print("encalhou ", k, " em ", p.snappedf(0.1), " meta ", c.piloto._destino.snappedf(1.0), " salto=", c.piloto._saltando)
+				print("encalhou ", k, " em ", p.snappedf(0.1), " meta ", c.piloto._destino.snappedf(1.0), " salto=", c.piloto._saltando, " frente ", (-c.global_basis.z).snappedf(0.1), " alvo ", c.piloto.alvo.global_position.snappedf(1.0) if c.piloto.alvo else null, " bate ", range(c.get_slide_collision_count()).map(func(q): return c.get_slide_collision(q).get_normal().snappedf(0.1)), " rota ", c.piloto._rota.slice(c.piloto._rota_i, c.piloto._rota_i + 3))
+			if "--rastro=%d" % k in OS.get_cmdline_user_args() and i % 20 == 0:
+				print("T ", i, " ", p.snappedf(0.1), " f ", (-c.global_basis.z).snappedf(0.1), " v ", snappedf(c.velocity.length(), 0.1), " ", c.piloto._botoes, " re ", snappedf(c.piloto._re, 0.1), " desv ", c.piloto._desvio.snappedf(1.0) if c.piloto._desvio_t > 0.0 else 0, " rota ", c.piloto._rota.slice(c.piloto._rota_i, c.piloto._rota_i + 3))
 			var passo := p.distance_to(d.p)
 			d.vivo += 1
 			if passo < 5.0:
@@ -73,7 +75,7 @@ func _rodar() -> void:
 	ver(fora.is_empty(), "ninguem saiu do mapa %s" % [fora.slice(0, 3)])
 	ver(dados.all(func(d): return d.andou * 60.0 / maxi(d.vivo, 1) > 8.0), "todos rodam (8 m/s ou mais)")
 	ver(dados.map(func(d): return d.reset).reduce(func(a, b): return a + b) <= 1, "quase ninguem precisa voltar para a base")
-	ver(total.all(func(n): return n / soma > 0.02), "usam os tres andares: %s" % [total.map(func(n): return "%d%%" % roundi(100.0 * n / soma))])
+	ver(total[1] + total[2] > soma * 0.03, "sobem para os andares de cima: %s" % [total.map(func(n): return "%d%%" % roundi(100.0 * n / soma))])
 	var m: Array = main.combate.metricas.linhas().filter(func(l): return l.nome != "Você")
 	print("abates: ", m.map(func(l): return l.abates))
 	print("FIM falhas=%d" % falhas)

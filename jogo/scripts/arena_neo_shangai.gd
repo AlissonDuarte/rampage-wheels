@@ -110,7 +110,7 @@ func superficie(pos: Vector3, normal: Vector3) -> StringName:
 
 func ponto_de_ronda() -> Vector3:
 	var rede: RefCounted = Rede.pegar()
-	var nivel: int = [0, 0, 0, 1, 1, 2, 2].pick_random()
+	var nivel: int = [0, 0, 1, 1, 2, 2, 2].pick_random()
 	for i in 40:
 		var k: int = randi() % rede.pontos.size()
 		if nivel_de(rede.pontos[k].y) == nivel and not rede.salto[k]:
@@ -142,7 +142,7 @@ func imagens_mapa() -> Array[Image]:
 		lista.append(Image.create_empty(lado, lado, false, Image.FORMAT_RGBA8))
 	var pinta := func(img: Image, x: Array, z: Array, cor: Color) -> void:
 		img.fill_rect(Rect2i(roundi((x[0] + L.MEIA) / MAPA_M), roundi((z[0] + L.MEIA) / MAPA_M), roundi((x[1] - x[0]) / MAPA_M), roundi((z[1] - z[0]) / MAPA_M)), cor)
-	for j in lado: # octogono, linha por linha
+	for j in range(2, lado - 2): # octogono, linha por linha
 		var z := absf(j * MAPA_M - L.MEIA)
 		var x := minf(L.MEIA, L.CHANFRO - z) - 1.0
 		pinta.call(lista[0], [-x, x], [j * MAPA_M - L.MEIA, (j + 1) * MAPA_M - L.MEIA], COR_NIVEL[0])
