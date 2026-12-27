@@ -466,6 +466,33 @@ conectados atirando + 8 bots, 30 s, uma rodada cada):
 - `passo_ms` do `SERVIDOR_FIM` dentro do anfitrião inclui o trabalho das outras partidas (as prioridades de
   `_physics_process` valem para a árvore inteira): compare CPU do processo, não esse número.
 
+### 9.1.2 Build de release exportado
+
+Em produção (`Dockerfile.match`) o servidor não roda no binário do editor: o build exporta o projeto com o preset
+**"Servidor Linux"** (servidor dedicado, template de release) e a imagem leva só `servidor.x86_64` + `servidor.pck`.
+
+```
+godot --headless --path jogo --export-release "Servidor Linux" out/servidor.x86_64     # precisa do template 4.6.1
+./out/servidor.x86_64 --headless -- --cena=partida --config=partida.json
+./out/servidor.x86_64 --headless -- --cena=anfitriao --vagas=2
+```
+
+- O template de release não aceita cena, `--path` nem `--main-pack` na linha de comando. Por isso, só nesse build, a
+  cena principal é `servidor/inicio.tscn` (`run/main_scene.dedicated_server`), que escolhe pela opção `--cena`.
+- `run/flush_stdout_on_print.dedicated_server=true`: sem isso o release segura o stdout num buffer e o
+  `SERVIDOR_PRONTO` só chegaria ao backend quando o processo terminasse.
+- O backend reconhece o modo pelo `MATCH_SERVER_PROJECT` terminando em `.pck` (o binário fica ao lado, com o mesmo
+  nome). Com uma pasta, segue lançando o editor com `--path`, como antes.
+- Medido com `carga_anfitriao.gd -- --bin=out/servidor.x86_64` (mesma carga de 9.1.1, 4.6.1, uma rodada cada):
+
+| Modo | Editor | Release |
+| --- | --- | --- |
+| 4 processos | 1,56 núcleo, 1597 MB | 1,49 núcleo, 1493 MB |
+| anfitrião, 2 partidas | 0,73 núcleo, 527 MB | 0,67 núcleo, 485 MB |
+
+  Ganho pequeno (5–8% de CPU, 7–9% de memória), mas sem custo: a imagem também fica sem o editor e sem o código, e a
+  partida sobe sem reimportar recursos.
+
 ### 9.2 Protocolo
 
 Conexão: `<server_addr>?match_id=<id>&token=<server_token>[&modelo=0..3]`. O caminho da URL é ignorado (o Nginx
@@ -575,6 +602,7 @@ godot --headless --path jogo --script res://testes/cliente_online.gd -- --ida_vo
 godot --headless --path jogo --script res://testes/arena_fisica.gd                # e de novo com -- --perfil-mobile
 godot --headless --path jogo --script res://testes/anfitriao.gd                  # várias partidas num processo, isoladas
 godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=anfitriao --partidas=2   # ou --modo=processos
+godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=processos --partidas=2 --bin=out/servidor.x86_64
 ```
 
 `cliente_online.gd`: servidor local + 2 clientes reais (`main.tscn`) atrás de um proxy TCP com atraso e perda
