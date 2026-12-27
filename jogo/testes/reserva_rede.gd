@@ -31,7 +31,9 @@ func _testar() -> void:
 	a.comando = {"l": [[0.0, 0.0, 0.0, 0]]}
 	var guardada := str(a.carro(0).pw[5])
 	ver(a.carro(0).pw[0] == "turbo" and bool(a.carro(0).pw[1]), "o Turbo segue ativo (reserva: %s)" % guardada)
-	ver(await esperar(func(): return a.carro(0).pw[0] == guardada and b.carro(0).pw[0] == guardada, 8.0), "acabou o Turbo: a reserva sobe no servidor")
+	# reserva vazia de novo: se a esfera sorteou Turbo, pw[0] ja era "turbo" antes de o efeito acabar
+	ver(await esperar(func(): return a.carro(0).pw[0] == guardada and a.carro(0).pw[5] == "" and b.carro(0).pw[0] == guardada and b.carro(0).pw[5] == "", 8.0),
+		"acabou o Turbo: a reserva (%s) sobe no servidor" % guardada)
 	ver(not a.carro(0).pw[1] and a.carro(0).pw[5] == "", "a que subiu espera o jogador acionar")
 	a.ws.close()
 	b.ws.close()

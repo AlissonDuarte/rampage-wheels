@@ -10,9 +10,15 @@ var _lotes := {} # [malha, bloco] -> Array[Transform3D]
 var _alcance := {} # malha -> distancia maxima de desenho (0 = sempre)
 var _mat := ShaderMaterial.new()
 var _proprios := {} # malha de pacote -> material dela
+## Servidor de partida (arena.so_fisica): planta so desenho, entao nao modela nem carrega nada. Quem chama sorteia
+## posicao e escala no argumento, entao os sorteios da arena (e o que colide depois) saem iguais.
+var _so_fisica := false
 
 func _init(pai: Node3D) -> void:
 	_pai = pai
+	_so_fisica = pai.get("so_fisica") == true
+	if _so_fisica:
+		return
 	_rng.seed = 99
 	_mat.shader = load("res://shaders/planta.gdshader")
 	for i in 3:
@@ -35,6 +41,8 @@ func _add(nome: String, malha: ArrayMesh, alcance: float) -> void:
 	_alcance[malha] = alcance
 
 func plantar(nome: String, pos: Vector3, escala := 1.0, giro := -1.0) -> void:
+	if _so_fisica:
+		return
 	var lista: Array = _modelos[nome]
 	# poucas variacoes por bloco: menos desenhos, sem parecer repetido no mapa
 	var b := Vector2i(floori(pos.x / BLOCO), floori(pos.z / BLOCO))

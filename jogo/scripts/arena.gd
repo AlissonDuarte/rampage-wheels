@@ -25,10 +25,12 @@ func _ready() -> void:
 		_rochas.append(m)
 		_formas_rocha.append(m.create_convex_shape())
 	_veg = Vegetacao.new(self)
-	_ambiente()
+	if not so_fisica: # servidor de partida: ceu, luz, agua e horizonte nao colidem nem sorteiam nada
+		_ambiente()
 	_terreno()
 	_estrada()
-	_agua()
+	if not so_fisica:
+		_agua()
 	_ponte()
 	_paredoes()
 	_saltos()
@@ -44,12 +46,16 @@ func _ready() -> void:
 	Zonas.campo_aberto(self)
 	FerroVelho.construir(self)
 	_parque()
-	_horizonte()
+	if not so_fisica:
+		_horizonte()
 	_bases()
 	_baloes_magicos()
 	_veg.fechar()
-	_juntar_malhas(self, 75.0)
-	_limitar_visao(self)
+	if so_fisica:
+		_podar_desenho()
+	else: # so desenho
+		_juntar_malhas(self, 75.0)
+		_limitar_visao(self)
 
 # ---------------------------------------------------------------- relevo e contrato da arena (arena_base.gd)
 
@@ -95,8 +101,8 @@ func _terreno() -> void:
 	for j in n:
 		for i in n:
 			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
-	var mat := _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal", "rocha_t": "rocha_cor",
-		"rocha_n": "rocha_normal", "grama": "grama_cor", "capim": "capim_seco_cor"})
+	var mat: Material = null if so_fisica else _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal",
+		"rocha_t": "rocha_cor", "rocha_n": "rocha_normal", "grama": "grama_cor", "capim": "capim_seco_cor"})
 	for bj in range(0, n - 1, BLOCO):
 		for bi in range(0, n - 1, BLOCO):
 			var larg := mini(BLOCO, n - 1 - bi) + 1
@@ -110,6 +116,8 @@ func _terreno() -> void:
 					var x := -METADE + i * CELULA
 					var z := -METADE + j * CELULA
 					verts.append(Vector3(x, alturas[j * n + i], z))
+					if so_fisica:
+						continue # a colisao so usa vertices e indices
 					normais.append(Vector3(alturas[j * n + maxi(i - 1, 0)] - alturas[j * n + mini(i + 1, n - 1)], 2.0 * CELULA, alturas[maxi(j - 1, 0) * n + i] - alturas[mini(j + 1, n - 1) * n + i]).normalized())
 					cores.append(Relevo.zona(x, z))
 			for j in comp - 1:
@@ -121,12 +129,14 @@ func _terreno() -> void:
 			var dados := []
 			dados.resize(Mesh.ARRAY_MAX)
 			dados[Mesh.ARRAY_VERTEX] = verts
-			dados[Mesh.ARRAY_NORMAL] = normais
-			dados[Mesh.ARRAY_COLOR] = cores
 			dados[Mesh.ARRAY_INDEX] = indices
+			if not so_fisica:
+				dados[Mesh.ARRAY_NORMAL] = normais
+				dados[Mesh.ARRAY_COLOR] = cores
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
-			Formas.no(self, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if not so_fisica:
+				Formas.no(self, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			Formas.corpo(self, mesh.create_trimesh_shape())
 
 func _estrada() -> void:
