@@ -156,6 +156,44 @@ func _limitar_visao(pai: Node) -> void:
 		if g.visibility_range_end <= 0.0 or g.visibility_range_end > fim:
 			g.visibility_range_end = fim
 
+## Servidor de partida (so_fisica): tira da arvore o que so desenha ou toca som. Fica todo corpo que colide, os nos
+## que o jogo guarda (caixotes, esferas, roda-gigante) e qualquer animacao que mexa num conjunto com corpo.
+## testes/arena_fisica.gd -- --servidor confere que a colisao sai igual a do PC.
+func _podar_desenho() -> void:
+	var guardados := {}
+	for lista in [_girantes, _flutuantes, _quebraveis]:
+		for item in lista:
+			guardados[item[0]] = true
+	for c in _cabines:
+		guardados[c] = true
+	for e in _esferas_poder:
+		guardados[e.no] = true
+	_podar(self, guardados)
+
+func _podar(pai: Node, guardados: Dictionary) -> void:
+	var animado := false # animacao que pode mexer em algo que colide: nada deste conjunto sai
+	for f in pai.get_children():
+		if f is AnimationPlayer and _tem_corpo(pai):
+			animado = true
+	for f in pai.get_children():
+		if not animado and not guardados.has(f) and _so_desenho(f) and not _tem_corpo(f):
+			pai.remove_child(f)
+			f.queue_free()
+		else:
+			_podar(f, guardados)
+
+static func _so_desenho(n: Node) -> bool:
+	return n is GeometryInstance3D or n is Light3D or n is ReflectionProbe or n is WorldEnvironment or n is Decal \
+		or n is AudioStreamPlayer3D or n is AnimationPlayer
+
+static func _tem_corpo(n: Node) -> bool:
+	if n is CollisionObject3D:
+		return true
+	for f in n.get_children():
+		if _tem_corpo(f):
+			return true
+	return false
+
 ## Une as pecas paradas com o mesmo material, em blocos de 75 m (menos desenhos no celular).
 func _juntar_malhas(pai: Node, bloco: float) -> void:
 	var grupos := {}
@@ -420,6 +458,8 @@ func interagir(carro: CharacterBody3D) -> void:
 				carro.lancar(minf(embalo * r[2] * 1.18, 18.0))
 
 func _estilhacar(pos: Vector3) -> void:
+	if so_fisica:
+		return # cacos so de enfeite
 	var mat := Formas.mat(Color("c98a48"))
 	for i in 8:
 		var caco := Formas.caixa(self, Vector3(0.5, 0.18, 0.7), mat, pos + Vector3(0, 1, 0))

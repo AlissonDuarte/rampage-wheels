@@ -49,7 +49,9 @@ func _ready() -> void:
 		_visual = load("res://scripts/neo_shangai_visual.gd").new()
 		_visual.arena = self
 		add_child(_visual)
-	_limitar_visao(self)
+		_limitar_visao(self)
+	else:
+		_podar_desenho()
 
 # ---------------------------------------------------------------- contrato
 

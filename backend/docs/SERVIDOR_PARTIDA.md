@@ -493,6 +493,27 @@ godot --headless --path jogo --export-release "Servidor Linux" out/servidor.x86_
   Ganho pequeno (5–8% de CPU, 7–9% de memória), mas sem custo: a imagem também fica sem o editor e sem o código, e a
   partida sobe sem reimportar recursos.
 
+### 9.1.3 Arena só com física no servidor
+
+O servidor monta a arena com `so_fisica = true`. No Parque do Deserto isso pula céu, luz, água, horizonte, a
+vegetação inteira (modelos e pacotes `.glb`), a parte visual do terreno (normais, cores e material, a colisão usa só
+vértices e índices), a junção de malhas e os cacos dos caixotes. Depois de montar, `_podar_desenho()` tira da árvore
+o que só desenha ou toca som (malhas, partículas, luzes, áudio e animações sem corpo no mesmo conjunto). Fica todo
+corpo que colide e os nós que o jogo guarda: caixotes, esferas de poder, roda-gigante.
+
+| Deserto no servidor | Antes | Depois |
+| --- | --- | --- |
+| nós | 6086 | 3189 |
+| memória da arena | 133 MB | 78 MB |
+| montagem | 5,6 s | 1,7 s |
+
+Em carga (`carga_anfitriao.gd`, mesma de 9.1.1): ~19–23% menos memória por partida (2 processos: 385 → 312 MB;
+anfitrião com 3: 201 → 154 MB). CPU por passo igual: o que custa é o carro, não o enfeite.
+
+A colisão tem de sair idêntica à do aparelho, senão a predição erra: `testes/arena_fisica.gd -- --servidor` compara
+cada forma (posição, rotação, camada e hash dos triângulos a 1 mm), caixotes, setas, molas, rampas, esferas e
+largadas com a arena do PC. As duas arenas saem com a mesma assinatura.
+
 ### 9.2 Protocolo
 
 Conexão: `<server_addr>?match_id=<id>&token=<server_token>[&modelo=0..3]`. O caminho da URL é ignorado (o Nginx
@@ -599,7 +620,7 @@ godot --headless --path jogo --script res://testes/servidor.gd -- --batida      
 godot --headless --path jogo --script res://testes/servidor.gd -- --cpu --carros=2
 godot --headless --fixed-fps 60 --path jogo --script res://testes/servidor_paridade.gd
 godot --headless --path jogo --script res://testes/cliente_online.gd -- --ida_volta=200 --perda=3 --segundos=40
-godot --headless --path jogo --script res://testes/arena_fisica.gd                # e de novo com -- --perfil-mobile
+godot --headless --path jogo --script res://testes/arena_fisica.gd                # e de novo com -- --perfil-mobile e -- --servidor
 godot --headless --path jogo --script res://testes/anfitriao.gd                  # várias partidas num processo, isoladas
 godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=anfitriao --partidas=2   # ou --modo=processos
 godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=processos --partidas=2 --bin=out/servidor.x86_64
