@@ -61,6 +61,10 @@ type Config struct {
 	MatchServerBind       string
 	MatchServerAPIURL     string
 	MatchServerStart      time.Duration
+	// MATCH_SERVER_SLOTS: partidas por processo Godot. 1 = um processo por
+	// partida; mais = processos anfitriões (anfitriao.tscn), uma partida por
+	// vaga, cada uma no seu mundo de física.
+	MatchServerSlots int
 	// Salas personalizadas: expiração do lobby e arenas liberadas (ids do
 	// catálogo em internal/arena).
 	RoomLobbyTTL time.Duration
@@ -112,6 +116,7 @@ func Load() (Config, error) {
 		MatchServerBind:       env("MATCH_SERVER_BIND", "127.0.0.1"),
 		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
 		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),
+		MatchServerSlots:      envInt("MATCH_SERVER_SLOTS", 1),
 		RoomLobbyTTL:          envDuration("ROOM_LOBBY_TTL", 30*time.Minute),
 		RoomArenas:            envList("ROOM_ARENAS", arena.All),
 		RoomJoinUserRPS:       envFloat("ROOM_JOIN_USER_RPS", 0.2),
@@ -181,6 +186,9 @@ func (c Config) validate() error {
 	}
 	if c.MatchServerPortMin < 1 || c.MatchServerPortMax > 65535 {
 		return fmt.Errorf("MATCH_SERVER_PORT_MIN/MAX fora do intervalo 1-65535")
+	}
+	if c.MatchServerSlots < 1 || c.MatchServerSlots > 64 {
+		return fmt.Errorf("MATCH_SERVER_SLOTS fora do intervalo 1-64")
 	}
 	if c.MatchServerPortMin > c.MatchServerPortMax {
 		return fmt.Errorf("MATCH_SERVER_PORT_MIN deve ser <= MATCH_SERVER_PORT_MAX")

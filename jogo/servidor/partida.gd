@@ -1,5 +1,6 @@
-## Servidor de partida autoritativo (fase 2: movimento). Um processo por partida, sem janela:
+## Servidor de partida autoritativo (fase 2: movimento). Sozinho, um processo por partida, sem janela:
 ##   godot --headless --path jogo res://servidor/partida.tscn -- --config=partida.json
+## Ou varias no mesmo processo, cada uma no seu mundo de fisica: servidor/anfitriao.gd.
 ## Contrato de lancamento e protocolo: backend/docs/SERVIDOR_PARTIDA.md, secao "Fase 2".
 extends Node3D
 
@@ -41,6 +42,11 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
+## Emitido quando a partida termina dentro de um anfitriao (sozinha, ela fecha o processo com este codigo).
+signal saiu(codigo: int)
+
+## Config ja lida, entregue pelo anfitriao antes de entrar na arvore; nula = le da linha de comando.
+var config_pronta: Variant = null
 var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "arena": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
 var arena: Node3D
 var combate: Node3D
@@ -70,35 +76,52 @@ var _bytes := 0
 var _snaps := 0
 
 func _ready() -> void:
-	Engine.max_fps = TICK_HZ # sem isto o modo headless roda solto e toma um nucleo inteiro
-	Engine.physics_ticks_per_second = TICK_HZ
+	if config_pronta == null: # no anfitriao, o processo ja esta configurado
+		Engine.max_fps = TICK_HZ # sem isto o modo headless roda solto e toma um nucleo inteiro
+		Engine.physics_ticks_per_second = TICK_HZ
 	process_physics_priority = -100 # le a rede antes de os carros andarem
 	set_physics_process(false)
 	var erro := _ler_config()
 	if erro != "":
 		printerr("SERVIDOR_ERRO config: ", erro)
-		get_tree().quit(SAIDA_CONFIG)
+		_sair(SAIDA_CONFIG)
 		return
-	for nome in ["Mixagem", "Diagnostico", "Desempenho", "QualidadeMobile"]:
-		var no := get_node_or_null("/root/" + nome)
-		if no:
-			no.set_process(false)
-			no.set_physics_process(false)
+	if config_pronta == null:
+		desligar_autoloads(get_tree())
 	_montar()
 	# a porta so abre com tudo pronto: conectar nela serve de healthcheck
 	if _srv.listen(int(cfg.porta), str(cfg.bind)) != OK:
 		printerr("SERVIDOR_ERRO porta ocupada ou invalida: ", cfg.porta)
-		get_tree().quit(SAIDA_PORTA)
+		_sair(SAIDA_PORTA)
 		return
 	_vazio_desde = Time.get_ticks_msec()
 	set_physics_process(true)
 	print("SERVIDOR_PRONTO ", JSON.stringify({"porta": _srv.get_local_port(), "match_id": cfg.match_id}))
 
+## Enfeites do cliente que o servidor nao usa.
+static func desligar_autoloads(arvore: SceneTree) -> void:
+	for nome in ["Mixagem", "Diagnostico", "Desempenho", "QualidadeMobile"]:
+		var no := arvore.root.get_node_or_null(nome)
+		if no:
+			no.set_process(false)
+			no.set_physics_process(false)
+
+## Sozinha, fecha o processo; no anfitriao, so avisa (ele tira a partida da arvore).
+func _sair(codigo: int) -> void:
+	if config_pronta == null:
+		get_tree().quit(codigo)
+	else:
+		saiu.emit(codigo)
+
 # ---------------------------------------------------------------- configuracao
 
 func _ler_config() -> String:
 	var args := {}
-	for a in OS.get_cmdline_user_args():
+	if config_pronta is Dictionary:
+		for k in cfg:
+			if config_pronta.has(k):
+				cfg[k] = config_pronta[k]
+	for a in ([] if config_pronta != null else OS.get_cmdline_user_args()):
 		if a.begins_with("--"):
 			args[a.substr(2).get_slice("=", 0)] = a.substr(a.find("=") + 1) if "=" in a else ""
 	if args.has("config"):
@@ -584,7 +607,7 @@ func _terminar(motivo: String) -> void:
 	for a in assentos:
 		if a.ws != null:
 			_mandar(a.ws, "fim", fim)
-	print("SERVIDOR_PLACAR ", JSON.stringify(fim))
+	print("SERVIDOR_PLACAR ", JSON.stringify(fim.merged({"match_id": cfg.match_id})))
 	var gravado: Array = [null]
 	(func(): gravado[0] = await resultado.enviar()).call()
 	while gravado[0] == null:
@@ -628,11 +651,11 @@ func _encerrar(motivo: String) -> void:
 	var soma := 0
 	for us in _durou:
 		soma += us
-	print("SERVIDOR_FIM ", JSON.stringify({"motivo": motivo, "ticks": tick,
+	print("SERVIDOR_FIM ", JSON.stringify({"match_id": cfg.match_id, "motivo": motivo, "ticks": tick,
 		"passo_ms_medio": snappedf(soma / 1000.0 / _durou.size(), 0.001), "passo_ms_p99": _durou[int(_durou.size() * 0.99)] / 1000.0,
 		"snap_bytes": _bytes / maxi(_snaps, 1), "memoria_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1)}))
 	await get_tree().create_timer(0.3).timeout # deixa o aviso de fechamento sair
-	get_tree().quit(0)
+	_sair(0)
 
 static func _curto(v: Variant) -> Variant:
 	if v is float:

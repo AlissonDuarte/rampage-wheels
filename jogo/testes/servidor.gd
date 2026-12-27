@@ -31,6 +31,8 @@ class Cliente:
 		while ws.get_available_packet_count() > 0:
 			var pacote := ws.get_packet()
 			bytes += pacote.size()
+			if not ws.was_string_packet(): # snapshot comprimido (conectou com z=1)
+				pacote = pacote.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
 			var m: Dictionary = JSON.parse_string(pacote.get_string_from_utf8())
 			match m.type:
 				"welcome": welcome = m.data

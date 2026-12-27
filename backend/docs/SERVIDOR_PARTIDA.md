@@ -421,6 +421,51 @@ partida acabar de verdade, com um item por participante (no duo, `kills` e dano 
 no assento que causou; `deaths` e distância nos dois). O backend espera até 45 s
 pela linha `SERVIDOR_PRONTO`.
 
+### 9.1.1 Várias partidas por processo (anfitrião)
+
+Com `MATCH_SERVER_SLOTS` maior que 1, o alocador não sobe um processo por partida: sobe processos anfitriões
+(`res://servidor/anfitriao.tscn`) e manda as partidas pelo stdin. Cada partida fica num `SubViewport` com mundo
+próprio (`own_world_3d`): física, raios e colisões não se misturam, mas cenas, malhas e scripts são carregados uma vez
+por processo. Para o aparelho nada muda: cada partida continua na sua porta, com o mesmo protocolo.
+
+```
+godot --headless --path <pasta do jogo> res://servidor/anfitriao.tscn -- --vagas=4
+```
+
+| Direção | Linha |
+| --- | --- |
+| stdin | `{"cmd":"partida","config":{...}}` (o mesmo JSON do `--config`, sem arquivo: os tokens não vão para o disco) |
+| stdin | `{"cmd":"drenar"}`: para de ler e sai quando a última partida acabar (deploy sem derrubar partida) |
+| stdout | `ANFITRIAO_PRONTO {"vagas":4}` |
+| stdout | `SERVIDOR_PRONTO {"porta":9101,"match_id":"..."}` (igual ao processo sozinho) |
+| stdout | `PARTIDA_SAIU {"match_id":"...","codigo":0}`: 0 limpa, 2 config, 3 porta, 5 sem vaga, 6 pedido inválido ou id repetido |
+
+O stdin fechar (backend caiu) também drena. O alocador sobe um anfitrião novo quando todos estão cheios, drena os que
+esvaziam e deixa um de reserva. Se o anfitrião morre, as partidas dele terminam sem pontuar (OnExit com erro).
+
+**Quantas vagas.** Um anfitrião roda num núcleo só: as partidas dele dividem um passo de física de 16,6 ms. Medido com
+`jogo/testes/carga_anfitriao.gd` (Linux, 4 núcleos, Godot 4.6.2, Parque do Deserto, por partida 2 motoristas
+conectados atirando + 8 bots, 30 s, uma rodada cada):
+
+| Modo | Partidas | Núcleos | Memória | Snapshots/s |
+| --- | --- | --- | --- | --- |
+| processo por partida | 2 | 0,76 | 821 MB | 20 |
+| processo por partida | 4 | 1,70 | 1643 MB | 20 |
+| processo por partida | 6 | 2,61 | 2371 MB | 20 |
+| anfitrião, Godot Physics | 2 | 0,73 | 527 MB | 20 |
+| anfitrião, Godot Physics | 4 | 1,04 (saturado) | 724 MB | **13,5** |
+| anfitrião, Jolt | 2 | 0,41 | 491 MB | 20 |
+| anfitrião, Jolt | 4 | 0,81 | 669 MB | 20 |
+
+- O anfitrião não deixa a partida mais barata em CPU; o ganho é memória (~380 MB do processo + ~100 MB por partida,
+  contra ~400 MB por partida).
+- Com o Godot Physics de hoje, use `MATCH_SERVER_SLOTS=2`. Com 4 o núcleo satura e os snapshots atrasam.
+- Com Jolt cabem 4 por anfitrião. O Jolt ainda não está ligado no projeto: falta testar batidas, combate e o cliente
+  iPhone com ele (a predição precisa do mesmo motor).
+- Um anfitrião por núcleo: o alocador sobe quantos precisar, limitado pelas portas (`MATCH_SERVER_PORT_MIN/MAX`).
+- `passo_ms` do `SERVIDOR_FIM` dentro do anfitrião inclui o trabalho das outras partidas (as prioridades de
+  `_physics_process` valem para a árvore inteira): compare CPU do processo, não esse número.
+
 ### 9.2 Protocolo
 
 Conexão: `<server_addr>?match_id=<id>&token=<server_token>[&modelo=0..3]`. O caminho da URL é ignorado (o Nginx
@@ -528,6 +573,8 @@ godot --headless --path jogo --script res://testes/servidor.gd -- --cpu --carros
 godot --headless --fixed-fps 60 --path jogo --script res://testes/servidor_paridade.gd
 godot --headless --path jogo --script res://testes/cliente_online.gd -- --ida_volta=200 --perda=3 --segundos=40
 godot --headless --path jogo --script res://testes/arena_fisica.gd                # e de novo com -- --perfil-mobile
+godot --headless --path jogo --script res://testes/anfitriao.gd                  # várias partidas num processo, isoladas
+godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=anfitriao --partidas=2   # ou --modo=processos
 ```
 
 `cliente_online.gd`: servidor local + 2 clientes reais (`main.tscn`) atrás de um proxy TCP com atraso e perda

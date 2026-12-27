@@ -42,6 +42,10 @@ RUN godot --headless --path /game --import
 RUN timeout 120 godot --headless --path /game res://servidor/partida.tscn -- \
         --porta=9999 --partida=build --tokens=build --espera_s=1 > /tmp/smoke.log 2>&1 \
     ; cat /tmp/smoke.log; grep -q SERVIDOR_PRONTO /tmp/smoke.log && rm /tmp/smoke.log
+# O anfitrião (MATCH_SERVER_SLOTS > 1) sobe, avisa e sai ao ler "drenar".
+RUN echo '{"cmd":"drenar"}' | timeout 60 godot --headless --path /game res://servidor/anfitriao.tscn -- --vagas=2 \
+        > /tmp/smoke.log 2>&1 \
+    ; cat /tmp/smoke.log; grep -q ANFITRIAO_PRONTO /tmp/smoke.log && rm /tmp/smoke.log
 WORKDIR /app
 EXPOSE 8080
 ENTRYPOINT ["/app/api"]
