@@ -463,7 +463,7 @@ func _lancar_granada(car: Node3D) -> void:
 	_granadas.append({"no": malha, "vel": vel + car.velocity * 0.5, "autor": car, "idade": 0.0})
 
 func _granadas_passo(delta: float) -> void:
-	var espaco := get_viewport().world_3d.direct_space_state
+	var espaco := get_viewport().find_world_3d().direct_space_state
 	for k in range(_granadas.size() - 1, -1, -1):
 		var g: Dictionary = _granadas[k]
 		var no: Node3D = g.no

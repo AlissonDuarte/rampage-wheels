@@ -72,6 +72,7 @@ func main() {
 		APIURL:     cfg.MatchServerAPIURL,
 
 		StartTimeout: cfg.MatchServerStart,
+		Slots:        cfg.MatchServerSlots,
 		Rules: matchalloc.Rules{
 			TargetScore: cfg.MatchTargetScore,
 			KillPoints:  scoreCfg.KillPoints,

@@ -26,5 +26,8 @@ services:
       MATCH_SERVER_PORT_MAX: ${MATCH_SERVER_PORT_MAX:-9105}
       MATCH_SERVER_PUBLIC_BASE: ${MATCH_SERVER_PUBLIC_BASE:-wss://api.rampwheel.online/match}
       MATCH_SERVER_START_TIMEOUT: ${MATCH_SERVER_START_TIMEOUT:-45s}
+      # partidas por processo Godot: 1 = um processo por partida; mais = anfitriões
+      # (servidor/anfitriao.tscn), ver docs/SERVIDOR_PARTIDA.md, seção 9.1.1
+      MATCH_SERVER_SLOTS: ${MATCH_SERVER_SLOTS:-1}
     ports:
       - "127.0.0.1:${MATCH_SERVER_PORT_MIN:-9100}-${MATCH_SERVER_PORT_MAX:-9105}:${MATCH_SERVER_PORT_MIN:-9100}-${MATCH_SERVER_PORT_MAX:-9105}"

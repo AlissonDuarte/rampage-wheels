@@ -29,6 +29,7 @@ import (
 // os mesmos que o processo usa para se auto-encerrar.
 const (
 	DefaultScene        = "res://servidor/partida.tscn"
+	DefaultHostScene    = "res://servidor/anfitriao.tscn"
 	DefaultBind         = "127.0.0.1"
 	DefaultStartTimeout = 45 * time.Second
 	WaitSeconds         = 60  // espera_s: sem ninguém conectar, sai
@@ -102,6 +103,11 @@ type Config struct {
 	PublicBase   string // ex.: wss://api.rampwheel.online/match (sem a porta)
 	StartTimeout time.Duration
 	Rules        Rules
+	// Slots (MATCH_SERVER_SLOTS) é quantas partidas cada processo Godot roda
+	// ao mesmo tempo. 1 = um processo por partida (partida.tscn); mais que 1 =
+	// processos anfitriões (anfitriao.tscn) que recebem as partidas pelo stdin.
+	Slots     int
+	HostScene string // cena do anfitrião (res://servidor/anfitriao.tscn)
 }
 
 // OnExit é chamado quando um processo que chegou a ficar pronto termina
@@ -126,9 +132,13 @@ type Allocator struct {
 	// launchCmd constrói o comando do processo; trocável em testes.
 	launchCmd func(port int, cfgPath string) *exec.Cmd
 
+	// hostCmd constrói o comando de um anfitrião; trocável em testes.
+	hostCmd func() *exec.Cmd
+
 	mu      sync.Mutex
 	running map[string]*entry // matchID -> processo
 	used    map[int]bool      // portas ocupadas
+	hosts   []*host           // modo anfitrião (Slots > 1)
 	closed  bool
 	wg      sync.WaitGroup
 }
@@ -143,6 +153,12 @@ func New(cfg Config, onExit OnExit, log *slog.Logger) *Allocator {
 	if cfg.StartTimeout <= 0 {
 		cfg.StartTimeout = DefaultStartTimeout
 	}
+	if cfg.HostScene == "" {
+		cfg.HostScene = DefaultHostScene
+	}
+	if cfg.Slots < 1 {
+		cfg.Slots = 1
+	}
 	if log == nil {
 		log = slog.Default()
 	}
@@ -154,6 +170,7 @@ func New(cfg Config, onExit OnExit, log *slog.Logger) *Allocator {
 		used:    make(map[int]bool),
 	}
 	a.launchCmd = a.defaultLaunch
+	a.hostCmd = a.defaultHostCmd
 	return a
 }
 
@@ -169,6 +186,9 @@ func (a *Allocator) Enabled() bool {
 func (a *Allocator) Allocate(ctx context.Context, m Match) (string, error) {
 	if !a.Enabled() {
 		return "", ErrDisabled
+	}
+	if a.cfg.Slots > 1 {
+		return a.allocateHosted(ctx, m)
 	}
 
 	port, err := a.pickPort()
@@ -252,6 +272,9 @@ func (a *Allocator) Shutdown() {
 	for _, e := range a.running {
 		_ = e.cmd.Process.Kill()
 	}
+	for _, h := range a.hosts {
+		_ = h.cmd.Process.Kill()
+	}
 	a.mu.Unlock()
 	a.wg.Wait()
 }
@@ -331,6 +354,34 @@ func (a *Allocator) maxSeconds() int {
 }
 
 func (a *Allocator) writeConfig(port int, m Match) (string, error) {
+	raw, err := a.configJSON(port, m)
+	if err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp("", "match-*.json")
+	if err != nil {
+		return "", err
+	}
+	path := f.Name()
+	if _, err := f.Write(raw); err != nil {
+		_ = f.Close()
+		_ = os.Remove(path)
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	if err := os.Chmod(path, configFileMode); err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	return path, nil
+}
+
+// configJSON é a configuração da partida, a mesma no arquivo do processo
+// sozinho e na linha que o anfitrião lê do stdin.
+func (a *Allocator) configJSON(port int, m Match) ([]byte, error) {
 	finishURL := ""
 	if a.cfg.APIURL != "" {
 		finishURL = strings.TrimRight(a.cfg.APIURL, "/") + "/v1/service/matches/" + m.ID + "/finish"
@@ -364,29 +415,7 @@ func (a *Allocator) writeConfig(port int, m Match) (string, error) {
 		MaxS:          a.maxSeconds(),
 		NivelBots:     m.BotLevel,
 	}
-	raw, err := json.Marshal(cfg)
-	if err != nil {
-		return "", err
-	}
-	f, err := os.CreateTemp("", "match-*.json")
-	if err != nil {
-		return "", err
-	}
-	path := f.Name()
-	if _, err := f.Write(raw); err != nil {
-		_ = f.Close()
-		_ = os.Remove(path)
-		return "", err
-	}
-	if err := f.Close(); err != nil {
-		_ = os.Remove(path)
-		return "", err
-	}
-	if err := os.Chmod(path, configFileMode); err != nil {
-		_ = os.Remove(path)
-		return "", err
-	}
-	return path, nil
+	return json.Marshal(cfg)
 }
 
 // readyWriter repassa o stdout do processo e avisa quando passa a linha
