@@ -61,12 +61,7 @@ func (h *host) send(line []byte) error {
 }
 
 func (a *Allocator) defaultHostCmd() *exec.Cmd {
-	cmd := exec.Command(a.cfg.Bin,
-		"--headless", "--path", a.cfg.Project, a.cfg.HostScene, "--", "--vagas="+strconv.Itoa(a.cfg.Slots))
-	cmd.Dir = a.cfg.Project
-	cmd.Env = childEnv(os.Environ())
-	cmd.Stderr = os.Stderr
-	return cmd
+	return a.godotCmd(a.cfg.HostScene, "--vagas="+strconv.Itoa(a.cfg.Slots))
 }
 
 func (a *Allocator) allocateHosted(ctx context.Context, m Match) (string, error) {

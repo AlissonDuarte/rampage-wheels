@@ -566,7 +566,7 @@ O backend sobe **um processo Godot sem tela por partida** (`internal/matchalloc`
 
 | Arquivo | Papel |
 | --- | --- |
-| `Dockerfile.match` | API + Godot 4.6.1 oficial (hash conferido) + o jogo de `game.tar.gz`; o build sobe o servidor uma vez como teste |
+| `Dockerfile.match` | API + servidor de partida exportado do `game.tar.gz` (Godot 4.6.1 e template de release oficiais, hashes conferidos); o build sobe o servidor uma vez como teste |
 | `docker-compose.match.yml` | repassa as `MATCH_SERVER_*`, publica `9100-9105` só em `127.0.0.1`, limita CPU e memória |
 | `deploy/nginx-partida.conf` | rota `/match/<porta>` |
 

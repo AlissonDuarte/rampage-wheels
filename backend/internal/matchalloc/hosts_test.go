@@ -183,3 +183,27 @@ func TestHostedHostNeverReady(t *testing.T) {
 		t.Fatal("anfitrião e porta deveriam ser liberados")
 	}
 }
+
+func TestGodotCmdEditorAndExported(t *testing.T) {
+	ed := New(Config{Bin: "/usr/local/bin/godot", Project: "/game", Slots: 2}, nil, nil)
+	got := strings.Join(ed.defaultHostCmd().Args[1:], " ")
+	if want := "--headless --path /game res://servidor/anfitriao.tscn -- --vagas=2"; got != want {
+		t.Fatalf("editor:\n got %q\nwant %q", got, want)
+	}
+	if ed.Exported() {
+		t.Fatal("pasta do projeto não é build exportado")
+	}
+	ex := New(Config{Bin: "/game/servidor.x86_64", Project: "/game/servidor.pck", Slots: 2}, nil, nil)
+	if !ex.Exported() {
+		t.Fatal(".pck deveria ligar o modo exportado")
+	}
+	c := ex.defaultLaunch(9100, "/tmp/m.json")
+	got = strings.Join(c.Args[1:], " ")
+	if want := "--headless -- --cena=partida --config=/tmp/m.json"; got != want || c.Dir != "/game" {
+		t.Fatalf("exportado:\n got %q (dir %q)\nwant %q (dir /game)", got, c.Dir, want)
+	}
+	got = strings.Join(ex.defaultHostCmd().Args[1:], " ")
+	if want := "--headless -- --cena=anfitriao --vagas=2"; got != want {
+		t.Fatalf("anfitrião exportado:\n got %q\nwant %q", got, want)
+	}
+}
