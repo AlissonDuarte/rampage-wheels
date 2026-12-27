@@ -2,6 +2,10 @@
 # Imagem da API COM o servidor de partida (Godot headless). Usada pelo
 # docker-compose.match.yml. Precisa de game.tar.gz nesta pasta (projeto Godot do
 # repositório do jogo, ver docs/DEPLOY.md, seção 15).
+#
+# O servidor de partida vai como build de release exportado (preset "Servidor
+# Linux"): ~16% menos CPU por passo que o binário do editor, sem reimportar nada
+# ao subir e sem o código do projeto na imagem. Ver docs/SERVIDOR_PARTIDA.md, 9.1.2.
 
 # ---- API ----
 FROM golang:1.27-alpine AS build
@@ -14,15 +18,32 @@ COPY internal ./internal
 COPY migrations ./migrations
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
-# ---- Godot oficial, versão e hash fixos ----
+# ---- Godot oficial e template de release, versão e hashes fixos ----
 FROM debian:bookworm-slim AS godot
 ARG GODOT_VERSION=4.6.1
 ARG GODOT_SHA512=a76fd0fe1d44a2dd6c065b6f7b434ad75f5593c07bda3d3017f8304f2d069acbcf0f39cb5d0976f0434b56e9ea852032ddbcbdb7e0ce1c75a47e1dacb6794bd7
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip
+ARG TEMPLATES_SHA512=d80001711c07973b1fd3e88077ba99644e19db7c9e52627e16f38a2937879f809f94dbd8493936fb8204908bbc57a521d41173dce5208061fe4c99772490c541
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip libfontconfig1
 RUN curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
     && echo "${GODOT_SHA512}  /tmp/godot.zip" | sha512sum -c - \
     && unzip -q /tmp/godot.zip -d /tmp \
-    && install -m 0755 "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+    && install -m 0755 "/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot \
+    && rm /tmp/godot.zip
+# ~1,2 GB com todas as plataformas: só o template de Linux fica.
+RUN curl -fsSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+    && echo "${TEMPLATES_SHA512}  /tmp/tpl.tpz" | sha512sum -c - \
+    && mkdir -p "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
+    && unzip -ojq /tmp/tpl.tpz templates/linux_release.x86_64 templates/version.txt \
+        -d "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
+    && rm /tmp/tpl.tpz
+
+# ---- Exporta o servidor ----
+FROM godot AS export
+ADD game.tar.gz /game/
+RUN godot --headless --path /game --import \
+    && mkdir -p /out \
+    && godot --headless --path /game --export-release "Servidor Linux" /out/servidor.x86_64 \
+    && test -s /out/servidor.pck && test -x /out/servidor.x86_64
 
 # ---- Imagem final ----
 FROM debian:bookworm-slim
@@ -32,18 +53,16 @@ RUN apt-get update \
     && groupadd --system app \
     && useradd --system --gid app --create-home app \
     && install -d -o app -g app /game
-COPY --from=godot /usr/local/bin/godot /usr/local/bin/godot
 COPY --from=build /out/api /app/api
-ADD --chown=app:app game.tar.gz /game/
+COPY --from=export --chown=app:app /out/servidor.x86_64 /out/servidor.pck /game/
 USER app
-# Importa os recursos e sobe o servidor de partida uma vez: se o pacote do jogo
-# estiver quebrado, o build falha aqui e a versão no ar continua.
-RUN godot --headless --path /game --import
-RUN timeout 120 godot --headless --path /game res://servidor/partida.tscn -- \
+# Sobe o servidor uma vez nos dois modos: se o pacote do jogo estiver quebrado,
+# o build falha aqui e a versão no ar continua.
+RUN timeout 120 /game/servidor.x86_64 --headless -- --cena=partida \
         --porta=9999 --partida=build --tokens=build --espera_s=1 > /tmp/smoke.log 2>&1 \
     ; cat /tmp/smoke.log; grep -q SERVIDOR_PRONTO /tmp/smoke.log && rm /tmp/smoke.log
 # O anfitrião (MATCH_SERVER_SLOTS > 1) sobe, avisa e sai ao ler "drenar".
-RUN echo '{"cmd":"drenar"}' | timeout 60 godot --headless --path /game res://servidor/anfitriao.tscn -- --vagas=2 \
+RUN echo '{"cmd":"drenar"}' | timeout 60 /game/servidor.x86_64 --headless -- --cena=anfitriao --vagas=2 \
         > /tmp/smoke.log 2>&1 \
     ; cat /tmp/smoke.log; grep -q ANFITRIAO_PRONTO /tmp/smoke.log && rm /tmp/smoke.log
 WORKDIR /app

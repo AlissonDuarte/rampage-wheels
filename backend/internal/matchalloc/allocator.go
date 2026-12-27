@@ -17,6 +17,8 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -94,7 +96,7 @@ type Match struct {
 // Config reúne as variáveis de ambiente do alocador (já validadas pelo config).
 type Config struct {
 	Bin          string // MATCH_SERVER_BIN (binário godot)
-	Project      string // MATCH_SERVER_PROJECT (diretório do projeto Godot)
+	Project      string // MATCH_SERVER_PROJECT (diretório do projeto Godot, ou o .pck do build exportado)
 	Scene        string // cena do servidor (res://servidor/partida.tscn)
 	Bind         string // MATCH_SERVER_BIND (0.0.0.0 dentro do Docker)
 	APIURL       string // MATCH_SERVER_API_URL: onde o processo chama o /finish
@@ -280,9 +282,30 @@ func (a *Allocator) Shutdown() {
 }
 
 func (a *Allocator) defaultLaunch(_ int, cfgPath string) *exec.Cmd {
-	cmd := exec.Command(a.cfg.Bin,
-		"--headless", "--path", a.cfg.Project, a.cfg.Scene, "--", "--config="+cfgPath)
-	cmd.Dir = a.cfg.Project
+	return a.godotCmd(a.cfg.Scene, "--config="+cfgPath)
+}
+
+// Exported informa se o servidor é o build exportado (preset "Servidor Linux"):
+// MATCH_SERVER_PROJECT aponta para o .pck, que fica ao lado do binário com o
+// mesmo nome. O template de release não aceita cena nem --path na linha de
+// comando: a cena vai em --cena (servidor/inicio.gd).
+func (a *Allocator) Exported() bool {
+	return strings.HasSuffix(a.cfg.Project, ".pck")
+}
+
+// godotCmd monta o comando de uma cena do servidor, no editor ou no build exportado.
+func (a *Allocator) godotCmd(scene string, userArgs ...string) *exec.Cmd {
+	var args []string
+	dir := a.cfg.Project
+	if a.Exported() {
+		cena := strings.TrimSuffix(path.Base(scene), ".tscn")
+		args = append([]string{"--headless", "--", "--cena=" + cena}, userArgs...)
+		dir = filepath.Dir(a.cfg.Project)
+	} else {
+		args = append([]string{"--headless", "--path", a.cfg.Project, scene, "--"}, userArgs...)
+	}
+	cmd := exec.Command(a.cfg.Bin, args...)
+	cmd.Dir = dir
 	cmd.Env = childEnv(os.Environ())
 	cmd.Stderr = os.Stderr
 	return cmd

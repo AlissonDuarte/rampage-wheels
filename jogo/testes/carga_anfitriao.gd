@@ -3,13 +3,13 @@
 ## godot --headless --path jogo --script res://testes/carga_anfitriao.gd -- --modo=anfitriao --partidas=4 [--segundos=30]
 ##   --modo=processos   um processo por partida (como hoje)
 ##   --humanos=2 --carros=10 --arena=deserto   por partida: motoristas conectados e o resto bots
+##   --bin=<servidor exportado>   mede o build de release (preset "Servidor Linux") em vez deste executavel
 ## CPU e memoria por /proc (Linux) ou PowerShell (Windows).
 extends "res://testes/servidor.gd"
 
-var _pipe: Dictionary = {}
+var _pipes: Array[Dictionary] = [] # stdout de cada servidor (o --log-file do release so grava no fim)
 var _pids: Array[int] = []
-var _logs: Array[String] = []
-var _saida := ""
+var _saida: PackedStringArray = []
 
 func _cpu_mem(p: int) -> Array: # [s de CPU, MB residentes]
 	if OS.get_name() == "Windows":
@@ -41,22 +41,33 @@ func _soma() -> Array:
 		t[1] += v[1]
 	return t
 
-func _ler_pipe() -> String:
-	if _pipe.is_empty():
-		return ""
-	var io: FileAccess = _pipe.stdio
-	while true:
-		var b := io.get_buffer(65536)
-		if b.is_empty():
-			break
-		_saida += b.get_string_from_utf8()
-	return _saida
-
 func _todo_log() -> String:
-	var t := _ler_pipe()
-	for l in _logs:
-		t += FileAccess.get_file_as_string(l)
-	return t
+	for i in _pipes.size():
+		var io: FileAccess = _pipes[i].stdio
+		while true:
+			var b := io.get_buffer(65536)
+			if b.is_empty():
+				break
+			_saida[i] += b.get_string_from_utf8()
+	return "".join(_saida)
+
+func _lancar(cena: String, extras: Array) -> FileAccess:
+	var cmd := _comando(cena, extras)
+	var p := OS.execute_with_pipe(cmd[0], cmd[1], false)
+	_pipes.append(p)
+	_saida.append("")
+	_pids.append(int(p.pid))
+	return p.stdio
+
+## Executavel e argumentos para subir uma cena: o editor recebe a cena; o build exportado, --cena.
+func _comando(cena: String, extras: Array) -> Array:
+	var bin := _arg("bin", "")
+	var args: Array = ["--headless"]
+	if bin == "":
+		args += ["--path", ProjectSettings.globalize_path("res://"), "res://servidor/%s.tscn" % cena, "--"]
+	else:
+		args += ["--", "--cena=" + cena]
+	return [bin if bin != "" else OS.get_executable_path(), args + extras]
 
 func _testar() -> void:
 	var modo := _arg("modo", "anfitriao")
@@ -79,11 +90,8 @@ func _testar() -> void:
 			"regras": {"alvo_pontos": 100000, "duracao_s": 900}})
 	var t_sobe := Time.get_ticks_msec()
 	if modo == "anfitriao":
-		_pipe = OS.execute_with_pipe(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-			"res://servidor/anfitriao.tscn", "--", "--vagas=%d" % n], false)
-		_pids.append(int(_pipe.pid))
-		await esperar(func(): return "ANFITRIAO_PRONTO" in _ler_pipe(), 30.0)
-		var io: FileAccess = _pipe.stdio
+		var io := _lancar("anfitriao", ["--vagas=%d" % n])
+		await esperar(func(): return "ANFITRIAO_PRONTO" in _todo_log(), 30.0)
 		for c in cfgs:
 			io.store_string(JSON.stringify({"cmd": "partida", "config": c}) + "\n")
 		io.flush()
@@ -93,9 +101,7 @@ func _testar() -> void:
 			var f := FileAccess.open(arq, FileAccess.WRITE)
 			f.store_string(JSON.stringify(cfgs[k]))
 			f.close()
-			_logs.append(OS.get_user_data_dir().path_join("carga_%d_%d.log" % [porta, k]))
-			_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-				"--log-file", _logs[k], "res://servidor/partida.tscn", "--", "--config=" + arq]))
+			_lancar("partida", ["--config=" + arq])
 	var prontas := await esperar(func(): return _todo_log().count("SERVIDOR_PRONTO") >= n, 120.0)
 	ver(prontas, "%d partidas prontas em %.1f s (%s)" % [n, (Time.get_ticks_msec() - t_sobe) / 1000.0, modo])
 	if not prontas:
@@ -125,13 +131,13 @@ func _testar() -> void:
 	for i in lista.size():
 		hz.append((lista[i].snaps - s0[i]) / dur)
 	hz.sort()
-	print("MEDIDA modo=%s partidas=%d processos=%d nucleos=%.2f nucleos_por_partida=%.2f memoria_mb=%d memoria_por_partida_mb=%d snap_hz_min=%.1f snap_hz_mediana=%.1f" % [
-		modo, n, _pids.size(), (p1[0] - p0[0]) / dur, (p1[0] - p0[0]) / dur / n, p1[1], p1[1] / n, hz[0], hz[hz.size() / 2]])
+	print("MEDIDA bin=%s modo=%s partidas=%d processos=%d nucleos=%.2f nucleos_por_partida=%.2f memoria_mb=%d memoria_por_partida_mb=%d snap_hz_min=%.1f snap_hz_mediana=%.1f" % [
+		"release" if _arg("bin", "") != "" else "editor", modo, n, _pids.size(), (p1[0] - p0[0]) / dur, (p1[0] - p0[0]) / dur / n, p1[1], p1[1] / n, hz[0], hz[hz.size() / 2]])
 	for c in lista:
 		c.comando = {}
 		c.ws.close()
-	if not _pipe.is_empty():
-		var io: FileAccess = _pipe.stdio
+	if modo == "anfitriao":
+		var io: FileAccess = _pipes[0].stdio
 		io.store_string('{"cmd":"drenar"}\n')
 		io.flush()
 	await esperar(func(): return _pids.all(func(p): return not OS.is_process_running(p)), 20.0)
@@ -148,6 +154,5 @@ func _testar() -> void:
 	for p in _pids:
 		if OS.is_process_running(p):
 			OS.kill(p)
-	for l in _logs:
-		DirAccess.remove_absolute(l)
-		DirAccess.remove_absolute(l.replace(".log", ".json"))
+	for k in n:
+		DirAccess.remove_absolute(OS.get_user_data_dir().path_join("carga_%d_%d.json" % [porta, k]))

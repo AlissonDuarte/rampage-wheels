@@ -15,8 +15,9 @@ services:
     mem_limit: ${MATCH_MEMORY:-3g}
     environment:
       MATCH_SERVER_TOKEN: ${MATCH_SERVER_TOKEN:?defina MATCH_SERVER_TOKEN no .env}
-      MATCH_SERVER_BIN: /usr/local/bin/godot
-      MATCH_SERVER_PROJECT: /game
+      # build de release exportado (Dockerfile.match): o .pck fica ao lado do binário
+      MATCH_SERVER_BIN: /game/servidor.x86_64
+      MATCH_SERVER_PROJECT: /game/servidor.pck
       MATCH_SERVER_SCENE: ${MATCH_SERVER_SCENE:-res://servidor/partida.tscn}
       # vazio = http://127.0.0.1:8080, a própria API dentro do container
       MATCH_SERVER_API_URL: ${MATCH_SERVER_API_URL:-}
