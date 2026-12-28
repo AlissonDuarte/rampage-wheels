@@ -38,8 +38,13 @@ static func ler() -> Dictionary:
 	}
 	var fontes := [CAMINHO_PROJETO, CAMINHO_USUARIO] if caminho_teste == "" else [caminho_teste]
 	for arq in fontes:
+		if not FileAccess.file_exists(arq):
+			continue
+		var texto := FileAccess.get_file_as_string(arq)
+		if texto.length() > 0 and texto.unicode_at(0) == 0xFEFF:
+			texto = texto.substr(1)
 		var cfg := ConfigFile.new()
-		if cfg.load(arq) == OK:
+		if cfg.parse(texto) == OK:
 			for k in CAMPOS:
 				var v := str(cfg.get_value("eos", k, "")).strip_edges()
 				if v != "":
