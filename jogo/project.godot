@@ -1,12 +1,24 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
 
 config/name="Rampage Wheels"
-config/icon="res://icone.png"
 config/version="0.1.0"
 run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
+config/icon="res://icone.png"
+
+[audio]
+
+general/3d_panning_strength=1.0
 
 [autoload]
 
@@ -15,36 +27,50 @@ Diagnostico="*res://scripts/diagnostico.gd"
 Desempenho="*res://scripts/desempenho.gd"
 QualidadeMobile="*res://scripts/qualidade_mobile.gd"
 Musica="*res://scripts/musica.gd"
+EOSGRuntime="*res://addons/epic-online-services-godot/runtime.gd"
+HPlatform="*res://addons/epic-online-services-godot/heos/hplatform.gd"
+HAuth="*res://addons/epic-online-services-godot/heos/hauth.gd"
+HLobbies="*res://addons/epic-online-services-godot/heos/hlobbies.gd"
+HP2P="*res://addons/epic-online-services-godot/heos/hp2p.gd"
+HMultiplayer="*res://addons/epic-online-services-godot/heos/hmultiplayer.gd"
+SalaP2P="*res://scripts/sala_p2p.gd"
+HPresence="*res://addons/epic-online-services-godot/heos/hpresence.gd"
+HStorage="*res://addons/epic-online-services-godot/heos/hstorage.gd"
+HEcom="*res://addons/epic-online-services-godot/heos/hecom.gd"
+HUI="*res://addons/epic-online-services-godot/heos/hui.gd"
 
-[audio]
+[debug]
 
-general/3d_panning_strength=1.0
+file_logging/max_log_files=8
+file_logging/enable_file_logging.mobile=true
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
-window/size/mode=2
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/epic-online-services-godot/plugin.cfg")
+
+[eosg]
+
+multiplayer/transport=1
+multiplayer/eos_socket_name="RampageWheels"
+editor/registered_autoloads=PackedStringArray("EOSGRuntime", "HPlatform", "HAuth", "HAchievements", "HFriends", "HStats", "HLeaderboards", "HLobbies", "HP2P", "HSessions", "HPresence", "HStorage", "HMultiplayer", "HEcom", "HUI")
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="mobile"
-anti_aliasing/quality/msaa_3d=2
-anti_aliasing/quality/msaa_3d.mobile=1
-anti_aliasing/quality/use_debanding=true
-textures/default_filters/anisotropic_filtering_level=4
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/use_debanding=true
+anti_aliasing/quality/msaa_3d.mobile=1
 scaling_3d/scale.mobile=0.85
-textures/vram_compression/import_etc2_astc=true
-
-[debug]
-
-file_logging/enable_file_logging.mobile=true
-file_logging/max_log_files=8

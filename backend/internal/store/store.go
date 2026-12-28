@@ -168,6 +168,7 @@ type Store interface {
 	GetDaily(ctx context.Context, userID string, now time.Time) (DailyState, error)
 	ClaimDailyLogin(ctx context.Context, userID string, now time.Time) (DailyClaim, error)
 	ClaimDailyMission(ctx context.Context, userID, missionID string, now time.Time) (DailyClaim, error)
+	ReportDailyMissions(ctx context.Context, userID string, now time.Time, matches, kills, orbs int64) (DailyState, error)
 
 	// ---- Amigos ----
 	SendFriendRequest(ctx context.Context, senderID, receiverID string) (domain.FriendRequest, error)

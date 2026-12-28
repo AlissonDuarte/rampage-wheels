@@ -104,5 +104,9 @@ func _sair() -> void:
 		get_parent().add_child(fim)
 		fim.mostrar_local(combate.metricas.linhas())
 		return
+	var p2p := get_node_or_null("/root/SalaP2P")
+	if p2p and p2p.ativo:
+		p2p.sair_sala_async()
+	Perfil.online = {}
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://menu.tscn")

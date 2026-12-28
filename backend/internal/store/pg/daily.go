@@ -130,3 +130,46 @@ func addMissionProgress(ctx context.Context, tx pgx.Tx, userID string, finishedA
 	}
 	return nil
 }
+
+// ReportDailyMissions aceita o aviso do cliente (salas EOS P2P ou partidas com bots)
+// para progredir as missões diárias, com limite diário fixado no alvo de cada missão.
+func (s *Store) ReportDailyMissions(ctx context.Context, userID string, now time.Time, matches, kills, orbs int64) (store.DailyState, error) {
+	var none store.DailyState
+	clamp := func(v, maxV int64) int64 {
+		if v < 0 {
+			return 0
+		}
+		if v > maxV {
+			return maxV
+		}
+		return v
+	}
+	deltas := map[string]int64{
+		daily.MissionPlay:  clamp(matches, 1),
+		daily.MissionKills: clamp(kills, 30),
+		daily.MissionOrbs:  clamp(orbs, 30),
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return none, err
+	}
+	defer tx.Rollback(ctx)
+	day := daily.Day(now)
+	for _, m := range daily.Missions {
+		n := deltas[m.ID]
+		if n <= 0 {
+			continue
+		}
+		if _, err = tx.Exec(ctx,
+			`INSERT INTO daily_missions(user_id,day,mission_id,progress) VALUES($1,$2::date,$3,LEAST($4::bigint,$5::bigint))
+			 ON CONFLICT(user_id,day,mission_id) DO UPDATE
+			 SET progress=LEAST(daily_missions.progress+EXCLUDED.progress,$5::bigint)`,
+			userID, day, m.ID, n, m.Target); err != nil {
+			return none, err
+		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return none, err
+	}
+	return s.GetDaily(ctx, userID, now)
+}

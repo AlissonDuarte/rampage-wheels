@@ -42,6 +42,7 @@ class Depois extends Node:
 	func _physics_process(_d: float) -> void:
 		chamar.call()
 
+var modo_p2p := false
 var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "arena": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
 var arena: Node3D
 var combate: Node3D
@@ -71,6 +72,17 @@ var _bytes := 0
 var _snaps := 0
 
 func _ready() -> void:
+	if modo_p2p:
+		process_physics_priority = -100
+		_preparar_assentos_p2p()
+		_montar()
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p:
+			p2p.pacote_servidor.connect(_ao_pacote_p2p)
+			p2p.cliente_saiu.connect(_ao_cliente_p2p_saiu)
+		_vazio_desde = Time.get_ticks_msec()
+		set_physics_process(true)
+		return
 	Engine.max_fps = TICK_HZ # sem isto o modo headless roda solto e toma um nucleo inteiro
 	Engine.physics_ticks_per_second = TICK_HZ
 	process_physics_priority = -100 # le a rede antes de os carros andarem
@@ -94,6 +106,37 @@ func _ready() -> void:
 	_vazio_desde = Time.get_ticks_msec()
 	set_physics_process(true)
 	print("SERVIDOR_PRONTO ", JSON.stringify({"porta": _srv.get_local_port(), "match_id": cfg.match_id}))
+
+func _exit_tree() -> void:
+	if modo_p2p:
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p:
+			if p2p.pacote_servidor.is_connected(_ao_pacote_p2p):
+				p2p.pacote_servidor.disconnect(_ao_pacote_p2p)
+			if p2p.cliente_saiu.is_connected(_ao_cliente_p2p_saiu):
+				p2p.cliente_saiu.disconnect(_ao_cliente_p2p_saiu)
+
+func _preparar_assentos_p2p() -> void:
+	cfg.arena = Arenas.id(str(cfg.get("arena", Arenas.PADRAO)))
+	assentos.clear()
+	for a in cfg.assentos:
+		if not a is Dictionary:
+			continue
+		assentos.append({
+			"car": int(a.get("car", 0)),
+			"role": str(a.get("role", "driver")),
+			"token": str(a.get("token", "")),
+			"modelo": int(a.get("modelo", -1)),
+			"peer_id": int(a.get("peer_id", 0)),
+			"conectado": false,
+			"ws": null,
+			"zip": true,
+			"visto": -1,
+			"enviado": 0,
+			"credito": float(MSG_POR_S),
+			"excesso": 0,
+			"evento_seq": 0,
+		})
 
 # ---------------------------------------------------------------- configuracao
 
@@ -256,10 +299,15 @@ func _montar() -> void:
 func _physics_process(delta: float) -> void:
 	_inicio_us = Time.get_ticks_usec()
 	tick += 1
-	_aceitar()
-	for a in assentos:
-		if a.ws != null:
-			_atender(a, delta)
+	if not modo_p2p:
+		_aceitar()
+		for a in assentos:
+			if a.ws != null:
+				_atender(a, delta)
+	else:
+		for a in assentos:
+			if a.get("conectado", false):
+				a.credito = minf(a.credito + MSG_POR_S * delta, MSG_POR_S)
 	# cada carro anda pelo seu piloto: um passo por input, na ordem em que o cliente simulou
 	for c in carros.values():
 		if bots.has(int(c.get_meta("car"))):
@@ -278,7 +326,7 @@ func _physics_process(delta: float) -> void:
 		var entrada: Node = c.piloto
 		if atiradores.has(car_id):
 			for a in assentos:
-				if int(a.car) == car_id and a.role == "gunner" and a.ws != null:
+				if int(a.car) == car_id and a.role == "gunner" and _assento_ativo(a):
 					entrada = atiradores[car_id]
 					entrada.sem_input += 1
 					if entrada.sem_input > SEM_INPUT:
@@ -302,7 +350,7 @@ func _bot_atirador(car: int) -> void:
 	var bot: Node = bots[car]
 	bot.atirador = null
 	for a in assentos:
-		if int(a.car) == car and a.role == "gunner" and a.ws != null:
+		if int(a.car) == car and a.role == "gunner" and _assento_ativo(a):
 			var e: Node = atiradores[car]
 			e.sem_input += 1
 			if e.sem_input > SEM_INPUT:
@@ -453,10 +501,86 @@ func _soltar_assento(a: Dictionary) -> void:
 		carros[a.car].piloto.soltar()
 	_avisar(a, "peer_left")
 
+func _assento_ativo(a: Dictionary) -> bool:
+	return bool(a.get("conectado", false)) if modo_p2p else (a.ws != null)
+
+func _mandar_assento(a: Dictionary, tipo: String, dados: Dictionary, confiavel := true) -> void:
+	if modo_p2p:
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p and a.get("conectado", false):
+			var txt := JSON.stringify({"type": tipo, "data": dados})
+			var bytes := PackedByteArray([0])
+			bytes.append_array(txt.to_utf8_buffer())
+			p2p.mandar_para_cliente(int(a.get("peer_id", 0)), bytes, confiavel)
+		return
+	if a.ws != null:
+		_mandar(a.ws, tipo, dados)
+
+func _ao_pacote_p2p(peer_id: int, dados: PackedByteArray) -> void:
+	if not modo_p2p or dados.is_empty():
+		return
+	var a: Variant = null
+	for item in assentos:
+		if int(item.get("peer_id", 0)) == peer_id:
+			a = item
+			break
+	if a == null:
+		return
+	var txt := dados.slice(1).get_string_from_utf8() if dados[0] == 0 else dados.get_string_from_utf8()
+	var json := JSON.new()
+	if json.parse(txt) != OK or not json.data is Dictionary:
+		return
+	var tipo := str(json.data.get("type", ""))
+	var d: Variant = json.data.get("data", {})
+	match tipo:
+		"hello":
+			a.conectado = true
+			a.visto = -1
+			a.enviado = 0
+			a.credito = float(MSG_POR_S)
+			a.excesso = 0
+			a.evento_seq = evento_seq
+			if not _alguem_entrou:
+				_comecar_mundo()
+			_alguem_entrou = true
+			var c: CharacterBody3D = carros[a.car]
+			if a.role == "driver":
+				c.piloto.recomecar()
+				if d is Dictionary:
+					_escolher_visual(a, c, {"modelo": str(d.get("modelo", "")), "skin": str(d.get("skin", "padrao"))})
+			elif atiradores.has(int(a.car)):
+				atiradores[int(a.car)].recomecar()
+			var outros := []
+			for o in assentos:
+				if o != a and _assento_ativo(o):
+					outros.append({"car": o.car, "role": o.role, "bot": false})
+			for car in bots:
+				outros.append({"car": car, "role": "driver", "bot": true})
+			_mandar_assento(a, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "arena": cfg.arena, "gente": _gente()})
+			if not fim.is_empty():
+				_mandar_assento(a, "fim", fim)
+		"input":
+			if d is Dictionary and (d.get("visto") is float or d.get("visto") is int):
+				a.visto = int(d.visto)
+			if a.role == "driver":
+				carros[a.car].piloto.aplicar(d)
+			elif atiradores.has(int(a.car)):
+				atiradores[int(a.car)].aplicar(d)
+		"ping":
+			_mandar_assento(a, "pong", {"t": d.get("t") if d is Dictionary else null})
+
+func _ao_cliente_p2p_saiu(peer_id: int) -> void:
+	for a in assentos:
+		if int(a.get("peer_id", 0)) == peer_id:
+			a.conectado = false
+			if a.role == "driver":
+				carros[a.car].piloto.soltar()
+			_avisar(a, "peer_left")
+
 func _avisar(a: Dictionary, tipo: String) -> void:
 	for o in assentos:
-		if o != a and o.ws != null:
-			_mandar(o.ws, tipo, {"car": a.car, "role": a.role})
+		if o != a and _assento_ativo(o):
+			_mandar_assento(o, tipo, {"car": a.car, "role": a.role})
 
 ## Quem esta em cada assento, para o placar: [carro, papel, e bot, nome]. O nome so existe se o backend mandar "nome" em participantes.
 func _gente() -> Array:
@@ -515,8 +639,12 @@ func _enviar_snapshot() -> void:
 			placar[l.car].pos = l.pos
 	var jogo := [snappedf(maxf(resultado.duracao_s - resultado.tempo, 0.0), 0.1), resultado.alvo_pontos]
 	for a in assentos:
-		if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
-			continue
+		if modo_p2p:
+			if not a.get("conectado", false):
+				continue
+		else:
+			if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
+				continue
 		if int(a.get("visto", -1)) >= 0 and int(a.get("enviado", 0)) - int(a.visto) > ATRASO_MAX:
 			continue
 		a.enviado = tick
@@ -543,7 +671,14 @@ func _enviar_snapshot() -> void:
 		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
 		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"serras":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), JSON.stringify(serras), arm]
 		var tamanho := txt.length()
-		if a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
+		if modo_p2p:
+			var p2p := get_node_or_null("/root/SalaP2P")
+			if p2p:
+				var pacote := PackedByteArray([1])
+				pacote.append_array(txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
+				tamanho = pacote.size()
+				p2p.mandar_para_cliente(int(a.get("peer_id", 0)), pacote, false)
+		elif a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
 			var pacote := txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
 			tamanho = pacote.size()
 			a.ws.send(pacote)
@@ -588,11 +723,13 @@ func _terminar(motivo: String) -> void:
 	set_physics_process(false)
 	for no in [combate, combate.tanuki, esferas_poder, efeitos_poder] + carros.values() + bots.values():
 		no.set_physics_process(false)
-	fim = {"motivo": motivo, "linhas": resultado.ranking(), "valeu_rank": resultado.vale_rank()}
+	fim = {"motivo": motivo, "linhas": resultado.ranking(), "valeu_rank": false if modo_p2p else resultado.vale_rank()}
 	_enviar_snapshot() # o ultimo abate vai antes do placar
 	for a in assentos:
-		if a.ws != null:
-			_mandar(a.ws, "fim", fim)
+		if _assento_ativo(a):
+			_mandar_assento(a, "fim", fim, true)
+	if modo_p2p:
+		return
 	print("SERVIDOR_PLACAR ", JSON.stringify(fim))
 	var gravado: Array = [null]
 	(func(): gravado[0] = await resultado.enviar()).call()
@@ -615,6 +752,8 @@ func _atender_no_fim() -> void:
 			_atender(a, get_process_delta_time())
 
 func _ver_se_acabou() -> void:
+	if modo_p2p:
+		return
 	var agora := Time.get_ticks_msec()
 	for a in assentos:
 		if a.ws != null:
