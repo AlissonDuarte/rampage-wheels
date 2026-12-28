@@ -1,30 +1,50 @@
-## Salas personalizadas: criar, entrar com codigo, acompanhar o lobby (consulta) e iniciar. Fala com /v1/rooms pela
-## sessao do online.gd; a partida formada segue o caminho de sempre (menu.gd, entrar_na_arena).
+## Salas personalizadas via Epic Online Services (EOSG / SalaP2P): criar, entrar com codigo,
+## acompanhar o lobby e iniciar partida P2P com anfitriao autoritativo.
+## Login EOS por Device ID (nao exige conta do backend).
 extends Node
 
 signal mudou
-signal iniciou(partida: Dictionary) # o servidor formou a partida desta sala
+signal iniciou(partida: Dictionary) # o anfitriao iniciou a partida desta sala
 
-const INTERVALO := 1.5
 const TAM_CODIGO := 6
-const ESPERA_PRONTA := 60.0 # s esperando o servidor de partida subir; depois entra assim mesmo (relay)
 const Arenas := preload("res://scripts/arenas.gd")
 const DIFICULDADES := [["easy", "FÁCIL"], ["normal", "NORMAL"], ["hard", "DIFÍCIL"]]
 const MODOS := [["solo", "SOLO"], ["duo", "DUO"]]
 
-## Ultimas opcoes escolhidas nesta execucao; sao as unicas que vao para o servidor.
+## Ultimas opcoes escolhidas nesta execucao.
 static var opcoes := {"mode": "solo", "arena": Arenas.PADRAO, "fill_bots": true, "bot_difficulty": "normal", "min_cars": 5}
 
 var online: Node
-var sala := {} # resposta do servidor; vazio = fora de sala
+var sala := {} # estado do lobby sincronizado via SalaP2P; vazio = fora de sala
 var ocupado := "" # "criar", "entrar", "iniciar" ou nada
 var erro := ""
-var sem_rede := false # as consultas do lobby estao falhando
+var sem_rede := false
 var digitado := "" # codigo no campo (sobrevive ao redesenho da janela)
-var _t := 0.0
-var _t_pronta := 0.0 # ha quanto tempo a partida ja existe sem estar pronta
-var _consultando := false
-var _geracao := 0 # muda ao entrar e sair: resposta atrasada de outra sala e ignorada
+var _geracao := 0
+
+func _ready() -> void:
+	var p2p := _p2p()
+	if p2p:
+		p2p.lobby_mudou.connect(_ao_lobby_mudou)
+		p2p.partida_iniciada.connect(_ao_partida_iniciada)
+		if p2p.ativo and not p2p.sala.is_empty():
+			sala = p2p.sala.duplicate(true)
+
+func _exit_tree() -> void:
+	var p2p := _p2p()
+	if p2p:
+		if p2p.lobby_mudou.is_connected(_ao_lobby_mudou):
+			p2p.lobby_mudou.disconnect(_ao_lobby_mudou)
+		if p2p.partida_iniciada.is_connected(_ao_partida_iniciada):
+			p2p.partida_iniciada.disconnect(_ao_partida_iniciada)
+
+func _p2p() -> Node:
+	return get_node_or_null("/root/SalaP2P")
+
+func _apelido() -> String:
+	if online != null and str(online.apelido).strip_edges() != "":
+		return str(online.apelido).strip_edges()
+	return "PILOTO"
 
 ## Quantos carros a sala pode pedir na arena escolhida.
 static func opcoes_carros() -> Array:
@@ -50,20 +70,20 @@ func dentro() -> bool:
 func codigo() -> String:
 	return str(sala.get("code", ""))
 
+func meu_id() -> String:
+	var p2p := _p2p()
+	return p2p.meu_id_jogador() if p2p else ""
+
 func sou_dono() -> bool:
-	return dentro() and str(sala.get("host_id", "")) == str(online.meu_id)
+	var p2p := _p2p()
+	return dentro() and p2p != null and p2p.sou_anfitriao
 
 func jogadores() -> Array:
 	var l: Variant = sala.get("players")
 	return l.filter(func(p): return p is Dictionary) if l is Array else []
 
-## O dono ja apertou INICIAR e o servidor esta preparando a partida.
 func comecando() -> bool:
 	return ocupado == "iniciar" or str(sala.get("state", "")) in ["starting", "started"]
-
-## O servidor de partida leva alguns segundos para subir; ate la o endereco vem vazio e nao se entra.
-func _pronta(partida: Dictionary) -> bool:
-	return str(partida.get("status", "")) != "waiting" or str(partida.get("server_addr", "")) != "" or _t_pronta >= ESPERA_PRONTA
 
 func duo() -> bool:
 	return str(sala.get("mode", "solo")) == "duo"
@@ -71,7 +91,7 @@ func duo() -> bool:
 func vagas() -> int:
 	return int(sala.get("max_cars", Arenas.dados(str(sala.get("arena", ""))).max_carros)) * (2 if duo() else 1)
 
-## O que falta para iniciar ("" = pode). O servidor confere de novo.
+## O que falta para iniciar ("" = pode).
 func falta() -> String:
 	if bool(sala.get("fill_bots", false)):
 		return ""
@@ -84,10 +104,24 @@ func falta() -> String:
 	return "Precisa de mais jogadores: %d de %d" % [n, minimo] if n < minimo else ""
 
 func criar() -> void:
-	var corpo := opcoes.duplicate()
-	corpo.arena = Arenas.para_servidor(corpo.arena)
-	if await _abrir("criar", "/v1/rooms", corpo):
+	if ocupado != "" or dentro():
+		return
+	var p2p := _p2p()
+	if p2p == null:
+		erro = "Sistema de salas indisponível."
+		mudou.emit()
+		return
+	var g := _comecar("criar")
+	var ok: bool = await p2p.criar_sala_async(opcoes, _apelido())
+	if g != _geracao:
+		return
+	ocupado = ""
+	if ok:
+		sala = p2p.sala.duplicate(true)
 		digitado = ""
+	else:
+		erro = p2p.erro_ultimo if p2p.erro_ultimo != "" else "Não foi possível criar a sala."
+	mudou.emit()
 
 func entrar(texto: String) -> void:
 	digitado = limpar_codigo(texto)
@@ -95,34 +129,24 @@ func entrar(texto: String) -> void:
 		erro = "O código tem %d letras e números." % TAM_CODIGO
 		mudou.emit()
 		return
-	if await _abrir("entrar", "/v1/rooms/join", {"code": digitado}):
-		digitado = ""
-
-func _abrir(oque: String, rota: String, corpo: Dictionary) -> bool:
 	if ocupado != "" or dentro():
-		return false
-	var na_fila: bool = online.estado == "fila" or online.estado == "conectando"
-	if online.estado != "parado":
-		online.cancelar()
-	var g := _comecar(oque)
-	var r := {"ok": false, "codigo": 0, "dados": null}
-	if await online.entrar():
-		if na_fila: # o servidor recusa a sala enquanto a fila nao for cancelada: espera a resposta
-			await online._http(HTTPClient.METHOD_POST, "/v1/matchmaking/cancel")
-		r = await online._http(HTTPClient.METHOD_POST, rota, corpo)
+		return
+	var p2p := _p2p()
+	if p2p == null:
+		erro = "Sistema de salas indisponível."
+		mudou.emit()
+		return
+	var g := _comecar("entrar")
+	var ok: bool = await p2p.entrar_sala_async(digitado, _apelido())
 	if g != _geracao:
-		return false
+		return
 	ocupado = ""
-	var s: Variant = r.dados.get("room") if r.dados is Dictionary else null
-	if r.ok and s is Dictionary:
-		if not s.has("code"):
-			s["code"] = r.dados.get("code", corpo.get("code", ""))
-		sala = s
-		_t = 0.0
+	if ok:
+		sala = p2p.sala.duplicate(true)
+		digitado = ""
 	else:
-		erro = _texto_erro(r, oque)
+		erro = p2p.erro_ultimo if p2p.erro_ultimo != "" else "Não foi possível entrar na sala."
 	mudou.emit()
-	return dentro()
 
 func _comecar(oque: String) -> int:
 	_geracao += 1
@@ -132,21 +156,13 @@ func _comecar(oque: String) -> int:
 	mudou.emit()
 	return _geracao
 
-func _texto_erro(r: Dictionary, oque: String) -> String:
-	match int(r.codigo):
-		0: return "Sem conexão com o servidor."
-		404:
-			return "Código inválido ou sala fechada." if oque == "entrar" else "O servidor ainda não aceita salas. Tente mais tarde."
-		429: return "Muitas tentativas. Espere um pouco e tente de novo."
-	var t: String = online._msg_erro(r)
-	return t.left(1).to_upper() + t.substr(1)
-
 func sair() -> void:
 	if not dentro():
 		return
-	var rota := "/v1/rooms/%s/leave" % codigo()
 	fechar()
-	online._http(HTTPClient.METHOD_POST, rota)
+	var p2p := _p2p()
+	if p2p:
+		p2p.sair_sala_async()
 
 ## Esquece a sala neste aparelho (motivo = o que a tela mostra).
 func fechar(motivo := "") -> void:
@@ -160,69 +176,27 @@ func fechar(motivo := "") -> void:
 func iniciar() -> void:
 	if ocupado != "" or comecando() or not sou_dono() or falta() != "":
 		return
-	var g := _comecar("iniciar")
-	var r: Dictionary = await online._http(HTTPClient.METHOD_POST, "/v1/rooms/%s/start" % codigo())
-	if g != _geracao:
+	var p2p := _p2p()
+	if p2p == null:
 		return
-	if r.ok and r.dados is Dictionary and r.dados.get("match") is Dictionary:
-		if _pronta(r.dados.match):
-			await _ir(r.dados.match)
-			return
+	_comecar("iniciar")
+	if not p2p.iniciar_partida_anfitriao():
 		ocupado = ""
-		sala = sala.duplicate()
-		sala["state"] = "started" # as consultas avisam quando ficar pronta
+		erro = "Não foi possível iniciar a partida."
 		mudou.emit()
-		return
-	ocupado = ""
-	erro = "A sala foi fechada." if r.codigo == 404 else _texto_erro(r, "iniciar")
-	_t = INTERVALO # confere ja o estado de verdade (o inicio pode ter dado certo e so a resposta ter se perdido)
-	mudou.emit()
 
-func _process(delta: float) -> void:
-	if not dentro() or ocupado != "":
+func _ao_lobby_mudou() -> void:
+	var p2p := _p2p()
+	if p2p == null:
 		return
-	_t += delta
-	_t_pronta = _t_pronta + delta if str(sala.get("state", "")) == "started" else 0.0
-	if _t >= INTERVALO and not _consultando:
-		_t = 0.0
-		_consultar()
-
-func _consultar() -> void:
-	_consultando = true
-	var g := _geracao
-	var r: Dictionary = await online._http(HTTPClient.METHOD_GET, "/v1/rooms/" + codigo())
-	_consultando = false
-	if g != _geracao or not dentro():
-		return
-	if r.codigo == 404 or r.codigo == 403 or (r.codigo == 401 and not online.logado()):
-		fechar("A sala foi fechada." if r.codigo != 401 else "Sua sessão expirou. Entre de novo.")
-		return
-	if not r.ok or not r.dados is Dictionary: # passageiro: continua tentando
-		if not sem_rede:
-			sem_rede = true
-			mudou.emit()
-		return
-	var nova: Dictionary = r.dados.get("room") if r.dados.get("room") is Dictionary else r.dados
-	if str(nova.get("state", "")) == "started" and nova.get("match") is Dictionary:
-		if _pronta(nova.match):
-			sala = nova
-			await _ir(nova.match)
-			return
-	if not nova.has("code"):
-		nova["code"] = codigo()
-	if nova.hash() != sala.hash() or sem_rede: # so redesenha quando muda, para nao soltar um botao apertado
-		if nova.get("host_id") != sala.get("host_id") or nova.get("state") != sala.get("state"):
-			erro = ""
-		sala = nova
+	if p2p.ativo and not p2p.sala.is_empty():
+		sala = p2p.sala.duplicate(true)
 		sem_rede = false
 		mudou.emit()
+	elif dentro():
+		fechar(p2p.erro_ultimo)
 
-func _ir(partida: Dictionary) -> void:
-	var g := _comecar("iniciar")
-	if not partida.has("arena"):
-		partida["arena"] = sala.get("arena", "")
-	await online.renovar_sessao(online.token()) # token novo, como na fila: vale a partida inteira
-	if g == _geracao:
-		sala = {}
-		ocupado = ""
-		iniciou.emit(partida)
+func _ao_partida_iniciada(partida: Dictionary) -> void:
+	sala = {}
+	ocupado = ""
+	iniciou.emit(partida)

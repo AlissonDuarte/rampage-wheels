@@ -65,7 +65,8 @@ static func criar(menu: Control) -> void:
 			_placa(menu, Rect2(o + Vector2(340 + k * (l[3] + 10.0), y + 12), Vector2(l[3], 62)), l[2][k][1], 25 if l[1] != "arena" or arenas.size() == 1 else 21,
 				_escolher.bind(menu, l[1], v), "%s_%s" % [l[1], v], ligada and not apagada, apagada)
 	_aviso(menu, salas.erro, Rect2(o + Vector2(30, 528), Vector2(tam.x - 60, 28)))
-	_principal(menu, o + Vector2((tam.x - 300) * 0.5, 558), "AGUARDE…" if salas.ocupado != "" else "CRIAR", salas.criar, "criar", salas.ocupado == "")
+	_placa(menu, Rect2(o + Vector2(64, 565), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 26, menu.abrir_janela.bind("codigo"), "codigo")
+	_principal(menu, o + Vector2(496, 558), "AGUARDE…" if salas.ocupado != "" else "CRIAR", salas.criar, "criar", salas.ocupado == "")
 
 ## Fica no alto da tela: o teclado do celular cobre a metade de baixo.
 static func entrar(menu: Control) -> void:
@@ -154,7 +155,7 @@ static func lobby(menu: Control) -> void:
 			continue
 		var j: Dictionary = gente[i]
 		var id := str(j.get("id", ""))
-		var eu: bool = id == str(menu._online.meu_id)
+		var eu: bool = id == str(salas.meu_id()) or id == str(menu._online.meu_id)
 		var dono: bool = id == str(s.get("host_id", ""))
 		var sinal := "  ·  ".join(PackedStringArray((["VOCÊ"] if eu else []) + (["DONO"] if dono else [])))
 		var nome := str(j.get("name", ""))

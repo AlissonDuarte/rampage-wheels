@@ -96,10 +96,12 @@ func _ready() -> void:
 		Online.recado = ""
 	elif _online.logado():
 		diario.atualizar()
-		if Perfil.de_novo != "": # JOGAR NOVAMENTE no resultado de uma partida online
-			abrir_janela("salas")
-			if Perfil.de_novo == "fila":
-				_online.buscar.call_deferred(_online.modo_fila)
+		if Perfil.de_novo == "criar":
+			abrir_janela("criar")
+		elif Perfil.de_novo != "": # JOGAR NOVAMENTE no resultado de uma partida online
+			abrir_janela("criar")
+	elif Perfil.de_novo == "criar":
+		abrir_janela("criar")
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
 	elif not _online.sem_conta() and (Perfil.arquivo == "user://perfil.cfg" or Online.arquivo_padrao != "user://online.cfg"):
 		abrir_conta.call_deferred("", true)
@@ -256,13 +258,9 @@ func abrir(nova: String) -> void:
 		diario.carregar_perfil()
 	montar.call_deferred() # o botao apertado faz parte da tela que vai ser refeita
 
-## Pilulas de moedas e gemas: abrem a loja nos pacotes.
+## Pilulas de moedas e gemas: loja bloqueada (em breve).
 func abrir_pacotes() -> void:
-	if tela == "loja" and loja:
-		loja.mudar("pacotes")
-		return
-	abrir("loja")
-	secao_loja = "pacotes"
+	em_breve("Loja")
 
 ## Cartao da tela inicial: com conta abre o perfil (a conta fica num botao de la); sem conta pede para entrar.
 func abrir_perfil() -> void:
@@ -282,14 +280,14 @@ func escolher_avatar(id: String) -> void:
 		abrir_janela("")
 
 func abrir_janela(qual: String) -> void:
-	var rede := qual in ["salas", "criar", "codigo"]
-	if (rede or qual in ["missoes", "bonus", "rank"]) and not _online.logado():
-		abrir_conta("Entre ou crie uma conta para usar o online." if rede else "Missões, bônus diário e ranking precisam de uma conta.")
+	if qual == "salas":
+		em_breve("Modo Online")
+		return
+	if qual in ["missoes", "bonus", "rank"] and not _online.logado():
+		abrir_conta("Missões, bônus diário e ranking precisam de uma conta.")
 		return
 	janela = qual
 	salas.erro = ""
-	if qual == "salas":
-		_online.verificar()
 	if qual in ["missoes", "bonus", "rank", "avatar"]:
 		diario.erro = ""
 	if qual in ["missoes", "bonus", "rank"]:
@@ -364,11 +362,31 @@ func jogar() -> void:
 		await get_tree().process_frame
 	get_tree().change_scene_to_file(Salas.Arenas.CENA)
 
-## Vai para a arena com a partida que o servidor formou (os outros jogadores aparecem pela rede).
+## Vai para a arena com a partida formada (EOS P2P ou servidor).
 func entrar_na_arena() -> void:
-	if _pede_conta():
+	var e_p2p := bool(_online.partida.get("p2p", false))
+	if not e_p2p and _pede_conta():
 		return
 	var meu := 0
+	if e_p2p:
+		var p2p := get_node_or_null("/root/SalaP2P")
+		var meu_pid: int = p2p.meu_peer_id if p2p else 0
+		for p in _online.partida.get("participants", []):
+			if int(p.get("peer_id", -1)) == meu_pid:
+				meu = int(p.get("car_index", 0))
+				break
+		Perfil.online = {
+			"p2p": true,
+			"host": bool(_online.partida.get("host", false)),
+			"match_id": str(_online.partida.get("id", "")),
+			"car": meu,
+			"arena": Salas.Arenas.id(str(_online.partida.get("arena", ""))),
+			"custom": true,
+			"ranked": false,
+			"url": _online.url if _online.logado() else "",
+		}
+		jogar()
+		return
 	for p in _online.partida.get("participants", []):
 		if str(p.get("user_id", "")) == String(_online.meu_id):
 			meu = int(p.get("car_index", 0))
@@ -475,7 +493,7 @@ func _margem() -> float:
 ## a esquerda o passe e as missoes; embaixo GARAGEM/LOJA/PILOTOS; a direita JOGAR ONLINE, CRIAR SALA e JOGAR.
 ## O que o jogo ainda nao tem fica no lugar com um cadeado discreto (o toque avisa "em breve"), sem numeros inventados.
 const TOQUE_MIN := 84.0 # 44 pt no iPhone deitado (390 pt de altura = 720 aqui)
-const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", "loja"], ["PILOTOS", ""], ["MISSÕES", "missoes"]]
+const ABAS := [["INÍCIO", ""], ["GARAGEM", "garagem"], ["LOJA", ""], ["PILOTOS", ""], ["MISSÕES", "missoes"]]
 const PECA_FOLGA := 24.0 # = PAD de arte/tela_inicial/pecas.py
 # cores suaves, na luz quente da arte do deserto: branco creme, cinza de areia e dourado menos vivo
 const BRANCO_TXT := Color("f6eee2")
@@ -776,7 +794,7 @@ func _lado_esquerdo(m: float, H: float, mb: float) -> void:
 	_acao(mg, abrir_janela.bind("missoes"), "missoes")
 	# garagem, loja e pilotos
 	# icones oficiais saindo um pouco por cima da placa (profundidade)
-	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "loja", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
+	var nomes := [["GARAGEM", "garagem", "garagem", Rect2(10, -12, 92, 68)], ["LOJA", "", "loja", Rect2(24, -14, 64, 66)], ["PILOTOS", "", "pilotos", Rect2(24, -14, 64, 66)]]
 	for i in 3:
 		var existe: bool = nomes[i][1] != ""
 		var chave := str(nomes[i][0]).to_lower()
@@ -812,7 +830,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
 	_rotulo(cg, "JOGUE COM AMIGOS", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(cg, abrir_janela.bind("criar"), "criar_sala")
-	# JOGAR ONLINE (fila do servidor)
+	# JOGAR ONLINE (fila do servidor — em breve, mantido desativado para reativar depois)
 	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
 	_painel(og, Rect2(0, 0, 326, 164))
 	# miniatura oficial no miolo da moldura: cantos chanfrados e gradiente escuro embaixo para o texto ler
@@ -825,9 +843,11 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	sm.set_shader_parameter("escuro_de", 0.45)
 	mini.material = sm
 	_peca(og, "pessoas_ic", Vector2(260, 108))
-	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28)
-	_rotulo(og, "ARENA MULTIPLAYER" if _online.logado() else "PRECISA DE UMA CONTA", Rect2(22, 130, 220, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
-	_acao(og, abrir_janela.bind("salas"), "jogar_online")
+	_peca(og, "cadeado", Vector2(288, 18))
+	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28, FECHADO_TXT)
+	_rotulo(og, "EM BREVE", Rect2(22, 130, 220, 20), 16, DOURADO, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	og.modulate = Color(0.76, 0.76, 0.80, 0.92)
+	_acao(og, em_breve.bind("Modo Online"), "jogar_online", false)
 
 # ---------------------------------------------------------------- janelas
 func _moldura(titulo: String, tam: Vector2) -> Vector2:
@@ -860,15 +880,15 @@ func _pede_conta() -> bool:
 	abrir_conta.call_deferred("Entre ou crie uma conta para usar o online.")
 	return true
 
-## A sala mudou: entrar nela abre o lobby; sair (ou ela fechar) volta para PARTIDA ONLINE, que mostra o motivo.
+## A sala mudou: entrar nela abre o lobby; sair (ou ela fechar) volta para CRIAR SALA, que mostra o motivo.
 func _ao_salas() -> void:
 	if _saindo:
 		return
 	if salas.dentro():
 		janela = "lobby"
 	elif janela == "lobby":
-		janela = "salas"
-	if janela in ["criar", "codigo", "lobby", "salas"] and not _pede_conta():
+		janela = "criar"
+	if janela in ["criar", "codigo", "lobby"]:
 		montar.call_deferred()
 
 func _sala_iniciou(partida: Dictionary) -> void:

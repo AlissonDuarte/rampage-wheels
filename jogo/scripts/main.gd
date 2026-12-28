@@ -18,6 +18,7 @@ const EsferasPoder := preload("res://scripts/esferas_poder.gd")
 const EfeitosPoder := preload("res://scripts/efeitos_poder.gd")
 const KillFeed := preload("res://scripts/kill_feed.gd")
 const RedePartida := preload("res://scripts/rede_partida.gd")
+const HostP2P := preload("res://scripts/host_p2p.gd")
 const Placar := preload("res://scripts/placar.gd")
 const Musica := preload("res://scripts/musica.gd")
 const Arenas := preload("res://scripts/arenas.gd")
@@ -93,6 +94,13 @@ func _ready() -> void:
 			if Tela.toque():
 				c.pausa = pausa
 	if online:
+		if bool(Perfil.online.get("p2p", false)) and bool(Perfil.online.get("host", false)):
+			var p2p := get_node_or_null("/root/SalaP2P")
+			if p2p and not p2p.partida_ativa.is_empty():
+				var host := HostP2P.new()
+				host.name = "HostP2P"
+				host.partida_dados = p2p.partida_ativa
+				add_child(host)
 		var rede := RedePartida.new()
 		rede.name = "Rede"
 		rede.combate = combate

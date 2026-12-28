@@ -11,6 +11,7 @@ extends Node
 
 const Skins := preload("res://scripts/skins.gd")
 const Online := preload("res://scripts/online.gd")
+const Perfil := preload("res://scripts/perfil.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Etiqueta := preload("res://scripts/etiqueta.gd")
 const FimPartida := preload("res://scripts/fim_partida.gd")
@@ -79,6 +80,8 @@ class Depois extends Node:
 
 var _ws := WebSocketPeer.new()
 var _aberto := false
+var _p2p := false
+var _aviso_host: Control
 var _t_envio := 0.0
 var _t_ping := 0.0
 var _tentativa := 0
@@ -88,9 +91,10 @@ var _passos_antes := 0
 
 func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
+	_p2p = bool(dados.get("p2p", false))
 	mundo.rede = self
 	add_child(mundo)
-	tela_fim.url = str(dados.get("url", "")) if modo_servidor_previsto() else ""
+	tela_fim.url = "" if _p2p else (str(dados.get("url", "")) if modo_servidor_previsto() else "")
 	add_child(tela_fim)
 	modo = "servidor" if _tem_servidor() else "relay"
 	if carro:
@@ -120,15 +124,40 @@ func modo_servidor_previsto() -> bool:
 func _exit_tree() -> void:
 	if _passos_antes > 0:
 		Engine.max_physics_steps_per_frame = _passos_antes
-	if _aberto:
+	if _p2p:
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p:
+			if p2p.pacote_cliente.is_connected(_ao_pacote_p2p):
+				p2p.pacote_cliente.disconnect(_ao_pacote_p2p)
+			if p2p.anfitriao_caiu.is_connected(_ao_anfitriao_caiu):
+				p2p.anfitriao_caiu.disconnect(_ao_anfitriao_caiu)
+	elif _aberto:
 		_ws.close()
 
 ## A partida tem servidor de verdade? O stub do backend (match.local) nao conta.
 func _tem_servidor() -> bool:
+	if _p2p:
+		return true
 	var s := str(dados.get("servidor", ""))
 	return s.begins_with("ws") and str(dados.get("token_servidor", "")) != "" and not "match.local" in s and not "match.test" in s
 
 func _conectar() -> void:
+	if _p2p:
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p == null or not p2p.ativo:
+			_ao_anfitriao_caiu("Sem conexão com a sala.")
+			return
+		if not p2p.pacote_cliente.is_connected(_ao_pacote_p2p):
+			p2p.pacote_cliente.connect(_ao_pacote_p2p)
+		if not p2p.anfitriao_caiu.is_connected(_ao_anfitriao_caiu):
+			p2p.anfitriao_caiu.connect(_ao_anfitriao_caiu)
+		estado = "online"
+		_abriu = true
+		_tentativa = 0
+		_recomecar_predicao()
+		_mandar_p2p({"type": "hello", "data": {"modelo": carro.modelo if carro else 0, "skin": Skins.id_de(carro)}}, true)
+		_escrever()
+		return
 	_ws = WebSocketPeer.new()
 	var alvo := ""
 	if modo == "servidor":
@@ -152,7 +181,87 @@ func _cair_para_relay() -> void:
 	_tentativa = 0
 	_conectar()
 
+func _mandar_p2p(obj: Dictionary, confiavel := true) -> void:
+	var p2p := get_node_or_null("/root/SalaP2P")
+	if p2p == null:
+		return
+	var bytes := PackedByteArray([0])
+	bytes.append_array(JSON.stringify(obj).to_utf8_buffer())
+	p2p.mandar_para_servidor(bytes, confiavel)
+
+func _ao_pacote_p2p(pacote: PackedByteArray) -> void:
+	if pacote.is_empty():
+		return
+	var corpo := pacote.slice(1)
+	if pacote[0] == 1:
+		corpo = corpo.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+	_receber(corpo.get_string_from_utf8())
+
+func _ao_anfitriao_caiu(motivo: String) -> void:
+	if acabou or _aviso_host != null:
+		return
+	estado = "anfitriao_caiu"
+	_tentativa = TENTATIVAS
+	if carro and is_instance_valid(carro):
+		carro.set_physics_process(false)
+		carro.velocity = Vector3.ZERO
+	_escrever()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var camada := CanvasLayer.new()
+	camada.layer = 30
+	add_child(camada)
+	var fundo := ColorRect.new()
+	fundo.name = "AvisoAnfitriao"
+	fundo.color = Color(0.03, 0.04, 0.07, 0.84)
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	_aviso_host = fundo
+	var caixa := PanelContainer.new()
+	caixa.custom_minimum_size = Vector2(560, 240)
+	caixa.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	caixa.offset_left = -280
+	caixa.offset_top = -120
+	caixa.offset_right = 280
+	caixa.offset_bottom = 120
+	fundo.add_child(caixa)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 18)
+	caixa.add_child(vb)
+	var titulo := Label.new()
+	titulo.text = "ANFITRIÃO DESCONECTADO"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 28)
+	titulo.add_theme_color_override("font_color", Color("ff9a8a"))
+	vb.add_child(titulo)
+	var desc := Label.new()
+	desc.text = motivo if motivo != "" else "O anfitrião saiu da sala ou perdeu a conexão."
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 19)
+	desc.add_theme_color_override("font_color", Color("f1f4f6"))
+	vb.add_child(desc)
+	var btn := Button.new()
+	btn.name = "BotaoVoltarMenu"
+	btn.text = "VOLTAR AO MENU"
+	btn.custom_minimum_size = Vector2(240, 56)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(func():
+		var p2p := get_node_or_null("/root/SalaP2P")
+		if p2p:
+			p2p.sair_sala_async()
+		Perfil.online = {}
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://menu.tscn"))
+	vb.add_child(btn)
+
 func _physics_process(delta: float) -> void:
+	if _p2p:
+		if estado == "online" and not acabou:
+			_enviar(delta)
+			_passo_de_input()
+		_mostrar_remotos(delta)
+		return
 	if _aberto:
 		_ws.poll()
 		var s := _ws.get_ready_state()
@@ -223,7 +332,11 @@ func _enviar(delta: float) -> void:
 	_t_ping += delta
 	if _t_ping >= 2.0:
 		_t_ping = 0.0
-		_ws.send_text(JSON.stringify({"type": "ping", "data": {"t": Time.get_ticks_msec()}}))
+		var msg_ping := {"type": "ping", "data": {"t": Time.get_ticks_msec()}}
+		if _p2p:
+			_mandar_p2p(msg_ping, false)
+		else:
+			_ws.send_text(JSON.stringify(msg_ping))
 	if modo == "servidor" or _t_envio < ENVIO or carro == null or not is_instance_valid(carro):
 		return
 	_t_envio = 0.0
@@ -310,7 +423,11 @@ func _passo_de_input() -> void:
 		if carro.mira and carro.mira.ativa:
 			var dir: Vector3 = (carro.mira.destino() - carro.centro()).normalized()
 			comando.mira = [dir.x, dir.y, dir.z]
-		_ws.send_text(JSON.stringify({"type": "input", "data": comando}))
+		var msg_in := {"type": "input", "data": comando}
+		if _p2p:
+			_mandar_p2p(msg_in, false)
+		else:
+			_ws.send_text(JSON.stringify(msg_in))
 		_a_enviar.clear()
 		enviados += 1
 
@@ -656,6 +773,8 @@ func _escrever() -> void:
 			txt = "ONLINE · %d jogador(es) na arena" % (remotos.size() + 1)
 			if ping_ms >= 0.0:
 				txt += " · %d ms" % int(ping_ms)
+		"anfitriao_caiu":
+			txt = "Anfitrião desconectado."
 		"caiu":
 			txt = "Conexão perdida…" if _tentativa < TENTATIVAS else "Sem conexão com a partida."
 		_:

@@ -1,0 +1,153 @@
+## Teste headless das salas personalizadas EOSG/P2P, bloqueios de Online/Loja,
+## config local fora do git, anfitriao autoritativo com bots, aviso de queda e fim sem premios.
+## godot46 --headless --path jogo --script res://testes/eos_salas.gd
+extends SceneTree
+
+const EosConfig := preload("res://scripts/eos_config.gd")
+const Perfil := preload("res://scripts/perfil.gd")
+const Online := preload("res://scripts/online.gd")
+const Diario := preload("res://scripts/diario.gd")
+const FimPartida := preload("res://scripts/fim_partida.gd")
+const HostP2P := preload("res://scripts/host_p2p.gd")
+const RedePartida := preload("res://scripts/rede_partida.gd")
+
+var falhas := 0
+
+func ver(ok: bool, msg: String) -> void:
+	if ok:
+		print("  OK  ", msg)
+	else:
+		falhas += 1
+		printerr("  FALHOU  ", msg)
+
+func esperar(quadros := 6) -> void:
+	for i in quadros:
+		await process_frame
+
+func _textos(no: Node) -> Array:
+	return no.find_children("*", "Label", true, false).map(func(l): return l.text)
+
+func _clicar(pos: Vector2) -> void:
+	for apertou in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apertou
+		e.position = pos
+		root.push_input(e, true)
+		await process_frame
+
+func _initialize() -> void:
+	_rodar.call_deferred()
+
+func _rodar() -> void:
+	await esperar(4)
+	root.size = Vector2i(1280, 720)
+	Perfil.arquivo = "user://perfil_teste_eos.cfg"
+	DirAccess.remove_absolute(Perfil.arquivo)
+	Online._sessoes.clear()
+
+	# 1. Autoloads EOSG 3.1.0 e SalaP2P carregados
+	for nome in ["EOSGRuntime", "HPlatform", "HAuth", "HLobbies", "HP2P", "HMultiplayer", "SalaP2P"]:
+		ver(root.get_node_or_null("/root/" + nome) != null, "autoload %s presente" % nome)
+
+	# 2. EosConfig: ausente por padrao, e le arquivo local fora do git
+	EosConfig.caminho_teste = "user://eos_inexistente_teste.cfg"
+	ver(not EosConfig.configurado() and EosConfig.faltando().size() == 5, "EosConfig detecta credenciais ausentes")
+	var tmp_cfg := "user://eos_config_teste.cfg"
+	var cf := ConfigFile.new()
+	cf.set_value("eos", "product_id", "p1")
+	cf.set_value("eos", "sandbox_id", "s1")
+	cf.set_value("eos", "deployment_id", "d1")
+	cf.set_value("eos", "client_id", "c1")
+	cf.set_value("eos", "client_secret", "sec1")
+	cf.save(tmp_cfg)
+	EosConfig.caminho_teste = tmp_cfg
+	var creds: HCredentials = EosConfig.criar_credenciais()
+	ver(EosConfig.configurado() and creds.product_id == "p1" and creds.client_secret == "sec1", "EosConfig le arquivo local e monta HCredentials")
+	DirAccess.remove_absolute(tmp_cfg)
+	EosConfig.caminho_teste = "user://eos_inexistente_teste.cfg"
+
+	# 3. Menu: Online bloqueado ("Em breve"), Loja bloqueada ("Em breve"), Criar Sala livre sem conta
+	change_scene_to_file("res://menu.tscn")
+	await esperar(12)
+	var menu: Control = current_scene
+	ver(menu.alvos.has("jogar_online"), "botao JOGAR ONLINE visivel")
+	ver("EM BREVE" in _textos(menu._ui), "texto EM BREVE visivel no menu")
+	await _clicar(menu.alvos["jogar_online"].get_center())
+	await esperar(6)
+	ver(menu.janela == "" and "Modo Online: em breve" in _textos(menu._ui), "JOGAR ONLINE desativado e avisa em breve")
+
+	await _clicar(menu.alvos["loja"].get_center())
+	await esperar(6)
+	ver(menu.tela == "inicio" and "Loja: em breve" in _textos(menu._ui), "LOJA bloqueada e avisa em breve")
+
+	await _clicar(menu.alvos["aba_loja"].get_center())
+	await esperar(6)
+	ver(menu.tela == "inicio" and "Loja: em breve" in _textos(menu._ui), "aba LOJA bloqueada e avisa em breve")
+
+	# Criar Sala abre sem exigir conta do backend
+	await _clicar(menu.alvos["criar_sala"].get_center())
+	await esperar(8)
+	ver(menu.janela == "criar" and menu.alvos.has("criar") and menu.alvos.has("codigo"), "CRIAR SALA abre sem conta e oferece CRIAR e ENTRAR COM CODIGO")
+
+	# Sem credenciais EOS, criar sala em transporte eos falha de forma limpa
+	var p2p: Node = root.get_node("/root/SalaP2P")
+	p2p.transporte = "eos"
+	await _clicar(menu.alvos["criar"].get_center())
+	await esperar(8)
+	ver(not menu.salas.dentro() and "EOS não configurado" in menu.salas.erro, "sem credenciais EOS avisa claramente sem travar")
+
+	# 4. Fluxo real de sala P2P (transporte ENet do HMultiplayer) + anfitriao autoritativo com bots
+	p2p.transporte = "enet"
+	p2p.enet_porta = 17891
+	menu.salas.opcoes.fill_bots = true
+	menu.salas.opcoes.min_cars = 3
+	menu.salas.opcoes.arena = "deserto"
+	await menu.salas.criar()
+	await esperar(8)
+	ver(menu.salas.dentro() and menu.salas.codigo().length() == 6 and menu.salas.sou_dono(), "sala criada com codigo de 6 caracteres e dono definido")
+	ver(menu.janela == "lobby", "menu abriu a janela de lobby")
+
+	# Iniciar partida P2P: vai para main.tscn com HostP2P + RedePartida + 2 bots
+	menu.salas.iniciar()
+	await esperar(24)
+	var main_cena: Node = current_scene
+	ver(main_cena != null and main_cena.scene_file_path == "res://main.tscn", "entrou na arena main.tscn")
+	var host: Node = main_cena.get_node_or_null("HostP2P")
+	var rede: Node = main_cena.get_node_or_null("Rede")
+	ver(host != null and host.servidor != null, "HostP2P criou servidor autoritativo embutido (partida.gd)")
+	ver(rede != null and rede.estado == "online", "RedePartida conectou em modo P2P")
+	await esperar(30)
+	ver(rede.estat.snaps >= 2, "anfitriao enviou snapshots autoritativos (%d)" % rede.estat.snaps)
+	ver(host.servidor.bots.size() == 2, "bots preencheram as 2 vagas restantes (%d)" % host.servidor.bots.size())
+
+	# 5. Aviso claro quando o anfitriao cai
+	rede._ao_anfitriao_caiu("O anfitrião saiu da sala ou perdeu a conexão.")
+	await esperar(4)
+	ver(rede.estado == "anfitriao_caiu" and rede._aviso_host != null, "aviso de queda do anfitriao aparece na tela")
+	ver("ANFITRIÃO DESCONECTADO" in _textos(rede._aviso_host), "titulo de anfitriao desconectado visivel")
+
+	# 6. FimPartida sem premios + reporte de missoes no backend
+	var chamadas := []
+	Diario.falso = func(metodo: int, rota: String, corpo: Variant = null) -> Dictionary:
+		chamadas.append([metodo, rota, corpo])
+		return {"ok": true, "codigo": 200, "dados": {"missions": []}}
+	var d_test := Diario.new()
+	root.add_child(d_test)
+	var rep_ok: bool = await d_test.reportar_partida(3, 2)
+	ver(rep_ok and chamadas.size() == 1 and chamadas[0][1] == "/v1/daily/missions/report", "Diario.reportar_partida envia POST /v1/daily/missions/report")
+	d_test.queue_free()
+	Diario.falso = Callable()
+
+	var fim := FimPartida.new()
+	root.add_child(fim)
+	fim.mostrar({"motivo": "alvo", "linhas": [{"car": 0, "pos": 1, "saldo": 20, "kills": 10, "deaths": 0, "dano": 500}]}, 0)
+	await fim.registrado(true)
+	ver(fim._premio.text == FimPartida.AVISO_SEM_PREMIO and not fim._trofeus.visible, "FimPartida nao mostra premios de moedas/XP/trofeus")
+	fim.queue_free()
+
+	await p2p.sair_sala_async()
+	EosConfig.caminho_teste = ""
+	DirAccess.remove_absolute(Perfil.arquivo)
+	print("FIM_EOS_SALAS falhas=%d" % falhas)
+	quit(1 if falhas else 0)

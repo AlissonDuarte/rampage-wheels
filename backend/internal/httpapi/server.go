@@ -119,6 +119,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/daily", s.handleGetDaily)
 			r.Post("/daily/login/claim", s.handleClaimDailyLogin)
 			r.Post("/daily/missions/{id}/claim", s.handleClaimDailyMission)
+			r.With(ratelimit.New(0.2, 6).Middleware).Post("/daily/missions/report", s.handleReportDailyMissions)
 
 			r.Get("/cars", s.handleListCars)
 			r.Get("/garage", s.handleListGarage)

@@ -150,6 +150,15 @@ func resgatar_bonus() -> void:
 func resgatar_missao(id: String) -> void:
 	await _resgatar(id, "/v1/daily/missions/%s/claim" % id.uri_encode())
 
+## Reporta progresso de partida (salas P2P ou bots) para as missoes diarias, com limite diario no backend.
+func reportar_partida(abates: int, esferas: int) -> bool:
+	var r := await _pedir(HTTPClient.METHOD_POST, "/v1/daily/missions/report", {
+		"matches": 1,
+		"kills": maxi(abates, 0),
+		"orbs": maxi(esferas, 0),
+	})
+	return r.ok
+
 func _resgatar(quem: String, rota: String) -> void:
 	if resgatando != "":
 		return

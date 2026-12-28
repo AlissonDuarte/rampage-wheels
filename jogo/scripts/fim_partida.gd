@@ -23,13 +23,14 @@ var _painel: Control
 var _local := false
 var _saindo := false
 
+const AVISO_SEM_PREMIO := "Sem prêmios por partida: ganhe moedas e gemas no bônus diário e nas missões."
+
 func _ready() -> void:
 	layer = 20
 	visible = false
 	if url.begins_with("http") and not "127.0.0.1:9" in url:
 		_online = Online.new()
 		add_child(_online)
-		_antes = await _saldos()
 
 ## {"xp", "level", "coins", "trophies", "rank"} ou vazio se nao deu para consultar. "rank" vazio = indisponivel.
 func _saldos() -> Dictionary:
@@ -68,7 +69,7 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 			"arq": str(no.MODELOS[no.modelo].cena.resource_path.get_file().get_basename()) if no else "", "skin": Skins.id_de(no)})
 	var motivo := "META ALCANÇADA" if str(placar.get("motivo", "")) == "alvo" else "TEMPO ESGOTADO"
 	_abrir(("SALA PERSONALIZADA · " if sala else "PARTIDA ONLINE · ") + motivo, linhas, false)
-	_premio = _rotulo("Gravando o resultado…", 16, Color("f1f4f6"))
+	_premio = _rotulo(AVISO_SEM_PREMIO, 16, Color("c9d1d8"))
 	_premio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_premio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_trofeus = _rotulo("", 21, Color.WHITE)
@@ -78,8 +79,12 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 	_linha_rank.visible = false
 	for n in [_premio, _trofeus, _linha_rank]:
 		_painel.rodape.add_child(n)
-	if MenuRank.ultima_sem_rank: # ja avisa, mesmo que o registro falhe
-		_sem_trofeus()
+	var meus_abates := 0
+	for l in linhas:
+		if bool(l.get("meu", false)):
+			meus_abates = int(l.get("kills", 0))
+			break
+	_reportar_missoes(meus_abates, 0)
 
 func _da_rede(campo: String, padrao: Variant) -> Variant:
 	var v: Variant = get_parent().get(campo) if get_parent() else null
@@ -113,10 +118,16 @@ func mostrar_local(metricas: Array) -> void:
 	for i in linhas.size():
 		linhas[i]["pos"] = i + 1
 	_abrir("PARTIDA LOCAL CONTRA BOTS", linhas, true)
-	var aviso := _rotulo("Sem prêmios: moedas, XP, troféus e missões só nas partidas online.", 16, Color("c9d1d8"))
+	var aviso := _rotulo(AVISO_SEM_PREMIO, 16, Color("c9d1d8"))
 	aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_painel.rodape.add_child(aviso)
+	var meus_abates := 0
+	for l in linhas:
+		if bool(l.get("meu", false)):
+			meus_abates = int(l.get("kills", 0))
+			break
+	_reportar_missoes(meus_abates, 0)
 
 static func _arq_do_modelo(nome: String) -> String:
 	for m in Carro.MODELOS:
@@ -150,16 +161,19 @@ func _voltar() -> void:
 	if _saindo:
 		return
 	_saindo = true
+	var p2p := get_node_or_null("/root/SalaP2P")
+	if p2p and p2p.ativo:
+		p2p.sair_sala_async()
 	Perfil.online = {}
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://menu.tscn")
 
-## Local: a mesma arena de novo. Online: o menu volta direto para a fila; de uma sala, para a tela PARTIDA ONLINE.
+## Local: a mesma arena de novo. Sala P2P: volta para a janela de salas.
 func _jogar_novamente() -> void:
 	if _saindo:
 		return
 	if not _local:
-		Perfil.de_novo = "sala" if bool(Perfil.online.get("custom", false)) else "fila"
+		Perfil.de_novo = "criar"
 		_voltar()
 		return
 	_saindo = true
@@ -182,18 +196,21 @@ func _rotulo(texto: String, tam: int, cor: Color) -> Label:
 	r.text = texto
 	return r
 
-## O servidor de partida avisou se o /finish foi aceito.
-func registrado(ok: bool) -> void:
-	if not ok:
-		_premio.text = "Não foi possível gravar o resultado: esta partida não dá recompensas."
+## Partidas nao dao mais premios (moedas, XP, gemas ou trofeus): mantem o aviso no rodape.
+func registrado(_ok: bool) -> void:
+	if _premio:
+		_premio.text = AVISO_SEM_PREMIO
+
+## Avisa o backend para progredir as missoes diarias (com limite diario no servidor), sem premiar a partida.
+func _reportar_missoes(abates: int, esferas: int) -> void:
+	if Perfil.arquivo != "user://perfil.cfg":
 		return
-	var depois := await _saldos()
-	if depois.is_empty() or _antes.is_empty():
-		_premio.text = "Resultado gravado. Confira as recompensas no seu perfil."
-		return
-	_premio.autowrap_mode = TextServer.AUTOWRAP_OFF # duas linhas certas
-	_premio.text = "Você ganhou +%d moedas  ·  +%d XP\nSaldo: %d moedas  ·  nível %d" % [depois.coins - _antes.coins, depois.xp - _antes.xp, depois.coins, depois.level]
-	_mostrar_rank(depois)
+	var Diario := preload("res://scripts/diario.gd")
+	var d := Diario.new()
+	if url.begins_with("http"):
+		d.url = url
+	add_child(d)
+	d.reportar_partida(abates, esferas)
 
 func _sem_trofeus() -> void:
 	_trofeus.text = MenuRank.motivo()

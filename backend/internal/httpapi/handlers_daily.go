@@ -59,6 +59,36 @@ func (s *Server) handleClaimDailyMission(w http.ResponseWriter, r *http.Request)
 	writeClaim(w, c, err)
 }
 
+func (s *Server) handleReportDailyMissions(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Matches int64 `json:"matches"`
+		Kills   int64 `json:"kills"`
+		Orbs    int64 `json:"orbs"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Matches < 0 || req.Kills < 0 || req.Orbs < 0 {
+		writeError(w, http.StatusBadRequest, "valores inválidos")
+		return
+	}
+	now := time.Now()
+	st, err := s.store.ReportDailyMissions(r.Context(), userID(r), now, req.Matches, req.Kills, req.Orbs)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	missions := make([]dailyMission, 0, len(daily.Missions))
+	for _, m := range daily.Missions {
+		p := st.Missions[m.ID]
+		missions = append(missions, dailyMission{ID: m.ID, Title: m.Title, Progress: min(p.Progress, m.Target), Target: m.Target, Reward: m.Reward, Claimed: p.Claimed})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"date":     daily.Day(now),
+		"missions": missions,
+	})
+}
+
 func writeClaim(w http.ResponseWriter, c store.DailyClaim, err error) {
 	switch {
 	case errors.Is(err, store.ErrAlreadyClaimed):
