@@ -169,12 +169,13 @@ func _voltar() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://menu.tscn")
 
-## Local: a mesma arena de novo. Sala P2P: volta para a janela de salas.
+## Local: a mesma arena de novo. Sala P2P: volta para a janela de salas; online: volta para a fila.
 func _jogar_novamente() -> void:
 	if _saindo:
 		return
 	if not _local:
-		Perfil.de_novo = "criar"
+		var p2p := get_node_or_null("/root/SalaP2P")
+		Perfil.de_novo = "criar" if p2p and p2p.ativo else "fila"
 		_voltar()
 		return
 	_saindo = true

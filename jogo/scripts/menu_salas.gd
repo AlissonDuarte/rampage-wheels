@@ -263,7 +263,6 @@ static func fila(menu: Control) -> void:
 			var quem := "você" if str(p.get("user_id", "")) == String(on.meu_id) else ("bot" if p.get("is_bot", false) else "jogador")
 			var papel := "MOTORISTA" if str(p.get("role", "")) == "driver" else "ATIRADOR"
 			menu._rotulo(menu._ui, "Carro %d  ·  %s  ·  %s" % [int(p.get("car_index", i)) + 1, papel, quem], Rect2(o + Vector2(0, 200 + i * 32), Vector2(tam.x, 32)), 22, menu.DOURADO if quem == "você" else menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
-		menu._rotulo(menu._ui, "Fase de teste: você vê os outros jogadores, mas ainda não dá para atirar neles.", Rect2(o + Vector2(20, 376), Vector2(tam.x - 40, 28)), 18, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
 		_principal(menu, o + Vector2(396, 430), "ENTRAR NA ARENA", menu.entrar_na_arena, "arena")
 		_placa(menu, Rect2(o + Vector2(64, 437), Vector2(300, 84)), "BUSCAR OUTRA", 28, func():
 			on.cancelar()

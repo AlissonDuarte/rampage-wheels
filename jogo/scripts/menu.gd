@@ -101,7 +101,9 @@ func _ready() -> void:
 		if Perfil.de_novo == "criar":
 			abrir_janela("criar")
 		elif Perfil.de_novo != "": # JOGAR NOVAMENTE no resultado de uma partida online
-			abrir_janela("criar")
+			abrir_janela("salas")
+			if Perfil.de_novo == "fila":
+				_online.buscar.call_deferred(_online.modo_fila)
 	elif Perfil.de_novo == "criar":
 		abrir_janela("criar")
 	# primeira vez (ou sessao vencida): pede a conta. Testes e ferramentas que nao mexem na conta nao veem a tela
@@ -286,13 +288,13 @@ func escolher_avatar(id: String) -> void:
 		abrir_janela("")
 
 func abrir_janela(qual: String) -> void:
-	if qual == "salas":
-		em_breve("Modo Online")
-		return
-	if qual in ["missoes", "bonus", "rank"] and not _online.logado():
-		abrir_conta("Missões, bônus diário e ranking precisam de uma conta.")
+	var rede := qual == "salas" # salas por codigo (criar/entrar) nao pedem conta
+	if (rede or qual in ["missoes", "bonus", "rank"]) and not _online.logado():
+		abrir_conta("Entre ou crie uma conta para usar o online." if rede else "Missões, bônus diário e ranking precisam de uma conta.")
 		return
 	janela = qual
+	if rede:
+		_online.verificar()
 	salas.erro = ""
 	if qual in ["missoes", "bonus", "rank", "avatar"]:
 		diario.erro = ""
@@ -834,7 +836,7 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	_rotulo(cg, "CRIAR SALA", Rect2(26, 9, 200, 34), 27)
 	_rotulo(cg, "JOGUE COM AMIGOS", Rect2(26, 40, 200, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
 	_acao(cg, abrir_janela.bind("criar"), "criar_sala")
-	# JOGAR ONLINE (fila do servidor — em breve, mantido desativado para reativar depois)
+	# JOGAR ONLINE (fila do servidor)
 	var og := _grupo(Rect2(W - m - 326.0, cy - 14.0 - 164.0, 326, 164))
 	_painel(og, Rect2(0, 0, 326, 164))
 	# miniatura oficial no miolo da moldura: cantos chanfrados e gradiente escuro embaixo para o texto ler
@@ -847,11 +849,9 @@ func _lado_direito(W: float, m: float, H: float, mb: float) -> void:
 	sm.set_shader_parameter("escuro_de", 0.45)
 	mini.material = sm
 	_peca(og, "pessoas_ic", Vector2(260, 108))
-	_peca(og, "cadeado", Vector2(288, 18))
-	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28, FECHADO_TXT)
-	_rotulo(og, "EM BREVE", Rect2(22, 130, 220, 20), 16, DOURADO, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
-	og.modulate = Color(0.76, 0.76, 0.80, 0.92)
-	_acao(og, em_breve.bind("Modo Online"), "jogar_online", false)
+	_rotulo(og, "JOGAR ONLINE", Rect2(22, 101, 220, 34), 28)
+	_rotulo(og, "ARENA MULTIPLAYER" if _online.logado() else "PRECISA DE UMA CONTA", Rect2(22, 130, 220, 20), 16, CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT, FONTE_MEDIA)
+	_acao(og, abrir_janela.bind("salas"), "jogar_online")
 
 # ---------------------------------------------------------------- janelas
 func _moldura(titulo: String, tam: Vector2) -> Vector2:

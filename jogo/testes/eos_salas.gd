@@ -67,15 +67,12 @@ func _rodar() -> void:
 	DirAccess.remove_absolute(tmp_cfg)
 	EosConfig.caminho_teste = "user://eos_inexistente_teste.cfg"
 
-	# 3. Menu: Online bloqueado ("Em breve"), Loja bloqueada ("Em breve"), Criar Sala livre sem conta
+	# 3. Menu: Online liberado, Loja bloqueada ("Em breve"), Criar Sala livre sem conta
 	change_scene_to_file("res://menu.tscn")
 	await esperar(12)
 	var menu: Control = current_scene
 	ver(menu.alvos.has("jogar_online"), "botao JOGAR ONLINE visivel")
-	ver("EM BREVE" in _textos(menu._ui), "texto EM BREVE visivel no menu")
-	await _clicar(menu.alvos["jogar_online"].get_center())
-	await esperar(6)
-	ver(menu.janela == "" and "Modo Online: em breve" in _textos(menu._ui), "JOGAR ONLINE desativado e avisa em breve")
+	ver("ARENA MULTIPLAYER" in _textos(menu._ui) or "PRECISA DE UMA CONTA" in _textos(menu._ui), "JOGAR ONLINE liberado")
 
 	await _clicar(menu.alvos["loja"].get_center())
 	await esperar(6)
