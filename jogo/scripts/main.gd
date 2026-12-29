@@ -120,7 +120,10 @@ func _tirar_tela_de_carga() -> void:
 	await get_tree().process_frame
 	await tela.aquecer(self, carro)
 	var rede := get_node_or_null("Rede")
-	var limite := Time.get_ticks_msec() + 8000
+	var sala: bool = Perfil.online.get("p2p", false)
+	if sala:
+		tela.aguardar_jogadores()
+	var limite := Time.get_ticks_msec() + (60000 if sala else 8000) # sala: espera o anfitriao liberar
 	while rede != null and rede.estado == "conectando" and Time.get_ticks_msec() < limite:
 		await get_tree().process_frame
 	if is_instance_valid(tela):

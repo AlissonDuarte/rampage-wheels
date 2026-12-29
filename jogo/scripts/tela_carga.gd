@@ -93,7 +93,7 @@ func _ready() -> void:
 	trilho.add_child(_barra)
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	progresso(0.15)
-	get_tree().create_timer(25.0).timeout.connect(fechar) # nunca prender ninguem aqui
+	get_tree().create_timer(90.0).timeout.connect(fechar) # nunca prender ninguem aqui
 
 func _cheio(c: Control) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -129,6 +129,9 @@ func _texto(texto: String, tam: int, cor: Color, fonte: Font, topo: float, alto:
 
 func progresso(p: float) -> void:
 	_barra.anchor_right = clampf(p, 0.0, 1.0)
+
+func aguardar_jogadores() -> void:
+	_etapa.text = "AGUARDANDO OS JOGADORES"
 
 func fechar() -> void:
 	if _saindo:

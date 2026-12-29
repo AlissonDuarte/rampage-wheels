@@ -24,6 +24,7 @@ const EXTRAPOLA_MAX := 0.3   # s: sem snapshot novo (perda no TCP), segue a velo
 const SEM_NOTICIA := 4.0     # segundos sem receber de um jogador: some do mapa
 const TENTATIVAS := 5
 const PASSOS_POR_ENVIO := 3  # servidor: 60 passos por segundo, 20 mensagens
+const REPETIR_P2P := 9       # passos por mensagem na sala (sem reenvio): um pacote perdido vai no seguinte
 const TELEPORTE := 4.0       # m: erro maior que isso nao e suavizado, o carro vai direto para onde o servidor diz
 const SUAVE := 10.0          # 1/s: quao rapido a carroceria alcanca a correcao
 const DESVIO_MAX := 2.5      # m
@@ -67,6 +68,9 @@ var _volta_seq := 0 # seq em que pedimos "voltar a base": o salto vem do servido
 var pose_servidor := Vector3.INF # ultima posicao do meu carro segundo o servidor (testes)
 var _hist := {}              # seq -> estado previsto do meu carro depois daquele passo
 var _a_enviar: Array = []
+var _recentes: Array = []
+var _t_hello := 0.0 # sala: repete o hello ate o anfitriao (que pode estar carregando) responder
+var _respondeu := false
 var _sincronizado := false
 var _t_conectando := 0.0
 var _abriu := false
@@ -151,11 +155,14 @@ func _conectar() -> void:
 			p2p.pacote_cliente.connect(_ao_pacote_p2p)
 		if not p2p.anfitriao_caiu.is_connected(_ao_anfitriao_caiu):
 			p2p.anfitriao_caiu.connect(_ao_anfitriao_caiu)
-		estado = "online"
+		estado = "conectando" # ate o "comecar" do anfitriao
 		_abriu = true
 		_tentativa = 0
 		_recomecar_predicao()
-		_mandar_p2p({"type": "hello", "data": {"modelo": carro.modelo if carro else 0, "skin": Skins.id_de(carro)}}, true)
+		_respondeu = false
+		if carro:
+			carro.set_physics_process(false)
+		_mandar_hello()
 		_escrever()
 		return
 	_ws = WebSocketPeer.new()
@@ -170,6 +177,19 @@ func _conectar() -> void:
 	_aberto = _ws.connect_to_url(alvo) == OK
 	_t_conectando = 0.0
 	estado = "conectando"
+
+func _mandar_hello() -> void:
+	_t_hello = 0.5
+	_mandar_p2p({"type": "hello", "data": {"modelo": carro.modelo if carro else 0, "skin": Skins.id_de(carro)}}, true)
+
+## Sala P2P: todos carregaram, o carro pode andar.
+func _comecar() -> void:
+	if estado != "conectando":
+		return
+	estado = "online"
+	if carro:
+		carro.set_physics_process(true)
+	_escrever()
 
 ## O servidor de partida nao atendeu: segue pelo relay do backend (fase 1).
 func _cair_para_relay() -> void:
@@ -257,6 +277,10 @@ func _ao_anfitriao_caiu(motivo: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _p2p:
+		if estado == "conectando" and not _respondeu:
+			_t_hello -= delta
+			if _t_hello <= 0.0:
+				_mandar_hello()
 		if estado == "online" and not acabou:
 			_enviar(delta)
 			_passo_de_input()
@@ -365,6 +389,13 @@ func _receber(txt: String) -> void:
 			gente = d.gente if d.get("gente") is Array else []
 			if modo == "servidor" and carro:
 				carro.remoto = papel == "gunner"
+			if _p2p:
+				_respondeu = true
+				if not d.get("espera", false):
+					_comecar()
+		"comecar":
+			if _p2p:
+				_comecar()
 		"peer_left":
 			if modo == "relay": # no servidor o carro de quem saiu continua na arena
 				_tirar(int(d.get("car", -1)))
@@ -395,6 +426,7 @@ func _recomecar_predicao() -> void:
 	ack = 0
 	_hist.clear()
 	_a_enviar.clear()
+	_recentes.clear()
 	_evento_seq = 0
 	_sincronizado = false
 	_relogio = -INF
@@ -425,6 +457,9 @@ func _passo_de_input() -> void:
 			comando.mira = [dir.x, dir.y, dir.z]
 		var msg_in := {"type": "input", "data": comando}
 		if _p2p:
+			_recentes.append_array(_a_enviar)
+			_recentes = _recentes.slice(-REPETIR_P2P)
+			comando.l = _recentes
 			_mandar_p2p(msg_in, false)
 		else:
 			_ws.send_text(JSON.stringify(msg_in))

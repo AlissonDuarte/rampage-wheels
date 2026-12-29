@@ -4,6 +4,8 @@
 ## O cliente manda {"seq": S, "l": [[a, f, d, bits], ...]} a 20 Hz: a lista sao os passos ate o seq S
 ## (bits: 1 derrapar, 2 nitro, 4 voltar a base). Cada passo do carro consome o proximo seq. Se ele ainda
 ## nao chegou, repete o ultimo input (palpite) e o real, quando chegar atrasado, e descartado.
+## Comando atrasado (Wi-Fi de celular): o carro espera em vez de palpitar, e a fila cria a folga sozinha. Palpite
+## com volante analogico erra quase sempre, e cada erro vira correcao no aparelho (camera tremendo).
 ## A fila se ajusta sozinha: atrasado, o carro anda dois passos num tick. Adiantado a janela inteira (o aparelho
 ## engasgou e perdeu passos), o contador volta para o que o aparelho ja mandou: sem isso o seq do servidor ficava
 ## para sempre a frente, todo input chegava "atrasado" e a correcao do aparelho parava de valer.
@@ -13,6 +15,7 @@ const FILA_MAX := 120 # passos guardados (2 s)
 const JANELA := 30 # passos para decidir se o servidor passou a frente do aparelho
 const SALTO_MAX := 7200 # passos (2 min): maior pulo de seq aceito depois de um buraco nas mensagens
 const FOLGA_MAX := 6 # passos sobrando na fila por uma janela inteira: anda dois passos num tick
+const ESPERA_INPUT := 12 # passos (0,2 s) que o carro espera o comando atrasado antes de palpitar
 
 var tiro := false
 var manual := false
@@ -96,13 +99,14 @@ func aplicar(d: Variant) -> bool:
 			return false
 	if s <= _maior:
 		return false
+	var maior_antes := _maior # a lista repete passos ja recebidos (perda de pacote): botoes de um toque so valem uma vez
 	# buraco maior que a fila (mensagens descartadas depois de uma travada longa): recomeca a contagem daqui,
 	# em vez de recusar todos os inputs seguintes para sempre
 	if not _antigo and not so_gatilho and s > _maior + FILA_MAX:
 		seq = s - novos.size()
 		_fila.clear()
-	for e in novos: # o palpite repete os bits 1 e 2 apenas: o poder vale uma vez, na chegada
-		if e[3] & 8:
+	for i in novos.size(): # o palpite repete os bits 1 e 2 apenas: o poder vale uma vez, na chegada
+		if novos[i][3] & 8 and s - novos.size() + 1 + i > maior_antes:
 			pedido_poder = true
 	tiro = d.get("tiro", false) == true
 	manual = d.has("mira")
@@ -122,7 +126,7 @@ func aplicar(d: Variant) -> bool:
 	for i in novos.size():
 		var k := primeiro + i
 		if k <= seq: # atrasado: o passo ja foi simulado com palpite
-			if novos[i][3] & 4:
+			if novos[i][3] & 4 and k > maior_antes:
 				_voltar_atrasado = true
 			if k > _real: # mas serve de base para os proximos palpites
 				_real = k
@@ -137,6 +141,8 @@ func passos_neste_tick() -> int:
 	if _maior == 0 or _antigo:
 		return 1
 	var folga := _maior - seq
+	if folga <= 0 and sem_input < ESPERA_INPUT:
+		return 0
 	_min_folga = mini(_min_folga, folga)
 	_max_folga = maxi(_max_folga, folga)
 	_janela += 1

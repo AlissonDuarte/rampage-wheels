@@ -65,6 +65,8 @@ var _srv := TCPServer.new()
 var _pendentes: Array[Dictionary] = [] # {ws, ate}
 var _saindo: Array[Dictionary] = [] # conexoes fechando: {ws, ate}
 var _alguem_entrou := false
+const ESPERA_JOGADORES := 45.0 # s: sala P2P, limite para quem nao termina de carregar nao prender os outros
+var _esperando := 0.0
 var _vazio_desde := 0
 var _inicio_us := 0
 var _durou: PackedInt32Array = [] # us gastos por passo
@@ -308,6 +310,10 @@ func _physics_process(delta: float) -> void:
 		for a in assentos:
 			if a.get("conectado", false):
 				a.credito = minf(a.credito + MSG_POR_S * delta, MSG_POR_S)
+	if modo_p2p and not _alguem_entrou: # sala: ninguem anda ate todos terem carregado
+		_esperando += delta
+		_liberar_partida()
+		return
 	# cada carro anda pelo seu piloto: um passo por input, na ordem em que o cliente simulou
 	for c in carros.values():
 		if bots.has(int(c.get_meta("car"))):
@@ -536,15 +542,15 @@ func _ao_pacote_p2p(peer_id: int, dados: PackedByteArray) -> void:
 	var d: Variant = json.data.get("data", {})
 	match tipo:
 		"hello":
+			if a.conectado: # o aparelho repete o hello ate ter resposta: nao zera nada
+				_dar_boas_vindas(a)
+				return
 			a.conectado = true
 			a.visto = -1
 			a.enviado = 0
 			a.credito = float(MSG_POR_S)
 			a.excesso = 0
 			a.evento_seq = evento_seq
-			if not _alguem_entrou:
-				_comecar_mundo()
-			_alguem_entrou = true
 			var c: CharacterBody3D = carros[a.car]
 			if a.role == "driver":
 				c.piloto.recomecar()
@@ -552,13 +558,9 @@ func _ao_pacote_p2p(peer_id: int, dados: PackedByteArray) -> void:
 					_escolher_visual(a, c, {"modelo": d.get("modelo", ""), "skin": str(d.get("skin", "padrao"))})
 			elif atiradores.has(int(a.car)):
 				atiradores[int(a.car)].recomecar()
-			var outros := []
-			for o in assentos:
-				if o != a and _assento_ativo(o):
-					outros.append({"car": o.car, "role": o.role, "bot": false})
-			for car in bots:
-				outros.append({"car": car, "role": "driver", "bot": true})
-			_mandar_assento(a, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "arena": cfg.arena, "gente": _gente()})
+			_dar_boas_vindas(a)
+			if not _alguem_entrou:
+				_liberar_partida()
 			if not fim.is_empty():
 				_mandar_assento(a, "fim", fim)
 		"input":
@@ -571,10 +573,35 @@ func _ao_pacote_p2p(peer_id: int, dados: PackedByteArray) -> void:
 		"ping":
 			_mandar_assento(a, "pong", {"t": d.get("t") if d is Dictionary else null})
 
+func _dar_boas_vindas(a: Dictionary) -> void:
+	var outros := []
+	for o in assentos:
+		if o != a and _assento_ativo(o):
+			outros.append({"car": o.car, "role": o.role, "bot": false})
+	for car in bots:
+		outros.append({"car": car, "role": "driver", "bot": true})
+	_mandar_assento(a, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "arena": cfg.arena, "gente": _gente(), "espera": not _alguem_entrou})
+
+## Sala P2P: o mundo so comeca quando todos os aparelhos (o do anfitriao inclusive) terminaram de carregar.
+func _liberar_partida() -> void:
+	var prontos := 0
+	for a in assentos:
+		if a.conectado:
+			prontos += 1
+		elif int(a.peer_id) > 0 and not a.get("saiu", false) and _esperando < ESPERA_JOGADORES:
+			return
+	if prontos == 0:
+		return
+	_comecar_mundo()
+	_alguem_entrou = true
+	for a in assentos:
+		_mandar_assento(a, "comecar", {})
+
 func _ao_cliente_p2p_saiu(peer_id: int) -> void:
 	for a in assentos:
 		if int(a.get("peer_id", 0)) == peer_id:
 			a.conectado = false
+			a["saiu"] = true
 			if a.role == "driver":
 				carros[a.car].piloto.soltar()
 			_avisar(a, "peer_left")
