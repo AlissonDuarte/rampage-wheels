@@ -179,7 +179,17 @@ jobs:
 
       - name: Assinar, compilar e enviar ao TestFlight
         run: |
-          MATCH_GIT_BASIC_AUTHORIZATION="$MATCH_AUTH_LIMPO" MATCH_GIT_URL="$MATCH_URL_LIMPA" ASC_KEY_P8="$ASC_KEY_P8_LIMPA" bundle exec fastlane ios beta
+          set -o pipefail
+          MATCH_GIT_BASIC_AUTHORIZATION="$MATCH_AUTH_LIMPO" MATCH_GIT_URL="$MATCH_URL_LIMPA" ASC_KEY_P8="$ASC_KEY_P8_LIMPA" bundle exec fastlane ios beta 2>&1 | tee build/fastlane.log
+
+      # Publica as linhas de erro como anotacoes, visiveis sem abrir o log completo.
+      - name: Resumir erro do build
+        if: failure()
+        run: |
+          cat build/fastlane.log "$HOME"/Library/Logs/gym/*.log 2>/dev/null \
+            | grep -E "error:|ERROR|ITMS-|\[!\]|Undefined symbol|Invalid |\*\* ARCHIVE FAILED|Exit status" \
+            | sed -E 's/\x1b\[[0-9;]*m//g' | cut -c1-600 | awk '!v[$0]++' | tail -n 9 \
+            | while IFS= read -r L; do echo "::error::${L//'%'/%25}"; done
 
       - uses: actions/upload-artifact@v4
         if: always()
