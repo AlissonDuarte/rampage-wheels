@@ -167,7 +167,7 @@ func _juntar_malhas(pai: Node, bloco: float) -> void:
 		var mi := f as MeshInstance3D
 		if mi == null or mi.material_override == null or mi.mesh.get_surface_count() != 1:
 			continue
-		var chave := [mi.material_override, floori(mi.position.x / bloco), floori(mi.position.z / bloco)]
+		var chave := [mi.material_override, floori(mi.position.x / bloco), floori(mi.position.z / bloco), mi.cast_shadow]
 		if not grupos.has(chave):
 			grupos[chave] = []
 		grupos[chave].append(mi)
@@ -178,7 +178,7 @@ func _juntar_malhas(pai: Node, bloco: float) -> void:
 		var st := SurfaceTool.new()
 		for mi in lista:
 			st.append_from(mi.mesh, 0, mi.transform)
-		Formas.no(pai, st.commit(), chave[0])
+		Formas.no(pai, st.commit(), chave[0]).cast_shadow = chave[3]
 		for mi in lista:
 			pai.remove_child(mi)
 			mi.queue_free()

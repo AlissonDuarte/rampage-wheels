@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dby7rln7pjrqe"
-path="res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.ctex"
+path.s3tc="res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.s3tc.ctex"
+path.etc2="res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fc0524ed0b3a73ffdb87b87d88f33e2a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://modelos/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png"
-dest_files=["res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.ctex"]
+dest_files=["res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.s3tc.ctex", "res://.godot/imported/tanque_tripo_rgb_fb0bd704-7f7d-4599-9a52-8c82e1645a43.png-afdff55c33110c9b80f9f80e539ebebd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

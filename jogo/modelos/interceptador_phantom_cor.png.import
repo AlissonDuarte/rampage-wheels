@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dysg1hgpyk5rj"
-path="res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.ctex"
+path.s3tc="res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.s3tc.ctex"
+path.etc2="res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "73e2bb2fe5ced9e9a2a34e50c45600c8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://modelos/interceptador_phantom_cor.png"
-dest_files=["res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.ctex"]
+dest_files=["res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.s3tc.ctex", "res://.godot/imported/interceptador_phantom_cor.png-abeef1b9da6d242bb72770590d07537b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
