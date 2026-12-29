@@ -16,6 +16,7 @@ const Arenas := preload("res://scripts/arenas.gd")
 const ALFABETO_CODIGO := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const TAM_CODIGO := 6
 const BUCKET_SALAS := "rampage:custom"
+const MAX_PARTE := 1000
 
 ## "eos" em producao; "enet" em testes locais sem credenciais EOS.
 var transporte := "eos"
@@ -33,6 +34,9 @@ var erro_ultimo := ""
 var _peers := {} # peer_id -> {id, name, peer_id}
 var _conectado_sinais := false
 var _em_partida := false
+var _partes := {}
+var _id_partes := 0
+var _expulsos := {} # peer_id de quem o anfitriao tirou desta sala
 
 func _ready() -> void:
 	_ligar_sinais()
@@ -147,6 +151,7 @@ func criar_sala_async(opcoes: Dictionary, apelido: String) -> bool:
 	meu_peer_id = 1
 	var meu_id := meu_id_jogador()
 	_peers.clear()
+	_expulsos.clear()
 	_peers[1] = {"id": meu_id, "name": meu_nome, "peer_id": 1}
 	sala = {
 		"code": codigo,
@@ -225,6 +230,44 @@ func sair_sala_async() -> void:
 	if estava_ativo and hm != null and hm.is_active():
 		await hm.leave_async()
 	lobby_mudou.emit()
+
+## Somente o anfitriao, antes da partida: troca regras da sala (quem chama ja validou em salas.gd).
+func editar(novas: Dictionary) -> bool:
+	if not ativo or not sou_anfitriao or _em_partida or sala.is_empty():
+		return false
+	for chave in ["mode", "arena", "fill_bots", "bot_difficulty", "min_cars"]:
+		if novas.has(chave):
+			sala[chave] = novas[chave]
+	sala["max_cars"] = Arenas.dados(str(sala.arena)).max_carros
+	var hm := _hm()
+	if transporte == "eos" and hm != null and hm.lobby != null:
+		hm.lobby.add_attribute("mode", str(sala.mode))
+		hm.lobby.add_attribute("arena", str(sala.arena))
+		hm.lobby.max_members = int(sala.max_cars) * (2 if sala.mode == "duo" else 1)
+		hm.lobby.update_async()
+	_publicar_lobby()
+	return true
+
+## Somente o anfitriao, antes da partida: tira um jogador da sala.
+func expulsar(peer_id: int) -> void:
+	if not ativo or not sou_anfitriao or _em_partida or peer_id == 1 or not _peers.has(peer_id):
+		return
+	var uid := str(_peers[peer_id].id)
+	_expulsos[peer_id] = true
+	_rpc_expulso.rpc_id(peer_id)
+	_peers.erase(peer_id)
+	_publicar_lobby()
+	await get_tree().create_timer(1.0).timeout # o aviso precisa chegar antes do corte
+	if not ativo or not sou_anfitriao or not _expulsos.has(peer_id):
+		return
+	var hm := _hm()
+	if transporte == "eos" and hm != null and hm.lobby != null:
+		var membro = hm.lobby.get_member_by_product_user_id(uid)
+		if membro != null:
+			await membro.kick_async()
+	var par := multiplayer.multiplayer_peer
+	if par != null and peer_id in multiplayer.get_peers():
+		par.disconnect_peer(peer_id)
 
 ## Somente o anfitriao chama: monta assentos (humanos + bots) e inicia a partida para todos.
 func iniciar_partida_anfitriao() -> bool:
@@ -333,7 +376,42 @@ func mandar_para_cliente(peer_id: int, dados: PackedByteArray, confiavel := true
 		if confiavel:
 			_rpc_para_cliente_conf.rpc_id(peer_id, dados)
 		else:
-			_rpc_para_cliente_rap.rpc_id(peer_id, dados)
+			_id_partes = (_id_partes + 1) % 256
+			for parte in partir(dados, _id_partes):
+				_rpc_para_cliente_rap.rpc_id(peer_id, parte)
+
+## O EOS aceita ate 1170 bytes por pacote, contando o cabecalho do RPC: o que passar de MAX_PARTE vai em pedacos
+## [2, id, indice, total] + bytes. Perdeu um pedaco, perdeu so aquele snapshot.
+static func partir(dados: PackedByteArray, id: int) -> Array[PackedByteArray]:
+	if dados.size() <= MAX_PARTE:
+		return [dados]
+	var partes: Array[PackedByteArray] = []
+	var total := ceili(dados.size() / float(MAX_PARTE))
+	for i in total:
+		var parte := PackedByteArray([2, id, i, total])
+		parte.append_array(dados.slice(i * MAX_PARTE, (i + 1) * MAX_PARTE))
+		partes.append(parte)
+	return partes
+
+## Devolve o pacote inteiro quando o ultimo pedaco chega, ou vazio. A ordem e garantida (unreliable_ordered).
+static func juntar(guardado: Dictionary, parte: PackedByteArray) -> PackedByteArray:
+	if parte.size() < 4 or parte[0] != 2:
+		return parte
+	if parte[2] == 0:
+		guardado.id = parte[1]
+		guardado.prox = 0
+		guardado.bytes = PackedByteArray()
+	if guardado.get("id", -1) != parte[1] or guardado.get("prox", -1) != parte[2]:
+		guardado.clear()
+		return PackedByteArray()
+	var bytes: PackedByteArray = guardado.bytes
+	bytes.append_array(parte.slice(4))
+	guardado.bytes = bytes
+	guardado.prox += 1
+	if guardado.prox < parte[3]:
+		return PackedByteArray()
+	guardado.clear()
+	return bytes
 
 # ---------------------------------------------------------------- sinais do HMultiplayer
 
@@ -408,7 +486,7 @@ func _rpc_pedir_estado(nome: String, uid: String) -> void:
 	if not sou_anfitriao or not ativo:
 		return
 	var pid := multiplayer.get_remote_sender_id()
-	if _em_partida:
+	if _em_partida or _expulsos.has(pid):
 		return
 	_peers[pid] = {
 		"id": uid if uid != "" else "peer-%d" % pid,
@@ -423,6 +501,15 @@ func _rpc_estado_lobby(nova: Dictionary) -> void:
 		return
 	sala = nova
 	lobby_mudou.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_expulso() -> void:
+	if sou_anfitriao or not ativo:
+		return
+	_ao_encerrado(HMultiplayer.EndReason.KICKED)
+	var hm := _hm()
+	if hm != null and hm.is_active():
+		hm.leave_async()
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_iniciar_partida(partida: Dictionary) -> void:
@@ -450,4 +537,6 @@ func _rpc_para_cliente_conf(dados: PackedByteArray) -> void:
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _rpc_para_cliente_rap(dados: PackedByteArray) -> void:
 	if not sou_anfitriao and ativo:
-		pacote_cliente.emit(dados)
+		var inteiro := juntar(_partes, dados)
+		if not inteiro.is_empty():
+			pacote_cliente.emit(inteiro)

@@ -47,9 +47,53 @@ func _apelido() -> String:
 	return "PILOTO"
 
 ## Quantos carros a sala pode pedir na arena escolhida.
-static func opcoes_carros() -> Array:
-	var a := Arenas.dados(opcoes.arena)
+static func opcoes_carros(arena := "") -> Array:
+	var a := Arenas.dados(opcoes.arena if arena == "" else arena)
 	return range(a.min_carros, a.max_carros + 1)
+
+## Carros que as pessoas ocupam (em duo, dois por carro).
+static func carros_de_gente(n: int, modo: String) -> int:
+	return ceili(n / 2.0) if modo == "duo" else n
+
+## Por que o dono nao pode trocar `chave` para `valor` numa sala com `n` pessoas ("" = pode).
+static func bloqueio(s: Dictionary, n: int, chave: String, valor: Variant) -> String:
+	var modo := str(s.get("mode", "solo"))
+	var max_cars := int(s.get("max_cars", Arenas.dados(str(s.get("arena", ""))).max_carros))
+	var gente := carros_de_gente(n, modo)
+	match chave:
+		"fill_bots":
+			return "Sala cheia: não há vaga para bot" if valor and gente >= max_cars else ""
+		"bot_difficulty":
+			return "" if s.get("fill_bots", false) else "Ligue os bots"
+		"min_cars":
+			return "Já há %d carros com jogadores" % gente if s.get("fill_bots", false) and int(valor) < gente else ""
+		"mode":
+			return "Jogadores demais para o solo" if valor == "solo" and n > max_cars else ""
+		"arena":
+			return "Jogadores demais para essa arena" if n > Arenas.dados(str(valor)).max_carros * (2 if modo == "duo" else 1) else ""
+	return ""
+
+func bots_previstos() -> int:
+	if not sala.get("fill_bots", false):
+		return 0
+	var alvo := mini(int(sala.get("min_cars", 2)), int(sala.get("max_cars", 2)))
+	return maxi(0, alvo - carros_de_gente(jogadores().size(), str(sala.get("mode", "solo"))))
+
+func editar(chave: String, valor: Variant) -> void:
+	if not sou_dono() or comecando() or bloqueio(sala, jogadores().size(), chave, valor) != "":
+		return
+	var novas := {chave: valor}
+	if chave == "arena" and not int(sala.get("min_cars", 2)) in opcoes_carros(str(valor)):
+		var a := Arenas.dados(str(valor))
+		novas["min_cars"] = clampi(int(sala.get("min_cars", 2)), a.min_carros, a.max_carros)
+	var p2p := _p2p()
+	if p2p:
+		p2p.editar(novas)
+
+func expulsar(peer_id: int) -> void:
+	var p2p := _p2p()
+	if p2p and sou_dono() and not comecando():
+		p2p.expulsar(peer_id)
 
 static func escolher_arena(id: String) -> void:
 	opcoes.arena = Arenas.id(id)

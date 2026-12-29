@@ -27,9 +27,9 @@ const PASSOS_POR_ENVIO := 3  # servidor: 60 passos por segundo, 20 mensagens
 const TELEPORTE := 4.0       # m: erro maior que isso nao e suavizado, o carro vai direto para onde o servidor diz
 const SUAVE := 10.0          # 1/s: quao rapido a carroceria alcanca a correcao
 const DESVIO_MAX := 2.5      # m
-## Passos de fisica que um quadro travado pode repor (1,5 s). Com o padrao do motor (8), cada engasgo do aparelho
-## (o primeiro tiro ou a primeira fumaca no celular) perdia passos que o servidor ja tinha contado.
-const PASSOS_POR_QUADRO := 90
+## Passos de fisica que um quadro travado pode repor (~130 ms, o padrao do motor). Repor segundos de uma vez
+## trava o celular de novo; o que passar disso a reconciliacao com o servidor corrige.
+const PASSOS_POR_QUADRO := 8
 const ESPERA_SERVIDOR := 5.0 # s tentando o servidor antes de cair para o relay
 const SEM_VOLTA := [4401, 4404, 4409] # o servidor recusou: nao adianta reconectar
 

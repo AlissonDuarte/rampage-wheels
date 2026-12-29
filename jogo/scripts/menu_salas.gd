@@ -44,29 +44,52 @@ static func _escolher(menu: Control, chave: String, valor: Variant) -> void:
 
 static func criar(menu: Control) -> void:
 	var salas: Node = menu.salas
-	var arenas := Arenas.visiveis()
-	var tam := Vector2(maxf(860.0, 366.0 + arenas.size() * 245.0), 664) # cresce com o numero de arenas
+	var tam := _tamanho()
 	var o: Vector2 = MenuDiario._fundo(menu, tam, "PARTIDA PERSONALIZADA", "Escolha as regras e chame os amigos pelo código")
-	var op: Dictionary = Salas.opcoes
+	_regras(menu, o, Salas.opcoes, func(chave, v): _escolher(menu, chave, v))
+	_aviso(menu, salas.erro, Rect2(o + Vector2(30, 528), Vector2(tam.x - 60, 28)))
+	_placa(menu, Rect2(o + Vector2(64, 565), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 26, menu.abrir_janela.bind("codigo"), "codigo")
+	_principal(menu, o + Vector2(496, 558), "AGUARDE…" if salas.ocupado != "" else "CRIAR", salas.criar, "criar", salas.ocupado == "")
+
+## O dono muda as regras da sala aberta; o que nao cabe com quem ja entrou fica apagado.
+static func editar(menu: Control) -> void:
+	var salas: Node = menu.salas
+	var tam := _tamanho()
+	var o: Vector2 = MenuDiario._fundo(menu, tam, "EDITAR SALA", "As mudanças valem na hora para todos", -1.0, false)
+	var s: Dictionary = salas.sala
+	var n: int = salas.jogadores().size()
+	_regras(menu, o, s, salas.editar, func(chave, v): return Salas.bloqueio(s, n, chave, v))
+	var bots: int = salas.bots_previstos()
+	var texto := "%d na sala  ·  %s" % [n, "%d bot(s) completam a partida" % bots if bots > 0 else "sem bots"]
+	if s.get("fill_bots", false) and Salas.carros_de_gente(n, str(s.get("mode", ""))) >= int(s.get("max_cars", 0)):
+		texto = "Sala cheia: não há vaga para bot"
+	_aviso(menu, texto, Rect2(o + Vector2(30, 528), Vector2(tam.x - 60, 28)), menu.CINZA_TXT)
+	_principal(menu, o + Vector2((tam.x - 300) * 0.5, 558), "PRONTO", menu.abrir_janela.bind("lobby"), "pronto")
+
+static func _tamanho() -> Vector2:
+	return Vector2(maxf(860.0, 366.0 + Arenas.visiveis().size() * 245.0), 664) # cresce com o numero de arenas
+
+static func _regras(menu: Control, o: Vector2, op: Dictionary, escolher: Callable, bloqueio := Callable()) -> void:
+	var arenas := Arenas.visiveis()
+	var carros := Salas.opcoes_carros(str(op.get("arena", "")))
 	var linhas := [
 		["PREENCHER COM BOTS", "fill_bots", [[true, "SIM"], [false, "NÃO"]], 150.0],
 		["DIFICULDADE", "bot_difficulty", Salas.DIFICULDADES, 150.0],
-		["MÍNIMO DE CARROS", "min_cars", Salas.opcoes_carros().map(func(n): return [n, str(n)]), 110.0 if Salas.opcoes_carros().size() < 5 else 88.0],
+		["MÍNIMO DE CARROS", "min_cars", carros.map(func(n): return [n, str(n)]), 110.0 if carros.size() < 5 else 88.0],
 		["MODO", "mode", Salas.MODOS, 150.0],
 		["ARENA", "arena", arenas.map(func(a): return [a, Arenas.nome(a).to_upper()]), 320.0 if arenas.size() == 1 else 235.0]]
 	for i in linhas.size():
 		var l: Array = linhas[i]
 		var y := 98.0 + i * LINHA
-		var apagada: bool = l[1] == "bot_difficulty" and not op.fill_bots
+		var apagada: bool = l[1] == "bot_difficulty" and not op.get("fill_bots", false)
 		menu._rotulo(menu._ui, l[0], Rect2(o + Vector2(36, y), Vector2(290, LINHA)), 25, menu.FECHADO_TXT if apagada else menu.BRANCO_TXT)
 		for k in l[2].size():
 			var v: Variant = l[2][k][0]
-			var ligada: bool = op[l[1]] == v
+			var atual: Variant = op.get(l[1])
+			var ligada: bool = (int(atual) if l[1] == "min_cars" else atual) == v # pela rede os numeros chegam como float
+			var presa: bool = apagada or (not ligada and bloqueio.is_valid() and bloqueio.call(l[1], v) != "")
 			_placa(menu, Rect2(o + Vector2(340 + k * (l[3] + 10.0), y + 12), Vector2(l[3], 62)), l[2][k][1], 25 if l[1] != "arena" or arenas.size() == 1 else 21,
-				_escolher.bind(menu, l[1], v), "%s_%s" % [l[1], v], ligada and not apagada, apagada)
-	_aviso(menu, salas.erro, Rect2(o + Vector2(30, 528), Vector2(tam.x - 60, 28)))
-	_placa(menu, Rect2(o + Vector2(64, 565), Vector2(340, 84)), "ENTRAR COM CÓDIGO", 26, menu.abrir_janela.bind("codigo"), "codigo")
-	_principal(menu, o + Vector2(496, 558), "AGUARDE…" if salas.ocupado != "" else "CRIAR", salas.criar, "criar", salas.ocupado == "")
+				escolher.bind(l[1], v), "%s_%s" % [l[1], v], ligada and not apagada, presa)
 
 ## Fica no alto da tela: o teclado do celular cobre a metade de baixo.
 static func entrar(menu: Control) -> void:
@@ -118,7 +141,10 @@ static func lobby(menu: Control) -> void:
 	menu._painel(menu._ui, Rect2(o + Vector2(28, 98), Vector2(456, 186)))
 	menu._rotulo(menu._ui, "CÓDIGO DA SALA", Rect2(o + Vector2(28, 108), Vector2(456, 26)), 20, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_MEDIA)
 	menu._rotulo(menu._ui, " ".join(salas.codigo().split("")), Rect2(o + Vector2(28, 132), Vector2(456, 70)), 62, menu.DOURADO, HORIZONTAL_ALIGNMENT_CENTER, menu.FONTE_TITULO).name = "Codigo"
-	_placa(menu, Rect2(o + Vector2(146, 208), Vector2(220, 62)), "COPIADO" if menu.copiado == salas.codigo() else "COPIAR", 25, func():
+	var dono_aqui: bool = salas.sou_dono()
+	if dono_aqui:
+		_placa(menu, Rect2(o + Vector2(264, 208), Vector2(200, 62)), "EDITAR SALA", 25, menu.abrir_janela.bind("editar"), "editar", false, salas.comecando())
+	_placa(menu, Rect2(o + (Vector2(48, 208) if dono_aqui else Vector2(146, 208)), Vector2(200 if dono_aqui else 220, 62)), "COPIADO" if menu.copiado == salas.codigo() else "COPIAR", 25, func():
 		DisplayServer.clipboard_set(salas.codigo())
 		menu.copiado = salas.codigo()
 		menu.montar.call_deferred(), "copiar", menu.copiado == salas.codigo())
@@ -167,8 +193,21 @@ static func lobby(menu: Control) -> void:
 		var l: Label = menu._rotulo(g, nome if nome != "" else "Jogador", Rect2(22, 6 if estreito and sinal != "" else 0, r.size.x - ((98 if baixa and dono else 40) if estreito else 200), 30 if estreito and sinal != "" else alta), (17 if baixa else 20) if estreito else 25, menu.DOURADO if eu else menu.BRANCO_TXT)
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var tira: bool = salas.sou_dono() and not dono and not salas.comecando()
 		if sinal != "":
-			menu._rotulo(g, sinal, Rect2(22, 32, r.size.x - 40, 22) if estreito else Rect2(r.size.x - 172, 0, 150, 62), 15 if estreito else 18, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT if estreito else HORIZONTAL_ALIGNMENT_RIGHT, menu.FONTE_MEDIA)
+			menu._rotulo(g, sinal, Rect2(22, 32, r.size.x - 40, 22) if estreito else Rect2(r.size.x - 172 - (110 if tira else 0), 0, 150, alta), 15 if estreito else 18, menu.CINZA_TXT, HORIZONTAL_ALIGNMENT_LEFT if estreito else HORIZONTAL_ALIGNMENT_RIGHT, menu.FONTE_MEDIA)
+		if tira: # dois toques para nao tirar ninguem sem querer
+			var pid := int(j.get("peer_id", 0))
+			var certeza: bool = menu.expulsar_quem == pid
+			var larg := 112.0 if certeza else 54.0
+			l.size.x = minf(l.size.x, r.size.x - 30 - larg)
+			MenuDiario._botao(menu, Rect2(r.position + Vector2(r.size.x - larg - 6, 4), Vector2(larg, alta - 8)), "vidro", "TIRAR?" if certeza else "X", 17 if baixa else 20, func():
+				if menu.expulsar_quem == pid:
+					menu.expulsar_quem = 0
+					salas.expulsar(pid)
+				else:
+					menu.expulsar_quem = pid
+				menu.montar.call_deferred(), "expulsar_%d" % pid)
 	# rodape
 	_placa(menu, Rect2(o + Vector2(28, 528), Vector2(260, 84)), "SAIR DA SALA", 27, salas.sair, "sair")
 	var falta: String = salas.falta()

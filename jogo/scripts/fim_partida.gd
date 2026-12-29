@@ -2,6 +2,7 @@
 ## A partida local (contra bots) usa mostrar_local: so o desempenho, sem premio e sem falar com o servidor.
 extends CanvasLayer
 
+const TelaCarga := preload("res://scripts/tela_carga.gd")
 const Musica := preload("res://scripts/musica.gd")
 const Online := preload("res://scripts/online.gd")
 const Perfil := preload("res://scripts/perfil.gd")
@@ -177,14 +178,7 @@ func _jogar_novamente() -> void:
 		_voltar()
 		return
 	_saindo = true
-	var veu := ColorRect.new()
-	veu.color = Color("070b10")
-	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(veu)
-	var texto := _rotulo("CARREGANDO A ARENA…", 40, Color("f7dfae"))
-	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veu.add_child(texto)
+	TelaCarga.abrir(get_tree())
 	for i in 3:
 		await get_tree().process_frame
 	get_tree().paused = false

@@ -13,6 +13,7 @@ const Vitrine := preload("res://scripts/vitrine.gd")
 const Diario := preload("res://scripts/diario.gd")
 const MenuDiario := preload("res://scripts/menu_diario.gd")
 const Salas := preload("res://scripts/salas.gd")
+const TelaCarga := preload("res://scripts/tela_carga.gd")
 const MenuSalas := preload("res://scripts/menu_salas.gd")
 const MenuConta := preload("res://scripts/menu_conta.gd")
 const MenuRank := preload("res://scripts/menu_rank.gd")
@@ -47,6 +48,7 @@ var salas: Node # sala personalizada (salas.gd)
 var copiado := "" # codigo de sala que ja foi para a area de transferencia
 static var bonus_visto := "" # data do bonus que ja abriu sozinho nesta execucao
 var _saindo := false
+var expulsar_quem := 0 # peer_id esperando o segundo toque para sair da sala
 var conta: Control # tela de conta aberta (menu_conta.gd) ou null
 var _ui: Control
 var _palco: SubViewportContainer
@@ -183,6 +185,8 @@ func _liberar_garagem() -> void:
 
 ## Refaz a tela atual (troca de tela ou de tamanho da janela).
 func montar() -> void:
+	if _saindo: # carregando a arena: nao redesenhar por cima do carregamento
+		return
 	if _ui:
 		if _vitrine and _vitrine.get_parent() == _ui: # a vitrine (carro ja desenhado) sobrevive a troca de tela
 			_vitrine.reparent(self, false)
@@ -225,6 +229,8 @@ func montar() -> void:
 		MenuSalas.entrar(self)
 	elif janela == "lobby":
 		MenuSalas.lobby(self)
+	elif janela == "editar":
+		MenuSalas.editar(self)
 	elif janela == "arena":
 		MenuSalas.arena(self)
 	elif janela == "opcoes" or janela == "controles":
@@ -353,11 +359,9 @@ func jogar() -> void:
 		_online.cancelar()
 	Perfil.do_menu = true
 	_saindo = true
-	var veu := ColorRect.new()
-	veu.color = Color(0.02, 0.03, 0.07, 0.94)
-	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui.add_child(veu)
-	_texto(_ui, "CARREGANDO A ARENA…", Rect2(0, size.y * 0.5 - 40, size.x, 80), 44, OURO)
+	var arena_id: String = str(Perfil.online.get("arena", "")) if not Perfil.online.is_empty() else Salas.Arenas.escolhida()
+	var carro: Dictionary = CARROS[clampi(Perfil.escolhido, 0, CARROS.size() - 1)]
+	TelaCarga.abrir(get_tree(), carro.arq, carro.nome, arena_id)
 	for i in 3:
 		await get_tree().process_frame
 	get_tree().change_scene_to_file(Salas.Arenas.CENA)
@@ -441,7 +445,7 @@ func _ao_diario() -> void:
 	if tela == "loja" and loja and janela == "" and conta == null:
 		loja.saldos()
 		return
-	if not janela in ["salas", "opcoes", "codigo", "lobby"]: # nao apagar o que se esta digitando
+	if not janela in ["salas", "opcoes", "codigo", "lobby", "editar"]: # nao apagar o que se esta digitando
 		montar.call_deferred()
 
 func em_breve(oque: String) -> void:
@@ -885,10 +889,11 @@ func _ao_salas() -> void:
 	if _saindo:
 		return
 	if salas.dentro():
-		janela = "lobby"
-	elif janela == "lobby":
+		if janela != "editar" or not salas.sou_dono():
+			janela = "lobby"
+	elif janela in ["lobby", "editar"]:
 		janela = "criar"
-	if janela in ["criar", "codigo", "lobby"]:
+	if janela in ["criar", "codigo", "lobby", "editar"]:
 		montar.call_deferred()
 
 func _sala_iniciou(partida: Dictionary) -> void:

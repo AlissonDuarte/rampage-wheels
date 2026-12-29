@@ -110,6 +110,21 @@ func _ready() -> void:
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()
+	_tirar_tela_de_carga()
+
+## Com a arena pronta, aquece os efeitos atras da tela de carregamento e so entao a tira.
+func _tirar_tela_de_carga() -> void:
+	var tela := get_tree().root.get_node_or_null("TelaCarga")
+	if tela == null:
+		return
+	await get_tree().process_frame
+	await tela.aquecer(self, carro)
+	var rede := get_node_or_null("Rede")
+	var limite := Time.get_ticks_msec() + 8000
+	while rede != null and rede.estado == "conectando" and Time.get_ticks_msec() < limite:
+		await get_tree().process_frame
+	if is_instance_valid(tela):
+		tela.fechar()
 
 func _acoes() -> void:
 	var mapa := {

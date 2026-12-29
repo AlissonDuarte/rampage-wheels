@@ -108,13 +108,39 @@ func _rodar() -> void:
 	ver(menu.salas.dentro() and menu.salas.codigo().length() == 6 and menu.salas.sou_dono(), "sala criada com codigo de 6 caracteres e dono definido")
 	ver(menu.janela == "lobby", "menu abriu a janela de lobby")
 
+	# o dono edita a sala; o que nao cabe fica bloqueado
+	var Salas: GDScript = load("res://scripts/salas.gd")
+	var cheia := {"mode": "solo", "arena": "deserto", "max_cars": 5, "fill_bots": false, "min_cars": 5}
+	ver(Salas.bloqueio(cheia, 5, "fill_bots", true) != "", "sala cheia nao deixa ligar os bots")
+	var quase := {"mode": "solo", "arena": "deserto", "max_cars": 5, "fill_bots": true, "min_cars": 5}
+	ver(Salas.bloqueio(quase, 4, "min_cars", 3) != "" and Salas.bloqueio(quase, 4, "min_cars", 5) == "", "minimo de carros respeita quem ja entrou")
+	ver(Salas.bloqueio({"mode": "duo", "arena": "deserto", "max_cars": 5}, 8, "mode", "solo") != "", "nao volta ao solo com jogadores demais")
+	ver(menu.alvos.has("editar"), "dono tem o botao EDITAR SALA")
+	await _clicar(menu.alvos["editar"].get_center())
+	await esperar(6)
+	ver(menu.janela == "editar" and menu.alvos.has("min_cars_2"), "janela de edicao abriu")
+	await _clicar(menu.alvos["min_cars_2"].get_center())
+	await esperar(6)
+	ver(int(menu.salas.sala.min_cars) == 2 and menu.janela == "editar" and menu.salas.bots_previstos() == 1, "mudanca vale na sala e a janela continua aberta")
+	await _clicar(menu.alvos["min_cars_3"].get_center())
+	await esperar(6)
+	await _clicar(menu.alvos["pronto"].get_center())
+	await esperar(6)
+	ver(menu.janela == "lobby" and int(menu.salas.sala.min_cars) == 3, "PRONTO volta para a sala")
+
 	# Iniciar partida P2P: vai para main.tscn com HostP2P + RedePartida + 2 bots
 	# carro escolhido na garagem (nao o primeiro): o anfitriao tem de simular o mesmo carro
 	Perfil.escolhido = 3 # Razor (lanca-chamas)
 	menu.salas.iniciar()
+	await esperar(1)
+	ver(root.get_node_or_null("TelaCarga") != null and not "Esperando o dono iniciar a partida" in _textos(menu._ui), "anfitriao ve a tela de carregamento, nao o lobby")
 	await esperar(24)
 	var main_cena: Node = current_scene
 	ver(main_cena != null and main_cena.scene_file_path == "res://main.tscn", "entrou na arena main.tscn")
+	var prazo := Time.get_ticks_msec() + 15000
+	while root.get_node_or_null("TelaCarga") != null and Time.get_ticks_msec() < prazo:
+		await process_frame
+	ver(root.get_node_or_null("TelaCarga") == null, "tela de carregamento sai quando a arena esta pronta")
 	var host: Node = main_cena.get_node_or_null("HostP2P")
 	var rede: Node = main_cena.get_node_or_null("Rede")
 	ver(host != null and host.servidor != null, "HostP2P criou servidor autoritativo embutido (partida.gd)")
@@ -169,5 +195,17 @@ func _rodar() -> void:
 	await p2p.sair_sala_async()
 	EosConfig.caminho_teste = ""
 	DirAccess.remove_absolute(Perfil.arquivo)
+	var SP := preload("res://scripts/sala_p2p.gd")
+	var grande := PackedByteArray()
+	for k in 2600:
+		grande.append(k % 251)
+	var partes := SP.partir(grande, 7)
+	var guardado := {}
+	var volta := PackedByteArray()
+	for parte in partes:
+		ver(parte.size() <= 1004, "pedaco cabe no pacote do EOS")
+		volta = SP.juntar(guardado, parte)
+	ver(partes.size() == 3 and volta == grande, "snapshot grande volta inteiro")
+	ver(SP.juntar(guardado, partes[1]).is_empty() and SP.juntar(guardado, partes[2]).is_empty(), "pedaco perdido descarta o snapshot")
 	print("FIM_EOS_SALAS falhas=%d" % falhas)
 	quit(1 if falhas else 0)

@@ -682,5 +682,6 @@ func _ambiente() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.directional_shadow_max_distance = 110.0
 	if movel:
-		sol.directional_shadow_max_distance = 70.0
+		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL # um mapa so: celular esquenta menos
+		sol.directional_shadow_max_distance = 45.0
 	add_child(sol)

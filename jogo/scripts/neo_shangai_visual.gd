@@ -121,7 +121,9 @@ func _ambiente() -> void:
 	lua.shadow_enabled = true
 	lua.shadow_blur = 1.6
 	lua.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	lua.directional_shadow_max_distance = 70.0 if _movel else 110.0
+	lua.directional_shadow_max_distance = 45.0 if _movel else 110.0
+	if _movel:
+		lua.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(lua)
 	var cidade := DirectionalLight3D.new() # o brilho rosa da cidade, do outro lado e sem sombra
 	cidade.rotation_degrees = Vector3(-24, 140, 0)

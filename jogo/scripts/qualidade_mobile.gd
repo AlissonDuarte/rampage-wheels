@@ -1,9 +1,9 @@
-## Escala 3D entre .75 e .85. UI permanece nativa. Sem alterar tick/controles/fisica.
+## Escala 3D entre .75 e .80. UI permanece nativa. Sem alterar tick/controles/fisica.
 extends Node
 
 const Mobile := preload("res://scripts/mobile.gd")
 const MIN := 0.75
-const MAX := 0.85
+const MAX := 0.8
 const PASSO := 0.05
 var _frames := 0
 var _tempo_ms := 0.0
@@ -16,7 +16,7 @@ func _ready() -> void:
 	if not Mobile.ativo():
 		set_process(false)
 		return
-	get_viewport().scaling_3d_scale = MAX
+	get_viewport().scaling_3d_scale = MIN # comeca leve e so sobe com folga
 	get_tree().node_added.connect(_particula)
 	# Somente emissores decorativos marcados explicitamente; nunca corta chamas/poderes.
 	for n in get_tree().get_nodes_in_group("particulas_decorativas"):
