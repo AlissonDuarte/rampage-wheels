@@ -444,7 +444,9 @@ func _identificar(ws: WebSocketPeer) -> void:
 func _escolher_visual(a: Dictionary, c: CharacterBody3D, q: Dictionary) -> void:
 	if a.get("visual_escolhido", false):
 		return
-	var pedido := str(q.get("modelo", ""))
+	# na sala P2P o pedido chega por JSON, que devolve numero como float ("2.0" nao passa no is_valid_int)
+	var bruto: Variant = q.get("modelo", "")
+	var pedido := str(int(bruto)) if bruto is float else str(bruto)
 	if a.modelo < 0 and pedido.is_valid_int():
 		a.modelo = clampi(int(pedido), 0, CarroServidor.MODELOS.size() - 1)
 	var modelo := maxi(int(a.modelo), 0)
@@ -547,7 +549,7 @@ func _ao_pacote_p2p(peer_id: int, dados: PackedByteArray) -> void:
 			if a.role == "driver":
 				c.piloto.recomecar()
 				if d is Dictionary:
-					_escolher_visual(a, c, {"modelo": str(d.get("modelo", "")), "skin": str(d.get("skin", "padrao"))})
+					_escolher_visual(a, c, {"modelo": d.get("modelo", ""), "skin": str(d.get("skin", "padrao"))})
 			elif atiradores.has(int(a.car)):
 				atiradores[int(a.car)].recomecar()
 			var outros := []

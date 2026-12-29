@@ -109,6 +109,8 @@ func _rodar() -> void:
 	ver(menu.janela == "lobby", "menu abriu a janela de lobby")
 
 	# Iniciar partida P2P: vai para main.tscn com HostP2P + RedePartida + 2 bots
+	# carro escolhido na garagem (nao o primeiro): o anfitriao tem de simular o mesmo carro
+	Perfil.escolhido = 2
 	menu.salas.iniciar()
 	await esperar(24)
 	var main_cena: Node = current_scene
@@ -119,6 +121,8 @@ func _rodar() -> void:
 	ver(rede != null and rede.estado == "online", "RedePartida conectou em modo P2P")
 	await esperar(30)
 	ver(rede.estat.snaps >= 2, "anfitriao enviou snapshots autoritativos (%d)" % rede.estat.snaps)
+	var no_host: int = host.servidor.carros[0].modelo
+	ver(no_host == 2, "anfitriao simula o carro escolhido (esperado 2, veio %d)" % no_host)
 	ver(host.servidor.bots.size() == 2, "bots preencheram as 2 vagas restantes (%d)" % host.servidor.bots.size())
 
 	# 5. Aviso claro quando o anfitriao cai
