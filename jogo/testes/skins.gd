@@ -259,33 +259,41 @@ func _sirene() -> void:
 		if f.get_script() == preload("res://scripts/sirene.gd"):
 			s = f
 	ver(s != null and s.nivel == 0.0, "parada: sirene calada")
-	Input.action_press("acelerar")
-	await esperar(20)
-	ver(s.nivel > 0.9 and not s.tocadores[0].stream_paused, "acelerando toca o wail")
-	Input.action_release("acelerar")
-	await esperar(6)
-	ver(s.nivel > 0.0 and s.nivel < 1.0, "ao soltar some aos poucos")
-	await esperar(40)
-	ver(s.nivel == 0.0 and s.tocadores[0].stream_paused, "calada depois do fade")
-	await esperar(60)
-	carro.nitro = 100.0
-	Input.action_press("nitro")
-	await esperar(20)
-	ver(s.nivel > 0.9 and s.rapida > 0.9 and not s.tocadores[1].stream_paused, "no nitro toca o yelp")
-	Input.action_release("nitro")
-	Input.action_press("acelerar")
-	await esperar(20)
+	# chama a sirene na mao, com a velocidade fixada
+	s.set_physics_process(false)
+	var rodar := func(kmh: float, seg: float) -> void:
+		carro.velocity = Vector3(kmh / 3.6, 0.0, 0.0)
+		for i in int(seg * 60.0):
+			s._physics_process(1.0 / 60.0)
+	rodar.call(119.0, 1.0)
+	ver(s.nivel == 0.0, "abaixo de 120 nao toca")
+	rodar.call(121.0, 1.0)
+	await esperar(2)
+	ver(s.nivel > 0.9 and not s.tocadores[0].stream_paused, "acima de 120 toca o wail")
+	rodar.call(121.0, 5.0)
+	ver(s.nivel == 0.0 and s.tocadores[0].stream_paused, "depois do toque ela descansa")
+	for i in 10:
+		rodar.call(119.0, 0.1)
+		rodar.call(120.5, 0.1)
+	ver(s.nivel == 0.0, "oscilar em 119-120 nao religa")
+	rodar.call(130.0, 12.0)
+	ver(s.nivel > 0.9, "passado o intervalo toca de novo")
+	rodar.call(90.0, 1.0)
+	ver(s.nivel == 0.0, "abaixo de 100 para")
+	rodar.call(130.0, 1.0)
+	ver(s.nivel == 0.0, "frear e acelerar logo nao religa")
+	rodar.call(130.0, 12.0)
 	carro.morto = true
 	s._physics_process(1.0 / 60.0)
 	ver(s.nivel == 0.0 and not s.tocadores[0].playing, "morto: sirene para")
 	carro.morto = false
+	s.set_physics_process(true)
 	Perfil.skins["interceptador"] = "night_city"
 	await esperar(20)
 	ver(s.nivel == 0.0, "Night City nao toca sirene")
 	Perfil.skins["interceptador"] = "padrao"
 	await esperar(10)
 	ver(s.nivel == 0.0, "Phantom padrao nao toca sirene")
-	Input.action_release("acelerar")
 	jogo.queue_free()
 	await esperar(5)
 	Perfil.skins = salvas

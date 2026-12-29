@@ -21,7 +21,7 @@ const LISTA := {
 				Vector3(1.15, 0.62, 0.68), Vector3(1.15, 0.55, 0.68)]},
 		# modelo proprio de viatura (geometria e textura do dono)
 		{"id": "police", "nome": "POLICE", "tex": "", "cena": "res://modelos/phantom_police.glb", "icone": "skins/phantom_police", "preco": 0,
-			"sirene": true, # ao acelerar e no nitro (sirene.gd)
+			"sirene": true, # acima de 120 km/h, com intervalos (sirene.gd)
 			"bocas": [Vector3(0, 0.412, -1.26)],
 			# fim dos canos laterais, um par por lado
 			"fogo": [Vector3(-1.12, 0.70, 0.57), Vector3(-1.12, 0.63, 0.57),

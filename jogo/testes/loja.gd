@@ -118,7 +118,7 @@ func _rodar() -> void:
 	await _tocar_em(menu, "fechar")
 	ver(menu.loja == tela_antes and menu.loja._detalhe == null and menu.alvos.has("oferta_dia"), "fechar volta aos destaques, sem refazer a tela")
 	await _tocar_em(menu, "oferta_police")
-	ver("Sirene ao acelerar" in _textos(menu.loja._detalhe), "detalhe diz o que a skin tem")
+	ver("Sirene em alta velocidade" in _textos(menu.loja._detalhe), "detalhe diz o que a skin tem")
 	await clicar(Vector2(menu.size.x * 0.5, 100))
 	await esperar()
 	ver(menu.loja._detalhe == null and menu.tela == "loja", "tocar fora fecha o detalhe")

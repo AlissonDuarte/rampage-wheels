@@ -576,7 +576,7 @@ func _cor(it: Dictionary) -> Color:
 func _extra(it: Dictionary) -> String:
 	var sk := _sk(it)
 	if sk.has("sirene"):
-		return "Sirene ao acelerar"
+		return "Sirene em alta velocidade"
 	if sk.has("tracer"):
 		return "Tiros com rastro violeta"
 	return {"neon": "Explosão neon", "gasolina": "Explosão de gasolina"}.get(sk.get("explosao", ""), "")
