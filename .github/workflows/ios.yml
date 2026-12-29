@@ -109,23 +109,30 @@ jobs:
           mkdir -p "$DIR" && cp ~/godot/templates/* "$DIR/"
 
       - uses: actions/cache@v4
-        id: eosg-ios
+        id: eosg
         with:
-          path: ~/eosg-ios
-          key: eosg-3.1.0-ios
+          path: ~/eosg
+          key: eosg-3.1.0-ios-macos
 
-      - name: Baixar binarios iOS do EOSG 3.1.0
-        if: steps.eosg-ios.outputs.cache-hit != 'true'
+      # o editor roda no Mac (import/export) e precisa dos binarios de macOS alem dos de iOS
+      - name: Baixar binarios iOS e macOS do EOSG 3.1.0
+        if: steps.eosg.outputs.cache-hit != 'true'
         run: |
-          mkdir -p ~/eosg-ios && cd ~/eosg-ios
-          curl -fsSL -o eosg-ios.zip "https://github.com/3ddelano/epic-online-services-godot/releases/download/3.1.0/epic-online-services-godot-ios-705827e9978e97994f90c3cf7cd3923047fa6a50.zip"
-          unzip -q eosg-ios.zip "epic-online-services-godot/addons/epic-online-services-godot/bin/ios/*"
-          rm eosg-ios.zip
+          mkdir -p ~/eosg && cd ~/eosg
+          BASE="https://github.com/3ddelano/epic-online-services-godot/releases/download/3.1.0/epic-online-services-godot"
+          for P in ios macos; do
+            curl -fsSL -o $P.zip "$BASE-$P-705827e9978e97994f90c3cf7cd3923047fa6a50.zip"
+            unzip -qo $P.zip
+            rm $P.zip
+          done
 
-      - name: Instalar binarios iOS do EOSG
+      - name: Instalar binarios iOS e macOS do EOSG
         run: |
-          mkdir -p jogo/addons/epic-online-services-godot/bin
-          cp -R ~/eosg-ios/epic-online-services-godot/addons/epic-online-services-godot/bin/ios jogo/addons/epic-online-services-godot/bin/
+          DEST=jogo/addons/epic-online-services-godot/bin
+          mkdir -p $DEST
+          cp -R ~/eosg/epic-online-services-godot/addons/epic-online-services-godot/bin/ios ~/eosg/epic-online-services-godot/addons/epic-online-services-godot/bin/macos $DEST/
+          test -f $DEST/macos/libeosg.macos.template_debug.framework/libeosg.macos.template_debug || { echo "::error::Binario macOS do EOSG ausente."; exit 1; }
+          test -f $DEST/ios/EOSSDK.xcframework/ios-arm64/EOSSDK.framework/EOSSDK || { echo "::error::SDK iOS do EOSG ausente."; exit 1; }
 
       - name: Gerar configuracao EOS
         run: |
