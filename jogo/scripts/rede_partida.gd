@@ -801,6 +801,8 @@ func _vital(c: Node3D, d: Dictionary) -> void:
 	c.morto = bool(d.get("morto", false))
 	c.renasce = float(d.get("renasce", 0.0))
 	c.municao = int(d.get("municao", c.municao))
+	if c != carro:
+		c.soprando_rede = bool(d.get("sp", false))
 	c._visual.visible = not c.morto
 	if c == carro:
 		var geracao := int(d.get("geracao", 0))

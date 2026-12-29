@@ -186,6 +186,7 @@ const PoderDoCarro := preload("res://scripts/poder_do_carro.gd")
 const Poeira := preload("res://scripts/poeira.gd")
 var _chama: Node3D # jato do lanca-chamas (so no carro que tem)
 var _soprando := 0.0 # segundos ate o jato apagar
+var soprando_rede := false # sala/online: o anfitriao diz que este carro esta com o lanca-chamas ligado
 var _rodando := 0.0 # segundos derrapando sem controle
 var _rodopio := 0.0 # rad/s enquanto derrapa
 var _rodou := 0.0 # segundos desde o comeco da derrapagem
@@ -335,6 +336,7 @@ func pose_remota(t: Transform3D, vel: float, torre: float, delta: float) -> void
 	_giro_roda = fposmod(_giro_roda - vel * delta / float(dados.raio_roda), TAU)
 	for r in _rodas:
 		r.rotation = Vector3(_giro_roda, 0.0, 0.0)
+	_jato_do_cliente(soprando_rede and not morto, null)
 
 ## Velocidade atual, para quem bate medir a pancada relativa (os alvos de treino tambem tem).
 ## Velocidade de antes do ultimo move_and_slide (a pancada do Tanuki mede por ela, nao pela velocidade ja amassada pela colisao).
@@ -603,10 +605,40 @@ func _renascer() -> void:
 	_arremesso = 0.0
 	_adernamento = 0.0
 
+## No cliente o tiro e do anfitriao, mas o jato e continuo e nao tem evento: desenha pelo gatilho local.
+func _jato_local(delta: float) -> void:
+	if _chama == null:
+		return
+	var dados: Dictionary = MODELOS[modelo]
+	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro * Poderes.fator_alcance(self), 180.0, self)
+	var angulo := 0.0
+	if alvo:
+		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
+		angulo = atan2(-local.x, -local.z)
+	if mira and mira.ativa:
+		alvo = null
+		var para: Vector3 = _visual.global_basis.inverse() * (mira.destino() - centro())
+		var falta := wrapf(atan2(-para.x, -para.z) - _torre.rotation.y, -PI, PI)
+		var passo: float = mira.GIRO_ARMA[dados.arma] * delta
+		_torre.rotation.y += clampf(falta, -passo, passo)
+	elif not sem_controle():
+		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
+	_jato_do_cliente(not morto and _segura("atirar") and _pente[0] > 0, alvo)
+
+func _jato_do_cliente(ligado: bool, alvo: Node3D) -> void:
+	if _chama == null:
+		return
+	if ligado:
+		_jatos(MODELOS[modelo], alvo)
+	else:
+		_chama.acompanhar(global_position)
+		_chama.parar()
+
 ## Atirador: a torre segue o alvo mais proximo; segurar o gatilho atira em sequencia.
 func _armas(delta: float) -> void:
 	if autoridade_remota:
 		_animar_armas(delta)
+		_jato_local(delta)
 		return
 	var dados: Dictionary = MODELOS[modelo]
 	_cadencia = maxf(_cadencia - delta, 0.0)
@@ -690,7 +722,7 @@ func _bicos(dados: Dictionary, alvo: Node3D) -> Array:
 	for i in 2:
 		var boca: Vector3 = _torre.global_transform * _bocas_skin[i]
 		var d: Vector3 = -_torre.global_basis.z
-		if mira and mira.ativa:
+		if mira and mira.get("ativa") == true: # o carro remoto tem um piloto parado no lugar da mira
 			d = direcao_manual(boca)
 		elif alvo: # a torre ainda pode estar girando: so a altura e corrigida
 			var ate: Vector3 = alvo.centro() - boca

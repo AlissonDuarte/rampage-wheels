@@ -110,7 +110,7 @@ func _rodar() -> void:
 
 	# Iniciar partida P2P: vai para main.tscn com HostP2P + RedePartida + 2 bots
 	# carro escolhido na garagem (nao o primeiro): o anfitriao tem de simular o mesmo carro
-	Perfil.escolhido = 2
+	Perfil.escolhido = 3 # Razor (lanca-chamas)
 	menu.salas.iniciar()
 	await esperar(24)
 	var main_cena: Node = current_scene
@@ -122,8 +122,24 @@ func _rodar() -> void:
 	await esperar(30)
 	ver(rede.estat.snaps >= 2, "anfitriao enviou snapshots autoritativos (%d)" % rede.estat.snaps)
 	var no_host: int = host.servidor.carros[0].modelo
-	ver(no_host == 2, "anfitriao simula o carro escolhido (esperado 2, veio %d)" % no_host)
+	ver(no_host == 3, "anfitriao simula o carro escolhido (esperado 3, veio %d)" % no_host)
 	ver(host.servidor.bots.size() == 2, "bots preencheram as 2 vagas restantes (%d)" % host.servidor.bots.size())
+
+	# lanca-chamas no cliente: o combate e do anfitriao, mas o jato tem de aparecer na tela
+	Input.action_press("atirar")
+	await esperar(40)
+	ver(rede.carro._chama != null and rede.carro._chama.ligado, "meu jato aparece ao atirar na sala")
+	ver(host.servidor._pose(0, host.servidor.carros[0]).get("sp", false), "anfitriao avisa que o carro esta soprando")
+	Input.action_release("atirar")
+	await esperar(20)
+	ver(rede.carro._chama != null and not rede.carro._chama.ligado, "meu jato apaga ao soltar")
+	rede._criar(5, 3, rede.carro.global_position + Vector3(8, 0, 0), Quaternion.IDENTITY)
+	var outro: Node3D = rede.remotos[5].no
+	for ligado in [true, false]:
+		rede._vital(outro, {"vida": 190.0, "sp": ligado})
+		outro.pose_remota(outro.global_transform, 0.0, 0.0, 0.016)
+		ver(outro._chama.ligado == ligado, "jato de outro jogador %s" % ("aparece" if ligado else "apaga"))
+	rede._tirar(5)
 
 	# 5. Aviso claro quando o anfitriao cai
 	rede._ao_anfitriao_caiu("O anfitrião saiu da sala ou perdeu a conexão.")
