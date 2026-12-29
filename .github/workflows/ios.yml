@@ -171,6 +171,16 @@ jobs:
           "$G" --headless --path jogo --import
           "$G" --headless --path jogo --export-release iOS "$PWD/build/ios/RampageWheels.xcodeproj"
           test -d build/ios/RampageWheels.xcodeproj || { echo "::error::Godot nao gerou o projeto Xcode."; exit 1; }
+          # O Godot grava nos frameworks criados a partir de .dylib uma versao minima de iOS
+          # menor que a do binario, e a App Store recusa o envio (erro 90208).
+          MIN=$(sed -n 's/^application\/min_ios_version="\(.*\)"/\1/p' jogo/export_presets.cfg | head -n 1)
+          N=0
+          while IFS= read -r P; do
+            /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion $MIN" "$P"
+            echo "MinimumOSVersion $MIN: $P"
+            N=$((N+1))
+          done < <(find build/ios -path '*libeosg*.framework/Info.plist')
+          test "$N" -gt 0 || { echo "::error::Framework do EOSG nao encontrado no projeto Xcode."; exit 1; }
 
       - uses: ruby/setup-ruby@v1
         with:
