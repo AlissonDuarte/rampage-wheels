@@ -68,6 +68,7 @@ func main() {
 		PortMin:    cfg.MatchServerPortMin,
 		PortMax:    cfg.MatchServerPortMax,
 		PublicBase: cfg.MatchServerPublicBase,
+		UDPHost:    cfg.MatchServerUDPHost,
 		Bind:       cfg.MatchServerBind,
 		APIURL:     cfg.MatchServerAPIURL,
 

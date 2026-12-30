@@ -32,6 +32,7 @@ const DESVIO_MAX := 2.5      # m
 ## trava o celular de novo; o que passar disso a reconciliacao com o servidor corrige.
 const PASSOS_POR_QUADRO := 8
 const ESPERA_SERVIDOR := 5.0 # s tentando o servidor antes de cair para o relay
+const ESPERA_UDP := 2.5 # s tentando ENet/UDP antes de cair automaticamente para WebSocket
 const SEM_VOLTA := [4401, 4404, 4409] # o servidor recusou: nao adianta reconectar
 
 ## Piloto que nao aperta nada: o carro remoto so obedece ao que chega pela rede.
@@ -83,6 +84,10 @@ class Depois extends Node:
 		rede._gravar_passo()
 
 var _ws := WebSocketPeer.new()
+var _enet: ENetConnection = null
+var _peer: ENetPacketPeer = null
+var transporte := "" # "udp", "ws", "p2p" ou "relay"
+var _udp_falhou := false
 var _aberto := false
 var _p2p := false
 var _aviso_host: Control
@@ -135,18 +140,97 @@ func _exit_tree() -> void:
 				p2p.pacote_cliente.disconnect(_ao_pacote_p2p)
 			if p2p.anfitriao_caiu.is_connected(_ao_anfitriao_caiu):
 				p2p.anfitriao_caiu.disconnect(_ao_anfitriao_caiu)
+	elif _enet != null:
+		_fechar_udp()
 	elif _aberto:
 		_ws.close()
+
+## Extrai {"host": ..., "port": int} de "udp://host:porta", "?udp=host:porta" ou dados.udp.
+func _destino_udp() -> Dictionary:
+	var bruto := str(dados.get("udp", "")).strip_edges()
+	var s := str(dados.get("servidor", "")).strip_edges()
+	if bruto == "":
+		if s.begins_with("udp://"):
+			bruto = s.substr(6).get_slice("/", 0).get_slice("?", 0)
+		elif "?" in s:
+			for par in s.get_slice("?", 1).split("&", false):
+				if par.get_slice("=", 0) == "udp":
+					bruto = par.substr(par.find("=") + 1).uri_decode().strip_edges()
+					break
+	if bruto == "" or not ":" in bruto:
+		return {}
+	var sep := bruto.rfind(":")
+	var host := bruto.substr(0, sep).trim_prefix("[").trim_suffix("]")
+	var p_str := bruto.substr(sep + 1)
+	if host == "" or not p_str.is_valid_int():
+		return {}
+	var porta := int(p_str)
+	if porta < 1 or porta > 65535:
+		return {}
+	return {"host": host, "port": porta}
+
+func _tem_ws() -> bool:
+	var s := str(dados.get("servidor", ""))
+	return s.begins_with("ws") and str(dados.get("token_servidor", "")) != "" and not "match.local" in s and not "match.test" in s
 
 ## A partida tem servidor de verdade? O stub do backend (match.local) nao conta.
 func _tem_servidor() -> bool:
 	if _p2p:
 		return true
-	var s := str(dados.get("servidor", ""))
-	return s.begins_with("ws") and str(dados.get("token_servidor", "")) != "" and not "match.local" in s and not "match.test" in s
+	return str(dados.get("token_servidor", "")) != "" and (_tem_ws() or not _destino_udp().is_empty())
+
+func _fechar_udp() -> void:
+	if _peer != null and _peer.get_state() != ENetPacketPeer.STATE_DISCONNECTED:
+		_peer.peer_disconnect_later(0)
+	if _enet != null:
+		_enet.flush()
+		_enet.destroy()
+	_peer = null
+	_enet = null
+	_aberto = false
+	if transporte == "udp":
+		transporte = ""
+
+func _mandar_udp(obj: Dictionary, confiavel := true, sem_ordem := false) -> void:
+	if _peer == null or _peer.get_state() != ENetPacketPeer.STATE_CONNECTED:
+		return
+	var bytes := PackedByteArray([0])
+	bytes.append_array(JSON.stringify(obj).to_utf8_buffer())
+	if confiavel:
+		_peer.send(0, bytes, ENetPacketPeer.FLAG_RELIABLE)
+	elif sem_ordem:
+		_peer.send(1, bytes, ENetPacketPeer.FLAG_UNSEQUENCED)
+	else:
+		_peer.send(1, bytes, ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT)
+	if _enet != null:
+		_enet.flush()
+
+func _falhar_udp(codigo: int) -> void:
+	_fechar_udp()
+	if acabou:
+		_tentativa = TENTATIVAS
+		_rotulo.visible = false
+		return
+	if codigo in SEM_VOLTA:
+		estado = "caiu"
+		_tentativa = TENTATIVAS
+		_escrever()
+		return
+	if not _abriu:
+		_udp_falhou = true
+		if _tem_ws():
+			print("rede: UDP falhou (%d), caindo para WebSocket" % codigo)
+			_conectar()
+		else:
+			_cair_para_relay()
+		return
+	estado = "caiu"
+	_t_retomar = 2.0
+	_escrever()
 
 func _conectar() -> void:
 	if _p2p:
+		transporte = "p2p"
 		var p2p := get_node_or_null("/root/SalaP2P")
 		if p2p == null or not p2p.ativo:
 			_ao_anfitriao_caiu("Sem conexão com a sala.")
@@ -165,7 +249,32 @@ func _conectar() -> void:
 		_mandar_hello()
 		_escrever()
 		return
+	if modo == "servidor" and not _udp_falhou:
+		var udp := _destino_udp()
+		if not udp.is_empty():
+			_fechar_udp()
+			var en := ENetConnection.new()
+			if en.create_host(1, 2, 0, 0) == OK:
+				var p := en.connect_to_host(str(udp.host), int(udp.port), 2, 0)
+				if p != null:
+					_enet = en
+					_peer = p
+					transporte = "udp"
+					_aberto = true
+					_t_conectando = 0.0
+					estado = "conectando"
+					_escrever()
+					return
+				en.destroy()
+			_udp_falhou = true
+			if not _tem_ws():
+				_cair_para_relay()
+				return
+	if modo == "servidor" and not _tem_ws():
+		_cair_para_relay()
+		return
 	_ws = WebSocketPeer.new()
+	transporte = "ws" if modo == "servidor" else "relay"
 	var alvo := ""
 	if modo == "servidor":
 		var s := str(dados.get("servidor", ""))
@@ -286,6 +395,57 @@ func _physics_process(delta: float) -> void:
 			_passo_de_input()
 		_mostrar_remotos(delta)
 		return
+	if transporte == "udp" and _enet != null:
+		while _enet != null:
+			var ev := _enet.service(0)
+			var tipo: int = int(ev[0])
+			if tipo == ENetConnection.EVENT_NONE:
+				break
+			elif tipo == ENetConnection.EVENT_ERROR:
+				_falhar_udp(0)
+				break
+			elif tipo == ENetConnection.EVENT_CONNECT:
+				_peer = ev[1]
+				_peer.set_timeout(16, 4000, 12000)
+				_mandar_udp({"type": "hello", "data": {
+					"match_id": str(dados.get("match_id", "")),
+					"token": str(dados.get("token_servidor", "")),
+					"modelo": carro.modelo if carro else 0,
+					"skin": Skins.id_de(carro),
+					"z": 1,
+				}}, true)
+			elif tipo == ENetConnection.EVENT_RECEIVE:
+				var p: ENetPacketPeer = ev[1]
+				var pacote := p.get_packet()
+				if not pacote.is_empty():
+					var corpo := pacote.slice(1)
+					if pacote[0] == 1:
+						corpo = corpo.decompress_dynamic(1 << 20, FileAccess.COMPRESSION_DEFLATE)
+					_receber(corpo.get_string_from_utf8())
+			elif tipo == ENetConnection.EVENT_DISCONNECT:
+				_falhar_udp(int(ev[2]))
+				break
+		if _enet != null:
+			if estado == "online":
+				_enviar(delta)
+				if modo == "servidor" and not acabou:
+					_passo_de_input()
+			else:
+				_t_conectando += delta
+				if _t_conectando > ESPERA_UDP:
+					print("rede: UDP sem resposta em %.1f s, trocando para WebSocket" % ESPERA_UDP)
+					_fechar_udp()
+					_udp_falhou = true
+					if _tem_ws():
+						_conectar()
+					elif not _abriu:
+						_cair_para_relay()
+					else:
+						estado = "caiu"
+						_t_retomar = 2.0
+						_escrever()
+		_mostrar_remotos(delta)
+		return
 	if _aberto:
 		_ws.poll()
 		var s := _ws.get_ready_state()
@@ -359,6 +519,8 @@ func _enviar(delta: float) -> void:
 		var msg_ping := {"type": "ping", "data": {"t": Time.get_ticks_msec()}}
 		if _p2p:
 			_mandar_p2p(msg_ping, false)
+		elif transporte == "udp":
+			_mandar_udp(msg_ping, false, true)
 		else:
 			_ws.send_text(JSON.stringify(msg_ping))
 	if modo == "servidor" or _t_envio < ENVIO or carro == null or not is_instance_valid(carro):
@@ -384,6 +546,11 @@ func _receber(txt: String) -> void:
 		return
 	match str(m.get("type", "")):
 		"welcome":
+			if transporte == "udp" and estado != "online":
+				estado = "online"
+				_abriu = true
+				_tentativa = 0
+				_recomecar_predicao()
 			meu_car = int(d.get("car", -1))
 			papel = str(d.get("role", "driver"))
 			gente = d.gente if d.get("gente") is Array else []
@@ -393,6 +560,11 @@ func _receber(txt: String) -> void:
 				_respondeu = true
 				if not d.get("espera", false):
 					_comecar()
+			elif transporte == "udp":
+				_escrever()
+		"ev":
+			for e in d.get("eventos", []):
+				_evento(e)
 		"comecar":
 			if _p2p:
 				_comecar()
@@ -423,6 +595,7 @@ func _receber(txt: String) -> void:
 func _recomecar_predicao() -> void:
 	seq = 0 # o servidor recomeca a contagem a cada conexao
 	_tick_visto = 0
+	_t_ping = 1.8
 	ack = 0
 	_hist.clear()
 	_a_enviar.clear()
@@ -454,13 +627,18 @@ func _passo_de_input() -> void:
 			"visto": _tick_visto} # o servidor segura o envio se este aparelho ficar para tras
 		if carro.mira and carro.mira.ativa:
 			var dir: Vector3 = (carro.mira.destino() - carro.centro()).normalized()
-			comando.mira = [dir.x, dir.y, dir.z]
+			comando.mira = [snappedf(dir.x, 0.0001), snappedf(dir.y, 0.0001), snappedf(dir.z, 0.0001)]
 		var msg_in := {"type": "input", "data": comando}
 		if _p2p:
 			_recentes.append_array(_a_enviar)
 			_recentes = _recentes.slice(-REPETIR_P2P)
 			comando.l = _recentes
 			_mandar_p2p(msg_in, false)
+		elif transporte == "udp":
+			_recentes.append_array(_a_enviar)
+			_recentes = _recentes.slice(-REPETIR_P2P)
+			comando.l = _recentes
+			_mandar_udp(msg_in, false)
 		else:
 			_ws.send_text(JSON.stringify(msg_in))
 		_a_enviar.clear()
@@ -806,7 +984,8 @@ func _escrever() -> void:
 	var txt := ""
 	match estado:
 		"online":
-			txt = "ONLINE · %d jogador(es) na arena" % (remotos.size() + 1)
+			var via := " · UDP" if transporte == "udp" else (" · WS" if transporte == "ws" else "")
+			txt = "ONLINE · %d jogador(es) na arena%s" % [remotos.size() + 1, via]
 			if ping_ms >= 0.0:
 				txt += " · %d ms" % int(ping_ms)
 		"anfitriao_caiu":

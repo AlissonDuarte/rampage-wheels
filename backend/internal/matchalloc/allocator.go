@@ -100,6 +100,7 @@ type Config struct {
 	PortMin      int    // MATCH_SERVER_PORT_MIN
 	PortMax      int    // MATCH_SERVER_PORT_MAX
 	PublicBase   string // ex.: wss://api.rampwheel.online/match (sem a porta)
+	UDPHost      string // ex.: api.rampwheel.online (opcional; adiciona ?udp=host:porta)
 	StartTimeout time.Duration
 	Rules        Rules
 }
@@ -241,7 +242,15 @@ func (a *Allocator) Allocate(ctx context.Context, m Match) (string, error) {
 		a.monitor(m.ID, e)
 	}()
 
-	return a.cfg.PublicBase + "/" + strconv.Itoa(port), nil
+	addr := a.cfg.PublicBase + "/" + strconv.Itoa(port)
+	if a.cfg.UDPHost != "" {
+		sep := "?"
+		if strings.Contains(addr, "?") {
+			sep = "&"
+		}
+		addr += sep + "udp=" + a.cfg.UDPHost + ":" + strconv.Itoa(port)
+	}
+	return addr, nil
 }
 
 // Shutdown mata todos os processos e espera os monitores terminarem (o OnExit

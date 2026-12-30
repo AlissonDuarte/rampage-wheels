@@ -43,7 +43,7 @@ class Depois extends Node:
 		chamar.call()
 
 var modo_p2p := false
-var cfg := {"porta": 0, "bind": "127.0.0.1", "match_id": "", "arena": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
+var cfg := {"porta": 0, "udp_porta": -1, "bind": "127.0.0.1", "match_id": "", "arena": "", "assentos": [], "espera_s": 60.0, "vazio_s": 30.0, "max_s": 900.0, "nitro": 0.0, "bases": [], "participantes": [], "nivel_bots": "medio", "poderes_teste": [], "regras": {}, "finish_url": "", "poses": []}
 var arena: Node3D
 var combate: Node3D
 var carros := {} # car_index -> CarroServidor
@@ -62,6 +62,9 @@ var _antes := {} # carro -> [posicao, vida, geracao] do tick anterior
 var _ativacoes := {} # carro -> poderes ja acionados
 
 var _srv := TCPServer.new()
+var _enet: ENetConnection = null
+var _udp_porta := 0
+var _enet_pendentes := {} # ENetPacketPeer -> ate_ms
 var _pendentes: Array[Dictionary] = [] # {ws, ate}
 var _saindo: Array[Dictionary] = [] # conexoes fechando: {ws, ate}
 var _alguem_entrou := false
@@ -105,11 +108,23 @@ func _ready() -> void:
 		printerr("SERVIDOR_ERRO porta ocupada ou invalida: ", cfg.porta)
 		get_tree().quit(SAIDA_PORTA)
 		return
+	var quer_udp := int(cfg.porta) if int(cfg.udp_porta) < 0 else int(cfg.udp_porta)
+	if quer_udp > 0:
+		var en := ENetConnection.new()
+		var max_peers := maxi(assentos.size() * 2 + PENDENTES_MAX, 32)
+		if en.create_host_bound(str(cfg.bind), quer_udp, max_peers, 2, 0, 0) == OK:
+			_enet = en
+			_udp_porta = en.get_local_port()
+		else:
+			printerr("SERVIDOR_AVISO udp indisponivel na porta ", quer_udp)
 	_vazio_desde = Time.get_ticks_msec()
 	set_physics_process(true)
-	print("SERVIDOR_PRONTO ", JSON.stringify({"porta": _srv.get_local_port(), "match_id": cfg.match_id}))
+	print("SERVIDOR_PRONTO ", JSON.stringify({"porta": _srv.get_local_port(), "udp_porta": _udp_porta, "match_id": cfg.match_id}))
 
 func _exit_tree() -> void:
+	if _enet != null:
+		_enet.destroy()
+		_enet = null
 	if modo_p2p:
 		var p2p := get_node_or_null("/root/SalaP2P")
 		if p2p:
@@ -132,6 +147,7 @@ func _preparar_assentos_p2p() -> void:
 			"peer_id": int(a.get("peer_id", 0)),
 			"conectado": false,
 			"ws": null,
+			"enet": null,
 			"zip": true,
 			"visto": -1,
 			"enviado": 0,
@@ -158,7 +174,7 @@ func _ler_config() -> String:
 		cfg.porta = args.porta
 	if args.has("partida"):
 		cfg.match_id = args.partida
-	for k in ["arena", "bind", "espera_s", "vazio_s", "max_s", "nitro"]:
+	for k in ["arena", "bind", "udp_porta", "espera_s", "vazio_s", "max_s", "nitro"]:
 		if args.has(k):
 			cfg[k] = args[k]
 	if args.has("tokens"): # teste a mao: um motorista por token, carros 0, 1, 2...
@@ -189,7 +205,7 @@ func _ler_config() -> String:
 			return "token ou lugar repetido (carro %d)" % car
 		tokens[token] = true
 		lugares[[car, papel]] = true
-		assentos.append({"car": car, "role": papel, "token": token, "modelo": modelo, "ws": null, "credito": float(MSG_POR_S), "excesso": 0})
+		assentos.append({"car": car, "role": papel, "token": token, "modelo": modelo, "ws": null, "enet": null, "credito": float(MSG_POR_S), "excesso": 0})
 	return ""
 
 func _montar() -> void:
@@ -303,6 +319,7 @@ func _physics_process(delta: float) -> void:
 	tick += 1
 	if not modo_p2p:
 		_aceitar()
+		_atender_enet(delta)
 		for a in assentos:
 			if a.ws != null:
 				_atender(a, delta)
@@ -413,9 +430,13 @@ func _identificar(ws: WebSocketPeer) -> void:
 	for a in assentos:
 		if a.token != str(q.get("token", "")):
 			continue
-		var voltou: bool = a.ws != null
-		if voltou: # mesmo jogador em outra conexao: vale a nova
+		var voltou: bool = a.ws != null or a.enet != null
+		if a.ws != null: # mesmo jogador em outra conexao: vale a nova
 			_fechar(a.ws, WS_SUBSTITUIDO, "conectado em outro lugar")
+			a.ws = null
+		if a.enet != null:
+			_fechar_enet(a.enet, WS_SUBSTITUIDO)
+			a.enet = null
 		a.ws = ws
 		a.zip = str(q.get("z", "")) == "1" # app novo aceita snapshot comprimido
 		a.visto = -1 # -1: ainda nao informou (app antigo nunca informa e recebe tudo)
@@ -434,7 +455,7 @@ func _identificar(ws: WebSocketPeer) -> void:
 			atiradores[int(a.car)].recomecar()
 		var outros := []
 		for o in assentos:
-			if o != a and o.ws != null:
+			if o != a and _assento_ativo(o):
 				outros.append({"car": o.car, "role": o.role, "bot": false})
 		for car in bots:
 			outros.append({"car": car, "role": "driver", "bot": true})
@@ -505,12 +526,165 @@ func _atender(a: Dictionary, delta: float) -> void:
 ## O carro fica na arena, sem ninguem nos pedais; o mesmo token volta para ele.
 func _soltar_assento(a: Dictionary) -> void:
 	a.ws = null
+	a.enet = null
 	if a.role == "driver":
 		carros[a.car].piloto.soltar()
 	_avisar(a, "peer_left")
 
 func _assento_ativo(a: Dictionary) -> bool:
-	return bool(a.get("conectado", false)) if modo_p2p else (a.ws != null)
+	return bool(a.get("conectado", false)) if modo_p2p else (a.ws != null or a.enet != null)
+
+func _fechar_enet(peer: ENetPacketPeer, codigo: int) -> void:
+	if peer != null and peer.get_state() != ENetPacketPeer.STATE_DISCONNECTED:
+		peer.peer_disconnect_later(codigo)
+	if _enet != null:
+		_enet.flush()
+
+func _mandar_enet(peer: ENetPacketPeer, tipo: String, dados: Dictionary, confiavel := true, sem_ordem := false) -> void:
+	if peer == null or peer.get_state() != ENetPacketPeer.STATE_CONNECTED:
+		return
+	var bytes := PackedByteArray([0])
+	bytes.append_array(JSON.stringify({"type": tipo, "data": dados}).to_utf8_buffer())
+	if confiavel:
+		peer.send(0, bytes, ENetPacketPeer.FLAG_RELIABLE)
+	elif sem_ordem:
+		peer.send(1, bytes, ENetPacketPeer.FLAG_UNSEQUENCED)
+	else:
+		peer.send(1, bytes, ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT)
+
+func _decodificar_enet(pacote: PackedByteArray) -> Variant:
+	if pacote.size() < 2:
+		return null
+	var corpo := pacote.slice(1)
+	if pacote[0] == 1:
+		corpo = corpo.decompress_dynamic(1 << 16, FileAccess.COMPRESSION_DEFLATE)
+	elif pacote[0] != 0:
+		return null
+	var json := JSON.new()
+	if json.parse(corpo.get_string_from_utf8()) != OK or not json.data is Dictionary:
+		return null
+	return json.data
+
+func _identificar_enet(peer: ENetPacketPeer, d: Dictionary) -> void:
+	if str(d.get("match_id", "")) != str(cfg.match_id):
+		_fechar_enet(peer, WS_PARTIDA)
+		return
+	var token := str(d.get("token", ""))
+	for a in assentos:
+		if a.token != token:
+			continue
+		var voltou: bool = a.ws != null or a.enet != null
+		if a.ws != null:
+			_fechar(a.ws, WS_SUBSTITUIDO, "conectado em outro lugar")
+			a.ws = null
+		if a.enet != null and a.enet != peer:
+			_fechar_enet(a.enet, WS_SUBSTITUIDO)
+			a.enet = null
+		a.enet = peer
+		a.zip = int(d.get("z", 1)) != 0
+		a.visto = -1
+		a.enviado = 0
+		a.credito = float(MSG_POR_S)
+		a.excesso = 0
+		a.evento_seq = evento_seq
+		if not _alguem_entrou:
+			_comecar_mundo()
+		_alguem_entrou = true
+		var c: CharacterBody3D = carros[a.car]
+		if a.role == "driver":
+			c.piloto.recomecar()
+			_escolher_visual(a, c, {"modelo": d.get("modelo", ""), "skin": str(d.get("skin", "padrao"))})
+		elif atiradores.has(int(a.car)):
+			atiradores[int(a.car)].recomecar()
+		var outros := []
+		for o in assentos:
+			if o != a and _assento_ativo(o):
+				outros.append({"car": o.car, "role": o.role, "bot": false})
+		for car in bots:
+			outros.append({"car": car, "role": "driver", "bot": true})
+		_mandar_enet(peer, "welcome", {"car": a.car, "role": a.role, "tick": tick, "tick_hz": TICK_HZ, "snap_hz": TICK_HZ / PASSOS_POR_SNAP, "peers": outros, "combate": true, "arena": cfg.arena, "gente": _gente()}, true)
+		if not fim.is_empty():
+			_mandar_enet(peer, "fim", fim, true)
+		if not voltou:
+			_avisar(a, "peer_joined")
+		if _enet != null:
+			_enet.flush()
+		return
+	_fechar_enet(peer, WS_TOKEN)
+
+func _atender_enet(delta: float) -> void:
+	if _enet == null:
+		return
+	var agora := Time.get_ticks_msec()
+	for a in assentos:
+		if a.enet != null:
+			a.credito = minf(a.credito + MSG_POR_S * delta, MSG_POR_S)
+	for p in _enet_pendentes.keys():
+		if agora > int(_enet_pendentes[p]):
+			_enet_pendentes.erase(p)
+			if p.get_state() != ENetPacketPeer.STATE_DISCONNECTED:
+				p.peer_disconnect_now(WS_TOKEN)
+	var flushear := false
+	while _enet != null:
+		var ev := _enet.service(0)
+		var tipo: int = int(ev[0])
+		if tipo == ENetConnection.EVENT_NONE or tipo == ENetConnection.EVENT_ERROR:
+			break
+		var peer: ENetPacketPeer = ev[1]
+		if tipo == ENetConnection.EVENT_CONNECT:
+			if _enet_pendentes.size() >= PENDENTES_MAX:
+				peer.peer_disconnect_now(WS_EXCESSO)
+			else:
+				peer.set_timeout(16, 4000, 12000)
+				_enet_pendentes[peer] = agora + APERTO_MAX_MS
+		elif tipo == ENetConnection.EVENT_DISCONNECT:
+			_enet_pendentes.erase(peer)
+			for a in assentos:
+				if a.enet == peer:
+					_soltar_assento(a)
+					break
+		elif tipo == ENetConnection.EVENT_RECEIVE:
+			var pacote := peer.get_packet()
+			var dono: Variant = null
+			for a in assentos:
+				if a.enet == peer:
+					dono = a
+					break
+			if dono == null:
+				if not _enet_pendentes.has(peer) or pacote.size() > MSG_MAX * 2:
+					continue
+				var msg: Variant = _decodificar_enet(pacote)
+				if msg is Dictionary and str(msg.get("type", "")) == "hello" and msg.get("data") is Dictionary:
+					_enet_pendentes.erase(peer)
+					_identificar_enet(peer, msg.data)
+				continue
+			if dono.credito < 1.0:
+				dono.excesso += 1
+				if dono.excesso > MSG_POR_S * 5:
+					_soltar_assento(dono)
+					_fechar_enet(peer, WS_EXCESSO)
+				continue
+			dono.credito -= 1.0
+			if pacote.size() > MSG_MAX:
+				continue
+			var msg: Variant = _decodificar_enet(pacote)
+			if not msg is Dictionary:
+				continue
+			match str(msg.get("type", "")):
+				"input":
+					var entrada_d: Variant = msg.get("data")
+					if entrada_d is Dictionary and (entrada_d.get("visto") is float or entrada_d.get("visto") is int):
+						dono.visto = int(entrada_d.visto)
+					if dono.role == "driver":
+						carros[dono.car].piloto.aplicar(entrada_d)
+					elif atiradores.has(int(dono.car)):
+						atiradores[int(dono.car)].aplicar(entrada_d)
+				"ping":
+					var d: Variant = msg.get("data")
+					_mandar_enet(peer, "pong", {"t": d.get("t") if d is Dictionary else null}, false, true)
+					flushear = true
+	if flushear and _enet != null:
+		_enet.flush()
 
 func _mandar_assento(a: Dictionary, tipo: String, dados: Dictionary, confiavel := true) -> void:
 	if modo_p2p:
@@ -520,6 +694,11 @@ func _mandar_assento(a: Dictionary, tipo: String, dados: Dictionary, confiavel :
 			var bytes := PackedByteArray([0])
 			bytes.append_array(txt.to_utf8_buffer())
 			p2p.mandar_para_cliente(int(a.get("peer_id", 0)), bytes, confiavel)
+		return
+	if a.enet != null:
+		_mandar_enet(a.enet, tipo, dados, confiavel)
+		if _enet != null:
+			_enet.flush()
 		return
 	if a.ws != null:
 		_mandar(a.ws, tipo, dados)
@@ -667,15 +846,21 @@ func _enviar_snapshot() -> void:
 			placar[l.car].saldo = l.saldo
 			placar[l.car].pos = l.pos
 	var jogo := [snappedf(maxf(resultado.duracao_s - resultado.tempo, 0.0), 0.1), resultado.alvo_pontos]
+	var mandou_enet := false
 	for a in assentos:
 		if modo_p2p:
 			if not a.get("conectado", false):
 				continue
+			if int(a.get("visto", -1)) >= 0 and int(a.get("enviado", 0)) - int(a.visto) > ATRASO_MAX:
+				continue
+		elif a.enet != null:
+			if a.enet.get_state() != ENetPacketPeer.STATE_CONNECTED:
+				continue
 		else:
 			if a.ws == null or a.ws.get_ready_state() != WebSocketPeer.STATE_OPEN or a.ws.get_current_outbound_buffered_amount() > FILA_MAX:
 				continue
-		if int(a.get("visto", -1)) >= 0 and int(a.get("enviado", 0)) - int(a.visto) > ATRASO_MAX:
-			continue
+			if int(a.get("visto", -1)) >= 0 and int(a.get("enviado", 0)) - int(a.visto) > ATRASO_MAX:
+				continue
 		a.enviado = tick
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
 		var novos: Array = eventos.filter(func(e): return int(e.id) > int(a.get("evento_seq", 0)))
@@ -698,7 +883,13 @@ func _enviar_snapshot() -> void:
 				snappedf(q.x, 0.001), snappedf(q.y, 0.001), snappedf(q.z, 0.001), snappedf(q.w, 0.001)])
 		var meu: CharacterBody3D = carros[a.car]
 		var arm := JSON.stringify([meu._pente, meu._reserva, meu._recarga, meu._ativa])
-		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"serras":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(novos), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), JSON.stringify(serras), arm]
+		var eventos_snap: Array = novos
+		if not modo_p2p and a.get("enet") != null and not novos.is_empty():
+			# eventos (abate, tiro, explosao, coleta) saem confiaveis no canal 0 para nunca se perderem em UDP
+			_mandar_enet(a.enet, "ev", {"eventos": novos}, true)
+			eventos_snap = []
+			mandou_enet = true
+		var txt := '{"type":"snap","data":{"tick":%d,"ack":%d,"e":%s,"carros":%s,"eventos":%s,"placar":%s,"jogo":%s,"minas":%s,"serras":%s,"arm":%s}}' % [tick, ack, eu, corpo, JSON.stringify(eventos_snap), JSON.stringify(placar.values()), JSON.stringify(jogo), JSON.stringify(minas), JSON.stringify(serras), arm]
 		var tamanho := txt.length()
 		if modo_p2p:
 			var p2p := get_node_or_null("/root/SalaP2P")
@@ -707,6 +898,13 @@ func _enviar_snapshot() -> void:
 				pacote.append_array(txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
 				tamanho = pacote.size()
 				p2p.mandar_para_cliente(int(a.get("peer_id", 0)), pacote, false)
+		elif a.enet != null:
+			var pacote := PackedByteArray([1]) if a.get("zip", true) else PackedByteArray([0])
+			var dados_snap := txt.to_utf8_buffer()
+			pacote.append_array(dados_snap.compress(FileAccess.COMPRESSION_DEFLATE) if a.get("zip", true) else dados_snap)
+			tamanho = pacote.size()
+			a.enet.send(1, pacote, ENetPacketPeer.FLAG_UNRELIABLE_FRAGMENT)
+			mandou_enet = true
 		elif a.get("zip", false): # ~3x menor: cabe em ligacoes longas e com perda
 			var pacote := txt.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
 			tamanho = pacote.size()
@@ -716,6 +914,8 @@ func _enviar_snapshot() -> void:
 		a.evento_seq = evento_seq
 		_bytes += tamanho
 		_snaps += 1
+	if mandou_enet and _enet != null:
+		_enet.flush()
 
 func _pose(i: int, c: CharacterBody3D) -> Dictionary:
 	var p := c.global_position
@@ -765,8 +965,8 @@ func _terminar(motivo: String) -> void:
 	while gravado[0] == null:
 		await _atender_no_fim()
 	for a in assentos:
-		if a.ws != null:
-			_mandar(a.ws, "registro", {"ok": gravado[0]})
+		if _assento_ativo(a):
+			_mandar_assento(a, "registro", {"ok": gravado[0]}, true)
 	var ate := Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < ate:
 		await _atender_no_fim()
@@ -776,6 +976,7 @@ func _terminar(motivo: String) -> void:
 func _atender_no_fim() -> void:
 	await get_tree().process_frame
 	_aceitar()
+	_atender_enet(get_process_delta_time())
 	for a in assentos:
 		if a.ws != null:
 			_atender(a, get_process_delta_time())
@@ -785,7 +986,7 @@ func _ver_se_acabou() -> void:
 		return
 	var agora := Time.get_ticks_msec()
 	for a in assentos:
-		if a.ws != null:
+		if a.ws != null or a.enet != null:
 			_vazio_desde = agora
 	var vazio := (agora - _vazio_desde) / 1000.0
 	if tick >= float(cfg.max_s) * TICK_HZ:
@@ -801,6 +1002,10 @@ func _encerrar(motivo: String) -> void:
 	for a in assentos:
 		if a.ws != null:
 			a.ws.close(WS_FIM, motivo)
+		if a.enet != null:
+			_fechar_enet(a.enet, WS_FIM)
+	if _enet != null:
+		_enet.flush()
 	_durou.sort()
 	var soma := 0
 	for us in _durou:
@@ -809,6 +1014,9 @@ func _encerrar(motivo: String) -> void:
 		"passo_ms_medio": snappedf(soma / 1000.0 / _durou.size(), 0.001), "passo_ms_p99": _durou[int(_durou.size() * 0.99)] / 1000.0,
 		"snap_bytes": _bytes / maxi(_snaps, 1), "memoria_mb": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1)}))
 	await get_tree().create_timer(0.3).timeout # deixa o aviso de fechamento sair
+	if _enet != null:
+		_enet.destroy()
+		_enet = null
 	get_tree().quit(0)
 
 static func _curto(v: Variant) -> Variant:

@@ -58,6 +58,7 @@ type Config struct {
 	MatchServerPortMin    int
 	MatchServerPortMax    int
 	MatchServerPublicBase string
+	MatchServerUDPHost    string
 	MatchServerBind       string
 	MatchServerAPIURL     string
 	MatchServerStart      time.Duration
@@ -109,6 +110,7 @@ func Load() (Config, error) {
 		MatchServerPortMin:    envInt("MATCH_SERVER_PORT_MIN", 9100),
 		MatchServerPortMax:    envInt("MATCH_SERVER_PORT_MAX", 9105),
 		MatchServerPublicBase: env("MATCH_SERVER_PUBLIC_BASE", "wss://api.rampwheel.online/match"),
+		MatchServerUDPHost:    strings.TrimSpace(os.Getenv("MATCH_SERVER_UDP_HOST")),
 		MatchServerBind:       env("MATCH_SERVER_BIND", "127.0.0.1"),
 		MatchServerAPIURL:     os.Getenv("MATCH_SERVER_API_URL"),
 		MatchServerStart:      envDuration("MATCH_SERVER_START_TIMEOUT", 45*time.Second),

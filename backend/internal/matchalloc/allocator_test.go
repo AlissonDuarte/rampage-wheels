@@ -320,3 +320,28 @@ func TestWriteConfigArenaAndBotLevel(t *testing.T) {
 		t.Fatalf("fila não deve levar nivel_bots: %v", cfg)
 	}
 }
+
+func TestAllocateWithUDPHost(t *testing.T) {
+	exited := make(chan error, 1)
+	a := New(Config{
+		Bin:        "godot-falso",
+		Project:    "jogo-falso",
+		PortMin:    9102,
+		PortMax:    9102,
+		PublicBase: "wss://api.rampwheel.online/match",
+		UDPHost:    "api.rampwheel.online",
+	}, func(_ string, err error) { exited <- err }, nil)
+	a.launchCmd = helperLaunch("ok")
+
+	addr, err := a.Allocate(context.Background(), oneSeat("m-udp"))
+	if err != nil {
+		t.Fatalf("Allocate falhou: %v", err)
+	}
+	want := "wss://api.rampwheel.online/match/9102?udp=api.rampwheel.online:9102"
+	if addr != want {
+		t.Fatalf("esperava %q, obteve %q", want, addr)
+	}
+	if err := waitExit(t, exited); err != nil {
+		t.Fatalf("esperava saída limpa, obteve %v", err)
+	}
+}
