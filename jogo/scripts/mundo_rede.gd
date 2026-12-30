@@ -13,6 +13,7 @@ var _iscas := {} # id -> Isca
 var _minas := {} # id -> entrada em combate.tanuki.minas
 var _serras := {} # id -> entrada em combate.tanuki.serras
 var _escudos := {} # carro -> dano que o escudo ainda absorve
+var _ultimo_disparo := {} # autor_id -> physics_frame do ultimo clarao de espingarda (evita 8 claroes por tiro)
 var estat := {"coletas": 0, "poderes": 0, "tiros": 0, "impactos": 0, "explosoes": 0, "minas": 0, "serras": 0, "granadas": 0, "iscas": 0}
 
 var combate: Node3D:
@@ -172,11 +173,34 @@ func evento(e: Dictionary) -> void:
 	match str(e.get("tipo", "")):
 		"tiro":
 			if autor:
-				var de := _v(e.p)
+				var arma_tipo := str(e.arma)
+				var de_srv := _v(e.p)
 				var dir := _v(e.dir)
-				var id: int = combate.vfx.rastro(str(e.arma), de, dir, float(e.v), float(e.dur), autor, Vector2(float(e.alcance), float(e.queda)))
+				var lado := int(e.get("lado", autor._ativa if autor.get("_ativa") != null else 0))
+				var quadro := Engine.get_physics_frames()
+				var primeiro := arma_tipo != "chumbo" or int(_ultimo_disparo.get(autor.get_instance_id(), -1)) != quadro
+				if arma_tipo == "chumbo":
+					_ultimo_disparo[autor.get_instance_id()] = quadro
+				var boca := de_srv
+				var arma_no: Node3D = autor
+				var fora := 1
+				if autor.has_method("boca_rede") and not autor.get("morto") and autor.get("_torre") != null:
+					var info: Dictionary = autor.boca_rede(lado, primeiro and autor == rede.carro)
+					boca = info.boca
+					arma_no = info.arma
+					fora = int(info.fora)
+				var id: int = combate.vfx.rastro(arma_tipo, boca, dir, float(e.v), float(e.dur), autor, Vector2(float(e.alcance), float(e.queda)))
 				_rastros[int(e.n)] = {"id": id, "ate": Time.get_ticks_msec() + int(float(e.dur) * 1000.0) + 500}
-				combate.vfx.disparo(str(e.arma), de, dir, autor)
+				if primeiro:
+					combate.vfx.atirador_local = rede.carro != null and rede.carro.mira != null and rede.carro.mira.ativa
+					combate.vfx.disparo(arma_tipo, boca, dir, autor, fora, arma_no)
+					match arma_tipo:
+						"missil":
+							combate.som.distante("foguete_tiro", boca)
+						"chumbo":
+							combate.som.distante("escopeta", boca)
+						_:
+							combate.som.rajada(autor, boca)
 				estat.tiros += 1
 		"impacto":
 			var r: Dictionary = _rastros.get(int(e.n), {})
@@ -204,7 +228,9 @@ func evento(e: Dictionary) -> void:
 				combate.atingido.emit(autor, float(e.d))
 		"poder":
 			if autor and combate.poderes:
-				combate.poderes.tocar(str(e.id), autor)
+				var pid := str(e.get("poder", ""))
+				if pid != "":
+					combate.poderes.tocar(pid, autor)
 				estat.poderes += 1
 		"coleta":
 			var esf := _esferas()

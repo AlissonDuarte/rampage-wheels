@@ -78,7 +78,7 @@ func _testar() -> void:
 
 	var Perfil := load("res://scripts/perfil.gd")
 	Perfil.do_menu = true
-	Perfil.escolhido = 0
+	Perfil.escolhido = 2 # Interceptador (metralha): confere giro da torre e boca do tiro em movimento
 	Perfil.online = {"url": "http://127.0.0.1:9", "match_id": PARTIDA, "car": 0, "token": "-",
 		"servidor": "ws://127.0.0.1:%d/match/%d?udp=127.0.0.1:%d" % [porta, porta, porta], "token_servidor": "tok-0"}
 	change_scene_to_file("res://main.tscn")
@@ -90,15 +90,37 @@ func _testar() -> void:
 	ver("UDP" in rede._rotulo.text, "HUD indica UDP (%s)" % rede._rotulo.text)
 	ver(rede.remotos.has(1), "cliente UDP enxerga rival em WebSocket")
 
-	# Dirige em UDP e confere movimento no rival WS e ping
+	# Dirige em UDP, gira a mira de lado e atira em movimento: torre acompanha e o clarao nasce na boca visivel
 	var p0: Vector3 = rival_ws.pos(0)
 	var ack0: int = rede.ack
+	var carro: Node3D = rede.carro
+	var mira: Node = current_scene.mira
+	mira.sentar(true)
+	mira.yaw = carro.global_rotation.y + PI * 0.5
 	Input.action_press("acelerar")
-	await esperar(func(): return rede.ack > ack0 + 60 and rede.ping_ms >= 0.0, 5.0)
+	Input.action_press("atirar")
+	var vfx: Node3D = current_scene.combate.vfx
+	var pior_desvio := 0.0
+	var tiros_medidos := 0
+	var t_ate := Time.get_ticks_msec() + 5000
+	var ultimo_rastro: int = vfx._i_rastro
+	while Time.get_ticks_msec() < t_ate and not (rede.ack > ack0 + 60 and rede.ping_ms >= 0.0 and tiros_medidos >= 3):
+		await physics_frame
+		rival_ws.poll()
+		if vfx._i_rastro != ultimo_rastro:
+			var idx: int = (vfx._i_rastro - 1 + vfx.N_RASTROS) % vfx.N_RASTROS
+			var origem: Vector3 = vfx._r_de[idx]
+			var boca_agora: Vector3 = carro.boca_rede(0).boca
+			pior_desvio = maxf(pior_desvio, origem.distance_to(boca_agora))
+			tiros_medidos += 1
+			ultimo_rastro = vfx._i_rastro
+	Input.action_release("atirar")
 	Input.action_release("acelerar")
 	ver(rede.ack > ack0 + 60, "ack sobe com comandos UDP (%d -> %d)" % [ack0, rede.ack])
 	ver(rede.ping_ms >= 0.0, "ping medido em UDP (%.0f ms)" % rede.ping_ms)
 	ver(rival_ws.pos(0).distance_to(p0) > 2.0, "rival WS ve carro UDP andar (%.1f m)" % rival_ws.pos(0).distance_to(p0))
+	ver(absf(carro._torre.rotation.y) > 0.3, "torre gira localmente na mira manual em UDP (%.2f rad)" % carro._torre.rotation.y)
+	ver(tiros_medidos >= 3 and pior_desvio < 1.5, "tiros em movimento nascem na boca visivel do carro (tiros=%d, max_desvio=%.2f m)" % [tiros_medidos, pior_desvio])
 
 	# 3. Substituicao cruzada: segunda conexao WS com mesmo token derruba UDP com 4409
 	var dup_ws := conectar("tok-0", PARTIDA)

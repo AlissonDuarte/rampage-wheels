@@ -393,6 +393,7 @@ func _physics_process(delta: float) -> void:
 		if estado == "online" and not acabou:
 			_enviar(delta)
 			_passo_de_input()
+			_torre_atirador(delta)
 		_mostrar_remotos(delta)
 		return
 	if transporte == "udp" and _enet != null:
@@ -430,6 +431,7 @@ func _physics_process(delta: float) -> void:
 				_enviar(delta)
 				if modo == "servidor" and not acabou:
 					_passo_de_input()
+					_torre_atirador(delta)
 			else:
 				_t_conectando += delta
 				if _t_conectando > ESPERA_UDP:
@@ -464,6 +466,7 @@ func _physics_process(delta: float) -> void:
 			_enviar(delta)
 			if modo == "servidor" and not acabou:
 				_passo_de_input()
+				_torre_atirador(delta)
 		elif s == WebSocketPeer.STATE_CLOSED:
 			_aberto = false
 			if acabou: # fechamento esperado: o placar continua na tela
@@ -556,6 +559,12 @@ func _receber(txt: String) -> void:
 			gente = d.gente if d.get("gente") is Array else []
 			if modo == "servidor" and carro:
 				carro.remoto = papel == "gunner"
+				carro.torre_remota = false
+				if papel == "driver":
+					for g in gente:
+						if g is Array and g.size() >= 3 and int(g[0]) == meu_car and str(g[1]) == "gunner" and not bool(g[2]):
+							carro.torre_remota = true
+							break
 			if _p2p:
 				_respondeu = true
 				if not d.get("espera", false):
@@ -743,6 +752,8 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 		_sincronizar(c, p, yaw)
 		carro.desvio_visual = (antes - p).limit_length(DESVIO_MAX)
 		return
+	if carro.torre_remota and carro._torre and c.has("t"):
+		carro._torre.rotation.y = lerp_angle(carro._torre.rotation.y, float(c.t), 0.6)
 	# ack maior que o meu seq: o servidor tinha passado a frente (engasgo daqui) e esta voltando
 	if novo_ack < ack and ack <= seq:
 		return
@@ -849,8 +860,18 @@ func _sincronizar(c: Dictionary, p: Vector3, yaw: float) -> void:
 	carro.nitro = float(c.get("n", 0.0))
 	carro.turbo = float(c.get("tb", 0.0))
 	carro.freio_seta = float(c.get("fs", 0.0))
+	if carro.torre_remota and carro._torre and c.has("t"):
+		carro._torre.rotation.y = float(c.t)
 	carro.desvio_visual = Vector3.ZERO
 	_hist.clear()
+
+## Duo: o atirador nao simula o movimento do carro (remoto=true), mas gira a propria torre localmente.
+func _torre_atirador(delta: float) -> void:
+	if papel == "gunner" and carro and is_instance_valid(carro) and not carro.morto:
+		var alvo: Node3D = carro._mirar_torre(delta, carro.MODELOS[carro.modelo])
+		carro._animar_armas(delta)
+		if carro._chama != null:
+			carro._jato_do_cliente(Input.is_action_pressed("atirar") and carro._pente[0] > 0, alvo)
 
 func _process(delta: float) -> void:
 	if carro and carro.desvio_visual != Vector3.ZERO:

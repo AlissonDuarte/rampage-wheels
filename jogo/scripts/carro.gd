@@ -138,6 +138,7 @@ var renasce := 0.0
 var combate: Node3D
 var mira: Node # lugar do atirador; quando ativo, a arma segue a camera
 var autoridade_remota := false # cliente prediz so movimento; combate vem do snapshot
+var torre_remota := false # duo: motorista recebe o giro da torre do atirador pelo snapshot
 var skin_rede := "" # vazio: perfil local/bot; rede usa id explicito, inclusive padrao
 var remoto := false # carro de outro jogador (online): so mostra a pose que chega pela rede, sem fisica
 var nome := "" # online: nome no kill feed
@@ -325,6 +326,17 @@ func _montar() -> void:
 	if dados.arma == "chama":
 		_chama = LancaChamas.new()
 		add_child(_chama)
+
+## Boca da arma agora (em coordenadas do mundo) para efeitos de tiro vindos da rede.
+func boca_rede(lado := 0, acionar_recuo := false) -> Dictionary:
+	var dados: Dictionary = MODELOS[modelo]
+	var i := clampi(lado, 0, maxi(_bocas_skin.size() - 1, 0))
+	var boca: Vector3 = _torre.global_transform * _bocas_skin[i] if _torre and is_instance_valid(_torre) and i < _bocas_skin.size() else global_position
+	var arma: Node3D = _armas_nos[i] if i < _armas_nos.size() else (_torre if _torre and is_instance_valid(_torre) else self)
+	var fora: int = 1 if int(dados.pentes) == 1 else i * 2 - 1
+	if acionar_recuo and i < _recuo.size():
+		_recuo[i] = 0.05 if dados.arma == "metralha" else 0.22
+	return {"boca": boca, "arma": arma, "fora": fora, "lado": i}
 
 ## Carro de outro jogador: aplica a pose recebida (a rede ja suavizou) e gira rodas e torre.
 func pose_remota(t: Transform3D, vel: float, torre: float, delta: float) -> void:
@@ -605,56 +617,8 @@ func _renascer() -> void:
 	_arremesso = 0.0
 	_adernamento = 0.0
 
-## No cliente o tiro e do anfitriao, mas o jato e continuo e nao tem evento: desenha pelo gatilho local.
-func _jato_local(delta: float) -> void:
-	if _chama == null:
-		return
-	var dados: Dictionary = MODELOS[modelo]
-	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, dados.alcance_tiro * Poderes.fator_alcance(self), 180.0, self)
-	var angulo := 0.0
-	if alvo:
-		var local: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - centro())
-		angulo = atan2(-local.x, -local.z)
-	if mira and mira.ativa:
-		alvo = null
-		var para: Vector3 = _visual.global_basis.inverse() * (mira.destino() - centro())
-		var falta := wrapf(atan2(-para.x, -para.z) - _torre.rotation.y, -PI, PI)
-		var passo: float = mira.GIRO_ARMA[dados.arma] * delta
-		_torre.rotation.y += clampf(falta, -passo, passo)
-	elif not sem_controle():
-		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
-	_jato_do_cliente(not morto and _segura("atirar") and _pente[0] > 0, alvo)
-
-func _jato_do_cliente(ligado: bool, alvo: Node3D) -> void:
-	if _chama == null:
-		return
-	if ligado:
-		_jatos(MODELOS[modelo], alvo)
-	else:
-		_chama.acompanhar(global_position)
-		_chama.parar()
-
-## Atirador: a torre segue o alvo mais proximo; segurar o gatilho atira em sequencia.
-func _armas(delta: float) -> void:
-	if autoridade_remota:
-		_animar_armas(delta)
-		_jato_local(delta)
-		return
-	var dados: Dictionary = MODELOS[modelo]
-	_cadencia = maxf(_cadencia - delta, 0.0)
-	_imune = maxf(_imune - delta, 0.0)
-	for i in _pente.size():
-		if _recarga[i] > 0.0:
-			_recarga[i] -= delta
-			if _recarga[i] <= 0.0:
-				var poe := mini(dados.municao - _pente[i], _reserva[i])
-				_pente[i] += poe
-				_reserva[i] -= poe
-				combate.som.tocar("pronta", _torre.global_position)
-	# arma em uso vazia: passa para a outra, se ela estiver carregada
-	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
-		_ativa = 1 - _ativa
-
+## Gira a torre para o alvo (automatica) ou para a mira (manual). Devolve o alvo escolhido (null no manual).
+func _mirar_torre(delta: float, dados: Dictionary) -> Node3D:
 	var alcance_tiro: float = dados.alcance_tiro * Poderes.fator_alcance(self)
 	var alvo: Node3D = combate.alvo_para(centro(), -global_transform.basis.z, alcance_tiro, 180.0, self)
 	var angulo := 0.0
@@ -669,6 +633,41 @@ func _armas(delta: float) -> void:
 		_torre.rotation.y += clampf(falta, -passo, passo)
 	elif not sem_controle(): # rodopiando, a torre automatica gira junto com o carro
 		_torre.rotation.y = lerp_angle(_torre.rotation.y, angulo, 1.0 - exp(-9.0 * delta))
+	return alvo
+
+func _jato_do_cliente(ligado: bool, alvo: Node3D) -> void:
+	if _chama == null:
+		return
+	if ligado:
+		_jatos(MODELOS[modelo], alvo)
+	else:
+		_chama.acompanhar(global_position)
+		_chama.parar()
+
+## Atirador: a torre segue o alvo mais proximo; segurar o gatilho atira em sequencia.
+func _armas(delta: float) -> void:
+	var dados: Dictionary = MODELOS[modelo]
+	if autoridade_remota:
+		var alvo_r: Node3D = null if torre_remota else _mirar_torre(delta, dados)
+		_animar_armas(delta)
+		if _chama != null:
+			_jato_do_cliente(not morto and _segura("atirar") and _pente[0] > 0, alvo_r)
+		return
+	_cadencia = maxf(_cadencia - delta, 0.0)
+	_imune = maxf(_imune - delta, 0.0)
+	for i in _pente.size():
+		if _recarga[i] > 0.0:
+			_recarga[i] -= delta
+			if _recarga[i] <= 0.0:
+				var poe := mini(dados.municao - _pente[i], _reserva[i])
+				_pente[i] += poe
+				_reserva[i] -= poe
+				combate.som.tocar("pronta", _torre.global_position)
+	# arma em uso vazia: passa para a outra, se ela estiver carregada
+	if _pente[_ativa] <= 0 and _pente.size() > 1 and _pente[1 - _ativa] > 0:
+		_ativa = 1 - _ativa
+
+	var alvo: Node3D = _mirar_torre(delta, dados)
 	_animar_armas(delta)
 
 	if _segura("atirar") and _cadencia <= 0.001 and _pente[_ativa] > 0:
@@ -1046,7 +1045,8 @@ func corrigir_estado_fisico(servidor: Array, previsto: Array) -> void:
 		elif atual is int:
 			set(nome, clampi(atual + int(servidor[i]) - int(previsto[i]), 1, 6) if nome == "marcha" else atual + int(servidor[i]) - int(previsto[i]))
 		else:
-			set(nome, float(atual) + float(servidor[i]) - float(previsto[i]))
+			var novo_v := float(atual) + float(servidor[i]) - float(previsto[i])
+			set(nome, maxf(novo_v, 0.0) if nome == "floor_snap_length" else novo_v)
 
 ## Pode voltar a base agora: vivo, fora da espera entre duas voltas e sem estar no ar (preso em pedras vale).
 func pode_voltar_base() -> bool:

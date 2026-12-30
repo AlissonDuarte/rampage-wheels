@@ -58,8 +58,13 @@ func tocar(nome: String, quem: Node3D, espera_minima := 0.0) -> void:
 	if espera_minima > 0.0 and agora - _ultimo_som.get(nome, -9.0) < espera_minima:
 		return
 	_ultimo_som[nome] = agora
+	if nome == "":
+		return
 	if not _sons.has(nome):
-		_sons[nome] = load("res://sons/poder_%s.wav" % nome)
+		var arq := "res://sons/poder_%s.wav" % nome
+		if not ResourceLoader.exists(arq):
+			return
+		_sons[nome] = load(arq)
 	var v := AudioStreamPlayer3D.new()
 	v.stream = _sons[nome]
 	v.volume_db = VOLUME_PROPRIO if quem == combate.carro else VOLUME_RIVAL

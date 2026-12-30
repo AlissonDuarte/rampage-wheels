@@ -808,7 +808,7 @@ func _fim_do_passo() -> void:
 		var p: RefCounted = carros[i].poder
 		if p.ativacoes != _ativacoes.get(i, 0):
 			_ativacoes[i] = p.ativacoes
-			_evento({"tipo": "poder", "autor": i, "id": p.ultimo_acionado})
+			_evento({"tipo": "poder", "autor": i, "poder": p.ultimo_acionado})
 	if tick % PASSOS_POR_SNAP == 0:
 		combate.soltar_danos()
 		_enviar_snapshot()

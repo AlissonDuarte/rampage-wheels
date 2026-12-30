@@ -26,6 +26,7 @@ func disparar(autor: CollisionObject3D, de: Vector3, direcao: Vector3, tipo: Str
 	var t: Dictionary = _tiros.back()
 	var dir: Vector3 = t.dir
 	evento.emit({"tipo": "tiro", "n": t.rastro, "autor": autor.get_meta("car", -1), "arma": tipo,
+		"lado": int(autor._ativa) if autor.get("_ativa") != null else 0,
 		"p": [de.x, de.y, de.z], "dir": [dir.x, dir.y, dir.z], "v": velocidade, "dur": t.resta,
 		"queda": t.queda, "alcance": BALISTICA[tipo][0] * t.alcance_mult})
 
