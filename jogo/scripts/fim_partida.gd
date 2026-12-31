@@ -143,7 +143,14 @@ func _finalizar_telemetria(motivo: String) -> void:
 	if not d.deve_enviar_auto(url):
 		return
 	_mostrar_carregando()
-	await d.enviar_partida_r2(url if url.begins_with("http") else "", 2.8)
+	var url_envio := url if url.begins_with("http") else ""
+	var envio := {"feito": false}
+	(func() -> void:
+		await d.enviar_partida_r2(url_envio, 12.0)
+		envio.feito = true).call()
+	var prazo_ui := get_tree().create_timer(2.8, true, false, true)
+	while not envio.feito and prazo_ui.time_left > 0.0 and is_instance_valid(self) and is_inside_tree():
+		await get_tree().process_frame
 	if not is_instance_valid(self) or not is_inside_tree():
 		return
 	_esconder_carregando()

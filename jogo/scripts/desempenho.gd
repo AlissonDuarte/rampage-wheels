@@ -513,12 +513,12 @@ func _http_r2(metodo: int, url_alvo: String, headers: PackedStringArray, corpo: 
 	return {"ok": codigo >= 200 and codigo < 300, "codigo": codigo, "dados": dados}
 
 ## Obtem JWT sem nunca sobrescrever nem danificar a conta real do jogador.
-func _obter_jwt(base: String, prazo_us: int) -> String:
+func _obter_jwt(base: String, prazo_us: int, forcar_refresh := false) -> String:
 	if token_teste != "":
 		return token_teste
 	var arq := Online.arquivo_padrao
 	var sess: Dictionary = Online._sessoes.get(arq, {})
-	if not sess.is_empty() and str(sess.get("acesso", "")) != "":
+	if not forcar_refresh and not sess.is_empty() and str(sess.get("acesso", "")) != "":
 		return str(sess.acesso)
 	var refresh := str(sess.get("renovar", ""))
 	var device_id := str(sess.get("device_id", ""))
@@ -537,16 +537,22 @@ func _obter_jwt(base: String, prazo_us: int) -> String:
 		if r_ref.ok and r_ref.dados is Dictionary and str(r_ref.dados.get("access_token", "")) != "":
 			var novo_acesso := str(r_ref.dados.get("access_token", ""))
 			var novo_refresh := str(r_ref.dados.get("refresh_token", ""))
-			if not sess.is_empty() and str(sess.get("renovar", "")) == refresh and not Online.de_convidado(novo_acesso):
-				sess.acesso = novo_acesso
-				if novo_refresh != "":
-					sess.renovar = novo_refresh
-				Online._gravar(arq, base, sess)
+			if not Online.de_convidado(novo_acesso):
+				if not sess.is_empty() and str(sess.get("renovar", "")) == refresh:
+					sess.acesso = novo_acesso
+					if novo_refresh != "":
+						sess.renovar = novo_refresh
+					Online._gravar(arq, base, sess)
+				elif novo_refresh != "":
+					var c2 := ConfigFile.new()
+					if c2.load(arq) == OK and str(c2.get_value("conta", "refresh", "")) == refresh:
+						c2.set_value("conta", "refresh", novo_refresh)
+						c2.save(arq)
 			return novo_acesso
 		# Conta real existe mas nao deu para renovar agora: nao troca por guest para nunca misturar sessao.
 		return ""
 	# Sem conta: reutiliza guest em memoria ou pede guest silencioso sem gravar em online.cfg.
-	if _jwt_guest_mem != "":
+	if not forcar_refresh and _jwt_guest_mem != "":
 		return _jwt_guest_mem
 	if device_id == "":
 		device_id = "dev-tel-" + Crypto.new().generate_random_bytes(8).hex_encode()
@@ -613,6 +619,16 @@ func _executar_envio_r2(payload: String, url_base: String, timeout_s: float) -> 
 		"Authorization: Bearer " + jwt,
 	])
 	var r_url := await _http_r2(HTTPClient.METHOD_POST, base + "/v1/telemetry/upload-url", cab_api, JSON.stringify(pedido), prazo_us)
+	if int(r_url.get("codigo", 0)) == 401 and token_teste == "":
+		var novo_jwt := await _obter_jwt(base, prazo_us, true)
+		if novo_jwt != "" and novo_jwt != jwt:
+			jwt = novo_jwt
+			cab_api = PackedStringArray([
+				"Content-Type: application/json",
+				"Accept: application/json",
+				"Authorization: Bearer " + jwt,
+			])
+			r_url = await _http_r2(HTTPClient.METHOD_POST, base + "/v1/telemetry/upload-url", cab_api, JSON.stringify(pedido), prazo_us)
 	if bool(r_url.get("timeout", false)):
 		return {"ok": false, "motivo": "timeout", "key": ""}
 	if int(r_url.get("codigo", 0)) == 503:
@@ -654,7 +670,7 @@ func _definir_status_envio(texto: String) -> void:
 func _enviar_manual() -> void:
 	if _enviando:
 		return
-	await enviar_partida_r2("", 5.0, true)
+	await enviar_partida_r2("", 10.0, true)
 
 # ---------------------------------------------------------------- overlay de 3 dedos
 
