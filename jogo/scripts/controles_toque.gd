@@ -4,6 +4,7 @@ extends Control
 
 const Tela := preload("res://scripts/tela.gd")
 const Poderes := preload("res://scripts/poderes.gd")
+const HudLote := preload("res://scripts/hud_lote.gd")
 
 const RAIO_BASE := 112.0
 const RAIO_PINO := 48.0
@@ -169,6 +170,8 @@ func _eixo(mais: String, menos: String, v: float, zona: float, cheio: float) -> 
 var _t_coleta_poder := 99.0
 var _cor_coleta_poder := Color.WHITE
 var _t_recusa_poder := 99.0
+var _lote := HudLote.new()
+var _icones_poder := []
 
 ## Pulso no botao PODER ao coletar esfera (0.28 s).
 func animar_coleta(cor: Color) -> void:
@@ -194,31 +197,36 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- desenho
 
 func _draw() -> void:
+	_lote.limpar()
+	_icones_poder.clear()
 	_analogico()
 	for nome in BOTOES:
 		if visivel(nome):
 			_botao(nome)
+	_lote.desenhar(self)
+	for ic: Array in _icones_poder:
+		Poderes.desenhar_icone(self, ic[0], ic[1], ic[2], ic[3])
 
 func _analogico() -> void:
 	var ativo := _dedos.values().has("direcao")
 	var c := _base if ativo else repouso()
 	var a := 1.0 if ativo else 0.72
 	var ciano := Color("35e0ff")
-	draw_circle(c, RAIO_BASE, Color(0.05, 0.08, 0.14, 0.42 * a))
-	draw_arc(c, RAIO_BASE, 0, TAU, 72, Color(ciano, 0.75 * a), 3.0, true)
-	draw_arc(c, RAIO_BASE - 9.0, 0, TAU, 72, Color(1, 1, 1, 0.12 * a), 1.5, true)
+	_lote.circulo(c, RAIO_BASE, Color(0.05, 0.08, 0.14, 0.42 * a), 40)
+	_lote.arco(c, RAIO_BASE, 0, TAU, 48, Color(ciano, 0.75 * a), 3.0)
+	_lote.arco(c, RAIO_BASE - 9.0, 0, TAU, 48, Color(1, 1, 1, 0.12 * a), 1.5)
 	# setas: cima acelera, baixo freia/re, lados viram
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		var p: Vector2 = c + d * (RAIO_BASE - 24.0)
 		var lado := Vector2(-d.y, d.x)
 		var aceso := _pino.dot(d) > 0.3
 		var cor := Color("ffc21f") if aceso else Color(1, 1, 1, 0.55 * a)
-		draw_polyline([p - d * 6.0 + lado * 12.0, p + d * 7.0, p - d * 6.0 - lado * 12.0], cor, 4.0, true)
+		_lote.polilinha(PackedVector2Array([p - d * 6.0 + lado * 12.0, p + d * 7.0, p - d * 6.0 - lado * 12.0]), cor, 4.0)
 	var pino := c + _pino * RAIO_BASE * 0.62
-	draw_circle(pino + Vector2(0, 4), RAIO_PINO, Color(0, 0, 0, 0.3 * a))
-	draw_circle(pino, RAIO_PINO, Color(0.11, 0.17, 0.27, 0.92 * a))
-	draw_arc(pino, RAIO_PINO, 0, TAU, 48, Color(ciano, a), 3.0, true)
-	draw_circle(pino, RAIO_PINO * 0.42, Color(ciano, 0.35 * a))
+	_lote.circulo(pino + Vector2(0, 4), RAIO_PINO, Color(0, 0, 0, 0.3 * a), 28)
+	_lote.circulo(pino, RAIO_PINO, Color(0.11, 0.17, 0.27, 0.92 * a), 28)
+	_lote.arco(pino, RAIO_PINO, 0, TAU, 36, Color(ciano, a), 3.0)
+	_lote.circulo(pino, RAIO_PINO * 0.42, Color(ciano, 0.35 * a), 20)
 
 func _botao(nome: String) -> void:
 	var dado: Array = BOTOES[nome]
@@ -237,15 +245,15 @@ func _botao(nome: String) -> void:
 		var uc := _t_coleta_poder / 0.28
 		var esc := lerpf(1.0, 1.22, uc / 0.35) if uc < 0.35 else lerpf(1.22, 1.0, (uc - 0.35) / 0.65)
 		r *= esc
-		draw_arc(c, float(dado[0]) + 18.0 * uc, 0, TAU, 48, Color(_cor_coleta_poder.lightened(0.35), 0.9 * (1.0 - uc)), 3.0, true)
+		_lote.arco(c, float(dado[0]) + 18.0 * uc, 0, TAU, 36, Color(_cor_coleta_poder.lightened(0.35), 0.9 * (1.0 - uc)), 3.0)
 	var apagado: bool = (nome == "nitro" and carro.nitro < 1.0) or (nome == "poder" and not tem_poder)
 	if apagado:
 		cor = cor.lerp(Color(0.5, 0.55, 0.62), 0.7)
-	draw_circle(c + Vector2(0, 5), r, Color(0, 0, 0, 0.28))
-	draw_circle(c, r, Color(cor, 0.62) if apertado else Color(0.05, 0.08, 0.14, 0.6))
-	draw_circle(c, r - 7.0, Color(cor, 0.16))
-	draw_arc(c, r, 0, TAU, 72, Color(cor, 0.9), 3.0, true)
-	draw_arc(c, r - 7.0, PI * 1.15, PI * 1.85, 24, Color(1, 1, 1, 0.3), 2.0, true)
+	_lote.circulo(c + Vector2(0, 5), r, Color(0, 0, 0, 0.28), 32)
+	_lote.circulo(c, r, Color(cor, 0.62) if apertado else Color(0.05, 0.08, 0.14, 0.6), 32)
+	_lote.circulo(c, r - 7.0, Color(cor, 0.16), 32)
+	_lote.arco(c, r, 0, TAU, 44, Color(cor, 0.9), 3.0)
+	_lote.arco(c, r - 7.0, PI * 1.15, PI * 1.85, 16, Color(1, 1, 1, 0.3), 2.0)
 	var rotulo: String = dado[2]
 	var subiu := Vector2(0, -r * 0.14)
 	match nome:
@@ -267,20 +275,20 @@ func _botao(nome: String) -> void:
 		"poder":
 			if tem_poder:
 				# Cor da categoria + icone proprio do poder + nome no rotulo (daltonismo).
-				Poderes.desenhar_icone(self, str(pc.id), c + Vector2(0, -r * 0.22), r * 0.42, Color.WHITE)
+				_icones_poder.append([str(pc.id), c + Vector2(0, -r * 0.22), r * 0.42, Color.WHITE])
 				if pc.ativo:
 					rotulo = "%.1f s" % float(pc.restante)
 				if pc.reserva != "": # selo da esfera reserva, na beirada do botao
 					var cr := Poderes.cor(str(Poderes.PODERES[pc.reserva].categoria))
 					var b := c + Vector2(-r, -r) * 0.74
-					draw_circle(b, 17.0, Poderes.FUNDO_ICONE)
-					draw_arc(b, 17.0, 0, TAU, 32, cr, 2.5, true)
-					Poderes.desenhar_icone(self, str(pc.reserva), b, 10.5, Color.WHITE)
+					_lote.circulo(b, 17.0, Poderes.FUNDO_ICONE, 20)
+					_lote.arco(b, 17.0, 0, TAU, 24, cr, 2.5)
+					_icones_poder.append([str(pc.reserva), b, 10.5, Color.WHITE])
 			else:
 				_texto(c + Vector2(0, -r * 0.1), "?", 30, Color(1, 1, 1, 0.45))
 		"pausa":
 			for x in [-7.0, 7.0]:
-				draw_rect(Rect2(c + Vector2(x - 3.5, -12), Vector2(7, 24)), Color.WHITE)
+				_lote.retangulo(Rect2(c + Vector2(x - 3.5, -12), Vector2(7, 24)), Color.WHITE)
 	if rotulo != "":
 		_texto(c + Vector2(0, r * 0.52), rotulo, clampi(int(r * 0.27), 12, 18), Color.WHITE)
 
@@ -298,28 +306,24 @@ func _arma(c: Vector2, r: float) -> void:
 	_texto(c + Vector2(0, r * 0.56), "reserva %d" % carro.reserva_total(), 13, Color(1, 1, 1, 0.75))
 
 func _medidor(c: Vector2, raio: float, fracao: float, cor: Color) -> void:
-	draw_arc(c, raio, 0, TAU, 72, Color(0, 0, 0, 0.4), 6.0, true)
+	_lote.arco(c, raio, 0, TAU, 44, Color(0, 0, 0, 0.4), 6.0)
 	if fracao > 0.001:
-		draw_arc(c, raio, -PI * 0.5, -PI * 0.5 + TAU * clampf(fracao, 0.0, 1.0), 72, cor, 6.0, true)
+		_lote.arco(c, raio, -PI * 0.5, -PI * 0.5 + TAU * clampf(fracao, 0.0, 1.0), 44, cor, 6.0)
 
 func _texto(onde: Vector2, texto: String, tam: int, cor: Color) -> void:
-	var fonte := get_theme_default_font()
-	var larg := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var p := onde + Vector2(-larg * 0.5, tam * 0.36)
-	draw_string_outline(fonte, p, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 5, Color(0, 0, 0, 0.7))
-	draw_string(fonte, p, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+	_lote.texto_centro(get_theme_default_font(), onde, texto, tam, cor, 5, Color(0, 0, 0, 0.7))
 
 func _icone_alvo(c: Vector2, r: float, cor: Color) -> void:
-	draw_arc(c, r * 0.72, 0, TAU, 32, cor, 3.0, true)
-	draw_circle(c, 3.0, cor)
+	_lote.arco(c, r * 0.72, 0, TAU, 24, cor, 3.0)
+	_lote.circulo(c, 3.0, cor, 10)
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_line(c + d * r * 0.45, c + d * r * 1.15, cor, 3.0, true)
+		_lote.linha(c + d * r * 0.45, c + d * r * 1.15, cor, 3.0)
 
 func _icone_raio(c: Vector2, r: float, cor: Color) -> void:
 	var pts := PackedVector2Array()
 	for v in [Vector2(0.15, -1.1), Vector2(-0.65, 0.15), Vector2(-0.05, 0.15), Vector2(-0.2, 1.1), Vector2(0.65, -0.2), Vector2(0.05, -0.2)]:
 		pts.append(c + v * r)
-	draw_colored_polygon(pts, cor)
+	_lote.poligono(pts, cor)
 
 ## Duas marcas de pneu em S.
 func _icone_derrapa(c: Vector2, r: float, cor: Color) -> void:
@@ -328,16 +332,16 @@ func _icone_derrapa(c: Vector2, r: float, cor: Color) -> void:
 		for i in 17:
 			var t := i / 16.0
 			pts.append(c + Vector2(lado + sin(t * TAU) * 0.35, t * 2.0 - 1.0) * r)
-		draw_polyline(pts, cor, 4.0, true)
+		_lote.polilinha(pts, cor, 4.0)
 
 ## Tres projeteis lado a lado.
 func _icone_municao(c: Vector2, r: float) -> void:
 	for i in [-1, 0, 1]:
 		var p := c + Vector2(i * r * 0.85, absf(i) * r * 0.25)
-		draw_rect(Rect2(p + Vector2(-r * 0.27, -r * 0.35), Vector2(r * 0.54, r * 1.15)), Color.WHITE)
-		draw_circle(p + Vector2(0, -r * 0.35), r * 0.27, Color.WHITE)
+		_lote.retangulo(Rect2(p + Vector2(-r * 0.27, -r * 0.35), Vector2(r * 0.54, r * 1.15)), Color.WHITE)
+		_lote.circulo(p + Vector2(0, -r * 0.35), r * 0.27, Color.WHITE, 12)
 
 func _icone_cadeado(c: Vector2, r: float, fechado: bool) -> void:
-	draw_rect(Rect2(c + Vector2(-r * 0.75, -r * 0.1), Vector2(r * 1.5, r * 1.05)), Color.WHITE)
+	_lote.retangulo(Rect2(c + Vector2(-r * 0.75, -r * 0.1), Vector2(r * 1.5, r * 1.05)), Color.WHITE)
 	var alca := c + Vector2(0 if fechado else r * 0.5, -r * 0.15)
-	draw_arc(alca, r * 0.5, PI, TAU, 20, Color.WHITE, 3.5, true)
+	_lote.arco(alca, r * 0.5, PI, TAU, 16, Color.WHITE, 3.5)

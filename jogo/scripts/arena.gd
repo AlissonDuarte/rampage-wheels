@@ -11,6 +11,11 @@ const Zonas := preload("res://scripts/zonas.gd")
 const Vegetacao := preload("res://scripts/vegetacao.gd")
 const Neve := preload("res://scripts/neve.gd")
 const FerroVelho := preload("res://scripts/ferro_velho.gd")
+const CACHE_TERRENO := "res://cache/deserto_terreno.res"
+
+static var _cache_rochas: Array[ArrayMesh] = []
+static var _cache_formas_rocha: Array[Shape3D] = []
+static var _cache_blocos_terreno: Array = []
 
 var _veg: Vegetacao
 var _rochas: Array[ArrayMesh] = []
@@ -23,10 +28,13 @@ func _ready() -> void:
 	_mat_rocha.shader = load("res://shaders/rocha.gdshader")
 	_mat_rocha.set_shader_parameter("rocha_t", load("res://texturas/deserto/terreno_rocha.jpg"))
 	_mat_rocha.set_shader_parameter("rocha_n", load("res://texturas/deserto/terreno_rocha_n.jpg"))
-	for arq in ["rocha_paredao_a", "rocha_paredao_b", "rocha_media_a", "rocha_media_b", "rocha_baixa", "rocha_paredao_a"]:
-		var m := Formas.malha_glb("res://modelos/deserto/%s.glb" % arq)
-		_rochas.append(m)
-		_formas_rocha.append(m.create_convex_shape())
+	if _cache_rochas.is_empty():
+		for arq in ["rocha_paredao_a", "rocha_paredao_b", "rocha_media_a", "rocha_media_b", "rocha_baixa", "rocha_paredao_a"]:
+			var m := Formas.malha_glb("res://modelos/deserto/%s.glb" % arq)
+			_cache_rochas.append(m)
+			_cache_formas_rocha.append(m.create_convex_shape())
+	_rochas = _cache_rochas
+	_formas_rocha = _cache_formas_rocha
 	_veg = Vegetacao.new(self)
 	_ambiente()
 	_terreno()
@@ -92,23 +100,20 @@ func _cor_mapa(p: Vector2) -> Color:
 		cor = Color("4a4652")
 	return cor
 
-func _terreno() -> void:
+static func gerar_blocos_terreno() -> Array:
 	var n := int(METADE * 2.0 / CELULA) + 1
 	var alturas := PackedFloat32Array()
 	alturas.resize(n * n)
 	for j in n:
 		for i in n:
 			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/areia.gdshader")
-	mat.set_shader_parameter("areia", load("res://texturas/deserto/terreno_areia.jpg"))
-	mat.set_shader_parameter("grama", load("res://texturas/deserto/terreno_grama.jpg"))
-	mat.set_shader_parameter("neve", load("res://texturas/deserto/terreno_neve.jpg"))
-	mat.set_shader_parameter("rocha", load("res://texturas/deserto/terreno_rocha.jpg"))
+	var blocos := []
 	for bj in range(0, n - 1, BLOCO):
 		for bi in range(0, n - 1, BLOCO):
 			var larg := mini(BLOCO, n - 1 - bi) + 1
 			var comp := mini(BLOCO, n - 1 - bj) + 1
+			var cx := -METADE + (bi + (larg - 1) * 0.5) * CELULA
+			var cz := -METADE + (bj + (comp - 1) * 0.5) * CELULA
 			var verts := PackedVector3Array()
 			var normais := PackedVector3Array()
 			var cores := PackedColorArray()
@@ -117,13 +122,13 @@ func _terreno() -> void:
 				for i in range(bi, bi + larg):
 					var x := -METADE + i * CELULA
 					var z := -METADE + j * CELULA
-					verts.append(Vector3(x, alturas[j * n + i], z))
+					verts.append(Vector3(x - cx, alturas[j * n + i], z - cz))
 					normais.append(Vector3(alturas[j * n + maxi(i - 1, 0)] - alturas[j * n + mini(i + 1, n - 1)], 2.0 * CELULA, alturas[maxi(j - 1, 0) * n + i] - alturas[mini(j + 1, n - 1) * n + i]).normalized())
 					cores.append(Relevo.zona(x, z))
 			for j in comp - 1:
 				for i in larg - 1:
 					var a := j * larg + i
-					if Tuneis.abertura(Vector2(verts[a].x, verts[a].z) + Vector2.ONE * CELULA * 0.5):
+					if Tuneis.abertura(Vector2(verts[a].x + cx, verts[a].z + cz) + Vector2.ONE * CELULA * 0.5):
 						continue # boca do subterraneo
 					indices.append_array(PackedInt32Array([a, a + 1, a + larg + 1, a, a + larg + 1, a + larg]))
 			var dados := []
@@ -134,8 +139,28 @@ func _terreno() -> void:
 			dados[Mesh.ARRAY_INDEX] = indices
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
-			Formas.no(self, mesh, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			Formas.corpo(self, mesh.create_trimesh_shape())
+			blocos.append([mesh, mesh.create_trimesh_shape(), Vector3(cx, 0.0, cz)])
+	return blocos
+
+func _terreno() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/areia.gdshader")
+	mat.set_shader_parameter("areia", load("res://texturas/deserto/terreno_areia.jpg"))
+	mat.set_shader_parameter("grama", load("res://texturas/deserto/terreno_grama.jpg"))
+	mat.set_shader_parameter("neve", load("res://texturas/deserto/terreno_neve.jpg"))
+	mat.set_shader_parameter("rocha", load("res://texturas/deserto/terreno_rocha.jpg"))
+	if _cache_blocos_terreno.is_empty():
+		if not Engine.is_editor_hint() and ResourceLoader.exists(CACHE_TERRENO):
+			var res: Resource = load(CACHE_TERRENO)
+			if res != null and res.has_meta("blocos"):
+				_cache_blocos_terreno = res.get_meta("blocos")
+		if _cache_blocos_terreno.is_empty():
+			_cache_blocos_terreno = gerar_blocos_terreno()
+	for b: Array in _cache_blocos_terreno:
+		var origem: Vector3 = b[2]
+		var mi := Formas.no(self, b[0], mat, origem)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Formas.corpo(self, b[1], origem)
 
 func _estrada() -> void:
 	var mat := ShaderMaterial.new()

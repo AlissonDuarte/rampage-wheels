@@ -4,6 +4,19 @@ extends Node3D
 
 const LONGE := 35.0 # a partir daqui toca a gravacao distante
 const VOZES := 40
+const VOZES_MOVEL := 18
+const Mobile := preload("res://scripts/mobile.gd")
+const PRIORIDADE := {
+	"explosao": 3, "explosao_longe": 3, "foguete_explode": 3, "foguete_explode_longe": 3,
+	"escopeta": 2, "escopeta_longe": 2, "metralha": 2, "metralha_longe": 2, "metralha_cauda": 2,
+	"foguete_tiro": 2, "foguete_longe": 2, "dentes": 2, "isca_pop": 2, "batida_carro": 2,
+}
+const COOLDOWN_PADRAO := {
+	"metralha": 0.035, "metralha_longe": 0.04, "escopeta": 0.04, "escopeta_longe": 0.045,
+	"foguete_tiro": 0.04, "foguete_longe": 0.045,
+	"batida_carro": 0.12, "impacto_metal": 0.10, "bala_lataria": 0.08,
+	"impacto_areia": 0.11, "impacto_rocha": 0.11, "ricochete": 0.10, "passa": 0.08,
+}
 # nome: [quantas variacoes, volume em dB, tamanho (m ate comecar a cair), alcance maximo]
 const SONS := {
 	"escopeta": [3, 2.0, 14.0, 180.0], "escopeta_longe": [1, 2.0, 30.0, 200.0],
@@ -25,7 +38,10 @@ const SONS := {
 
 var _arquivos := {}
 var _vozes: Array[AudioStreamPlayer3D] = []
+var _voz_prio: PackedInt32Array = PackedInt32Array()
+var _voz_tempo: PackedFloat64Array = PackedFloat64Array()
 var _proxima := 0
+var _movel := false
 var _ultimo := {} # nome -> instante, para nao empilhar impactos iguais
 var _rajadas := {} # quem atira -> [espera sem tiro, posicao da boca]
 
@@ -57,8 +73,15 @@ func _ready() -> void:
 				s.loop_end = int(s.get_length() * s.mix_rate)
 			lista.append(s)
 		_arquivos[nome] = lista
-	for i in VOZES:
+	_movel = Mobile.ativo()
+	var total_vozes := VOZES_MOVEL if _movel else VOZES
+	_voz_prio.resize(total_vozes)
+	_voz_tempo.resize(total_vozes)
+	for i in total_vozes:
 		var v := AudioStreamPlayer3D.new()
+		v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		if _movel:
+			v.attenuation_filter_db = 0.0
 		add_child(v)
 		_vozes.append(v)
 
@@ -81,18 +104,65 @@ func ajustar(v: AudioStreamPlayer3D, nome: String) -> void:
 	v.max_distance = dados[3]
 	v.max_db = 6.0
 	v.bus = &"Mundo"
-	v.attenuation_filter_cutoff_hz = 6000.0
+	v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	if _movel:
+		v.attenuation_filter_db = 0.0
+	else:
+		v.attenuation_filter_cutoff_hz = 6000.0
 	v.pitch_scale = randf_range(0.95, 1.05)
 
+func _escolher_voz(prio: int, pos: Vector3) -> int:
+	var n := _vozes.size()
+	for k in n:
+		var idx := (_proxima + k) % n
+		if not _vozes[idx].playing:
+			_proxima = (idx + 1) % n
+			return idx
+	# Pool cheio: rouba a voz de menor prioridade (e entre empatadas, a mais antiga/distante).
+	var cam := _camera()
+	var melhor := -1
+	var melhor_score := 1e18
+	for i in n:
+		if _voz_prio[i] > prio:
+			continue
+		var dist_pen := 0.0
+		if cam != null:
+			dist_pen = -cam.global_position.distance_to(_vozes[i].global_position) * 0.002
+		var score := float(_voz_prio[i]) * 1000000.0 + _voz_tempo[i] + dist_pen
+		if score < melhor_score:
+			melhor_score = score
+			melhor = i
+	if melhor < 0:
+		return -1
+	_proxima = (melhor + 1) % n
+	return melhor
+
 func tocar(nome: String, pos: Vector3, espera_minima := 0.0, atraso := 0.0) -> void:
+	var dados: Array = SONS.get(nome, [])
+	if dados.is_empty():
+		return
+	var cam := _camera()
+	if cam != null and cam.global_position.distance_to(pos) > float(dados[3]):
+		return
+	var cd := espera_minima if espera_minima > 0.0 else float(COOLDOWN_PADRAO.get(nome, 0.0))
 	var agora := Time.get_ticks_msec() * 0.001
-	if espera_minima > 0.0 and agora - _ultimo.get(nome, -9.0) < espera_minima:
+	if cd > 0.0 and agora - _ultimo.get(nome, -9.0) < cd:
 		return
 	_ultimo[nome] = agora
 	if atraso > 0.02:
 		await get_tree().create_timer(atraso).timeout
-	var v := _vozes[_proxima]
-	_proxima = (_proxima + 1) % VOZES
+		if not is_inside_tree():
+			return
+		cam = _camera()
+		if cam != null and cam.global_position.distance_to(pos) > float(dados[3]):
+			return
+	var prio: int = int(PRIORIDADE.get(nome, 1))
+	var idx := _escolher_voz(prio, pos)
+	if idx < 0:
+		return
+	var v := _vozes[idx]
+	_voz_prio[idx] = prio
+	_voz_tempo[idx] = Time.get_ticks_msec() * 0.001
 	v.stop()
 	ajustar(v, nome)
 	v.global_position = pos

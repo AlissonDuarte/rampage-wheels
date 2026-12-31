@@ -7,6 +7,9 @@ extends Node3D
 
 const Superficies := preload("res://scripts/superficies.gd")
 const Mix := preload("res://scripts/mixagem.gd")
+const Mobile := preload("res://scripts/mobile.gd")
+const DIST_BOT_PAUSA := 60.0
+const DIST_BOT_RETOMA := 52.0
 # por arma do modelo: [lento, acelerando, tom do lento]
 const MOTORES := {
 	"missil": ["motor_buggy_lento", "motor_buggy", 1.0],
@@ -40,6 +43,7 @@ var _psi_pico := 0.0
 var _espera_alivio := 0.0
 var _chirp_pouso := 0.0
 var _phantom_mobile := false
+var _bot_silenciado := false
 
 func _ready() -> void:
 	carro = get_parent()
@@ -75,7 +79,11 @@ func _configurar_3d(v: AudioStreamPlayer3D, barramento: StringName, tamanho: flo
 	v.bus = barramento if AudioServer.get_bus_index(barramento) >= 0 else &"Master"
 	v.unit_size = tamanho
 	v.max_distance = alcance
-	v.attenuation_filter_cutoff_hz = 8500.0
+	v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	if Mobile.ativo() or (carro != null and carro.piloto != null):
+		v.attenuation_filter_db = 0.0
+	else:
+		v.attenuation_filter_cutoff_hz = 8500.0
 	add_child(v)
 
 static func _em_laco(nome: String) -> AudioStreamWAV:
@@ -118,6 +126,34 @@ func _physics_process(delta: float) -> void:
 	if dados.arma != _atual:
 		_trocar(dados.arma)
 		_calar_continuos()
+
+	# Bots usam 1 loop unico de motor e pausam automaticamente fora de alcance (poupa ~35 vozes/CPU no mobile).
+	if carro.piloto != null:
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			var d := cam.global_position.distance_to(carro.global_position)
+			if not _bot_silenciado and d > DIST_BOT_PAUSA:
+				_bot_silenciado = true
+				_calar_continuos()
+				return
+			elif _bot_silenciado:
+				if d > DIST_BOT_RETOMA:
+					return
+				_bot_silenciado = false
+		if _lento.playing:
+			_lento.stop()
+		if not _forte.playing:
+			_forte.play()
+		var rpm_b: float = clampf((float(carro.rpm) - 850.0) / 7000.0, 0.0, 1.0)
+		var calmo_b: bool = dados.get("calmo", false)
+		var tom_b: float = (0.80 + 0.44 * rpm_b) if calmo_b else (0.72 + 0.62 * rpm_b)
+		if dados.esteira:
+			tom_b = 0.66 + 0.48 * rpm_b
+		_tom = lerpf(_tom, tom_b, 1.0 - exp(-9.0 * delta))
+		_forte.pitch_scale = clampf(_tom, 0.45, 2.0)
+		_forte.volume_db = VOLUME_FORTE - 2.0 + linear_to_db(clampf(0.45 + float(carro.carga_motor) * 0.55, 0.25, 1.0))
+		return
+
 	if not _lento.playing:
 		_lento.play()
 		_forte.play()

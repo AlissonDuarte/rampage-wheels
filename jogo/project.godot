@@ -63,6 +63,10 @@ multiplayer/transport=1
 multiplayer/eos_socket_name="RampageWheels"
 editor/registered_autoloads=PackedStringArray("EOSGRuntime", "HPlatform", "HAuth", "HAchievements", "HFriends", "HStats", "HLeaderboards", "HLobbies", "HP2P", "HSessions", "HPresence", "HStorage", "HMultiplayer", "HEcom", "HUI")
 
+[physics]
+
+common/max_physics_steps_per_frame=3
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

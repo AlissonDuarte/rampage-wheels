@@ -3,6 +3,7 @@ extends Control
 
 const Tela := preload("res://scripts/tela.gd")
 const Poderes := preload("res://scripts/poderes.gd")
+const HudLote := preload("res://scripts/hud_lote.gd")
 
 # km/h em que cada marcha comeca
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
@@ -18,6 +19,8 @@ var _tempo := 0.0
 var _t_coleta := 99.0
 var _cor_coleta := Color.WHITE
 var _t_recusa := 99.0
+var _lote := HudLote.new()
+var _icones_poder := []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -49,31 +52,33 @@ func centro_velocimetro() -> Vector2:
 	return Vector2(size.x * 0.5, size.y - (RAIO + 8) * ESCALA - (16.0 + Tela.margens(self).w if Tela.toque() else 38.0)) # sobra o rodape para o nitro
 
 func _draw() -> void:
+	_lote.limpar()
+	_icones_poder.clear()
 	if _turbo > 0.0:
 		_riscos()
 	var fonte := get_theme_default_font()
 	var raio := RAIO
 	var escala := ESCALA
 	var c := centro_velocimetro()
-	draw_set_transform(c * (1.0 - escala), 0.0, Vector2.ONE * escala)
+	_lote.transformar(c * (1.0 - escala), escala)
 	var ini := deg_to_rad(135.0)
 	var fim := deg_to_rad(405.0)
-	draw_circle(c, raio + 8, Color(0.07, 0.08, 0.12, 0.45))
-	draw_arc(c, raio + 8, 0, TAU, 64, Color("35e0ff") if carro.acelerado() else Color(1, 1, 1, 0.35), 3.0, true)
-	draw_arc(c, raio - 8, ini, fim, 64, Color(1, 1, 1, 0.14), 9.0, true)
+	_lote.circulo(c, raio + 8, Color(0.07, 0.08, 0.12, 0.45), 40)
+	_lote.arco(c, raio + 8, 0, TAU, 48, Color("35e0ff") if carro.acelerado() else Color(1, 1, 1, 0.35), 3.0)
+	_lote.arco(c, raio - 8, ini, fim, 40, Color(1, 1, 1, 0.14), 9.0)
 	var f := clampf(rpm / RPM_MAX, 0.0, 1.0)
 	var cor := Color("3ee07a")
 	if f > 0.85:
 		cor = Color("ff4a3d")
 	elif f > 0.65:
 		cor = Color("ffc21f")
-	draw_arc(c, raio - 8, ini, lerpf(ini, fim, f), 64, cor, 9.0, true)
+	_lote.arco(c, raio - 8, ini, lerpf(ini, fim, f), 40, cor, 9.0)
 	for i in 9:
 		var dir := Vector2.from_angle(lerpf(ini, fim, i / 8.0))
-		draw_line(c + dir * (raio - 16), c + dir * (raio - 26), Color(1, 1, 1, 0.8), 2.0, true)
+		_lote.linha(c + dir * (raio - 16), c + dir * (raio - 26), Color(1, 1, 1, 0.8), 2.0)
 		_texto(fonte, c + dir * (raio - 38), str(i), 14, Color("ff6a5e") if i >= 7 else Color.WHITE)
 	var agulha := Vector2.from_angle(lerpf(ini, fim, f))
-	draw_line(c + agulha * (raio - 48), c + agulha * (raio - 2), Color("ff4a3d"), 4.0, true)
+	_lote.linha(c + agulha * (raio - 48), c + agulha * (raio - 2), Color("ff4a3d"), 4.0)
 	_texto(fonte, c + Vector2(0, -8), str(roundi(kmh)), 46, Color("35e0ff") if carro.acelerado() else Color.WHITE)
 	_texto(fonte, c + Vector2(0, 22), "km/h", 14, Color(1, 1, 1, 0.7))
 	_texto(fonte, c + Vector2(0, 52), texto_marcha(), 32, Color("ffc21f"))
@@ -81,10 +86,13 @@ func _draw() -> void:
 	if carro.acelerado():
 		_texto(fonte, c + Vector2(0, -44), "TURBO", 17, Color("35e0ff"))
 	_estado(fonte)
+	_lote.desenhar(self)
+	for ic: Array in _icones_poder:
+		Poderes.desenhar_icone(self, ic[0], ic[1], ic[2], ic[3])
 
 ## Vida a esquerda, pente a direita, nitro deitado embaixo e o aviso de destruido.
 func _estado(fonte: Font) -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_lote.resetar_transform()
 	var dados: Dictionary = carro.MODELOS[carro.modelo]
 	var meio := size.x * 0.5
 	var vida: float = carro.vida / dados.vida
@@ -100,7 +108,7 @@ func _estado(fonte: Font) -> void:
 	var feita: float = carro.recarga_feita()
 	if feita > 0.0:
 		var alto := 122.0 * feita
-		draw_rect(Rect2(x, size.y - 54.0 - alto, 18.0, alto), Color(1, 1, 1, 0.28))
+		_lote.retangulo(Rect2(x, size.y - 54.0 - alto, 18.0, alto), Color(1, 1, 1, 0.28))
 	if mira.ativa and not carro.morto:
 		_mira()
 	if mira.aviso > 0.0:
@@ -116,12 +124,12 @@ func _estado(fonte: Font) -> void:
 func _estado_toque(fonte: Font, vida: float, cor: Color, meio: float) -> void:
 	var topo := Tela.margens(self).y + 6.0
 	var r := Rect2(meio - 190.0, topo, 380.0, 26.0)
-	draw_style_box(_caixa(Color(0.05, 0.08, 0.14, 0.7), Color(1, 1, 1, 0.35)), r.grow(4.0))
+	_lote.caixa_arredondada(r.grow(4.0), Color(0.05, 0.08, 0.14, 0.7), Color(1, 1, 1, 0.35), 2.0, 10.0)
 	if vida > 0.0:
-		draw_style_box(_caixa(cor.darkened(0.25), cor), Rect2(r.position, Vector2(r.size.x * clampf(vida, 0.03, 1.0), r.size.y)))
+		_lote.caixa_arredondada(Rect2(r.position, Vector2(r.size.x * clampf(vida, 0.03, 1.0), r.size.y)), cor.darkened(0.25), cor, 2.0, 8.0)
 	for i in range(1, 10):
 		var x := r.position.x + r.size.x * i / 10.0
-		draw_line(Vector2(x, r.position.y + 3.0), Vector2(x, r.end.y - 3.0), Color(0, 0, 0, 0.3), 2.0)
+		_lote.linha(Vector2(x, r.position.y + 3.0), Vector2(x, r.end.y - 3.0), Color(0, 0, 0, 0.3), 2.0)
 	_texto(fonte, r.get_center(), "VIDA  %d" % ceili(carro.vida), 17, Color.WHITE)
 	_poder(fonte)
 	if mira.ativa and not carro.morto:
@@ -130,7 +138,7 @@ func _estado_toque(fonte: Font, vida: float, cor: Color, meio: float) -> void:
 		var dica := "MIRA MANUAL  ·  arraste o lado direito para mirar" if mira.ativa else "MIRA AUTOMÁTICA  ·  segure ATIRAR"
 		var alfa := minf(mira.aviso, 1.0)
 		var larg := fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_style_box(_caixa(Color(0.05, 0.08, 0.14, 0.6 * alfa), Color(1, 1, 1, 0.0)), Rect2(meio - larg * 0.5 - 14.0, topo + 42.0, larg + 28.0, 30.0))
+		_lote.caixa_arredondada(Rect2(meio - larg * 0.5 - 14.0, topo + 42.0, larg + 28.0, 30.0), Color(0.05, 0.08, 0.14, 0.6 * alfa), Color(1, 1, 1, 0.0), 0.0, 10.0)
 		_texto(fonte, Vector2(meio, topo + 56.0), dica, 18, Color(1, 1, 1, alfa))
 	if carro.morto:
 		_texto(fonte, size * Vector2(0.5, 0.34), "DESTRUÍDO", 52, Color("ff6a4d"))
@@ -220,24 +228,22 @@ func _poder(fonte: Font) -> void:
 		var uc := tc / 0.36
 		borda = _cor_coleta.lightened(0.45)
 		larg_borda = lerpf(3.5, 2.0, uc)
-	var caixa := _caixa(Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), borda)
-	caixa.set_border_width_all(roundi(larg_borda))
-	draw_style_box(caixa, r)
+	_lote.caixa_arredondada(r, Color(0.04, 0.06, 0.11, 0.76 if tem else 0.5), borda, larg_borda, 10.0)
 	var raio := 21.0 if toque else 25.0
 	var bc := Vector2(r.position.x + (34.0 if toque else 38.0), r.position.y + r.size.y * 0.5)
 	if tc < 0.22:
 		var ua := tc / 0.22
-		draw_arc(bc, lerpf(raio, raio * 1.8, ua), 0, TAU, 36, Color(_cor_coleta.lightened(0.35), 0.85 * (1.0 - ua)), 2.5, true)
-	draw_circle(bc, raio, Poderes.FUNDO_ICONE if tem else Color(0.07, 0.09, 0.14, 0.85))
-	draw_arc(bc, raio, 0, TAU, 36, Color(cor, 0.95 if tem else 0.4), 2.5, true)
+		_lote.arco(bc, lerpf(raio, raio * 1.8, ua), 0, TAU, 28, Color(_cor_coleta.lightened(0.35), 0.85 * (1.0 - ua)), 2.5)
+	_lote.circulo(bc, raio, Poderes.FUNDO_ICONE if tem else Color(0.07, 0.09, 0.14, 0.85), 24)
+	_lote.arco(bc, raio, 0, TAU, 28, Color(cor, 0.95 if tem else 0.4), 2.5)
 	var x := bc.x + raio + (9.0 if toque else 12.0)
 	var base := r.position.y
 	var tam_nome := 18 if toque else 20
-	draw_string(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nome, Color.WHITE)
+	_lote.texto_esq(fonte, Vector2(x, base + (25.0 if toque else 28.0)), str(t.nome), tam_nome, Color.WHITE)
 	var esc_icone := 1.0
 	if tc < 0.32:
 		esc_icone = lerpf(0.55, 1.32, tc / 0.12) if tc < 0.12 else lerpf(1.32, 1.0, (tc - 0.12) / 0.20)
-	Poderes.desenhar_icone(self, str(t.id), bc, raio * 0.62 * esc_icone, Color.WHITE)
+	_icones_poder.append([str(t.id), bc, raio * 0.62 * esc_icone, Color.WHITE])
 	var estado := "PRONTO"
 	if t.ativo:
 		estado = "ATIVO  %.1f s" % float(t.restante)
@@ -247,31 +253,31 @@ func _poder(fonte: Font) -> void:
 		estado = "USO IMEDIATO"
 	var tam_estado := 12 if toque else 14
 	var linha := base + (43.0 if toque else 47.0)
-	draw_string(fonte, Vector2(x, linha), estado, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_estado, cor.lightened(0.25))
+	_lote.texto_esq(fonte, Vector2(x, linha), estado, tam_estado, cor.lightened(0.25))
 	if not toque and not t.ativo:
 		var dica := "[Q]"
 		var larg := fonte.get_string_size(dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(fonte, Vector2(r.end.x - 12.0 - larg, linha), dica, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.65))
+		_lote.texto_esq(fonte, Vector2(r.end.x - 12.0 - larg, linha), dica, 13, Color(1, 1, 1, 0.65))
 	if t.ativo and float(t.duracao) > 0.0:
 		var fracao := clampf(float(t.restante) / float(t.duracao), 0.0, 1.0)
 		var by := base + (49.0 if toque else 56.0)
 		var bl := r.end.x - 12.0 - x
 		var ba := 4.0 if toque else 5.0
-		draw_rect(Rect2(x, by, bl, ba), Color(1, 1, 1, 0.16))
+		_lote.retangulo(Rect2(x, by, bl, ba), Color(1, 1, 1, 0.16))
 		if fracao > 0.0:
-			draw_rect(Rect2(x, by, bl * fracao, ba), cor.lightened(0.18))
+			_lote.retangulo(Rect2(x, by, bl * fracao, ba), cor.lightened(0.18))
 
 ## Esfera reserva: icone na cor da categoria e o rotulo PROXIMO.
 func _reserva(fonte: Font, r: Rect2, id: String) -> void:
 	var cor := Poderes.cor(str(Poderes.PODERES[id].categoria))
 	var brilho := clampf(1.0 - _t_coleta / 0.36, 0.0, 1.0)
-	draw_style_box(_caixa(Color(0.04, 0.06, 0.11, 0.76), Color(cor.lerp(Color.WHITE, brilho * 0.7), 0.75 + 0.25 * brilho)), r)
+	_lote.caixa_arredondada(r, Color(0.04, 0.06, 0.11, 0.76), Color(cor.lerp(Color.WHITE, brilho * 0.7), 0.75 + 0.25 * brilho), 2.0, 10.0)
 	_texto(fonte, Vector2(r.get_center().x, r.position.y + 13.0), "PRÓXIMO", 12, Color(1, 1, 1, 0.9))
 	var c := Vector2(r.get_center().x, r.end.y - r.size.y * 0.5 + 8.0)
 	var raio := r.size.y * 0.29
-	draw_circle(c, raio, Poderes.FUNDO_ICONE)
-	draw_arc(c, raio, 0, TAU, 32, Color(cor, 0.95), 2.0, true)
-	Poderes.desenhar_icone(self, id, c, raio * 0.62 * (1.0 + 0.35 * brilho), Color.WHITE)
+	_lote.circulo(c, raio, Poderes.FUNDO_ICONE, 24)
+	_lote.arco(c, raio, 0, TAU, 24, Color(cor, 0.95), 2.0)
+	_icones_poder.append([id, c, raio * 0.62 * (1.0 + 0.35 * brilho), Color.WHITE])
 
 ## Mira no centro (so do atirador) e um circulo onde os canos ainda estao.
 func _mira() -> void:
@@ -281,43 +287,42 @@ func _mira() -> void:
 		cor = Color("ffc21f")
 	if mira.travado:
 		cor = Color("ff4a3d")
-		draw_arc(meio, 22.0, 0, TAU, 32, cor, 2.5, true)
-	draw_circle(meio, 2.0, cor)
+		_lote.arco(meio, 22.0, 0, TAU, 24, cor, 2.5)
+	_lote.circulo(meio, 2.0, cor, 12)
 	# os tracos abrem ate a borda do cone de dispersao
 	var vao := 7.0
 	if carro.MODELOS[carro.modelo].arma != "chama" and carro.MODELOS[carro.modelo].arma != "mina":
 		vao = maxf(tan(deg_to_rad(mira.dispersao())) / tan(deg_to_rad(mira.camera.fov * 0.5)) * meio.y, 4.0)
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_line(meio + d * vao, meio + d * (vao + 8.0), Color(0, 0, 0, 0.6), 4.0)
-		draw_line(meio + d * vao, meio + d * (vao + 8.0), cor, 2.0)
+		_lote.linha(meio + d * vao, meio + d * (vao + 8.0), Color(0, 0, 0, 0.6), 4.0)
+		_lote.linha(meio + d * vao, meio + d * (vao + 8.0), cor, 2.0)
 	var p: Vector3 = carro.ponto_dos_canos()
 	if not mira.camera.is_position_behind(p):
 		var tela: Vector2 = mira.camera.unproject_position(p)
 		if tela.distance_to(meio) > 24.0:
-			draw_arc(tela, 8.0, 0, TAU, 24, Color(1, 1, 1, 0.75), 2.0, true)
+			_lote.arco(tela, 8.0, 0, TAU, 20, Color(1, 1, 1, 0.75), 2.0)
 
 func _nitro(fonte: Font, meio: float) -> void:
 	var r := Rect2(meio - 110.0, size.y - 23.0, 220.0, 14.0)
-	draw_rect(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * carro.nitro / 100.0, r.size.y)), Color("35e0ff"))
-	draw_rect(r.grow(3.0), Color(1, 1, 1, 0.3), false, 2.0)
+	_lote.retangulo(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
+	_lote.retangulo(Rect2(r.position, Vector2(r.size.x * carro.nitro / 100.0, r.size.y)), Color("35e0ff"))
+	_lote.retangulo_borda(r.grow(3.0), Color(1, 1, 1, 0.3), 2.0)
 	_texto(fonte, r.get_center(), "NITRO %d" % floori(carro.nitro), 12, Color.WHITE if carro.nitro < 45.0 else Color(0.05, 0.1, 0.15))
 
 func _barra(fonte: Font, x: float, fracao: float, cor: Color, rotulo: String, valor: String, partes := 5) -> void:
 	var r := Rect2(x, size.y - 176.0, 18.0, 122.0)
-	draw_rect(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
+	_lote.retangulo(r.grow(3.0), Color(0.07, 0.08, 0.12, 0.6))
 	var alto := r.size.y * clampf(fracao, 0.0, 1.0)
-	draw_rect(Rect2(r.position.x, r.end.y - alto, r.size.x, alto), cor)
+	_lote.retangulo(Rect2(r.position.x, r.end.y - alto, r.size.x, alto), cor)
 	for i in range(1, partes):
 		var y := r.position.y + r.size.y * i / float(partes)
-		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0, 0, 0, 0.45), 2.0)
-	draw_rect(r.grow(3.0), Color(1, 1, 1, 0.3), false, 2.0)
+		_lote.linha(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0, 0, 0, 0.45), 2.0)
+	_lote.retangulo_borda(r.grow(3.0), Color(1, 1, 1, 0.3), 2.0)
 	_texto(fonte, Vector2(r.get_center().x, r.position.y - 13.0), valor, 14, Color.WHITE)
 	_texto(fonte, Vector2(r.get_center().x, r.end.y + 13.0), rotulo, 11, cor.lightened(0.3))
 
 func _texto(fonte: Font, centro: Vector2, texto: String, tam: int, cor: Color) -> void:
-	var larg := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	draw_string(fonte, centro + Vector2(-larg * 0.5, tam * 0.36), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+	_lote.texto_centro(fonte, centro, texto, tam, cor)
 
 ## Riscos saindo do centro para as bordas, sensacao de velocidade.
 func _riscos() -> void:
@@ -328,4 +333,4 @@ func _riscos() -> void:
 		var fase := fposmod(_tempo * 2.4 + sin(i * 78.2) * 3.0, 1.0)
 		var r := longe * (0.55 + fase * 0.5)
 		var dir := Vector2.from_angle(ang)
-		draw_line(meio + dir * r, meio + dir * (r + longe * 0.16), Color(0.85, 0.97, 1.0, 0.45 * _turbo * sin(fase * PI)), 3.0, true)
+		_lote.linha(meio + dir * r, meio + dir * (r + longe * 0.16), Color(0.85, 0.97, 1.0, 0.45 * _turbo * sin(fase * PI)), 3.0)

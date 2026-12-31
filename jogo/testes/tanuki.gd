@@ -59,7 +59,7 @@ func _rodar() -> void:
 	ver(carro.vida == 220.0 and dados.vel == 1.0 and dados.acel == 1.0 and dados.giro == 1.05, "vida 220, vel 1.0, acel 1.0, giro 1.05")
 	ver(carro._rodas.size() == 4, "4 rodas separadas encontradas no modelo (%d)" % carro._rodas.size())
 	var tris := _tris(carro._visual)
-	ver(tris > 60000 and tris < 90000, "malha reduzida: %d triangulos (~80 mil)" % tris)
+	ver(tris > 10000 and tris < 18000, "malha reduzida: %d triangulos (~14 mil)" % tris)
 	var mina_tris := _tris(load("res://modelos/mina.glb").instantiate())
 	ver(mina_tris > 100 and mina_tris < 800, "mina low poly: %d triangulos" % mina_tris)
 	ver(carro._torre != null and carro._torre.is_inside_tree(), "ponto do cano traseiro (granada) existe")

@@ -85,9 +85,25 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 	e.get_node("AnimationPlayer").get_animation("main").loop_mode = Animation.LOOP_NONE
 	# os materiais do pacote sao compartilhados entre todas as copias da cena: cada explosao leva os seus,
 	# senao a cor de uma (ex.: neon) vaza para as que explodem ao mesmo tempo
+	var movel: bool = preload("res://scripts/mobile.gd").ativo()
 	for no in e.get_children():
-		if no is GeometryInstance3D and no.material_override != null:
-			no.material_override = no.material_override.duplicate()
+		if no is GeometryInstance3D:
+			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if no.material_override != null:
+				no.material_override = no.material_override.duplicate()
+		if movel and no is GPUParticles3D:
+			if no.draw_pass_1 is SphereMesh:
+				var orig: SphereMesh = no.draw_pass_1
+				var leve := orig.duplicate() as SphereMesh
+				var denso := no.amount >= 16
+				leve.radial_segments = 12 if denso else 16
+				leve.rings = 6 if denso else 8
+				if denso:
+					leve.radius = orig.radius * 1.15
+					leve.height = orig.height * 1.15
+				no.draw_pass_1 = leve
+			if no.amount >= 8:
+				no.amount = maxi(4, roundi(no.amount * 0.55))
 	e.position = pos
 	e.scale = Vector3.ONE * escala
 	add_child(e)

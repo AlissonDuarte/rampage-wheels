@@ -37,6 +37,7 @@ var _chave := ""
 var _cena := ""
 var _situacao := ""
 var _arquivo: FileAccess
+var _buffer_disco := PackedStringArray()
 var _painel: PanelContainer
 var _texto: Label
 var _botao_enviar: Button
@@ -97,6 +98,7 @@ func ativar() -> void:
 		"simulacao_pc": "--perfil-mobile" in OS.get_cmdline_user_args(), "fixed_fps": "--fixed-fps" in OS.get_cmdline_args(),
 		"nota": "tempo de parede entre frames; contagens de nos habilitados, nao particulas individuais vivas nem luzes visiveis na GPU"}
 	_gravar(_meta)
+	descarregar_disco()
 	get_tree().node_added.connect(_registrar)
 	get_tree().node_removed.connect(func(n: Node): _nos.erase(n.get_instance_id()))
 	_registrar_arvore(get_tree().root)
@@ -307,11 +309,11 @@ func encerrar_partida(motivo := "") -> String:
 	fechar_janela()
 	_partida_ativa = false
 	_partida_payload = "\n".join(_partida_linhas) + ("\n" if not _partida_linhas.is_empty() else "")
+	descarregar_disco()
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var f := FileAccess.open(ULTIMA_PARTIDA, FileAccess.WRITE)
 	if f:
 		f.store_string(_partida_payload)
-		f.flush()
 	return _partida_payload
 
 func _payload_para_envio(forcar := false) -> String:
@@ -372,7 +374,8 @@ func _process(_delta: float) -> void:
 			_chave = cena + ":" + sit
 		_contagem = contar()
 		_censo_us = agora
-		_atualizar_texto()
+		if _painel != null and _painel.visible:
+			_atualizar_texto()
 	if _ultimo_us > 0 and agora > _ultimo_us:
 		_registrar_amostra((agora - _ultimo_us) / 1000.0, agora)
 	_ultimo_us = agora
@@ -380,7 +383,8 @@ func _process(_delta: float) -> void:
 		_inicio_us = agora
 	if agora - _inicio_us >= 5000000 or _amostras.size() >= MAX_AMOSTRAS:
 		fechar_janela()
-		_atualizar_texto()
+		if _painel != null and _painel.visible:
+			_atualizar_texto()
 
 func fechar_janela() -> Dictionary:
 	if _amostras.is_empty():
@@ -406,12 +410,21 @@ func fechar_janela() -> Dictionary:
 		_recentes.pop_front()
 	_amostras.clear()
 	_inicio_us = 0
-	_escrever_relatorio()
+	if not _partida_ativa:
+		descarregar_disco()
 	return ultimo
 
 func _gravar(d: Dictionary) -> void:
 	var linha := JSON.stringify(d)
-	if _arquivo:
+	_buffer_disco.append(linha)
+	if _buffer_disco.size() > 2048:
+		_buffer_disco.remove_at(0)
+	if _partida_ativa:
+		_anexar_partida(linha)
+
+## Grava em disco o buffer acumulado em memoria e o relatorio TXT (fora do loop quente da partida).
+func descarregar_disco() -> void:
+	if _arquivo and not _buffer_disco.is_empty():
 		if _arquivo.get_position() > 2000000:
 			_arquivo.close()
 			if FileAccess.file_exists(ARQUIVO + ".anterior"):
@@ -421,10 +434,10 @@ func _gravar(d: Dictionary) -> void:
 			if _arquivo != null:
 				_arquivo.store_line(JSON.stringify(_meta))
 		if _arquivo:
-			_arquivo.store_line(linha)
+			_arquivo.store_string("\n".join(_buffer_disco) + "\n")
 			_arquivo.flush()
-	if _partida_ativa:
-		_anexar_partida(linha)
+		_buffer_disco.clear()
+	_escrever_relatorio()
 
 func _escrever_relatorio() -> void:
 	var f := FileAccess.open(RELATORIO, FileAccess.WRITE)
@@ -693,7 +706,7 @@ func _interface() -> void:
 	caixa.add_child(escolha)
 	var salvar := Button.new()
 	salvar.text = "Salvar relatorio (Arquivos > Rampage Wheels > logs)"
-	salvar.pressed.connect(func(): fechar_janela(); _escrever_relatorio())
+	salvar.pressed.connect(func(): fechar_janela(); descarregar_disco())
 	caixa.add_child(salvar)
 	_botao_enviar = Button.new()
 	_botao_enviar.text = "Enviar log agora"
@@ -743,6 +756,7 @@ func _notification(n: int) -> void:
 		return
 	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_WM_CLOSE_REQUEST:
 		fechar_janela()
+		descarregar_disco()
 		_suspenso = true
 	elif n == NOTIFICATION_APPLICATION_RESUMED:
 		_suspenso = false
@@ -754,3 +768,4 @@ func _notification(n: int) -> void:
 func _exit_tree() -> void:
 	if habilitado:
 		fechar_janela()
+		descarregar_disco()
