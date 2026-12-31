@@ -952,6 +952,8 @@ func ponto_dos_canos() -> Vector3:
 	return boca + direcao_manual(boca) * boca.distance_to(mira.destino())
 
 func _som_recarga(lado: int, dados: Dictionary) -> void:
+	if piloto != null and preload("res://scripts/mobile.gd").ativo():
+		return
 	while _sons_recarga.size() <= lado:
 		var v := AudioStreamPlayer3D.new()
 		add_child(v)

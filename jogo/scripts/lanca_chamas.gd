@@ -46,6 +46,9 @@ func _ready() -> void:
 		v.volume_db = par[2]
 		v.unit_size = 12.0
 		v.max_distance = 120.0
+		v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		if _celular:
+			v.attenuation_filter_db = 0.0
 		v.bus = &"Mundo"
 		add_child(v)
 	var laco: AudioStreamWAV = _sopro.stream.duplicate()

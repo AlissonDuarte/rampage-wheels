@@ -5,21 +5,38 @@ extends Node3D
 const CHAO := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/ground/vfx_ground_explosion_01.tscn")
 const AR := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/air/vfx_air_explosion_01.tscn")
 const DURA := 9.0
+const DURA_MOVEL := 5.5
+const MAX_ATIVAS_MOVEL := 2
 
 static var _nuvem: ImageTexture
+static var _ativas_movel := 0
 
 var tamanho := 1.4
 var estilo := "" # "" = fogo; "neon" = roxo-azul (skin Neon Roxo); "gasolina" = vermelho e fumaca preta (skin Ferrugem)
 var _luz := OmniLight3D.new()
 var _idade := 0.0
 var _marca: StandardMaterial3D
+var _contou_movel := false
+
+func _exit_tree() -> void:
+	if _contou_movel:
+		_contou_movel = false
+		_ativas_movel = maxi(0, _ativas_movel - 1)
 
 func _ready() -> void:
+	var movel: bool = preload("res://scripts/mobile.gd").ativo()
 	var fechado := global_position.y < -2.0 # no subterraneo o fogo nao pode furar o teto
 	var t := tamanho * (0.65 if fechado else 1.0)
-	_efeito(CHAO, Vector3.ZERO, t * 2.1, 0.0)
-	_efeito(AR, Vector3(0, 1.4 * t, 0), t * 1.6, 0.12)
-	_efeito(AR, Vector3(1.6 * t, 0.9 * t, -1.1 * t), t * 0.9, 0.32)
+	var lotado := movel and _ativas_movel >= MAX_ATIVAS_MOVEL
+	if movel and not lotado:
+		_contou_movel = true
+		_ativas_movel += 1
+	if not movel:
+		_efeito(CHAO, Vector3.ZERO, t * 2.1, 0.0)
+		_efeito(AR, Vector3(0, 1.4 * t, 0), t * 1.6, 0.12)
+		_efeito(AR, Vector3(1.6 * t, 0.9 * t, -1.1 * t), t * 0.9, 0.32)
+	elif not lotado:
+		_efeito(CHAO if t >= 1.2 else AR, Vector3.ZERO, t * 1.9, 0.0)
 	var sobe := 0.25 if fechado else 1.0
 
 	# bola de fogo: amarelo no miolo, laranja, vermelho escuro
@@ -74,7 +91,7 @@ func _ready() -> void:
 	_luz.light_energy = 12.0
 	add_child(_luz)
 	_queimado(t)
-	get_tree().create_timer(DURA).timeout.connect(queue_free)
+	get_tree().create_timer(DURA_MOVEL if movel else DURA).timeout.connect(queue_free)
 
 func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> void:
 	if atraso > 0.0:
@@ -87,23 +104,34 @@ func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> v
 	# senao a cor de uma (ex.: neon) vaza para as que explodem ao mesmo tempo
 	var movel: bool = preload("res://scripts/mobile.gd").ativo()
 	for no in e.get_children():
+		if movel and (no is AudioStreamPlayer3D or no is OmniLight3D):
+			no.queue_free()
+			continue
 		if no is GeometryInstance3D:
 			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if no.material_override != null:
 				no.material_override = no.material_override.duplicate()
 		if movel and no is GPUParticles3D:
-			if no.draw_pass_1 is SphereMesh:
-				var orig: SphereMesh = no.draw_pass_1
+			var gp := no as GPUParticles3D
+			if gp.draw_pass_1 is SphereMesh:
+				var orig: SphereMesh = gp.draw_pass_1
 				var leve := orig.duplicate() as SphereMesh
-				var denso := no.amount >= 16
+				var denso: bool = gp.amount >= 16
 				leve.radial_segments = 12 if denso else 16
 				leve.rings = 6 if denso else 8
 				if denso:
 					leve.radius = orig.radius * 1.15
 					leve.height = orig.height * 1.15
-				no.draw_pass_1 = leve
-			if no.amount >= 8:
-				no.amount = maxi(4, roundi(no.amount * 0.55))
+				gp.draw_pass_1 = leve
+			elif gp.draw_pass_1 is CylinderMesh:
+				var orig_c: CylinderMesh = gp.draw_pass_1
+				var leve_c := orig_c.duplicate() as CylinderMesh
+				leve_c.radial_segments = 14
+				leve_c.rings = 1
+				gp.draw_pass_1 = leve_c
+			if gp.amount >= 8:
+				var teto: int = 32 if gp.draw_pass_1 is QuadMesh else 20
+				gp.amount = mini(teto, maxi(4, roundi(gp.amount * 0.45)))
 	e.position = pos
 	e.scale = Vector3.ONE * escala
 	add_child(e)
@@ -167,7 +195,8 @@ func _particulas(quantas: int, vida: float, junto: float, brilha: bool, lado: fl
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = nuvem()
 	mat.disable_receive_shadows = true
-	mat.proximity_fade_enabled = lado > 1.0
+	var movel_p: bool = preload("res://scripts/mobile.gd").ativo()
+	mat.proximity_fade_enabled = (not movel_p) and lado > 1.0
 	mat.proximity_fade_distance = 0.8
 	mat.render_priority = 1 if brilha else 0
 	var quad := QuadMesh.new()
@@ -193,7 +222,7 @@ func _particulas(quantas: int, vida: float, junto: float, brilha: bool, lado: fl
 	rampa.gradient = g
 	proc.color_ramp = rampa
 	var p := GPUParticles3D.new()
-	p.amount = int(quantas * (0.5 if preload("res://scripts/mobile.gd").ativo() else 1.0))
+	p.amount = maxi(4, int(quantas * (0.35 if movel_p else 1.0)))
 	p.lifetime = vida
 	p.one_shot = true
 	p.explosiveness = junto

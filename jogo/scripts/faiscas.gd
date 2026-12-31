@@ -49,10 +49,15 @@ func _ready() -> void:
 		p.visibility_aabb = AABB(Vector3(-8, -5, -8), Vector3(16, 12, 16))
 		add_child(p)
 		_jatos.append(p)
-	for i in VOZES:
+	var movel: bool = preload("res://scripts/mobile.gd").ativo()
+	var n_vozes := 2 if movel else VOZES
+	for i in n_vozes:
 		var v := AudioStreamPlayer3D.new()
 		v.unit_size = 14.0
 		v.max_distance = 130.0
+		v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+		if movel:
+			v.attenuation_filter_db = 0.0
 		add_child(v)
 		_vozes.append(v)
 
@@ -81,8 +86,14 @@ func _soltar(ponto: Vector3, direcao: Vector3, velocidade: float, quantas: float
 	p.emitting = true
 
 func _som(som: AudioStream, ponto: Vector3, volume: float, tom: float) -> void:
+	if _vozes.is_empty():
+		return
+	if preload("res://scripts/mobile.gd").ativo():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_squared_to(ponto) > 130.0 * 130.0:
+			return
 	var v := _vozes[_voz]
-	_voz = (_voz + 1) % VOZES
+	_voz = (_voz + 1) % _vozes.size()
 	v.stream = som
 	v.bus = &"Mundo" if AudioServer.get_bus_index("Mundo") >= 0 else &"Master"
 	v.volume_db = volume

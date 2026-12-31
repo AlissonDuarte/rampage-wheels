@@ -23,15 +23,15 @@ const VOLUME_LENTO := -12.5
 const VOLUME_FORTE := -6.5
 
 var carro: CharacterBody3D
-var _lento := AudioStreamPlayer3D.new()
+var _lento: AudioStreamPlayer3D
 var _forte := AudioStreamPlayer3D.new()
-var _transmissao := AudioStreamPlayer3D.new()
-var _turbina := AudioStreamPlayer3D.new()
-var _alivio := AudioStreamPlayer3D.new()
-var _estouro := AudioStreamPlayer3D.new()
-var _pneu_asfalto := AudioStreamPlayer3D.new()
-var _pneu_terra := AudioStreamPlayer3D.new()
-var _pouso := AudioStreamPlayer3D.new()
+var _transmissao: AudioStreamPlayer3D
+var _turbina: AudioStreamPlayer3D
+var _alivio: AudioStreamPlayer3D
+var _estouro: AudioStreamPlayer3D
+var _pneu_asfalto: AudioStreamPlayer3D
+var _pneu_terra: AudioStreamPlayer3D
+var _pouso: AudioStreamPlayer3D
 
 var _filtro_motor: AudioEffectLowPassFilter
 var _atual := ""
@@ -48,6 +48,19 @@ var _bot_silenciado := false
 func _ready() -> void:
 	carro = get_parent()
 	_preparar_barramento()
+	var eh_bot := carro != null and carro.piloto != null
+	if eh_bot:
+		# Bots usam apenas 1 player de motor (_forte), poupando 8 AudioStreamPlayer3D por bot (32 nos no total).
+		_configurar_3d(_forte, &"MotorCarro", 15.0, 130.0)
+		return
+	_lento = AudioStreamPlayer3D.new()
+	_transmissao = AudioStreamPlayer3D.new()
+	_turbina = AudioStreamPlayer3D.new()
+	_alivio = AudioStreamPlayer3D.new()
+	_estouro = AudioStreamPlayer3D.new()
+	_pneu_asfalto = AudioStreamPlayer3D.new()
+	_pneu_terra = AudioStreamPlayer3D.new()
+	_pouso = AudioStreamPlayer3D.new()
 	_transmissao.stream = _em_laco("transmissao")
 	_turbina.stream = _em_laco("turbo_enchendo")
 	_pneu_asfalto.stream = _em_laco("pneu_asfalto")
@@ -98,7 +111,8 @@ static func _em_laco(nome: String) -> AudioStreamWAV:
 func _trocar(arma: String) -> void:
 	_atual = arma
 	var cfg: Array = MOTORES.get(arma, MOTORES["metralha"])
-	_lento.stream = _em_laco(cfg[0])
+	if _lento != null:
+		_lento.stream = _em_laco(cfg[0])
 	_forte.stream = _em_laco(cfg[1])
 	_phantom_mobile = Mix.phantom(carro.MODELOS[carro.modelo])
 	var bus_motor := &"MotorCarro"
@@ -106,13 +120,16 @@ func _trocar(arma: String) -> void:
 		get_tree().root.get_node("Mixagem").preparar()
 		bus_motor = &"PhantomMotor" if carro.piloto == null else &"PhantomMotorRemoto"
 	for v in [_lento, _forte]:
-		v.bus = bus_motor
-	_pneu_terra.bus = &"PhantomSolo" if _phantom_mobile else &"Mundo"
+		if v != null:
+			v.bus = bus_motor
+	if _pneu_terra != null:
+		_pneu_terra.bus = &"PhantomSolo" if _phantom_mobile else &"Mundo"
 	_filtro_motor = AudioServer.get_bus_effect(AudioServer.get_bus_index(bus_motor), 0) as AudioEffectLowPassFilter
 
 func _calar_continuos() -> void:
 	for v in [_lento, _forte, _transmissao, _turbina, _pneu_asfalto, _pneu_terra]:
-		v.stop()
+		if v != null:
+			v.stop()
 	_mistura = 0.0
 	_nivel_asfalto = 0.0
 	_nivel_terra = 0.0
@@ -140,7 +157,7 @@ func _physics_process(delta: float) -> void:
 				if d > DIST_BOT_RETOMA:
 					return
 				_bot_silenciado = false
-		if _lento.playing:
+		if _lento != null and _lento.playing:
 			_lento.stop()
 		if not _forte.playing:
 			_forte.play()

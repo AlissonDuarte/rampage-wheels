@@ -188,6 +188,8 @@ func aquecer(cena: Node3D, carro: Node3D) -> void:
 
 	var bolha := MeshInstance3D.new()
 	var esfera := SphereMesh.new()
+	esfera.radial_segments = 12
+	esfera.rings = 6
 	var casco := ShaderMaterial.new()
 	casco.shader = EfeitosPoder.ESCUDO_SH
 	esfera.material = casco

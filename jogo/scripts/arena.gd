@@ -4,7 +4,7 @@ extends "res://scripts/arena_base.gd"
 
 const METADE := 360.0 # meio lado do terreno
 const CELULA := 3.0
-const BLOCO := 30 # celulas por pedaco de terreno (descarta o que esta fora da tela)
+const BLOCO := 60 # celulas por pedaco de terreno (4x4 = 16 blocos de 180 m: mantem frustum culling com 4x menos draw calls)
 const ALTURA_MESA := Relevo.ALTURA_MESA
 const LAGOA := Relevo.LAGOA
 const Zonas := preload("res://scripts/zonas.gd")

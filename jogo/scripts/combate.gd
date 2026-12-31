@@ -73,10 +73,13 @@ func _ready() -> void:
 	add_child(destrocos)
 	vfx.jogador = carro
 	add_child(vfx)
-	for no in vfx.nos_foguete(): # o chiado acompanha o foguete; toca e para com ele
+	var movel_som: bool = preload("res://scripts/mobile.gd").ativo()
+	var nos_fog := vfx.nos_foguete()
+	var limite_fog := mini(6, nos_fog.size()) if movel_som else nos_fog.size()
+	for idx in limite_fog: # o chiado acompanha o foguete; toca e para com ele
 		var voo := AudioStreamPlayer3D.new()
 		som.ajustar(voo, "foguete_voo")
-		no.add_child(voo)
+		nos_fog[idx].add_child(voo)
 
 ## Carros de treino a frente da base: parados, giram a torre e atiram de volta.
 func criar_alvos() -> void:

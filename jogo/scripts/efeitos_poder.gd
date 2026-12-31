@@ -65,12 +65,20 @@ func tocar(nome: String, quem: Node3D, espera_minima := 0.0) -> void:
 		if not ResourceLoader.exists(arq):
 			return
 		_sons[nome] = load(arq)
+	var movel_s: bool = preload("res://scripts/mobile.gd").ativo()
+	if movel_s:
+		var cam := combate.get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_squared_to(quem.global_position) > 90.0 * 90.0:
+			return
 	var v := AudioStreamPlayer3D.new()
 	v.stream = _sons[nome]
 	v.volume_db = VOLUME_PROPRIO if quem == combate.carro else VOLUME_RIVAL
 	v.unit_size = 10.0
 	v.max_distance = 90.0
 	v.max_db = 3.0
+	v.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	if movel_s:
+		v.attenuation_filter_db = 0.0
 	v.bus = &"Mundo" if AudioServer.get_bus_index("Mundo") >= 0 else &"Master"
 	v.finished.connect(v.queue_free)
 	combate.add_child(v)
@@ -348,8 +356,9 @@ func _bolha_mostrar(car: Node3D) -> void:
 		var esfera := SphereMesh.new()
 		esfera.radius = 1.0
 		esfera.height = 2.0
-		esfera.radial_segments = 32
-		esfera.rings = 16
+		var movel_e: bool = preload("res://scripts/mobile.gd").ativo()
+		esfera.radial_segments = 18 if movel_e else 32
+		esfera.rings = 10 if movel_e else 16
 		var info: Dictionary = car.MODELOS[car.modelo]
 		var r: float = info.raio_corpo
 		# elipsoide que cobre o carro inteiro: mais larga que o corpo e quase do comprimento todo
@@ -442,6 +451,8 @@ static func _garantir_granada() -> void:
 		var esfera := SphereMesh.new()
 		esfera.radius = 0.08
 		esfera.height = 0.16
+		esfera.radial_segments = 12
+		esfera.rings = 6
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.18, 0.22, 0.16)
 		m.emission_enabled = true
@@ -503,7 +514,7 @@ func _granadas_passo(delta: float) -> void:
 			no.rotate_z(5.5 * delta)
 
 func _explodir_granada(pos: Vector3, autor: Node3D, normal := Vector3.UP) -> void:
-	combate.explodir(pos, 1.3)
+	combate.explodir(pos, 0.85 if preload("res://scripts/mobile.gd").ativo() else 1.3)
 	combate.aplicar_splash(pos, normal, GRANADA_RAIO, GRANADA_DANO, autor, "granada", null)
 
 # ---------------------------------------------------------------- sobrecarga

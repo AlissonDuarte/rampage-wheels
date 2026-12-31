@@ -3,6 +3,7 @@ extends Node3D
 
 const GRAVIDADE := 22.0
 const SUMICO := 2.0
+const MAX_PECAS_MOVEL := 14
 
 static var _cacos := {} # malha grande -> pedacos (calculados uma vez)
 
@@ -18,19 +19,24 @@ func soltar(visual: Node3D) -> void:
 		var malhas: Array = _partir(mi.mesh) if mi.mesh.get_aabb().size.length() > 1.8 else [mi.mesh]
 		for malha in malhas:
 			_lancar(malha, mi, centro)
-	# elos soltos da esteira do tanque
-	for n in visual.find_children("*", "MultiMeshInstance3D", true, false):
-		var mmi := n as MultiMeshInstance3D
-		for i in range(0, mmi.multimesh.instance_count, 5):
-			var elo := MeshInstance3D.new()
-			elo.mesh = mmi.multimesh.mesh
-			elo.material_override = mmi.material_override
-			mmi.add_child(elo)
-			elo.transform = mmi.multimesh.get_instance_transform(i)
-			_lancar(elo.mesh, elo, centro)
-			elo.queue_free()
+	# elos soltos da esteira do tanque (pula no mobile para poupar draw calls)
+	if not preload("res://scripts/mobile.gd").ativo():
+		for n in visual.find_children("*", "MultiMeshInstance3D", true, false):
+			var mmi := n as MultiMeshInstance3D
+			for i in range(0, mmi.multimesh.instance_count, 5):
+				var elo := MeshInstance3D.new()
+				elo.mesh = mmi.multimesh.mesh
+				elo.material_override = mmi.material_override
+				mmi.add_child(elo)
+				elo.transform = mmi.multimesh.get_instance_transform(i)
+				_lancar(elo.mesh, elo, centro)
+				elo.queue_free()
 
 func _lancar(malha: Mesh, origem: MeshInstance3D, centro: Vector3) -> void:
+	if preload("res://scripts/mobile.gd").ativo() and _pecas.size() >= MAX_PECAS_MOVEL:
+		var antiga: Dictionary = _pecas.pop_front()
+		if is_instance_valid(antiga.no):
+			antiga.no.queue_free()
 	var caixa := malha.get_aabb()
 	var meio := caixa.get_center()
 	var no := Node3D.new()
@@ -38,6 +44,7 @@ func _lancar(malha: Mesh, origem: MeshInstance3D, centro: Vector3) -> void:
 	no.global_position = origem.global_transform * meio
 	var peca := MeshInstance3D.new()
 	peca.mesh = malha
+	peca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	peca.transform = Transform3D(origem.global_basis, -(origem.global_basis * meio))
 	no.add_child(peca)
 	var mats: Array[BaseMaterial3D] = []
