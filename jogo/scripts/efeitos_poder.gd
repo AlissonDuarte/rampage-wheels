@@ -225,6 +225,10 @@ func _apagar(car: Node3D) -> void:
 
 func _ao_usar(car: Node3D, id: String) -> void:
 	tocar(id, car)
+	if is_inside_tree():
+		var des := get_tree().root.get_node_or_null("Desempenho")
+		if des and des.habilitado:
+			des.marcar_evento("poder", id)
 	match id:
 		"turbo":
 			car.acelerar_turbo()

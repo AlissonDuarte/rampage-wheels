@@ -333,6 +333,10 @@ func explodir(pos: Vector3, tamanho: float, estilo := "") -> void:
 	e.estilo = estilo
 	e.position = pos
 	add_child(e)
+	if tamanho >= 1.5 and is_inside_tree():
+		var des := get_tree().root.get_node_or_null("Desempenho")
+		if des and des.habilitado:
+			des.marcar_evento("explosao", "%.1f" % tamanho)
 
 ## Aplica dano por proximidade (splash) com curva 100% ate SPLASH_NUCLEO e queda linear ate SPLASH_BORDA na borda.
 ## Distancia medida ate a lataria (max(dist_centro - raio_corpo, 0)). Exclui o alvo de acerto direto.

@@ -245,6 +245,10 @@ func evento(e: Dictionary) -> void:
 				if pid != "":
 					combate.poderes.tocar(pid, autor)
 				estat.poderes += 1
+				if is_inside_tree():
+					var des := get_tree().root.get_node_or_null("Desempenho")
+					if des and des.habilitado:
+						des.marcar_evento("poder", str(e.id))
 		"coleta":
 			var esf := _esferas()
 			var i := int(e.get("orb", -1))

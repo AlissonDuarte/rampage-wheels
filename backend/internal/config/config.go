@@ -80,6 +80,16 @@ type Config struct {
 	AppleTeamID   string
 	AppleKeyID    string
 
+	// Cloudflare R2 (telemetria de desempenho mobile). Se qualquer uma das 4
+	// credenciais obrigatórias estiver vazia, o endpoint fica desabilitado.
+	R2AccountID         string
+	R2Bucket            string
+	R2AccessKeyID       string
+	R2SecretAccessKey   string
+	R2Prefix            string
+	R2MaxUploadBytes    int
+	R2PresignTTLSeconds int
+
 	LogLevel string
 
 	ShutdownTimeout time.Duration
@@ -125,6 +135,13 @@ func Load() (Config, error) {
 		AppleClientID:         os.Getenv("APPLE_CLIENT_ID"),
 		AppleTeamID:           os.Getenv("APPLE_TEAM_ID"),
 		AppleKeyID:            os.Getenv("APPLE_KEY_ID"),
+		R2AccountID:           strings.TrimSpace(os.Getenv("R2_ACCOUNT_ID")),
+		R2Bucket:              strings.TrimSpace(os.Getenv("R2_BUCKET")),
+		R2AccessKeyID:         strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID")),
+		R2SecretAccessKey:     strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY")),
+		R2Prefix:              env("R2_PREFIX", "perf"),
+		R2MaxUploadBytes:      envInt("R2_MAX_UPLOAD_BYTES", 2097152),
+		R2PresignTTLSeconds:   envInt("R2_PRESIGN_TTL_SECONDS", 300),
 		LogLevel:              env("LOG_LEVEL", "info"),
 		ShutdownTimeout:       envDuration("SHUTDOWN_TIMEOUT", 10*time.Second),
 	}
@@ -187,7 +204,18 @@ func (c Config) validate() error {
 	if c.MatchServerPortMin > c.MatchServerPortMax {
 		return fmt.Errorf("MATCH_SERVER_PORT_MIN deve ser <= MATCH_SERVER_PORT_MAX")
 	}
+	if c.R2MaxUploadBytes < 1 {
+		return fmt.Errorf("R2_MAX_UPLOAD_BYTES deve ser >= 1")
+	}
+	if c.R2PresignTTLSeconds < 1 {
+		return fmt.Errorf("R2_PRESIGN_TTL_SECONDS deve ser >= 1")
+	}
 	return nil
+}
+
+// R2Enabled informa se todas as credenciais obrigatórias do R2 foram configuradas.
+func (c Config) R2Enabled() bool {
+	return c.R2AccountID != "" && c.R2Bucket != "" && c.R2AccessKeyID != "" && c.R2SecretAccessKey != ""
 }
 
 func env(k, def string) string {

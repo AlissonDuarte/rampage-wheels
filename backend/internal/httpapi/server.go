@@ -19,6 +19,7 @@ import (
 	"github.com/clashofcars/backend/internal/domain"
 	"github.com/clashofcars/backend/internal/matchmaking"
 	"github.com/clashofcars/backend/internal/matchrelay"
+	"github.com/clashofcars/backend/internal/r2"
 	"github.com/clashofcars/backend/internal/ratelimit"
 	"github.com/clashofcars/backend/internal/rooms"
 	"github.com/clashofcars/backend/internal/store"
@@ -42,6 +43,10 @@ type Server struct {
 
 	roomJoinByUser *ratelimit.Limiter
 	roomJoinByIP   *ratelimit.Limiter
+
+	r2              *r2.Presigner
+	telemetryByUser *ratelimit.Limiter
+	telemetryByIP   *ratelimit.Limiter
 }
 
 func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hub, cfg config.Config, log *slog.Logger) *Server {
@@ -52,18 +57,31 @@ func NewServer(st store.Store, a *auth.Service, mm *matchmaking.Service, hub *Hu
 	if cfg.RoomJoinIPRPS <= 0 || cfg.RoomJoinIPBurst <= 0 {
 		cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst = 0.5, 20
 	}
+	if cfg.R2MaxUploadBytes <= 0 {
+		cfg.R2MaxUploadBytes = 2097152
+	}
+	if cfg.R2PresignTTLSeconds <= 0 {
+		cfg.R2PresignTTLSeconds = 300
+	}
+	var presigner *r2.Presigner
+	if cfg.R2Enabled() {
+		presigner = r2.NewPresigner(cfg.R2AccountID, cfg.R2Bucket, cfg.R2AccessKeyID, cfg.R2SecretAccessKey, cfg.R2Prefix)
+	}
 	return &Server{
-		store:          st,
-		auth:           a,
-		mm:             mm,
-		hub:            hub,
-		relay:          matchrelay.New(),
-		cfg:            cfg,
-		log:            log,
-		limiter:        ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
-		roomJoinByUser: ratelimit.New(cfg.RoomJoinUserRPS, cfg.RoomJoinUserBurst),
-		roomJoinByIP:   ratelimit.New(cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst),
-		rooms:          rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
+		store:           st,
+		auth:            a,
+		mm:              mm,
+		hub:             hub,
+		relay:           matchrelay.New(),
+		cfg:             cfg,
+		log:             log,
+		limiter:         ratelimit.New(cfg.RateLimitRPS, cfg.RateLimitBurst),
+		roomJoinByUser:  ratelimit.New(cfg.RoomJoinUserRPS, cfg.RoomJoinUserBurst),
+		roomJoinByIP:    ratelimit.New(cfg.RoomJoinIPRPS, cfg.RoomJoinIPBurst),
+		r2:              presigner,
+		telemetryByUser: ratelimit.New(1.0/15.0, 4),
+		telemetryByIP:   ratelimit.New(0.5, 10),
+		rooms:           rooms.New(st, mm, rooms.Config{MaxCars: cfg.MatchSize, Arenas: cfg.RoomArenas, TTL: cfg.RoomLobbyTTL}, log),
 	}
 }
 
@@ -155,6 +173,8 @@ func (s *Server) Router() http.Handler {
 
 			r.Get("/matches", s.handleListMatches)
 			r.Get("/matches/{id}", s.handleGetMatch)
+
+			r.Post("/telemetry/upload-url", s.handleTelemetryUploadURL)
 		})
 	})
 

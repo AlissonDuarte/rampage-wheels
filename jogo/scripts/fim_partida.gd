@@ -11,6 +11,7 @@ const Emblema := preload("res://scripts/emblema.gd")
 const PainelFim := preload("res://scripts/painel_fim.gd")
 const Carro := preload("res://scripts/carro.gd")
 const Skins := preload("res://scripts/skins.gd")
+const Desempenho := preload("res://scripts/desempenho.gd")
 
 var url := ""
 var _online: Node
@@ -21,6 +22,7 @@ var _linha_rank: HBoxContainer
 var _destaque: Label
 var _placar: Dictionary = {}
 var _painel: Control
+var _carregando: Control
 var _local := false
 var _saindo := false
 
@@ -86,6 +88,7 @@ func mostrar(placar: Dictionary, meu_car: int) -> void:
 			meus_abates = int(l.get("kills", 0))
 			break
 	_reportar_missoes(meus_abates, 0)
+	_finalizar_telemetria(str(placar.get("motivo", "online")))
 
 func _da_rede(campo: String, padrao: Variant) -> Variant:
 	var v: Variant = get_parent().get(campo) if get_parent() else null
@@ -129,6 +132,54 @@ func mostrar_local(metricas: Array) -> void:
 			meus_abates = int(l.get("kills", 0))
 			break
 	_reportar_missoes(meus_abates, 0)
+	_finalizar_telemetria("local")
+
+## Fecha o log da partida atual e, quando habilitado fora de testes isolados, tenta enviar ao R2 sob um loading curto.
+func _finalizar_telemetria(motivo: String) -> void:
+	var d := Desempenho.de(self)
+	if d == null or not d.habilitado:
+		return
+	d.encerrar_partida(motivo)
+	if not d.deve_enviar_auto(url):
+		return
+	_mostrar_carregando()
+	await d.enviar_partida_r2(url if url.begins_with("http") else "", 2.8)
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	_esconder_carregando()
+	if is_instance_valid(_painel) and Perfil.animacao:
+		_painel._entrada()
+
+func _mostrar_carregando() -> void:
+	_esconder_carregando()
+	var veu := ColorRect.new()
+	veu.name = "CarregandoEstatisticas"
+	veu.color = Color("070b10", 0.94)
+	veu.mouse_filter = Control.MOUSE_FILTER_STOP
+	veu.process_mode = Node.PROCESS_MODE_ALWAYS
+	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veu.add_child(centro)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centro.add_child(col)
+	var titulo := _rotulo("Calculando estatísticas…", 34, Color("f7dfae"))
+	titulo.name = "TextoCarregando"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(titulo)
+	var sub := _rotulo("Preparando placar e dados da partida", 17, Color("a9b4bf"))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(sub)
+	add_child(veu)
+	_carregando = veu
+
+func _esconder_carregando() -> void:
+	if is_instance_valid(_carregando):
+		_carregando.queue_free()
+	_carregando = null
 
 static func _arq_do_modelo(nome: String) -> String:
 	for m in Carro.MODELOS:

@@ -107,6 +107,10 @@ func _ready() -> void:
 		rede.carro = carro
 		rede.dados = Perfil.online
 		add_child(rede)
+	var des := get_tree().root.get_node_or_null("Desempenho")
+	if des and des.habilitado:
+		var modo_p := "sala" if (online and bool(Perfil.online.get("custom", false))) else ("online" if online else ("captura" if "--captura" in OS.get_cmdline_user_args() else "local"))
+		des.iniciar_partida(str(Perfil.online.get("match_id", "")), Arenas.da_partida(), modo_p)
 	print("arena montada em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if "--captura" in OS.get_cmdline_user_args():
 		_capturar()

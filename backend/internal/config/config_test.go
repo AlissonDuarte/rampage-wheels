@@ -75,3 +75,30 @@ func TestArenaSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestR2Settings(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://example")
+	t.Setenv("JWT_SECRET", "test-secret")
+	for _, k := range []string{"R2_ACCOUNT_ID", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_PREFIX", "R2_MAX_UPLOAD_BYTES", "R2_PRESIGN_TTL_SECONDS"} {
+		t.Setenv(k, "")
+	}
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("sem R2 deveria subir normalmente: %v", err)
+	}
+	if c.R2Enabled() {
+		t.Fatal("R2 deveria estar desabilitado sem credenciais")
+	}
+	if c.R2Prefix != "perf" || c.R2MaxUploadBytes != 2097152 || c.R2PresignTTLSeconds != 300 {
+		t.Fatalf("padrões R2 inesperados: %+v", c)
+	}
+
+	t.Setenv("R2_ACCOUNT_ID", "acct")
+	t.Setenv("R2_BUCKET", "bkt")
+	t.Setenv("R2_ACCESS_KEY_ID", "ak")
+	t.Setenv("R2_SECRET_ACCESS_KEY", "sk")
+	c, err = Load()
+	if err != nil || !c.R2Enabled() {
+		t.Fatalf("R2 deveria estar habilitado: err=%v enabled=%v", err, c.R2Enabled())
+	}
+}

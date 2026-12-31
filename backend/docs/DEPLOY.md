@@ -608,3 +608,4 @@ Comportamento:
 - **Sign in with Apple** está pendente; exigência da Apple se houver login social no iOS.
 - **Rate limit** é em memória e por IP: com mais de uma instância da API ele não é compartilhado.
 - Não há monitoramento externo. Um serviço gratuito (UptimeRobot etc.) apontando para `/healthz` já avisa se cair.
+- **Telemetria mobile (R2):** opcional. Defina `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY` apenas no `.env` da VPS (opcionais: `R2_PREFIX`, `R2_MAX_UPLOAD_BYTES`, `R2_PRESIGN_TTL_SECONDS`). Sem essas 4 variáveis o servidor sobe normalmente e `/v1/telemetry/upload-url` retorna `503 telemetry_disabled`.

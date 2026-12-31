@@ -442,3 +442,13 @@ partida atual (fase 2) ainda não chama esta rota.
 Recompensas sugeridas: 1 ponto = 1 XP e 1 moeda; os troféus vêm da colocação (veja Rank)
 (arredondado para baixo). Nível = 1 + XP total / 1000, divisão inteira. Bots não
 recebem nada. Veja `PONTOS.md`.
+
+## Telemetria mobile (R2)
+
+`POST /v1/telemetry/upload-url` (JWT normal ou guest) gera uma URL pré-assinada `PUT`
+(SigV4, assinando apenas o header `host`) para envio direto ao Cloudflare R2.
+
+- **Request:** `{"bytes": 4096, "content_type": "application/x-ndjson", "version": "1.0.0", "platform": "android", "model": "SM-A546E", "match_id": "..."}`
+  (`content_type` aceito: `application/x-ndjson`, `application/gzip`, `text/plain`).
+- **200:** `{"upload_url": "...", "key": "...", "method": "PUT", "headers": {"Content-Type": "..."}, "expires_in_seconds": 300, "max_bytes": 2097152}`.
+- **Erros:** `503 {"error":"telemetry_disabled"}` se o R2 não estiver configurado; `400` se `bytes` ou `content_type` forem inválidos; `429` no limite de taxa.
