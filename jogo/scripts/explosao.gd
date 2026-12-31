@@ -1,156 +1,86 @@
-## Explosao de um carro: os efeitos do ExplosionFX em tamanho grande, mais bola de fogo,
-## coluna de fumaca preta, brasas, clarao e marca queimada no chao.
+## Explosao de um carro (VFX Detona: malhas low-poly estilizadas + shaders procedurais, sem texturas, com pool).
+## Mantem utilitarios (_particulas, _queimado, nuvem, _tema) usados por impacto_foguete.gd.
 extends Node3D
 
-const CHAO := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/ground/vfx_ground_explosion_01.tscn")
-const AR := preload("res://assets/BinbunVFX_Vol2/ExplosionFX/effects/air/vfx_air_explosion_01.tscn")
-const DURA := 9.0
-const DURA_MOVEL := 5.5
-const MAX_ATIVAS_MOVEL := 2
+const Detona := preload("res://scripts/vfx/explosao_detona.gd")
+const Mobile := preload("res://scripts/mobile.gd")
+const POOL_TAM := 6
+const DURA := 5.0
 
 static var _nuvem: ImageTexture
-static var _ativas_movel := 0
 
 var tamanho := 1.4
 var estilo := "" # "" = fogo; "neon" = roxo-azul (skin Neon Roxo); "gasolina" = vermelho e fumaca preta (skin Ferrugem)
-var _luz := OmniLight3D.new()
+var _luz: OmniLight3D
 var _idade := 0.0
 var _marca: StandardMaterial3D
-var _contou_movel := false
+var _detona: Node3D
 
-func _exit_tree() -> void:
-	if _contou_movel:
-		_contou_movel = false
-		_ativas_movel = maxi(0, _ativas_movel - 1)
+## Pre-aloca o pool de explosoes dentro do no pai (0 nos criados em combate).
+static func _obter_pool(pai: Node) -> Array:
+	if pai.has_meta("_pool_explosoes"):
+		var existente: Array = pai.get_meta("_pool_explosoes")
+		if existente.size() > 0 and is_instance_valid(existente[0]):
+			return existente
+	var raiz := Node3D.new()
+	raiz.name = "PoolExplosoes"
+	pai.add_child(raiz)
+	var movel: bool = Mobile.ativo()
+	var lista: Array = []
+	for i in POOL_TAM:
+		var d: Node3D = Detona.new()
+		d.name = "Detona_%d" % i
+		d.perfil_mobile = movel
+		d.one_shot = false
+		raiz.add_child(d)
+		lista.append(d)
+	pai.set_meta("_pool_explosoes", lista)
+	return lista
+
+## Dispara uma explosao usando o pool do no pai (zero alocacao de nos/materiais).
+static func disparar_em(pai: Node3D, pos: Vector3, tam: float, est := "") -> Node3D:
+	var pool := _obter_pool(pai)
+	var escolhida: Node3D = null
+	var maior_tempo := -1.0
+	for d: Node3D in pool:
+		if not d._ativo:
+			escolhida = d
+			break
+		if d._tempo > maior_tempo:
+			maior_tempo = d._tempo
+			escolhida = d
+	if escolhida == null:
+		return null
+	_configurar_detona(escolhida, pos, tam, est)
+	return escolhida
+
+static func _configurar_detona(d: Node3D, pos: Vector3, tam: float, est: String) -> void:
+	var fechado := pos.y < -2.0 # no subterraneo o fogo nao pode furar o teto
+	var t := tam * (0.65 if fechado else 1.0)
+	d.global_position = pos
+	d.perfil_mobile = Mobile.ativo()
+	d.escala = maxf(t, 0.25)
+	d.aplicar_estilo(est if est != "" else "fogo")
+	var espaco := d.get_world_3d().direct_space_state if d.is_inside_tree() else null
+	if espaco:
+		var bate := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.2, pos + Vector3.DOWN * 4.5))
+		if bate:
+			d.ajustar_solo(bate.position.y - pos.y, true)
+		else:
+			d.ajustar_solo(0.0, false)
+	else:
+		d.ajustar_solo(0.0, true)
+	var modo_det: int = Detona.MODO_DESTRUICAO if tam >= 1.2 else Detona.MODO_ARCADE
+	d.disparar(modo_det)
 
 func _ready() -> void:
-	var movel: bool = preload("res://scripts/mobile.gd").ativo()
-	var fechado := global_position.y < -2.0 # no subterraneo o fogo nao pode furar o teto
-	var t := tamanho * (0.65 if fechado else 1.0)
-	var lotado := movel and _ativas_movel >= MAX_ATIVAS_MOVEL
-	if movel and not lotado:
-		_contou_movel = true
-		_ativas_movel += 1
-	if not movel:
-		_efeito(CHAO, Vector3.ZERO, t * 2.1, 0.0)
-		_efeito(AR, Vector3(0, 1.4 * t, 0), t * 1.6, 0.12)
-		_efeito(AR, Vector3(1.6 * t, 0.9 * t, -1.1 * t), t * 0.9, 0.32)
-	elif not lotado:
-		_efeito(CHAO if t >= 1.2 else AR, Vector3.ZERO, t * 1.9, 0.0)
-	var sobe := 0.25 if fechado else 1.0
-
-	# bola de fogo: amarelo no miolo, laranja, vermelho escuro
-	var fogo := _particulas(70, 1.5, 0.92, true, 3.2 * t,
-		[0.0, 0.18, 0.5, 0.8, 1.0], [Color(1, 0.95, 0.65), Color(1, 0.62, 0.1), Color(0.95, 0.24, 0.02), Color(0.35, 0.04, 0.0, 0.6), Color(0.1, 0, 0, 0)])
-	fogo.emission_sphere_radius = 1.0 * t
-	fogo.direction = Vector3(0, 1, 0)
-	fogo.spread = 85.0
-	fogo.initial_velocity_min = 2.0 * t
-	fogo.initial_velocity_max = 8.0 * t
-	fogo.damping_min = 6.0
-	fogo.damping_max = 9.0
-	fogo.gravity = Vector3(0, 3.0 * sobe, 0)
-
-	# fumaca preta que sobe e abre, saindo por 1,6 s
-	var fumaca := _particulas(90, 5.5, 0.15, false, 4.6 * t,
-		[0.0, 0.08, 0.3, 0.75, 1.0], [Color(0.45, 0.16, 0.03, 0.0), Color(0.16, 0.08, 0.04, 0.95), Color(0.045, 0.04, 0.04, 0.95), Color(0.1, 0.095, 0.095, 0.6), Color(0.2, 0.19, 0.19, 0)])
-	fumaca.emission_sphere_radius = 1.1 * t
-	fumaca.direction = Vector3(0.15, 1, 0.05)
-	fumaca.spread = 35.0
-	fumaca.initial_velocity_min = 2.0 * t * sobe
-	fumaca.initial_velocity_max = 6.0 * t * sobe
-	fumaca.damping_min = 1.2
-	fumaca.damping_max = 2.2
-	fumaca.gravity = Vector3(0.5, 2.0 * sobe, 0.2)
-
-	# chamas que continuam queimando no lugar do carro
-	var chamas := _particulas(36, 0.9, 0.0, true, 1.7 * t,
-		[0.0, 0.25, 0.65, 1.0], [Color(1, 0.8, 0.3, 0.0), Color(1, 0.55, 0.06), Color(0.85, 0.16, 0.0, 0.8), Color(0.15, 0, 0, 0)])
-	chamas.emission_sphere_radius = 1.2 * t
-	chamas.direction = Vector3.UP
-	chamas.spread = 12.0
-	chamas.initial_velocity_min = 1.0
-	chamas.initial_velocity_max = 3.0 * sobe
-	chamas.gravity = Vector3(0, 2.0 * sobe, 0)
-	var queima := chamas.get_meta("no") as GPUParticles3D
-	queima.one_shot = false
-	get_tree().create_timer(7.0 if estilo == "gasolina" else 4.0).timeout.connect(func(): if is_instance_valid(queima): queima.emitting = false)
-
-	var brasas := _particulas(110, 2.4, 0.95, true, 0.16,
-		[0.0, 0.5, 1.0], [Color(1, 0.9, 0.5), Color(1, 0.4, 0.05), Color(0.5, 0.05, 0, 0)])
-	brasas.emission_sphere_radius = 0.8 * t
-	brasas.direction = Vector3.UP
-	brasas.spread = 75.0
-	brasas.initial_velocity_min = 7.0
-	brasas.initial_velocity_max = 20.0
-	brasas.gravity = Vector3(0, -14.0, 0)
-
-	_luz.position = Vector3(0, 2.0, 0)
-	_luz.light_color = _tema(Color("ff8a30"))
-	_luz.omni_range = 18.0 * t
-	_luz.light_energy = 12.0
-	add_child(_luz)
-	_queimado(t)
-	get_tree().create_timer(DURA_MOVEL if movel else DURA).timeout.connect(queue_free)
-
-func _efeito(cena: PackedScene, pos: Vector3, escala: float, atraso: float) -> void:
-	if atraso > 0.0:
-		await get_tree().create_timer(atraso).timeout
-	var e: Node3D = cena.instantiate()
-	e.one_shot = true
-	# a animacao do pacote vem em loop e explodia de novo a cada 2,6 s
-	e.get_node("AnimationPlayer").get_animation("main").loop_mode = Animation.LOOP_NONE
-	# os materiais do pacote sao compartilhados entre todas as copias da cena: cada explosao leva os seus,
-	# senao a cor de uma (ex.: neon) vaza para as que explodem ao mesmo tempo
-	var movel: bool = preload("res://scripts/mobile.gd").ativo()
-	for no in e.get_children():
-		if movel and (no is AudioStreamPlayer3D or no is OmniLight3D):
-			no.queue_free()
-			continue
-		if no is GeometryInstance3D:
-			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if no.material_override != null:
-				no.material_override = no.material_override.duplicate()
-		if movel and no is GPUParticles3D:
-			var gp := no as GPUParticles3D
-			if gp.draw_pass_1 is SphereMesh:
-				var orig: SphereMesh = gp.draw_pass_1
-				var leve := orig.duplicate() as SphereMesh
-				var denso: bool = gp.amount >= 16
-				leve.radial_segments = 12 if denso else 16
-				leve.rings = 6 if denso else 8
-				if denso:
-					leve.radius = orig.radius * 1.15
-					leve.height = orig.height * 1.15
-				gp.draw_pass_1 = leve
-			elif gp.draw_pass_1 is CylinderMesh:
-				var orig_c: CylinderMesh = gp.draw_pass_1
-				var leve_c := orig_c.duplicate() as CylinderMesh
-				leve_c.radial_segments = 14
-				leve_c.rings = 1
-				gp.draw_pass_1 = leve_c
-			if gp.amount >= 8:
-				var teto: int = 32 if gp.draw_pass_1 is QuadMesh else 20
-				gp.amount = mini(teto, maxi(4, roundi(gp.amount * 0.45)))
-	e.position = pos
-	e.scale = Vector3.ONE * escala
-	add_child(e)
-	if estilo == "neon":
-		# o pacote soma luz (emissao alta): cores saturadas, senao tudo estoura em branco
-		e.primary_color = Color(0.22, 0.45, 1.0) # azul eletrico
-		e.secondary_color = Color(0.62, 0.1, 0.95) # violeta
-		e.tertiary_color = Color(0.05, 0.03, 0.12)
-		e.light_color = Color("7a5cff")
-	elif estilo == "gasolina":
-		e.primary_color = Color(1.0, 0.08, 0.02) # vermelho forte
-		e.secondary_color = Color(0.6, 0.0, 0.0)
-		e.tertiary_color = Color(0.012, 0.01, 0.01) # fumaca de oleo
-		e.light_color = Color("ff2a10")
-		e.emission = 1.35
-	else:
-		e.primary_color = Color(1.0, 0.45, 0.06)
-		e.secondary_color = Color(0.85, 0.1, 0.0)
-		e.tertiary_color = Color(0.035, 0.03, 0.03)
+	set_process(false)
+	_detona = Detona.new()
+	_detona.perfil_mobile = Mobile.ativo()
+	_detona.one_shot = true
+	add_child(_detona)
+	_configurar_detona(_detona, global_position, tamanho, estilo)
+	_detona.concluiu.connect(queue_free)
 
 ## Cor da explosao no estilo atual (fogo normal ou neon).
 func _tema(c: Color) -> Color:

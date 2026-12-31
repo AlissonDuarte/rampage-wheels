@@ -331,11 +331,7 @@ func _arder(alvo: Node3D) -> void:
 
 func explodir(pos: Vector3, tamanho: float, estilo := "") -> void:
 	som.distante("explosao", pos)
-	var e := Explosao.new()
-	e.tamanho = tamanho
-	e.estilo = estilo
-	e.position = pos
-	add_child(e)
+	Explosao.disparar_em(self, pos, tamanho, estilo)
 	if tamanho >= 1.5 and is_inside_tree():
 		var des := get_tree().root.get_node_or_null("Desempenho")
 		if des and des.habilitado:

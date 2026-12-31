@@ -51,6 +51,7 @@ func _ready() -> void:
 	ferro.roughness = 0.45
 	_estilhacos(46, 1.7, Vector3(0.2, 0.46, 0.07), ferro, 8.0, 21.0, -24.0)
 
+	_luz = OmniLight3D.new()
 	_luz.position = Vector3(0, 1.6, 0)
 	_luz.light_color = _tema(Color("ffb050"))
 	_luz.omni_range = 22.0
