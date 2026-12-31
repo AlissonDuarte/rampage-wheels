@@ -216,7 +216,9 @@ func fumegar(autor: Node3D, tipo: String, lado: int, segundos: float) -> void:
 func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, duracao: float, autor: Node3D, queda := Vector2.ZERO) -> int:
 	if tipo == "missil":
 		return _soltar_foguete(de, direcao * velocidade, autor)
-	if tipo == "metralha" and _conta(autor, 2) % int(Arte.RASTRO.metralha.cada[perfil]) != 0:
+	var tinta := _tinta(autor) if tipo == "metralha" else Color(0, 0, 0, 0)
+	var cada_metralha: int = int(Arte.RASTRO_SKIN_CADA[perfil] if tinta.a > 0.0 else Arte.RASTRO.metralha.cada[perfil])
+	if tipo == "metralha" and _conta(autor, 2) % cada_metralha != 0:
 		return -1
 	var i := _i_rastro
 	_i_rastro = (i + 1) % N_RASTROS
@@ -229,7 +231,7 @@ func rastro(tipo: String, de: Vector3, direcao: Vector3, velocidade: float, dura
 	_r_chumbo[i] = 1 if tipo == "chumbo" else 0
 	_r_some[i] = velocidade * float(Arte.RASTRO[tipo].some)
 	_r_visivel[i] = 1
-	_r_tinta[i] = _tinta(autor) if tipo == "metralha" else Color(0, 0, 0, 0)
+	_r_tinta[i] = tinta
 	if tipo == "chumbo":
 		# os 8 bagos chegam no mesmo passo; quais aparecem se decide antes de desenhar
 		_r_visivel[i] = 0
@@ -393,12 +395,16 @@ func _escolher_riscos(d: Disparo) -> void:
 func _gravar_rastro(i: int) -> void:
 	var chumbo := _r_chumbo[i] == 1
 	var a: Dictionary = Arte.RASTRO.chumbo if chumbo else Arte.RASTRO.metralha
-	var larg: float = a.larg if _r_visivel[i] == 1 else 0.0
-	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], a.comp), Vector3(larg, _px_rastro(_r_tinta[i].a > 0.0), _r_some[i])))
-	# a sobra do alfa leva a queda para o shader: onde comeca (m) e a gravidade
 	var tinta := _r_tinta[i]
-	var cor := _cor(tinta if tinta.a > 0.0 else a.cor)
-	var filete := _cor(tinta.darkened(0.6) if tinta.a > 0.0 else a.filete)
+	var de_skin := tinta.a > 0.0
+	var comp: float = Arte.RASTRO_SKIN_COMP if de_skin else float(a.comp)
+	var larg: float = (Arte.RASTRO_SKIN_LARG if de_skin else float(a.larg)) if _r_visivel[i] == 1 else 0.0
+	_rastros.set_instance_transform(i, Transform3D(_r_de[i], _r_vel[i], Vector3(_r_nasce[i], _r_fim[i], comp), Vector3(larg, _px_rastro(de_skin), _r_some[i])))
+	# a sobra do alfa leva a queda para o shader: onde comeca (m) e a gravidade
+	var cor := _cor(tinta if de_skin else a.cor)
+	# borda escura saturada na mesma matiz ancora o rastro de skin contra a areia clara sem sujar a noite
+	var filete_srgb: Color = Color.from_hsv(tinta.h, minf(tinta.s * 1.15, 1.0), 0.22) if de_skin else a.filete
+	var filete := _cor(filete_srgb)
 	cor.a = _r_queda[i].x
 	filete.a = _r_queda[i].y
 	_rastros.set_instance_color(i, cor)

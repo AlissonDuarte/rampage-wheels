@@ -16,10 +16,12 @@ const NIVEIS := {
 		"rajada": [99.0, 0.0], "trava": 8.0, "trava_t": 0.35, "trava_tol": 0.5, "trava_cone": 5.0, "busca_mun": 0.40, "antecipa": 1.0, "nitro": true, "mao": true, "setas": true, "minimapa": true, "foge": 0.32, "esquiva": 0.7, "poder": 0.6},
 }
 # distancia de luta que cada arma prefere (m)
-const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "serra": 24.0}
+const DISTANCIA := {"chama": 2.0, "espingarda": 11.0, "metralha": 28.0, "missil": 40.0, "serra": 24.0, "mina": 0.0}
 # poder Minas: o bot solta quando alguem vem atras a ate MINA_PERSEGUE m, ou logo depois de passar rente a um rival
 const MINA_PERSEGUE := 22.0
 const MINA_CONE := 0.55 # cos do angulo atras do carro
+# Tanuki: lanca mina grudenta no alvo em alcance (pancada continua no corpo a corpo)
+const MINA_INTERVALO := 1.1 # s entre dois lancamentos de mina do bot
 const BOTS_BUSCAM_MUNICAO := true # liga/desliga busca de esfera vermelha com pouca municao
 
 var nivel := "medio"
@@ -49,6 +51,7 @@ var _relogio := 0.0
 var _vida_antes := 0.0
 var _apanhando := 0.0
 var _lado := 1.0
+var _mina_espera := 0.0
 
 # caminho pelos andares (arena.tem_niveis)
 var _rota := PackedVector4Array()
@@ -154,6 +157,9 @@ func _olhar(n: Dictionary) -> void:
 
 func _atirar(delta: float, n: Dictionary, arma: String) -> void:
 	_presa = false
+	if arma == "mina":
+		_minar(delta, n)
+		return
 	if alvo == null:
 		_ponto = _ponto.lerp(carro.centro() - carro.global_basis.z * 20.0, 1.0 - exp(-3.0 * delta))
 		return
@@ -212,6 +218,30 @@ func rival_atras() -> bool:
 		if atras > MINA_CONE or (dist < 7.0 and atras > 0.0):
 			return true
 	return false
+
+## Tanuki: mira no alvo com antecipacao e lanca a mina grudenta quando esta em alcance.
+func _minar(delta: float, n: Dictionary) -> void:
+	travado = null
+	_mina_espera = maxf(_mina_espera - delta, 0.0)
+	if alvo == null:
+		_ponto = _ponto.lerp(carro.centro() - carro.global_basis.z * 20.0, 1.0 - exp(-3.0 * delta))
+		return
+	var dados: Dictionary = carro.MODELOS[carro.modelo]
+	var dist: float = carro.centro().distance_to(alvo.centro())
+	var voo: float = dist / maxf(float(dados.tiro_vel), 1.0)
+	var quer: Vector3 = _visto + _rumo * (voo + float(n.reacao) * 0.5) * float(n.antecipa) + _erro
+	_ponto = _ponto.lerp(quer, 1.0 - exp(-float(n.giro) * delta))
+	if not _ve or _mina_espera > 0.0 or carro.municao <= 0:
+		return
+	var alcance_max: float = float(dados.alcance_tiro) * Poderes.fator_alcance(carro)
+	if dist > alcance_max or dist < 2.0:
+		return
+	var para_mira: Vector3 = _ponto - carro.centro()
+	var para_alvo: Vector3 = quer - carro.centro()
+	var erro_mira := absf(rad_to_deg(Vector2(para_mira.x, para_mira.z).angle_to(Vector2(para_alvo.x, para_alvo.z))))
+	if erro_mira < maxf(float(n.folga) * 1.6, 8.0):
+		_mina_espera = MINA_INTERVALO * randf_range(0.85, 1.35) + float(n.reacao)
+		_botoes["atirar"] = 1.0
 
 func _vagar() -> void:
 	_destino = combate.arena.ponto_de_ronda()

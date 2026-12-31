@@ -865,14 +865,15 @@ func _enviar_snapshot() -> void:
 		var ack: int = carros[a.car].piloto.seq if a.role == "driver" else 0
 		var novos: Array = eventos.filter(func(e): return int(e.id) > int(a.get("evento_seq", 0)))
 		var eu := JSON.stringify(carros[a.car].estado_fisico()) if a.role == "driver" else "[]"
-		# mina de inimigo que ainda nao apareceu nao sai do servidor
+		# minas grudentas (estado: voo, grudada ou plantada; visibilidade por dono aplicada no cliente)
 		var minas := []
 		for m in combate.tanuki.minas:
+			if not is_instance_valid(m.no) or not is_instance_valid(m.dono):
+				continue
 			var dono: int = m.dono.get_meta("car", -1)
-			if m.visivel or dono == int(a.car):
-				var mp: Vector3 = m.no.global_position
-				var mq: Quaternion = m.no.global_basis.get_rotation_quaternion()
-				minas.append([m.no.get_instance_id(), dono, m.visivel, mp.x, mp.y, mp.z, mq.x, mq.y, mq.z, mq.w])
+			var mp: Vector3 = m.no.global_position
+			var mq: Quaternion = m.no.global_basis.get_rotation_quaternion()
+			minas.append([m.no.get_instance_id(), dono, true, mp.x, mp.y, mp.z, mq.x, mq.y, mq.z, mq.w, str(m.get("estado", "plantada"))])
 		var serras := [] # [id, estado, dono, vitima, pos e giro] (presa: relativos a lataria da vitima)
 		for s in combate.tanuki.serras:
 			var tr: Transform3D = s.local if s.estado == ArmasTanuki.PRESA else s.no.global_transform

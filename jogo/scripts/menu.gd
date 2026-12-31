@@ -29,7 +29,7 @@ const CARROS := [
 	{"nome": "TANK", "arq": "tanque", "arma": "Escopetas duplas", "b": [5, 2, 3, 2], "esc": 0.72},
 	{"nome": "PHANTOM", "arq": "interceptador", "arma": "Metralhadora", "b": [4, 4, 4, 3], "esc": 0.82},
 	{"nome": "RAZOR", "arq": "razor", "arma": "Lança-chamas", "b": [2, 5, 5, 5], "esc": 0.8},
-	{"nome": "TANUKI", "arq": "tanuki", "arma": "Serras e granada na batida", "b": [3, 3, 3, 3], "esc": 0.8},
+	{"nome": "TANUKI", "arq": "tanuki", "arma": "Mina grudenta e granada na batida", "b": [3, 3, 3, 3], "esc": 0.8},
 ]
 
 var tela := "inicio" # "inicio", "garagem", "perfil" ou "loja"

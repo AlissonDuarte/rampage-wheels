@@ -19,9 +19,12 @@ var _mat_rocha := ShaderMaterial.new()
 
 func _ready() -> void:
 	_rng.seed = 2026
-	_mat_rocha = _material("rocha", {"rocha_t": "rocha_cor", "rocha_n": "rocha_normal", "cascalho": "cascalho_cor"})
-	for i in 6:
-		var m := Formas.rocha(100 + i)
+	_mat_rocha = ShaderMaterial.new()
+	_mat_rocha.shader = load("res://shaders/rocha.gdshader")
+	_mat_rocha.set_shader_parameter("rocha_t", load("res://texturas/deserto/terreno_rocha.jpg"))
+	_mat_rocha.set_shader_parameter("rocha_n", load("res://texturas/deserto/terreno_rocha_n.jpg"))
+	for arq in ["rocha_paredao_a", "rocha_paredao_b", "rocha_media_a", "rocha_media_b", "rocha_baixa", "rocha_paredao_a"]:
+		var m := Formas.malha_glb("res://modelos/deserto/%s.glb" % arq)
 		_rochas.append(m)
 		_formas_rocha.append(m.create_convex_shape())
 	_veg = Vegetacao.new(self)
@@ -45,6 +48,7 @@ func _ready() -> void:
 	FerroVelho.construir(self)
 	_parque()
 	_horizonte()
+	_mesas_distantes()
 	_bases()
 	_baloes_magicos()
 	_veg.fechar()
@@ -95,8 +99,12 @@ func _terreno() -> void:
 	for j in n:
 		for i in n:
 			alturas[j * n + i] = Relevo.altura(-METADE + i * CELULA, -METADE + j * CELULA)
-	var mat := _material("areia", {"cascalho": "cascalho_cor", "cascalho_n": "cascalho_normal", "rocha_t": "rocha_cor",
-		"rocha_n": "rocha_normal", "grama": "grama_cor", "capim": "capim_seco_cor"})
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/areia.gdshader")
+	mat.set_shader_parameter("areia", load("res://texturas/deserto/terreno_areia.jpg"))
+	mat.set_shader_parameter("grama", load("res://texturas/deserto/terreno_grama.jpg"))
+	mat.set_shader_parameter("neve", load("res://texturas/deserto/terreno_neve.jpg"))
+	mat.set_shader_parameter("rocha", load("res://texturas/deserto/terreno_rocha.jpg"))
 	for bj in range(0, n - 1, BLOCO):
 		for bi in range(0, n - 1, BLOCO):
 			var larg := mini(BLOCO, n - 1 - bi) + 1
@@ -130,7 +138,10 @@ func _terreno() -> void:
 			Formas.corpo(self, mesh.create_trimesh_shape())
 
 func _estrada() -> void:
-	var mat := _material("estrada", {"piso": "piso_cor", "piso_n": "piso_normal", "cascalho": "cascalho_cor"})
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/estrada.gdshader")
+	mat.set_shader_parameter("estrada", load("res://texturas/deserto/estrada_stylized.jpg"))
+	mat.set_shader_parameter("estrada_n", load("res://texturas/deserto/estrada_stylized_n.jpg"))
 	for d in [[Relevo.ESTRADA_1, 10.0, 0.07], [Relevo.ESTRADA_2, 12.0, 0.075]]:
 		var pontos := PackedVector2Array()
 		var passos := int(TAU * d[0] / 4.0)
@@ -144,8 +155,7 @@ func _estrada() -> void:
 		_fita(pontos, 10.0, 0.085, mat)
 
 func _agua() -> void:
-	var m := PlaneMesh.new()
-	m.size = Vector2(36, 36)
+	const PROF_MAX := 2.0
 	var mat := _material("agua", {})
 	var ruido := FastNoiseLite.new()
 	ruido.frequency = 0.02
@@ -155,14 +165,77 @@ func _agua() -> void:
 	ondas.as_normal_map = true
 	ondas.bump_strength = 6.0
 	mat.set_shader_parameter("ondas_n", ondas)
-	Formas.no(self, m, mat, Vector3(LAGOA.x, -0.45, LAGOA.y))
+	mat.set_shader_parameter("cor_raso", Color("42d9c8"))
+	mat.set_shader_parameter("cor_fundo", Color("146f84"))
+	mat.set_shader_parameter("cor_espuma", Color("edf7f9"))
+	mat.set_shader_parameter("prof_max", PROF_MAX)
+
+	# Lagoa: plano 36x36 subdividido em 24x24 com profundidade real em COLOR.r (sem DEPTH_TEXTURE)
+	const SUB_LAGOA := 24
+	const TAM_LAGOA := 36.0
+	const Y_LAGOA := -0.45
+	var n_lagoa := SUB_LAGOA + 1
+	var verts_l := PackedVector3Array()
+	var normais_l := PackedVector3Array()
+	var cores_l := PackedColorArray()
+	var indices_l := PackedInt32Array()
+	for j in n_lagoa:
+		for i in n_lagoa:
+			var lx := (float(i) / SUB_LAGOA - 0.5) * TAM_LAGOA
+			var lz := (float(j) / SUB_LAGOA - 0.5) * TAM_LAGOA
+			verts_l.append(Vector3(lx, 0.0, lz))
+			normais_l.append(Vector3.UP)
+			var prof := clampf((Y_LAGOA - Relevo.altura(LAGOA.x + lx, LAGOA.y + lz)) / PROF_MAX, 0.0, 1.0)
+			cores_l.append(Color(prof, 0.0, 0.0, 1.0))
+	for j in SUB_LAGOA:
+		for i in SUB_LAGOA:
+			var a := j * n_lagoa + i
+			indices_l.append_array(PackedInt32Array([a, a + 1, a + n_lagoa + 1, a, a + n_lagoa + 1, a + n_lagoa]))
+	var dados_l := []
+	dados_l.resize(Mesh.ARRAY_MAX)
+	dados_l[Mesh.ARRAY_VERTEX] = verts_l
+	dados_l[Mesh.ARRAY_NORMAL] = normais_l
+	dados_l[Mesh.ARRAY_COLOR] = cores_l
+	dados_l[Mesh.ARRAY_INDEX] = indices_l
+	var malha_lagoa := ArrayMesh.new()
+	malha_lagoa.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados_l)
+	Formas.no(self, malha_lagoa, mat, Vector3(LAGOA.x, Y_LAGOA, LAGOA.y)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Rio: fita com 5 vertices de largura na secao transversal e profundidade real em COLOR.r
+	const Y_RIO := -0.47
+	const LARG_RIO := 26.0
+	const COLUNAS_RIO := 5
 	var pontos := PackedVector2Array()
 	for i in Relevo.RIO.size() - 1:
 		var passos := int(Relevo.RIO[i].distance_to(Relevo.RIO[i + 1]) / 5.0) + 1
 		for k in passos:
 			pontos.append(Relevo.RIO[i].lerp(Relevo.RIO[i + 1], float(k) / passos))
 	pontos.append(Relevo.RIO[Relevo.RIO.size() - 1])
-	_fita(pontos, 26.0, -0.47, mat)
+	var linhas: Array = []
+	for k in pontos.size():
+		var frente := (pontos[mini(k + 1, pontos.size() - 1)] - pontos[maxi(k - 1, 0)]).normalized()
+		var lado := Vector2(-frente.y, frente.x) * LARG_RIO
+		var linha: Array = []
+		for c in COLUNAS_RIO:
+			var t := float(c) / float(COLUNAS_RIO - 1) - 0.5
+			var p2 := pontos[k] + lado * t
+			var prof := clampf((Y_RIO - Relevo.altura(p2.x, p2.y)) / PROF_MAX, 0.0, 1.0)
+			linha.append([Vector3(p2.x, Y_RIO, p2.y), Color(prof, 0.0, 0.0, 1.0)])
+		linhas.append(linha)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in linhas.size() - 1:
+		for c in COLUNAS_RIO - 1:
+			var q := [linhas[k][c][0], linhas[k][c + 1][0], linhas[k + 1][c][0], linhas[k + 1][c + 1][0]]
+			var cor_q := [linhas[k][c][1], linhas[k][c + 1][1], linhas[k + 1][c][1], linhas[k + 1][c + 1][1]]
+			var ordem := [0, 1, 3, 0, 3, 2]
+			if (q[3] - q[0]).cross(q[1] - q[0]).y < 0.0:
+				ordem = [0, 3, 1, 0, 2, 3]
+			for idx in ordem:
+				st.set_normal(Vector3.UP)
+				st.set_color(cor_q[idx])
+				st.add_vertex(q[idx])
+	Formas.no(self, st.commit(), mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # ---------------------------------------------------------------- ponte
 
@@ -240,6 +313,30 @@ func _paredoes() -> void:
 		var q := Vector2(cos(a), sin(a)) * _rng.randf_range(21.0, 23.0)
 		var t := _rng.randf_range(1.6, 2.6)
 		_pedra(Vector3(q.x, altura(q.x, q.y) - 0.6, q.y), Vector3(t, t * 1.6, t))
+
+## Marcos de horizonte fora do paredao jogavel; so geometria visual, sem colisao.
+func _mesas_distantes() -> void:
+	var mesas := [
+		Formas.malha_glb("res://modelos/deserto/mesa_distante_a.glb"),
+		Formas.malha_glb("res://modelos/deserto/mesa_distante_b.glb"),
+	]
+	var idx := 0
+	for dados in [[-2.65, 301.0, 20.0, 25.0], [-2.48, 309.0, 14.0, 34.0],
+		[-1.82, 302.0, 26.0, 23.0], [-1.64, 311.0, 17.0, 30.0],
+		[-0.82, 300.0, 22.0, 29.0], [-0.61, 310.0, 16.0, 36.0],
+		[0.22, 303.0, 24.0, 26.0], [0.39, 312.0, 15.0, 37.0],
+		[1.25, 301.0, 21.0, 24.0], [1.42, 311.0, 18.0, 33.0],
+		[2.14, 301.0, 26.0, 26.0], [2.33, 313.0, 17.0, 36.0]]:
+		var a: float = dados[0]
+		var raio_mesa: float = dados[1]
+		var x := cos(a) * raio_mesa
+		var z := sin(a) * raio_mesa
+		var largura: float = dados[2]
+		var altura_mesa: float = dados[3]
+		var rot := Vector3(0, _rng.randf() * TAU, 0)
+		Formas.no(self, mesas[idx % mesas.size()], _mat_rocha, Vector3(x, altura(x, z) + altura_mesa * 0.30, z), rot,
+			Vector3(largura, altura_mesa, largura * 0.85))
+		idx += 1
 
 func _obstaculos() -> void:
 	for c in [Vector2(30, -34), Vector2(-33, -30), Vector2(50, 14), Vector2(-50, -15), Vector2(-18, 50), Vector2(22, 60), Vector2(84, 30), Vector2(-86, 18), Vector2(-60, -62), Vector2(62, -60), Vector2(-28, 84), Vector2(50, 74)]:
@@ -641,42 +738,42 @@ func _ambiente() -> void:
 	var movel := preload("res://scripts/mobile.gd").ativo()
 	var ceu := ShaderMaterial.new()
 	ceu.shader = load("res://shaders/ceu.gdshader")
-	ceu.set_shader_parameter("panorama", load("res://texturas/ceu.hdr")) # amanhecer do pacote
+	ceu.set_shader_parameter("panorama", load("res://texturas/deserto/ceu_stylized.jpg"))
 	var sky := Sky.new()
 	sky.sky_material = ceu
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.55
-	env.ambient_light_color = Color("c7a3b4")
-	env.ambient_light_energy = 0.7
+	env.ambient_light_sky_contribution = 0.65
+	env.ambient_light_color = Color("7b9cd6")
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.8
+	env.tonemap_exposure = 0.90
 	env.tonemap_white = 6.0
 	env.ssao_enabled = false # custava um quarto dos quadros; as sombras do sol bastam
-	# sem bloom: pontos de luz distantes viravam claroes brancos
+	env.glow_enabled = false
 	env.fog_enabled = true
-	env.fog_light_color = Color("dfae8c")
+	env.fog_light_color = Color("ebb985")
 	# neblina por distancia: limpa de perto, fecha no limite de visao
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = visao() * 0.35
+	env.fog_depth_begin = visao() * 0.40
 	env.fog_depth_end = visao()
-	env.fog_depth_curve = 1.6
+	env.fog_depth_curve = 1.55
 	env.fog_density = 1.0
-	env.fog_aerial_perspective = 0.35
-	env.fog_sun_scatter = 0.18
-	env.fog_sky_affect = 0.08
+	env.fog_aerial_perspective = 0.44
+	env.fog_sun_scatter = 0.32
+	env.fog_sky_affect = 0.06
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.98
-	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.09
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-33, -55, 0) # sol baixo: sombras longas
-	sol.light_color = Color("ffd3a0")
-	sol.light_energy = 1.65
+	sol.rotation_degrees = Vector3(-28, -55, 0) # sol de fim de tarde: sombras marcadas e longas
+	sol.light_color = Color("ffd090")
+	sol.light_energy = 1.95
 	sol.shadow_enabled = true
 	sol.shadow_blur = 1.3
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

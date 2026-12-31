@@ -116,20 +116,33 @@ func _por_minas(lista: Array) -> void:
 		var id := int(x[0])
 		vivas[id] = true
 		var dono: Node3D = rede._carro_id(int(x[1]))
+		var pos := Vector3(x[3], x[4], x[5])
+		var quat := Quaternion(x[6], x[7], x[8], x[9]).normalized()
+		var estado := str(x[10]) if x.size() > 10 else "plantada"
 		if not _minas.has(id):
-			var no: Node3D = ArmasTanuki.MINA_GLB.instantiate()
+			var vis: Dictionary = tanuki.criar_visual_mina()
+			var no: Node3D = vis.no
 			tanuki.add_child(no)
-			no.global_position = Vector3(x[3], x[4], x[5])
-			no.global_basis = Basis(Quaternion(x[6], x[7], x[8], x[9]).normalized())
-			var m := {"no": no, "dono": dono, "idade": 0.0, "visivel": bool(x[2])}
+			no.global_position = pos
+			no.global_basis = Basis(quat)
+			var m := {
+				"no": no, "luz": vis.luz, "halo": vis.halo, "mat_luz": vis.mat_luz, "mat_halo": vis.mat_halo,
+				"dono": dono, "idade": 0.0, "fusivel": 0.0, "fase": 0.0, "estado": estado,
+				"visivel": bool(x[2]), "alvo_pos": pos, "alvo_quat": quat,
+			}
 			_minas[id] = m
 			tanuki.minas.append(m)
 			tanuki._mostrar(m)
 			estat.minas += 1
 		var m: Dictionary = _minas[id]
-		if m.visivel != bool(x[2]) or m.dono != dono:
+		m.alvo_pos = pos
+		m.alvo_quat = quat
+		if m.visivel != bool(x[2]) or m.dono != dono or str(m.estado) != estado:
+			if estado == "grudada" and str(m.estado) != "grudada":
+				m.fusivel = 0.0
 			m.visivel = bool(x[2])
 			m.dono = dono
+			m.estado = estado
 			tanuki._mostrar(m)
 	for id in _minas.keys():
 		if not vivas.has(id):
@@ -253,6 +266,16 @@ func _physics_process(delta: float) -> void:
 	for g in _granadas.values():
 		g.no.global_position = (g.no.global_position as Vector3).lerp(g.alvo, minf(delta * 25.0, 1.0))
 		g.no.rotate_x(10.0 * delta)
+	var tanuki_no: Node3D = combate.tanuki
+	for m in _minas.values():
+		if is_instance_valid(m.no):
+			var alpha := minf(delta * 25.0, 1.0)
+			m.no.global_position = (m.no.global_position as Vector3).lerp(m.alvo_pos as Vector3, alpha)
+			var q_atual: Quaternion = m.no.global_basis.get_rotation_quaternion()
+			m.no.global_basis = Basis(q_atual.slerp(m.alvo_quat as Quaternion, alpha))
+			if str(m.estado) == "grudada":
+				m.fusivel = float(m.fusivel) + delta
+			tanuki_no.atualizar_pulso(m, delta)
 	var agora := Time.get_ticks_msec()
 	for n in _rastros.keys():
 		if agora > int(_rastros[n].ate):

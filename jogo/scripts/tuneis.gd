@@ -1,5 +1,5 @@
 ## Subterraneo: camara central, quatro rampas de acesso e um corredor em laco.
-## Retangulos [x0, z0, x1, z1] em multiplos de 3 (as celulas do terreno).
+## Otimizado para celular: 1 OmniLight3D principal + emissivos assados (sem ReflectionProbe nem 6 luzes).
 class_name Tuneis
 extends RefCounted
 
@@ -48,11 +48,12 @@ static func _chao(p: Vector2) -> float:
 static func construir(a: Node3D) -> void:
 	var raiz := Node3D.new()
 	a.add_child(raiz)
-	var concreto := Formas.mat(Color("6d645c"), 0.95)
-	var parede := Formas.mat(Color("5b4a40"), 0.95)
-	var piso := Formas.mat(Color("4a4440"), 0.9)
-	var amarelo := Formas.mat(Color("ffc21f"), 0.6)
-	var preto := Formas.mat(Color("2a2a30"), 0.7)
+	# Tons quentes de concreto/arenito com leve luz propria para leitura clara sem ReflectionProbe
+	var concreto := Formas.mat(Color("948374"), 0.90)
+	var parede := Formas.mat(Color("7d6658"), 0.92, 0.07)
+	var piso := Formas.mat(Color("665d58"), 0.88, 0.06)
+	var amarelo := Formas.mat(Color("f2b82e"), 0.68)
+	var ardosia := Formas.mat(Color("3c3f48"), 0.78)
 	for r in COBERTOS:
 		var meio := Vector2(r[0] + r[2], r[1] + r[3]) * 0.5
 		var tam := Vector2(r[2] - r[0], r[3] - r[1])
@@ -65,13 +66,13 @@ static func construir(a: Node3D) -> void:
 		var base := Basis.looking_at(baixo - cima, Vector3.UP)
 		var pos := (cima + baixo) * 0.5 - base.y * 0.5
 		_bloco(raiz, Vector3(larg, 1.0, cima.distance_to(baixo) + 0.3), piso, pos, base)
-		# marcos na entrada
+		# marcos sinalizados na entrada
 		var lado := Vector3(-(r[2] - r[1]).normalized().y, 0, (r[2] - r[1]).normalized().x)
 		for s in [-1.0, 1.0]:
 			var p: Vector3 = cima + lado * s * (larg * 0.5 + 0.6)
 			for k in 6:
-				_bloco(raiz, Vector3(0.7, 0.6, 0.7), amarelo if k % 2 == 0 else preto, p + Vector3(0, 0.3 + k * 0.6, 0))
-			Formas.esfera(raiz, 0.35, Formas.mat(Color("ff8a2a"), 0.4, 3.0), p + Vector3(0, 4.0, 0))
+				_bloco(raiz, Vector3(0.7, 0.6, 0.7), amarelo if k % 2 == 0 else ardosia, p + Vector3(0, 0.3 + k * 0.6, 0))
+			Formas.esfera(raiz, 0.35, Formas.mat(Color("ff9234"), 0.4, 2.6), p + Vector3(0, 4.0, 0))
 	# paredes: em cada lado de celula que nao tem vizinha escavada
 	var feitas := {}
 	for r in COBERTOS + [RAMPAS[0][0], RAMPAS[1][0], RAMPAS[2][0], RAMPAS[3][0]]:
@@ -88,13 +89,12 @@ static func construir(a: Node3D) -> void:
 					var tam := Vector3(0.8, 0.0, 3.0) if d.x != 0.0 else Vector3(3.0, 0.0, 0.8)
 					var centro: Vector2 = borda + d * 0.4
 					if em(viz):
-						# mureta na superficie entre a boca aberta e o teto coberto
 						if aberta and not abertura(viz):
 							_bloco(raiz, Vector3(tam.x, 0.8, tam.z), concreto, Vector3(centro.x, 0.4, centro.y))
 						continue
 					var chao := _chao(c - d * 1.4)
 					if aberta and _chao(borda - d * 0.05) > -0.2:
-						continue # e por aqui que se entra
+						continue
 					var topo := 0.8 if aberta else TETO
 					var base_y := minf(chao, _chao(c + d * 1.4)) - 1.6
 					tam.y = topo - base_y
@@ -107,40 +107,40 @@ static func _bloco(pai: Node3D, tam: Vector3, material: Material, pos: Vector3, 
 	mi.basis = base
 	Formas.corpo(pai, Formas.forma_caixa(tam), pos).basis = base
 
-## Colunas, caixotes e luzes: pouca luz e cantos para emboscada.
+## Colunas, caixotes e 1 luz central principal + placas emissivas no teto (otimizado p/ iPhone).
 static func _recheio(a: Node3D, raiz: Node3D) -> void:
-	var pilar := Formas.mat(Color("7d7066"), 0.9)
-	var faixa := Formas.mat(Color("ffc21f"), 0.6)
+	var pilar := Formas.mat(Color("8a7c70"), 0.88, 0.06)
+	var faixa := Formas.mat(Color("f2b82e"), 0.65, 0.15)
 	for d in [Vector2(-5.5, -5.5), Vector2(5.5, -5.5), Vector2(-5.5, 5.5), Vector2(5.5, 5.5)]:
 		var p: Vector2 = CAMARA + d
 		_bloco(raiz, Vector3(1.8, 6.6, 1.8), pilar, Vector3(p.x, FUNDO + 3.3, p.y))
 		Formas.caixa(raiz, Vector3(1.9, 0.5, 1.9), faixa, Vector3(p.x, FUNDO + 1.2, p.y))
-	var caixote := Formas.mat(Color("a8733f"))
+	var caixote := Formas.mat(Color("b8804a"), 0.86, 0.05)
 	for d in [Vector2(-10.5, -10.5), Vector2(10.5, 10.5), Vector2(10.5, -10.5), Vector2(-16.5, -18), Vector2(-19.5, -2)]:
 		var p: Vector2 = CAMARA + d
 		_bloco(raiz, Vector3(1.9, 1.9, 1.9), caixote, Vector3(p.x, FUNDO + 0.95, p.y))
 		_bloco(raiz, Vector3(1.4, 1.4, 1.4), caixote, Vector3(p.x, FUNDO + 2.6, p.y))
-	# [posicao, cor, forca, alcance]
-	var luzes := [[CAMARA, Color("ff5a3d"), 2.2, 15.0], [Vector2(70.5, -76.5), Color("ffb45a"), 1.8, 12.0],
-		[Vector2(88.5, -70.5), Color("ffb45a"), 1.8, 12.0], [Vector2(102, -82.5), Color("ffb45a"), 1.8, 12.0],
-		[Vector2(82.5, -103.5), Color("ffb45a"), 1.8, 12.0], [Vector2(70.5, -94.5), Color("4fc3ff"), 1.6, 13.0]]
-	for l in luzes:
-		var luz := OmniLight3D.new()
-		luz.position = Vector3(l[0].x, TETO - 0.9, l[0].y)
-		luz.light_color = l[1]
-		luz.light_energy = l[2] * 1.8
-		luz.omni_range = l[3] * 1.15
-		luz.distance_fade_enabled = true
-		luz.distance_fade_begin = 90.0
-		raiz.add_child(luz)
-		Formas.caixa(raiz, Vector3(1.2, 0.18, 1.2), Formas.mat(l[1], 0.4, 2.5), Vector3(l[0].x, TETO - 0.1, l[0].y))
-	# dentro do subterraneo a luz do ceu nao entra
-	var sonda := ReflectionProbe.new()
-	sonda.position = Vector3(84, -3.8, -87)
-	sonda.size = Vector3(44, 6.6, 46)
-	sonda.interior = true
-	sonda.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	sonda.ambient_color = Color("6a5a66")
-	sonda.ambient_color_energy = 0.65
-	a.add_child(sonda)
-	a.marca(CAMARA, 12.0, Color("3a3440"))
+
+	# 1 unica OmniLight3D quente na camara central (substitui 6 luzes + ReflectionProbe)
+	var luz := OmniLight3D.new()
+	luz.position = Vector3(CAMARA.x, TETO - 1.1, CAMARA.y)
+	luz.light_color = Color("ffb26e")
+	luz.light_energy = 2.8
+	luz.omni_range = 34.0
+	luz.shadow_enabled = false
+	luz.distance_fade_enabled = true
+	luz.distance_fade_begin = 68.0
+	raiz.add_child(luz)
+
+	# Luminarias emissivas nos corredores (custo 0 de iluminacao dinamica)
+	var luminarias := [
+		[CAMARA, Color("ff784e")],
+		[Vector2(70.5, -76.5), Color("ffc272")],
+		[Vector2(88.5, -70.5), Color("ffc272")],
+		[Vector2(102, -82.5), Color("ffc272")],
+		[Vector2(82.5, -103.5), Color("ffc272")],
+		[Vector2(70.5, -94.5), Color("58ccff")],
+	]
+	for l in luminarias:
+		Formas.caixa(raiz, Vector3(1.4, 0.20, 1.4), Formas.mat(l[1], 0.4, 2.4), Vector3(l[0].x, TETO - 0.1, l[0].y))
+	a.marca(CAMARA, 12.0, Color("48424e"))

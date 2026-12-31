@@ -4,7 +4,7 @@ extends "res://testes/servidor.gd"
 func _tanuki() -> int:
 	var Carro := load("res://scripts/carro.gd")
 	for i in Carro.MODELOS.size():
-		if Carro.MODELOS[i].arma == "serra":
+		if Carro.MODELOS[i].arma == "mina":
 			return i
 	return 0
 
@@ -35,10 +35,19 @@ func _testar() -> void:
 	ver(await esperar(func(): return not (b.snap.get("iscas", []) as Array).is_empty() and not (a.snap.get("iscas", []) as Array).is_empty(), 4.0), "iscas chegam aos dois")
 	b.comando = {}
 	ver((a.carro(0).pw as Array).size() == 6 and str(a.carro(0).pw[5]) == "", "snapshot leva a reserva (vazia)")
-	# Tanuki atira serra: os dois aparelhos a recebem
+	# Tanuki lanca mina grudenta: dono e outro jogador recebem a mina com dono e estado sincronizados
 	a.comando = {"tiro": true, "l": [[0.0, 0.0, 0.0, 0]]}
-	ver(await esperar(func(): return not (a.snap.get("serras", []) as Array).is_empty() and not (b.snap.get("serras", []) as Array).is_empty(), 4.0), "serra chega aos dois")
+	ver(await esperar(func(): return not (a.snap.get("minas", []) as Array).is_empty(), 4.0), "dono recebe a propria mina")
 	a.comando = {}
+	ver(await esperar(func(): return (b.snap.get("minas", []) as Array).any(func(m): return int(m[1]) == 0 and m.size() > 10 and str(m[10]) == "plantada"), 4.0), "outro jogador recebe mina plantada com dono=0 e estado=plantada")
+	var ArmasTk := load("res://scripts/armas_tanuki.gd")
+	var m_snap: Array = (b.snap.get("minas", []) as Array).filter(func(m): return int(m[1]) == 0)[0]
+	var dono_fake := Node3D.new()
+	var outro_fake := Node3D.new()
+	ver(is_equal_approx(ArmasTk.transparencia_para({"dono": dono_fake, "estado": str(m_snap[10])}, dono_fake), 0.0), "rede: dono ve mina plantada opaca (0.0)")
+	ver(is_equal_approx(ArmasTk.transparencia_para({"dono": dono_fake, "estado": str(m_snap[10])}, outro_fake), 0.5), "rede: outro jogador ve mina plantada a 50% (0.5)")
+	dono_fake.free()
+	outro_fake.free()
 	ver(await esperar(func(): return a.pos(2).distance_to(p2) > 3.0 and a.pos(3).distance_to(p3) > 3.0, 8.0), "bots dirigem sozinhos")
 	await pausa(6.0)
 	ver(a.pos(2).distance_to(b.pos(2)) < 3.0, "mesma posicao do bot nos dois aparelhos")

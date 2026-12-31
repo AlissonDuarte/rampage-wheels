@@ -80,13 +80,13 @@ const MODELOS := [
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.1, "acel": 1.35, "giro": 1.15, "alcance": 2.8, "dentes": true,
 		"vida": 190.0, "arma": "chama", "municao": 30, "reserva": 180, "dano": 10.4, "intervalo": 0.095, "recarga": 2.6, "tiro_vel": 32.0, "alcance_tiro": 12.0,
 		"pentes": 1, "bocas": [Vector3(-0.29, 0.41, -1.2), Vector3(0.29, 0.41, -1.2)]},
-	# atira serras que cravam no alvo ou ficam no chao (armas_tanuki.gd). pancada = batendo num inimigo, empurra
-	# e lanca uma granada para tras
+	# gatilho lanca mina grudenta na direcao da mira pelo lancador no teto (armas_tanuki.gd);
+	# pancada = batendo num inimigo, empurra e lanca uma granada para tras
 	{"nome": "Tanuki", "cena": preload("res://modelos/tanuki.glb"), "raio_roda": 0.585, "raio_corpo": 1.15, "comprimento": 4.8,
 		"fogo": [Vector3(-1.41, 1.85, 2.3), Vector3(1.41, 1.85, 2.3)], "largura_fogo": 0.3, "camera": Vector2(10.4, 4.2),
 		"rodas": ["roda_fe", "roda_fd", "roda_te", "roda_td"], "esteira": false, "vel": 1.0, "acel": 1.0, "giro": 1.05, "alcance": 2.8,
-		"pancada": true,
-		"vida": 220.0, "arma": "serra", "municao": 3, "reserva": 30, "dano": 40.0, "intervalo": 0.7, "recarga": 4.0, "tiro_vel": 55.0, "alcance_tiro": 40.0,
+		"pancada": true, "torre_em": Vector3(0.93, 1.71, 2.16),
+		"vida": 220.0, "arma": "mina", "municao": 3, "reserva": 0, "dano": 35.0, "intervalo": 0.5, "recarga": 8.0, "tiro_vel": 36.0, "alcance_tiro": 38.0,
 		"pentes": 1, "bocas": [Vector3(0, 0.32, -1.8), Vector3(0, 0.32, -1.8)]},
 ]
 # caminho da esteira em (frente, altura); sai de arte/tanque.py
@@ -128,6 +128,10 @@ var _ativa := 0 # arma em uso (o tanque leva duas espingardas)
 var _armas_nos: Array[Node3D] = [] # pecas que recuam e abaixam ao recarregar
 var _repouso: Array[Vector3] = []
 var _recuo: Array[float] = [0.0, 0.0]
+var _lancador_torreta: Node3D # lancador fisico de minas no teto do Tanuki
+var _lancador_arma: Node3D
+var _lancador_boca: Node3D
+var _recuo_lancador := 0.0
 var _canos: Node3D
 var _sons_recarga: Array[AudioStreamPlayer3D] = [] # acompanham o carro, um por arma
 const Motor := preload("res://scripts/motor.gd")
@@ -280,6 +284,7 @@ func _montar() -> void:
 	_bocas_skin = Skins.ajuste(arq_base, "bocas", dados.bocas, skin_id)
 	_visual.add_child(no)
 	Skins.aplicar(no, arq_base, skin_id)
+	_aplicar_rim(no)
 	Escapes.abrir(no, str(dados.cena.resource_path.get_file().get_basename()))
 	_rodas_base.clear()
 	for nome in dados.rodas:
@@ -306,6 +311,15 @@ func _montar() -> void:
 		_torre.name = "torre"
 		_torre.position = dados.get("torre_em", Vector3(0, 1.5, 0))
 		no.add_child(_torre)
+	_lancador_torreta = null
+	_lancador_arma = null
+	_lancador_boca = null
+	_recuo_lancador = 0.0
+	if dados.arma == "mina":
+		var lanc: Dictionary = preload("res://scripts/armas_tanuki.gd").montar_lancador(no)
+		_lancador_torreta = lanc.torreta
+		_lancador_arma = lanc.arma
+		_lancador_boca = lanc.boca
 	_lento = 0.0
 	vida = dados.vida
 	vida_max = dados.vida
@@ -344,6 +358,8 @@ func pose_remota(t: Transform3D, vel: float, torre: float, delta: float) -> void
 	velocidade = vel
 	if _torre:
 		_torre.rotation.y = torre
+	if _lancador_torreta:
+		_lancador_torreta.rotation.y = torre
 	var dados: Dictionary = MODELOS[modelo]
 	_giro_roda = fposmod(_giro_roda - vel * delta / float(dados.raio_roda), TAU)
 	for r in _rodas:
@@ -423,27 +439,39 @@ func _montar_escapes_e_pneus(dados: Dictionary) -> void:
 		mi.visible = false
 		_visual.add_child(mi)
 		_chamas.append(mi)
-	# poeira e fumaca dos pneus traseiros (ou esteiras) conforme derrapagem e terreno
+	# poeira e fumaca macia dos pneus traseiros (ou esteiras) conforme derrapagem e terreno
 	_mat_fumaca_cor = StandardMaterial3D.new()
 	_mat_fumaca_cor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat_fumaca_cor.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_fumaca_cor.vertex_color_use_as_albedo = true
 	_mat_fumaca_cor.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	_mat_fumaca_cor.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_mat_fumaca_cor.albedo_texture = _textura_fumaca()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.75, 0.75)
+	quad.size = Vector2(1.05, 1.05)
 	quad.material = _mat_fumaca_cor
 	var proc := ParticleProcessMaterial.new()
 	proc.direction = Vector3(0, 0.45, 1.0)
 	proc.spread = 28.0
 	proc.initial_velocity_min = 1.2
 	proc.initial_velocity_max = 3.2
-	proc.gravity = Vector3(0, 0.6, 0)
+	proc.gravity = Vector3(0, 0.65, 0)
 	proc.damping_min = 2.0
 	proc.damping_max = 3.5
 	proc.scale_min = 0.55
-	proc.scale_max = 1.35
+	proc.scale_max = 1.45
+	proc.angle_min = 0.0
+	proc.angle_max = 360.0
+	var curva_esc := Curve.new()
+	curva_esc.add_point(Vector2(0.0, 0.45))
+	curva_esc.add_point(Vector2(0.45, 1.0))
+	curva_esc.add_point(Vector2(1.0, 1.35))
+	var tex_esc := CurveTexture.new()
+	tex_esc.curve = curva_esc
+	proc.scale_curve = tex_esc
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.0)])
+	grad.offsets = PackedFloat32Array([0.0, 0.18, 0.65, 1.0])
+	grad.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.24), Color(1, 1, 1, 0.0)])
 	var tex := GradientTexture1D.new()
 	tex.gradient = grad
 	proc.color_ramp = tex
@@ -462,6 +490,50 @@ func _montar_escapes_e_pneus(dados: Dictionary) -> void:
 		p.emitting = false
 		_visual.add_child(p)
 		_fumaca_pneus.append(p)
+
+static var _tex_fumaca: ImageTexture
+
+## Textura radial macia (128x128 com mipmaps) compartilhada entre todos os carros para eliminar fumaca quadrada/pixelada.
+static func _textura_fumaca() -> ImageTexture:
+	if _tex_fumaca != null:
+		return _tex_fumaca
+	const TAM := 128
+	var img := Image.create(TAM, TAM, false, Image.FORMAT_RGBA8)
+	var c := (TAM - 1) * 0.5
+	for y in TAM:
+		for x in TAM:
+			var dx := (x - c) / c
+			var dy := (y - c) / c
+			# Soma leve de 3 lobulos para nuvem estilizada organica sem bordas duras
+			var d0 := sqrt(dx * dx + dy * dy)
+			var d1 := sqrt((dx + 0.16) * (dx + 0.16) + (dy - 0.10) * (dy - 0.10))
+			var d2 := sqrt((dx - 0.14) * (dx - 0.14) + (dy + 0.12) * (dy + 0.12))
+			var a := clampf(1.0 - smoothstep(0.18, 0.96, d0), 0.0, 1.0)
+			a = maxf(a, clampf(1.0 - smoothstep(0.10, 0.72, d1), 0.0, 1.0) * 0.78)
+			a = maxf(a, clampf(1.0 - smoothstep(0.10, 0.72, d2), 0.0, 1.0) * 0.78)
+			a = a * a * (3.0 - 2.0 * a)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	img.generate_mipmaps()
+	_tex_fumaca = ImageTexture.create_from_image(img)
+	return _tex_fumaca
+
+## Rim light (Fresnel barato embutido) nos materiais do carro para destacar o chassi escuro do asfalto.
+static func _aplicar_rim(raiz: Node) -> void:
+	for n in raiz.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m: Material = mi.get_surface_override_material(s)
+			if m == null:
+				m = mi.mesh.surface_get_material(s)
+			if m is StandardMaterial3D:
+				var sm := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+				if sm.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not sm.rim_enabled:
+					sm.rim_enabled = true
+					sm.rim = 0.36
+					sm.rim_tint = 0.45
+					mi.set_surface_override_material(s, sm)
 
 func reserva_total() -> int:
 	var total := 0
@@ -655,6 +727,9 @@ func _armas(delta: float) -> void:
 		return
 	_cadencia = maxf(_cadencia - delta, 0.0)
 	_imune = maxf(_imune - delta, 0.0)
+	if dados.arma == "mina":
+		_minas(delta, dados)
+		return
 	for i in _pente.size():
 		if _recarga[i] > 0.0:
 			_recarga[i] -= delta
@@ -687,6 +762,60 @@ func _armas(delta: float) -> void:
 		else:
 			_chama.acompanhar(global_position)
 			_chama.parar()
+
+## Posicao mundial da boca externa do lancador de minas no teto do Tanuki.
+func boca_lancador_mina() -> Vector3:
+	if _lancador_boca != null and is_instance_valid(_lancador_boca):
+		return _lancador_boca.global_position
+	return global_transform * Vector3(0.0, 4.28, -0.68)
+
+## Tanuki: gira o lancador no teto na direcao da mira e lanca a mina pela boca externa do cano.
+## As cargas voltam sozinhas, uma a cada "recarga" segundos, ate o maximo ("municao").
+func _minas(delta: float, dados: Dictionary) -> void:
+	if _pente[0] < dados.municao:
+		if _recarga[0] <= 0.0:
+			_recarga[0] = dados.recarga
+		_recarga[0] -= delta
+		if _recarga[0] <= 0.0:
+			_pente[0] += 1
+			_recarga[0] = dados.recarga if _pente[0] < dados.municao else 0.0
+			combate.som.tocar("pronta", global_position + Vector3.UP)
+	else:
+		_recarga[0] = 0.0
+	var alcance: float = float(dados.alcance_tiro) * Poderes.fator_alcance(self)
+	var alvo: Node3D = null if (mira and mira.ativa) else combate.alvo_para(centro(), -global_transform.basis.z, alcance, 75.0, self)
+	if _lancador_torreta != null and is_instance_valid(_lancador_torreta):
+		if mira and mira.ativa:
+			var para_m: Vector3 = _visual.global_basis.inverse() * (mira.destino() - _lancador_torreta.global_position)
+			var falta := wrapf(atan2(-para_m.x, -para_m.z) - _lancador_torreta.rotation.y, -PI, PI)
+			var passo: float = maxf(float(mira.GIRO_ARMA.get("mina", 6.0)), 6.0) * delta
+			_lancador_torreta.rotation.y += clampf(falta, -passo, passo)
+		elif not sem_controle():
+			var ang_alvo := 0.0
+			if alvo != null:
+				var para_a: Vector3 = _visual.global_basis.inverse() * (alvo.centro() - _lancador_torreta.global_position)
+				ang_alvo = atan2(-para_a.x, -para_a.z)
+			_lancador_torreta.rotation.y = lerp_angle(_lancador_torreta.rotation.y, ang_alvo, 1.0 - exp(-10.0 * delta))
+		if _torre != null:
+			_torre.rotation.y = _lancador_torreta.rotation.y
+	_animar_armas(delta)
+	if _segura("atirar") and _cadencia <= 0.001 and _pente[0] > 0 and combate.get("tanuki") != null:
+		_cadencia = dados.intervalo
+		_pente[0] -= 1
+		var origem: Vector3 = boca_lancador_mina()
+		var destino: Vector3
+		if mira and mira.ativa:
+			destino = mira.destino()
+		elif alvo != null:
+			destino = alvo.centro()
+		else:
+			var frente_cano := -_lancador_torreta.global_basis.z if (_lancador_torreta != null and is_instance_valid(_lancador_torreta)) else -global_transform.basis.z
+			destino = origem + frente_cano * (alcance * 0.85) + Vector3.DOWN * 2.4
+		_recuo_lancador = 0.20
+		combate.tanuki.lancar_mina(self, origem, destino)
+	elif _apertou("atirar") and _pente[0] <= 0:
+		combate.som.tocar("vazio", global_position + Vector3.UP)
+	municao = _pente[0]
 
 ## Lentidao (mina e serra): o teto de velocidade cai pela metade por alguns segundos.
 const LENTIDAO := 0.5
@@ -808,6 +937,17 @@ func direcao_manual(boca: Vector3) -> Vector3:
 
 ## Ponto onde os canos estao apontando agora, a mesma distancia da mira.
 func ponto_dos_canos() -> Vector3:
+	if MODELOS[modelo].arma == "mina":
+		if _lancador_boca != null and _lancador_torreta != null and is_instance_valid(_lancador_boca):
+			var b: Vector3 = _lancador_boca.global_position
+			var d: Vector3 = mira.destino() - b
+			var cano: Vector3 = -_lancador_torreta.global_basis.z
+			var plano_c := Vector3(cano.x, 0.0, cano.z).normalized()
+			var plano_d := Vector3(d.x, 0.0, d.z)
+			if plano_c.angle_to(plano_d) < deg_to_rad(12.0):
+				return mira.destino()
+			return b + (plano_c * plano_d.length() + Vector3(0.0, d.y, 0.0))
+		return mira.destino()
 	var boca: Vector3 = _torre.global_transform * Vector3(0, _bocas_skin[0].y, _bocas_skin[0].z)
 	return boca + direcao_manual(boca) * boca.distance_to(mira.destino())
 
@@ -836,6 +976,9 @@ func _animar_armas(delta: float) -> void:
 		_armas_nos[i].rotation.x = lerp_angle(_armas_nos[i].rotation.x, baixa, 1.0 - exp(-10.0 * delta))
 	if _canos and _segura("atirar") and _pente[0] > 0:
 		_canos.rotate_z(28.0 * delta)
+	if _lancador_arma != null and is_instance_valid(_lancador_arma):
+		_recuo_lancador = move_toward(_recuo_lancador, 0.0, delta * 1.4)
+		_lancador_arma.position.z = _recuo_lancador
 
 ## Tiro inversor (etapa 2): troca acelerar<->frear e esquerda<->direita por "segundos".
 ## A troca acontece na leitura dos controles (_forca/_segura), depois do input: vale igual

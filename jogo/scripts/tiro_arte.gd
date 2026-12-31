@@ -41,6 +41,10 @@ const RASTRO := {
 }
 const RASTRO_PX := [1.5, 2.0]
 const RASTRO_SKIN_MOBILE := 2.0 # rastro colorido de skin no celular
+# parametros exclusivos do rastro colorido de skin (Night City): discreto, limpo e legivel na areia clara e em Neo Shangai
+const RASTRO_SKIN_CADA := [2, 2]
+const RASTRO_SKIN_COMP := 6.8
+const RASTRO_SKIN_LARG := 0.105
 ## Tiros do mesmo autor com intervalo maior que este contam como isolados: rastro e capsula sempre aparecem.
 const TIRO_ISOLADO := 0.15
 

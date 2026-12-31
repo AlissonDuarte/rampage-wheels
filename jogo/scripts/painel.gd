@@ -285,7 +285,7 @@ func _mira() -> void:
 	draw_circle(meio, 2.0, cor)
 	# os tracos abrem ate a borda do cone de dispersao
 	var vao := 7.0
-	if carro.MODELOS[carro.modelo].arma != "chama":
+	if carro.MODELOS[carro.modelo].arma != "chama" and carro.MODELOS[carro.modelo].arma != "mina":
 		vao = maxf(tan(deg_to_rad(mira.dispersao())) / tan(deg_to_rad(mira.camera.fov * 0.5)) * meio.y, 4.0)
 	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		draw_line(meio + d * vao, meio + d * (vao + 8.0), Color(0, 0, 0, 0.6), 4.0)

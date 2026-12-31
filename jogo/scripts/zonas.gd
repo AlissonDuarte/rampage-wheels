@@ -77,9 +77,10 @@ static func patio(a: Node3D) -> void:
 
 static func tunel(a: Node3D) -> void:
 	var c := Relevo.TUNEL
+	var parede_tunel := Formas.mat(Color("b06844"), 0.88)
 	for lado in [-1.0, 1.0]:
 		var pos := Vector3(c.x, 3.5, c.y + lado * 10.0)
-		Formas.caixa(a, Vector3(40, 8, 4), a._mat_rocha, pos)
+		Formas.caixa(a, Vector3(40, 8, 4), parede_tunel, pos)
 		Formas.corpo(a, Formas.forma_caixa(Vector3(40, 8, 4)), pos)
 		for k in 8:
 			a._pedra(Vector3(c.x - 17.5 + k * 5.0, -1.0, c.y + lado * 14.5), Vector3(4.0, a._rng.randf_range(8.0, 11.0), 4.0))
@@ -88,7 +89,7 @@ static func tunel(a: Node3D) -> void:
 		for lado in [-1.0, 1.0]:
 			a._pedra(Vector3(c.x + x, -1.0, c.y + lado * 12.0), Vector3(3.2, a._rng.randf_range(10.0, 12.5), 3.4))
 			a._pedra(Vector3(c.x + x * 0.9, 9.0, c.y + lado * 8.0), Vector3(3.6, 3.0, 3.6), false)
-	Formas.caixa(a, Vector3(40, 2.0, 24), a._mat_rocha, Vector3(c.x, 8.5, c.y))
+	Formas.caixa(a, Vector3(40, 2.0, 24), parede_tunel, Vector3(c.x, 8.5, c.y))
 	Formas.corpo(a, Formas.forma_caixa(Vector3(40, 2.0, 24)), Vector3(c.x, 8.5, c.y))
 	for k in 14:
 		var x: float = c.x + a._rng.randf_range(-17, 17)

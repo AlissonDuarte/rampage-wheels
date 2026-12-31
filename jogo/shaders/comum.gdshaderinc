@@ -1,5 +1,5 @@
 // Texturas reais usadas como grao e relevo por cima das cores do mapa.
-#define AMOSTRA filter_linear_mipmap_anisotropic, repeat_enable
+#define AMOSTRA filter_linear_mipmap, repeat_enable
 
 // sem sin(): com coordenadas grandes ele criava quadrados marcados no chao e na agua
 float hash(vec2 p) {

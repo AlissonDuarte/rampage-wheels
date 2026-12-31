@@ -3,12 +3,10 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "comum.gdshaderinc"
 
-uniform sampler2D cascalho : AMOSTRA;
-uniform sampler2D cascalho_n : AMOSTRA;
-uniform sampler2D rocha_t : AMOSTRA;
-uniform sampler2D rocha_n : AMOSTRA;
-uniform sampler2D grama : AMOSTRA;
-uniform sampler2D capim : AMOSTRA;
+uniform sampler2D areia : source_color, AMOSTRA;
+uniform sampler2D grama : source_color, AMOSTRA;
+uniform sampler2D neve : source_color, AMOSTRA;
+uniform sampler2D rocha : source_color, AMOSTRA;
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
@@ -20,58 +18,59 @@ void vertex() {
 
 void fragment() {
 	vec2 p = pos_mundo.xz;
-	float manchas = ruido(p * 0.055) * 0.65 + ruido(p * 0.21) * 0.35;
-	vec3 areia = mix(vec3(0.75, 0.53, 0.40), vec3(0.87, 0.68, 0.52), manchas);
-	// pedrisco de perto e variacao larga de longe (esconde a repeticao)
-	areia *= mix(1.0, grao(cascalho, p / 4.5), 0.18) * mix(1.0, grao(cascalho, p / 37.0 + 0.37), 0.20);
-	vec2 rel = relevo_de(cascalho_n, p / 4.5) * 0.2;
+	float macro = ruido(p * 0.025);
 
-	// ondulacoes de vento, mais fortes em algumas manchas
-	vec2 dir = normalize(vec2(0.83, 0.55));
-	float fase = dot(p, dir) * 3.4 + ruido(p * 0.18) * 7.0;
-	float forca = smoothstep(0.30, 0.75, ruido(p * 0.045 + 7.0));
-	float plano = smoothstep(0.90, 0.985, normal_mundo.y);
-	areia *= 1.0 + sin(fase) * forca * plano * 0.09;
-	rel += dir * cos(fase) * forca * plano * 0.24;
+	// Areia pintada calma e de baixo contraste (1 tap + variacao macro barata)
+	vec3 cor_areia = texture(areia, p / 14.0).rgb;
+	vec3 cor = cor_areia * mix(vec3(0.92, 0.88, 0.84), vec3(1.06, 1.03, 0.98), macro);
 
-	// regioes: vegetacao, sal rachado e lama
-	vec3 verde = mix(texture(capim, p / 6.0).rgb * 1.15, texture(grama, p / 4.0).rgb * vec3(1.15, 1.1, 0.8), smoothstep(0.35, 0.7, ruido(p * 0.09)));
-	verde *= mix(vec3(0.72, 0.92, 0.55), vec3(0.92, 1.05, 0.6), ruido(p * 0.13));
-	areia = mix(areia, verde, COLOR.b * smoothstep(0.02, 0.4, ruido(p * 0.6) * 0.3 + COLOR.b * 0.6));
-	// terra queimada: carvao, cinza clara em placas e borda chamuscada
-	vec3 queimado = mix(vec3(0.13, 0.11, 0.10), vec3(0.30, 0.25, 0.22), ruido(p * 0.3));
-	queimado = mix(queimado, vec3(0.52, 0.49, 0.46), smoothstep(0.62, 0.80, ruido(p * 0.16 + 3.0)) * 0.7);
-	queimado *= grao(cascalho, p / 3.0);
-	areia = mix(areia, queimado, smoothstep(0.0, 0.75, COLOR.g + (ruido(p * 0.45) - 0.5) * COLOR.g));
+	// Oasis: grama tropical quente com height-based blending (0 tap extra)
+	if (COLOR.b > 0.01) {
+		vec3 cor_grama = texture(grama, p / 10.0).rgb * mix(vec3(0.92, 0.96, 0.86), vec3(1.06, 1.04, 0.92), macro);
+		float h_areia = dot(cor_areia, vec3(0.299, 0.587, 0.114));
+		float w_grama = smoothstep(0.08, 0.28, COLOR.b + (h_areia - 0.45) * 0.45 * COLOR.b + (macro - 0.5) * 0.18);
+		cor = mix(cor, cor_grama, w_grama);
+	}
 
-	// paredes: camadas de rocha com a textura de pedra projetada de lado
-	float inclinacao = smoothstep(0.90, 0.72, normal_mundo.y);
-	vec2 peso = abs(normal_mundo.xz) / max(abs(normal_mundo.x) + abs(normal_mundo.z), 0.001);
-	vec2 uv_x = vec2(pos_mundo.z, -pos_mundo.y) / 8.0;
-	vec2 uv_z = vec2(pos_mundo.x, -pos_mundo.y) / 8.0;
-	float pedra = grao(rocha_t, uv_x) * peso.x + grao(rocha_t, uv_z) * peso.y;
-	float faixa = sin(pos_mundo.y * 2.6 + ruido(p * 0.12) * 3.0);
-	vec3 rocha = mix(vec3(0.66, 0.35, 0.24), vec3(0.85, 0.55, 0.37), smoothstep(-0.3, 0.3, faixa));
-	rocha *= clamp(mix(1.0, pedra, 0.8), 0.45, 1.5);
-	vec2 rx = relevo_de(rocha_n, uv_x) * peso.x;
-	vec2 rz = relevo_de(rocha_n, uv_z) * peso.y;
-	vec3 rel_parede = vec3(rz.x, rx.y + rz.y, rx.x) * 0.9;
+	// Ferro-velho / terra queimada: height-based blending nitido (areia invade frestas, sem borrao linear)
+	if (COLOR.g > 0.01) {
+		float luma = dot(cor_areia, vec3(0.299, 0.587, 0.114));
+		vec3 queimado = mix(vec3(0.25, 0.22, 0.22), vec3(0.35, 0.17, 0.11), smoothstep(0.25, 0.75, macro));
+		queimado *= clamp(luma * 2.4, 0.78, 1.28);
+		float borda_h = COLOR.g - (luma - 0.42) * 0.58;
+		float w_queimado = smoothstep(0.22, 0.38, borda_h + (macro - 0.5) * 0.16);
+		cor = mix(cor, queimado, w_queimado);
+	}
 
-	vec3 cor = mix(areia, rocha, inclinacao);
-	// neve: sombras azuladas, rajadas de vento e pontos que faiscam
-	vec3 branco = mix(vec3(0.70, 0.78, 0.90), vec3(0.89, 0.91, 0.95), smoothstep(0.2, 0.8, ruido(p * 0.11) * 0.6 + ruido(p * 0.45) * 0.4));
-	branco *= 1.0 + sin(dot(p, dir) * 1.7 + ruido(p * 0.14) * 8.0) * 0.035;
-	branco += step(0.985, hash(floor(p * 7.0))) * 0.14;
-	float nevado = COLOR.r * (1.0 - inclinacao * 0.7);
-	cor = mix(cor, branco, nevado);
-	rel = mix(rel, relevo_de(cascalho_n, p / 11.0) * 0.12, nevado);
-	// areia molhada na beira da agua
-	float molhado = smoothstep(-0.15, -0.55, pos_mundo.y);
-	cor *= mix(1.0, 0.62, molhado);
+	// Encostas e taludes: arenito esculpido em 1 eixo dominante (sem triplanar caro nem sin())
+	float inclinacao = smoothstep(0.88, 0.70, normal_mundo.y);
+	if (inclinacao > 0.01) {
+		vec2 uv_rocha = abs(normal_mundo.x) > abs(normal_mundo.z)
+			? vec2(pos_mundo.z, -pos_mundo.y) / 10.0
+			: vec2(pos_mundo.x, -pos_mundo.y) / 10.0;
+		vec3 cor_rocha = texture(rocha, uv_rocha).rgb;
+		float grad_v = clamp((pos_mundo.y + 1.0) / 14.0, 0.0, 1.0);
+		cor_rocha *= mix(vec3(0.86, 0.80, 0.76), vec3(1.06, 1.02, 0.96), grad_v);
+		cor = mix(cor, cor_rocha, inclinacao);
+	}
 
-	vec3 n = normalize(normal_mundo + mix(vec3(rel.x, 0.0, -rel.y), rel_parede, inclinacao));
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ALBEDO = pow(cor, vec3(2.2)); // cores escritas em sRGB
-	ROUGHNESS = mix(mix(0.95, 0.80, COLOR.g), 0.25, molhado);
-	SPECULAR = 0.25;
+	// Neve estilizada com sombras azuladas suaves e brilho sutil de gelo dependente do angulo (barato)
+	float w_neve = COLOR.r * (1.0 - inclinacao * 0.7);
+	if (w_neve > 0.01) {
+		vec3 cor_neve = texture(neve, p / 12.0).rgb * mix(vec3(0.82, 0.89, 1.03), vec3(1.03, 1.02, 1.0), macro);
+		float fresnel_gelo = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
+		float faisca = step(0.972, hash(floor(p * 5.0))) * (0.10 + 0.18 * fresnel_gelo);
+		cor_neve += vec3(0.85, 0.94, 1.0) * faisca;
+		cor = mix(cor, cor_neve, w_neve);
+	}
+
+	// Areia molhada na beira da agua
+	float molhado = smoothstep(-0.12, -0.52, pos_mundo.y);
+	cor *= mix(1.0, 0.56, molhado);
+
+	ALBEDO = cor;
+	float rug = mix(0.92, 0.86, inclinacao);
+	rug = mix(rug, 0.78, w_neve);
+	ROUGHNESS = mix(rug, 0.30, molhado);
+	SPECULAR = mix(0.18, 0.32, molhado);
 }
