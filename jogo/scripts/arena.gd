@@ -26,8 +26,8 @@ func _ready() -> void:
 	_rng.seed = 2026
 	_mat_rocha = ShaderMaterial.new()
 	_mat_rocha.shader = load("res://shaders/rocha.gdshader")
-	_mat_rocha.set_shader_parameter("rocha_t", load("res://texturas/deserto/terreno_rocha.jpg"))
-	_mat_rocha.set_shader_parameter("rocha_n", load("res://texturas/deserto/terreno_rocha_n.jpg"))
+	_mat_rocha.set_shader_parameter("rocha_t", preload("res://texturas/rocha_cor.jpg"))
+	_mat_rocha.set_shader_parameter("rocha_n", preload("res://texturas/rocha_normal.jpg"))
 	if _cache_rochas.is_empty():
 		for arq in ["rocha_paredao_a", "rocha_paredao_b", "rocha_media_a", "rocha_media_b", "rocha_baixa", "rocha_paredao_a"]:
 			var m := Formas.malha_glb("res://modelos/deserto/%s.glb" % arq)
@@ -35,7 +35,7 @@ func _ready() -> void:
 			_cache_formas_rocha.append(m.create_convex_shape())
 	_rochas = _cache_rochas
 	_formas_rocha = _cache_formas_rocha
-	_veg = Vegetacao.new(self)
+	_veg = Vegetacao.new(self, true)
 	_ambiente()
 	_terreno()
 	_estrada()
@@ -145,10 +145,9 @@ static func gerar_blocos_terreno() -> Array:
 func _terreno() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/areia.gdshader")
-	mat.set_shader_parameter("areia", load("res://texturas/deserto/terreno_areia.jpg"))
-	mat.set_shader_parameter("grama", load("res://texturas/deserto/terreno_grama.jpg"))
-	mat.set_shader_parameter("neve", load("res://texturas/deserto/terreno_neve.jpg"))
-	mat.set_shader_parameter("rocha", load("res://texturas/deserto/terreno_rocha.jpg"))
+	mat.set_shader_parameter("cascalho", preload("res://texturas/cascalho_cor.jpg"))
+	mat.set_shader_parameter("grama", preload("res://texturas/capim_seco_cor.jpg"))
+	mat.set_shader_parameter("rocha", preload("res://texturas/rocha_cor.jpg"))
 	if _cache_blocos_terreno.is_empty():
 		if not Engine.is_editor_hint() and ResourceLoader.exists(CACHE_TERRENO):
 			var res: Resource = load(CACHE_TERRENO)
@@ -165,8 +164,8 @@ func _terreno() -> void:
 func _estrada() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/estrada.gdshader")
-	mat.set_shader_parameter("estrada", load("res://texturas/deserto/estrada_stylized.jpg"))
-	mat.set_shader_parameter("estrada_n", load("res://texturas/deserto/estrada_stylized_n.jpg"))
+	mat.set_shader_parameter("cascalho", preload("res://texturas/cascalho_cor.jpg"))
+	mat.set_shader_parameter("asfalto_n", preload("res://texturas/cascalho_normal.jpg"))
 	for d in [[Relevo.ESTRADA_1, 10.0, 0.07], [Relevo.ESTRADA_2, 12.0, 0.075]]:
 		var pontos := PackedVector2Array()
 		var passos := int(TAU * d[0] / 4.0)
@@ -190,9 +189,9 @@ func _agua() -> void:
 	ondas.as_normal_map = true
 	ondas.bump_strength = 6.0
 	mat.set_shader_parameter("ondas_n", ondas)
-	mat.set_shader_parameter("cor_raso", Color("42d9c8"))
-	mat.set_shader_parameter("cor_fundo", Color("146f84"))
-	mat.set_shader_parameter("cor_espuma", Color("edf7f9"))
+	mat.set_shader_parameter("cor_raso", Color("819e83"))
+	mat.set_shader_parameter("cor_fundo", Color("304f4d"))
+	mat.set_shader_parameter("cor_espuma", Color("c3cdbe"))
 	mat.set_shader_parameter("prof_max", PROF_MAX)
 
 	# Lagoa: plano 36x36 subdividido em 24x24 com profundidade real em COLOR.r (sem DEPTH_TEXTURE)
@@ -763,42 +762,42 @@ func _ambiente() -> void:
 	var movel := preload("res://scripts/mobile.gd").ativo()
 	var ceu := ShaderMaterial.new()
 	ceu.shader = load("res://shaders/ceu.gdshader")
-	ceu.set_shader_parameter("panorama", load("res://texturas/deserto/ceu_stylized.jpg"))
+	ceu.set_shader_parameter("panorama", load("res://texturas/deserto/ceu_natural.hdr"))
 	var sky := Sky.new()
 	sky.sky_material = ceu
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.65
-	env.ambient_light_color = Color("7b9cd6")
-	env.ambient_light_energy = 0.72
+	env.ambient_light_sky_contribution = 0.55
+	env.ambient_light_color = Color("b4b5be")
+	env.ambient_light_energy = 0.70
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.90
+	env.tonemap_exposure = 0.83
 	env.tonemap_white = 6.0
 	env.ssao_enabled = false # custava um quarto dos quadros; as sombras do sol bastam
 	env.glow_enabled = false
 	env.fog_enabled = true
-	env.fog_light_color = Color("ebb985")
+	env.fog_light_color = Color("d4b9a4")
 	# neblina por distancia: limpa de perto, fecha no limite de visao
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = visao() * 0.40
 	env.fog_depth_end = visao()
 	env.fog_depth_curve = 1.55
 	env.fog_density = 1.0
-	env.fog_aerial_perspective = 0.44
-	env.fog_sun_scatter = 0.32
+	env.fog_aerial_perspective = 0.35
+	env.fog_sun_scatter = 0.18
 	env.fog_sky_affect = 0.06
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.09
+	env.adjustment_saturation = 0.96
+	env.adjustment_contrast = 1.06
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
-	sol.rotation_degrees = Vector3(-28, -55, 0) # sol de fim de tarde: sombras marcadas e longas
-	sol.light_color = Color("ffd090")
-	sol.light_energy = 1.95
+	sol.rotation_degrees = Vector3(-33, -55, 0)
+	sol.light_color = Color("ffdbb5")
+	sol.light_energy = 1.65
 	sol.shadow_enabled = true
 	sol.shadow_blur = 1.3
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

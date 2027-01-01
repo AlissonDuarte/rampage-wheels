@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D albedo : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool visual_natural = false;
 uniform float vento = 0.16;
 
 varying float alt_v;
@@ -24,8 +25,13 @@ void fragment() {
 		discard;
 	}
 	float ao_base = mix(0.72, 1.04, clamp(alt_v, 0.0, 1.0));
-	ALBEDO = c.rgb * COLOR.rgb * ao_base;
+	vec3 folhagem = c.rgb * COLOR.rgb;
+	if (visual_natural) {
+		float luz = dot(folhagem, vec3(0.25, 0.64, 0.11));
+		folhagem = mix(vec3(luz), folhagem, 0.72) * vec3(0.92, 0.94, 0.83);
+	}
+	ALBEDO = folhagem * ao_base;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.14;
-	BACKLIGHT = ALBEDO * 0.36;
+	BACKLIGHT = ALBEDO * (visual_natural ? 0.21 : 0.36);
 }

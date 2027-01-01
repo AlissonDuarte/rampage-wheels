@@ -28,20 +28,17 @@ void fragment() {
 	vec3 cor = mix(cor_raso, cor_fundo, t_fundo);
 
 	// Fresnel barato: brilho ceu/sol nas bordas vistas de lado, sem reflexo em tempo real
-	float fresnel = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-	cor = mix(cor, vec3(0.60, 0.86, 0.92), fresnel * 0.38);
+	float visada = 1.0 - max(dot(NORMAL, VIEW), 0.0);
+	float fresnel = visada * visada * visada;
+	cor = mix(cor, vec3(0.49, 0.56, 0.62), fresnel * 0.28);
 
-	// Caustics estilizados suaves, mais visiveis na parte rasa
-	float caust = smoothstep(0.24, 0.68, abs(r1.x + r2.y)) * (1.0 - t_fundo * 0.65);
-	cor += vec3(0.14, 0.26, 0.24) * caust;
-
-	// Espuma branca estilizada animada na margem (profundidade < 0.24 m)
-	float marola = (ruido(p * 0.55 + vec2(TIME * 0.32, -TIME * 0.20)) - 0.5) * 0.11 + sin(TIME * 2.4 + prof * 14.0) * 0.028;
-	float espuma = smoothstep(0.24, 0.05, prof + marola);
-	cor = mix(cor, cor_espuma, espuma * 0.92);
+	// Onda quebrando em trechos rasos; a cor da margem ainda indica a profundidade.
+	float marola = (r1.x + r2.y) * 0.054;
+	float espuma = (1.0 - smoothstep(0.012, 0.16, prof + marola)) * smoothstep(-0.12, 0.38, r1.y);
+	cor = mix(cor, cor_espuma, espuma * 0.49);
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(rel.x * 0.18, 1.0, -rel.y * 0.18)), 0.0)).xyz);
 	ALBEDO = cor;
-	ROUGHNESS = mix(0.08, 0.52, espuma);
+	ROUGHNESS = mix(0.16, 0.52, espuma);
 	SPECULAR = mix(0.75, 0.25, espuma);
 }

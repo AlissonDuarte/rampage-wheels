@@ -42,7 +42,7 @@ static func mat_trim_vila(cor := Color.WHITE) -> StandardMaterial3D:
 		m.albedo_texture = load("res://texturas/deserto/trim_vila.jpg")
 		m.normal_enabled = true
 		m.normal_texture = load("res://texturas/deserto/trim_vila_n.jpg")
-		m.normal_scale = 0.45
+		m.normal_scale = 0.66
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = false
 		m.roughness = 0.86
@@ -61,7 +61,7 @@ static func mat_trim_ind(cor := Color.WHITE, rugosidade := 0.80, especular := 0.
 		m.albedo_texture = load("res://texturas/deserto/trim_industrial.jpg")
 		m.normal_enabled = true
 		m.normal_texture = load("res://texturas/deserto/trim_industrial_n.jpg")
-		m.normal_scale = 0.45
+		m.normal_scale = 0.62
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = false
 		m.roughness = rugosidade
