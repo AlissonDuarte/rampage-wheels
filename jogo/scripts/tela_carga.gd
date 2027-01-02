@@ -195,6 +195,13 @@ func aquecer(cena: Node3D, carro: Node3D) -> void:
 	esfera.material = casco
 	bolha.mesh = esfera
 	raiz.add_child(bolha)
+	for sh_coleta in [preload("res://shaders/coleta_succao.gdshader"), preload("res://shaders/coleta_anel.gdshader")]:
+		var m_col := MeshInstance3D.new()
+		m_col.mesh = esfera
+		var mat_col := ShaderMaterial.new()
+		mat_col.shader = sh_coleta
+		m_col.material_override = mat_col
+		raiz.add_child(m_col)
 	EfeitosPoder._garantir_granada()
 	if EfeitosPoder._malha_granada:
 		var granada := MeshInstance3D.new()

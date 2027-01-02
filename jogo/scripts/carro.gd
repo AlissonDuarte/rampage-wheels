@@ -51,6 +51,7 @@ const FISICA := {
 		"curva": 1.2, "curva_agua": 1.0, "agua": 0.7, "gelo": 0.8},
 }
 const GRAVIDADE := 26.0
+const LIMITE_SUBIDA_NATURAL := 7.0 # m/s; rampas oficiais e poderes usam o impulso explicito
 const SUBIDA_PULO := 2.0 # m/s subindo: a partir daqui o carro decola quando o chao acaba
 const MARCHAS := [0.0, 22.0, 42.0, 63.0, 86.0, 116.0, 165.0]
 const Superficies := preload("res://scripts/superficies.gd")
@@ -1117,7 +1118,8 @@ func _physics_process(delta: float) -> void:
 	# leve downforce em alta velocidade mantem o carro firme nas ondulacoes sem cortar saltos
 	var downforce := (0.12 * absf(v_long)) if (chao and _lancamento <= 0.0 and velocity.y <= 0.5) else 0.0
 	velocity.y -= (GRAVIDADE + downforce) * delta
-	if _lancamento > 0.0:
+	var lancamento_ativo := _lancamento > 0.0
+	if lancamento_ativo:
 		velocity.y = _lancamento
 		_lancamento = 0.0
 		floor_snap_length = 0.0
@@ -1137,17 +1139,43 @@ func _physics_process(delta: float) -> void:
 	if is_on_wall(): # encostado, o giro morre
 		velocidade = velocity.dot(-global_transform.basis.z)
 		_guinada *= exp(-3.0 * delta)
-	# mantem o embalo vertical ao sair de uma rampa
-	if _no_chao and not is_on_floor() and _subida > SUBIDA_PULO:
-		velocity.y = maxf(velocity.y, _subida)
+	# Carroceria e correcao de penetracao podem subir o corpo, mas nao sao rampas.
+	var contato_carro := false
+	for i in get_slide_collision_count():
+		if combate.eh_carro(get_slide_collision(i).get_collider()):
+			contato_carro = true
+			break
+	if not lancamento_ativo:
+		if contato_carro:
+			velocity.y = minf(velocity.y, maxf(antes_batida.y, 0.0))
+		elif _no_chao and not is_on_floor():
+			var subida := minf(_subida, LIMITE_SUBIDA_NATURAL)
+			var vertical := maxf(antes_batida.y, subida if subida > SUBIDA_PULO else 0.0)
+			velocity.y = vertical if subida > SUBIDA_PULO else minf(velocity.y, vertical)
 	# detecta pouso para comprimir a suspensao e avisar o audio
 	var pousou := not _no_chao and is_on_floor()
 	if pousou and _vel_y_ant < -3.2:
 		var queda := minf(-_vel_y_ant, 22.0)
 		impacto_pouso = clampf((queda - 3.0) / 14.0, 0.15, 1.0)
 		_vel_mola -= clampf(queda * 0.16, 0.35, 2.2)
+	if (chao or lancamento_ativo) and not is_on_floor() and (velocity.y > SUBIDA_PULO or contato_carro or lancamento_ativo):
+		if combate.get("carro") == self:
+			var des := get_tree().root.get_node_or_null("Desempenho")
+			if des and des.habilitado:
+				des.registrar_vertical({
+					"origem": "fisica", "y": snappedf(global_position.y, 0.001),
+					"vy_antes": snappedf(antes_batida.y, 0.001), "vy_depois": snappedf(velocity.y, 0.001),
+					"subida_anterior": snappedf(_subida, 0.001), "contato_carro": contato_carro,
+					"impulso_explicito": lancamento_ativo,
+				})
 	_no_chao = is_on_floor()
-	_subida = get_real_velocity().y if _no_chao else 0.0
+	_subida = 0.0
+	if _no_chao and not contato_carro:
+		var normal := get_floor_normal()
+		# Projeta o embalo horizontal na inclinacao; ignora subida de recuperacao
+		# em emendas da malha, degraus e reconciliacoes da rede.
+		var tangente_y := -(velocity.x * normal.x + velocity.z * normal.z) / maxf(normal.y, 0.01)
+		_subida = clampf(minf(get_real_velocity().y, tangente_y), 0.0, LIMITE_SUBIDA_NATURAL)
 
 	_atualizar_trem_de_forca(delta, dados, piso, subindo, acel_in, freio_in, _freando, derrapa)
 	_atualizar_suspensao_e_efeitos(delta, dados, frente, direita, v_long, v_lat, rotacao)
@@ -1222,6 +1250,9 @@ func _ir_para_base() -> void:
 	_vel_mola = 0.0
 
 func _zerar_fisica() -> void:
+	_subida = 0.0
+	_lancamento = 0.0
+	floor_snap_length = 0.45
 	_volante = 0.0
 	_guinada = 0.0
 	_ax = 0.0

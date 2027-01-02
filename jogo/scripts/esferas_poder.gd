@@ -10,7 +10,8 @@ signal coletada(carro: Node3D, indice: int, poder: String)
 
 const ESPERA := 25.0 # segundos (GDD) para a esfera voltar ao mesmo lugar
 const ESPERA_VERMELHO := 15.0 # esferas vermelhas (belicas/municao) voltam mais cedo (BALANCEAMENTO_BUGGY.md)
-const RAIO_EXTRA := 1.9 # folga entre o centro do carro e o centro da esfera, alem do raio dela
+const FOLGA_COLETA := 2.0 # passar perto ja coleta: folga no plano, alem do raio da esfera e do corpo do carro
+const ALTURA_COLETA := 3.2 # diferenca maxima de altura (nao pega esfera de outro nivel da arena)
 
 var combate: Node3D
 var efeito_coleta: Node3D
@@ -80,11 +81,11 @@ func _physics_process(delta: float) -> void:
 			continue
 		var no: Node3D = orb.no
 		var onde := no.global_position
-		var alcance: float = float(orb.raio) + RAIO_EXTRA
 		for car in carros:
-			var d: float = (car.centro() as Vector3).distance_to(onde)
+			var d: Vector3 = (car.centro() as Vector3) - onde
 			var chave := "%d:%d" % [car.get_instance_id(), no.get_instance_id()]
-			if d > alcance:
+			var alcance: float = float(orb.raio) + float(car.MODELOS[car.modelo].raio_corpo) + FOLGA_COLETA
+			if Vector2(d.x, d.z).length() > alcance or absf(d.y) > ALTURA_COLETA:
 				_contato.erase(chave)
 				continue
 			var pc: Variant = car.poder

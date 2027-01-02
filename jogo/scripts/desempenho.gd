@@ -56,6 +56,7 @@ var _partida_modo := ""
 var _partida_inicio_us := 0
 var _partida_linhas := PackedStringArray()
 var _partida_bytes := 0
+var _vertical_bytes := 0
 var _partida_payload := ""
 var _ultima_ram_mb := -1.0
 var _ram_pico_mb := 0.0
@@ -271,6 +272,16 @@ func marcar_evento(nome: String, detalhe := "") -> void:
 	_ultimo_evento = nome if detalhe == "" else "%s:%s" % [nome, detalhe]
 	_gravar({"tipo": "evento", "evento": nome, "detalhe": detalhe, "situacao": _situacao, "t_partida_s": _tempo_partida_s()})
 
+## Amostras pontuais, no mesmo relogio dos picos. Limita o espaco que o diagnostico
+## pode ocupar para deixar capacidade para as janelas de desempenho da partida.
+func registrar_vertical(amostra: Dictionary) -> void:
+	if not habilitado or not _partida_ativa or _vertical_bytes >= 256 * 1024:
+		return
+	amostra["tipo"] = "vertical"
+	amostra["t_partida_s"] = _tempo_partida_s()
+	amostra["frame_fisica"] = Engine.get_physics_frames()
+	_vertical_bytes += _gravar(amostra)
+
 ## Inicia sessao isolada de telemetria para a partida atual.
 func iniciar_partida(match_id := "", arena := "", modo := "") -> void:
 	if not habilitado:
@@ -287,6 +298,7 @@ func iniciar_partida(match_id := "", arena := "", modo := "") -> void:
 	_partida_inicio_us = Time.get_ticks_usec()
 	_partida_linhas = PackedStringArray()
 	_partida_bytes = 0
+	_vertical_bytes = 0
 	_partida_payload = ""
 	_ultimo_evento = ""
 	_ultima_zona = ""
@@ -414,13 +426,14 @@ func fechar_janela() -> Dictionary:
 		descarregar_disco()
 	return ultimo
 
-func _gravar(d: Dictionary) -> void:
+func _gravar(d: Dictionary) -> int:
 	var linha := JSON.stringify(d)
 	_buffer_disco.append(linha)
 	if _buffer_disco.size() > 2048:
 		_buffer_disco.remove_at(0)
 	if _partida_ativa:
 		_anexar_partida(linha)
+	return linha.length() + 1
 
 ## Grava em disco o buffer acumulado em memoria e o relatorio TXT (fora do loop quente da partida).
 func descarregar_disco() -> void:

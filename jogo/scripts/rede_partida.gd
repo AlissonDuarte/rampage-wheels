@@ -97,6 +97,7 @@ var _tentativa := 0
 var _t_retomar := 0.0
 var _rotulo := Label.new()
 var _passos_antes := 0
+var _proxima_vertical_us := 0
 
 func _ready() -> void:
 	process_physics_priority = -10 # le a rede e os botoes antes de o carro andar
@@ -789,7 +790,12 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 	var dn := float(c.get("n", 0.0)) - float(h.n)
 	var dtb := float(c.get("tb", 0.0)) - float(h.tb)
 	var dfs := float(c.get("fs", 0.0)) - float(h.fs)
-	if dp.length() > TELEPORTE:
+	var y_antes := carro.global_position.y
+	var vy_antes := carro.velocity.y
+	var visual_y_antes: float = carro.desvio_visual.y
+	var pedido_y := dp.y
+	var salto_de_posicao := dp.length() > TELEPORTE
+	if salto_de_posicao:
 		# erro grande: desloca de uma vez, mas a partir de onde o carro esta agora. Ir para a pose "p" (passada)
 		# deixava o aparelho atrasado pela ida e volta: em velocidade o erro seguinte passava de novo do limite e o
 		# carro voltava para tras varias vezes, parecendo flutuar.
@@ -828,6 +834,23 @@ func _reconciliar(c: Dictionary, novo_ack: int, escondido: Array) -> void:
 	carro.freio_seta = maxf(carro.freio_seta + dfs, 0.0)
 	var e_prev: Array = h.e
 	carro.corrigir_estado_fisico(escondido, e_prev)
+	var aplicado_y := carro.global_position.y - y_antes
+	if maxf(absf(pedido_y), absf(aplicado_y)) >= 0.12 or absf(dlv.y) >= 0.9 or (not carro.is_on_floor() and absf(vy_antes) >= 2.5):
+		var agora_us := Time.get_ticks_usec()
+		# Registra todas as correcoes grandes e amostra decolagens/ar a 5 Hz.
+		if agora_us >= _proxima_vertical_us or absf(aplicado_y) >= 0.6:
+			var des := get_tree().root.get_node_or_null("Desempenho")
+			if des and des.habilitado:
+				_proxima_vertical_us = agora_us + 200000
+				des.registrar_vertical({
+					"origem": "rede", "ack": ack, "seq": seq, "transporte": transporte,
+					"y_previsto": snappedf(float(h.p.y), 0.001), "y_servidor": snappedf(p.y, 0.001),
+					"y_antes": snappedf(y_antes, 0.001), "y_pedido": snappedf(pedido_y, 0.001),
+					"y_aplicado": snappedf(aplicado_y, 0.001), "reposicao_direta": salto_de_posicao,
+					"vy_antes": snappedf(vy_antes, 0.001), "vy_aplicado": snappedf(dlv.y, 0.001),
+					"visual_y": snappedf(float(carro.desvio_visual.y) - visual_y_antes, 0.001),
+					"no_chao": carro.is_on_floor(),
+				})
 	for k in _hist.keys():
 		if k <= ack:
 			_hist.erase(k)

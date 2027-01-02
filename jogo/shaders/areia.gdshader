@@ -9,18 +9,26 @@ uniform sampler2D rocha : source_color, AMOSTRA;
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
+varying float macro_v; // manchas de ~28 m: por vertice basta e custa menos
 
 void vertex() {
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	normal_mundo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	macro_v = ruido(pos_mundo.xz * 0.036);
 }
 
 void fragment() {
 	vec2 p = pos_mundo.xz;
-	float macro = ruido(p * 0.036);
+	float macro = macro_v;
 	float grao_solo = dot(texture(cascalho, p / 3.4).rgb, vec3(0.30, 0.59, 0.11));
-	vec3 areia = mix(vec3(0.36, 0.235, 0.152), vec3(0.51, 0.365, 0.248), macro);
-	vec3 cor = areia * (0.84 + grao_solo * 0.72);
+	// manchas grandes: ocre dourado, areia clara e terra avermelhada
+	vec3 areia = mix(vec3(0.43, 0.205, 0.095), vec3(0.62, 0.41, 0.21), smoothstep(0.22, 0.72, macro));
+	areia = mix(areia, vec3(0.70, 0.55, 0.36), smoothstep(0.62, 0.90, macro + (grao_solo - 0.25) * 0.4));
+	// ondulacoes de vento, entortadas pelo macro; somem ao longe para nao cintilar
+	float liso = (1.0 - COLOR.r) * (1.0 - COLOR.g) * (1.0 - COLOR.b) * smoothstep(0.80, 0.95, normal_mundo.y);
+	float marca = liso * smoothstep(0.18, 0.55, macro) * (1.0 - smoothstep(30.0, 85.0, -VERTEX.z));
+	float onda = sin(dot(p, vec2(0.83, 0.56)) * 3.1 + macro * 23.0 + sin(dot(p, vec2(-0.31, 0.47))) * 1.4);
+	vec3 cor = areia * (0.90 + grao_solo * 0.48) * (1.0 + onda * 0.15 * marca);
 
 	if (COLOR.b > 0.01) {
 		vec3 verde = texture(grama, p / 4.6).rgb * vec3(0.93, 1.19, 0.79);

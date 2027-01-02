@@ -23,7 +23,10 @@ const RAIO_ANEL := 4.5
 const DIST_PADRAO := 17.3
 const DIST_MAX := 17.3
 const DIST_MIN := 13.0
-const ALTURA_MAX := 3.3 # carro mais alto que isto encolhe, para nao entrar na barra de cima do iPhone
+const ALTURA_MAX := 4.2 # trava: carro mais alto que isto encolhe, para nao entrar na barra de cima do iPhone
+## Comprimento de cada carro (todas as skins) e a escala unica da garagem: Tank > Phantom > Razor > Tanuki > Buggy.
+const COMPRIMENTOS := {"tanque": 6.5, "interceptador": 5.7, "razor": 5.0, "tanuki": 4.6, "carro": 3.4}
+const ESCALA_GARAGEM := 0.9
 const ATRITO := 4.8 # desaceleracao da inercia
 const QUADROS_VIVOS := 6 # quadros desenhados depois da ultima mudanca
 
@@ -148,8 +151,8 @@ func mostrar(c: Dictionary, suave := false) -> bool:
 		if inst:
 			inst.free()
 		return false
-	_configurar_carro(_suporte, inst as Node3D, c, 1.42)
-	_ajustar_tamanho(inst as Node3D)
+	_configurar_carro(_suporte, inst as Node3D, c)
+	_ajustar_tamanho(inst as Node3D, c.arq)
 	_esc_novo = (inst as Node3D).scale
 	_sombra(inst as Node3D)
 	Skins.aplicar(inst as Node3D, arq, skin)
@@ -303,7 +306,10 @@ func _caixa_de(carro: Node3D, base: Transform3D, y_max := INF) -> AABB:
 			caixa = a if caixa.size == Vector3.ZERO else caixa.merge(a)
 	return caixa
 
-func _ajustar_tamanho(carro: Node3D) -> void:
+func _ajustar_tamanho(carro: Node3D, arq: String) -> void:
+	var nativo := _caixa_de(carro, carro.global_transform.affine_inverse()).size.z
+	if nativo > 0.0:
+		carro.scale = Vector3.ONE * (ESCALA_GARAGEM * float(COMPRIMENTOS[arq]) / nativo)
 	var caixa := _caixa_de(carro, _suporte.global_transform.affine_inverse())
 	if caixa.end.y > ALTURA_MAX:
 		var k := ALTURA_MAX / caixa.end.y
@@ -336,8 +342,8 @@ func _sombra(carro: Node3D) -> void:
 	carro.add_child(no)
 
 # ---------------------------------------------------------------- carro
-func _configurar_carro(pai: Node, n: Node3D, c: Dictionary, escala := 1.0) -> void:
-	n.scale = Vector3.ONE * float(c.esc) * escala
+func _configurar_carro(pai: Node, n: Node3D, c: Dictionary) -> void:
+	n.scale = Vector3.ONE * float(c.esc)
 	pai.add_child(n)
 	var elo: Node = n.find_child("elo", true, false)
 	if elo: # monta a esteira parada em volta das rodas
